@@ -183,6 +183,7 @@ fn aliases(id: CommandId) -> &'static str {
         SaveAvatar => "save export avatar body posed obj mesh",
         OpenUserManual => "help user manual documentation guide readme",
         OpenWhatsNew => "help whats new changes changelog commits",
+        CheckForUpdates => "check for updates update upgrade new version release actualizar",
         ShowPieceNames => "show piece names labels 3d display",
         ShowToolNames => "tool names labels icons toolbar show nombres herramientas",
         KeyboardShortcuts => "keyboard shortcuts keys hotkeys cheat sheet atajos teclado",

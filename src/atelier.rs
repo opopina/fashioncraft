@@ -205,6 +205,8 @@ mod trims_ui;
 #[cfg(test)]
 #[path = "atelier/ui_preview.rs"]
 mod ui_preview;
+#[path = "atelier/update_ui.rs"]
+mod update_ui;
 #[path = "atelier/uv_editor_ui.rs"]
 mod uv_editor_ui;
 #[path = "atelier/vicu.rs"]
@@ -426,6 +428,7 @@ pub fn run(
                 home,
                 document: documents_ui::DocumentUi::new(&output, files.source, files.modified),
                 issue: Default::default(),
+                update: Default::default(),
                 quick: Default::default(),
                 authoring,
                 prefs,
@@ -562,6 +565,8 @@ struct Atelier {
     rest: rest::RestWatch,
     simulation_error: Option<String>,
     issue: issue_ui::IssueUi,
+    /// Help › Check for updates…, the start-up check and its notice.
+    update: update_ui::UpdateUi,
     quick: quick_actions::QuickActions,
     document: documents_ui::DocumentUi,
     /// Window › Home, and the card FashionCraft starts with.
@@ -1101,6 +1106,7 @@ impl Atelier {
                 self.status = "Textures and graphics reloaded from their files".into();
             }
             Id::SaveAvatar => self.save_avatar()?,
+            Id::CheckForUpdates => self.check_for_updates_now(ctx),
             Id::OpenUserManual | Id::OpenWhatsNew => {
                 let page = if id == Id::OpenUserManual {
                     "#readme"
@@ -2549,6 +2555,8 @@ impl eframe::App for Atelier {
         }
         self.drive_media3d(&ctx);
         self.home_window(&ctx);
+        // After the first frame only: the check runs on a thread of its own.
+        self.update_frame(&ctx);
         self.prefs_dirty |= self.prefs != previous_preferences;
         if self.prefs_dirty && !ctx.input(|i| i.pointer.any_down()) {
             if !self.prefs_kept

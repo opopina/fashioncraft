@@ -4500,6 +4500,39 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
         "Center from edge start" => "Centro desde el inicio del borde",
         "Intake width" => "Ancho de la pinza",
         "Inward depth" => "Profundidad hacia dentro",
+        // Updates: Help › Check for updates…, its notice and Settings › Updates.
+        "Check for updates…" => "Buscar actualizaciones…",
+        "Updates" => "Actualizaciones",
+        "Check automatically on startup" => "Comprobar automáticamente al iniciar",
+        "Help › Check for updates… checks now. The check reads update.json from FashionCraft's releases; nothing about your projects is sent." => {
+            "Ayuda › Buscar actualizaciones… comprueba ahora. La comprobación lee update.json de las versiones publicadas de FashionCraft; no se envía nada de tus proyectos."
+        }
+        "FashionCraft update" => "Actualización de FashionCraft",
+        "Checking for updates…" => "Buscando actualizaciones…",
+        "Downloading and verifying the update…" => "Descargando y verificando la actualización…",
+        "FashionCraft {} is available" => "FashionCraft {} está disponible",
+        "You have version {}." => "Tienes la versión {}.",
+        "Release notes" => "Notas de la versión",
+        "The ArtCraft launcher installs FashionCraft's updates: update it there." => {
+            "El lanzador de ArtCraft instala las actualizaciones de FashionCraft: actualízalo allí."
+        }
+        "This copy is not updated in place: download the new version from the release page." => {
+            "Esta copia no se actualiza en su sitio: descarga la versión nueva desde la página de la versión."
+        }
+        "Update and restart" => "Actualizar y reiniciar",
+        "Open download page" => "Abrir la página de descarga",
+        "Skip this version" => "Omitir esta versión",
+        "Later" => "Más tarde",
+        "Could not check for updates: {}" => "No se pudo buscar actualizaciones: {}",
+        "Try again" => "Reintentar",
+        "FashionCraft is up to date ({})." => "FashionCraft está al día ({}).",
+        "Save or discard your changes first: updating restarts FashionCraft." => {
+            "Guarda o descarta antes tus cambios: actualizar reinicia FashionCraft."
+        }
+        "update.json lists no file for this installation" => {
+            "update.json no indica ningún archivo para esta instalación"
+        }
+        "The update stopped unexpectedly" => "La actualización se detuvo inesperadamente",
         _ => return None,
     })
 }
@@ -4779,6 +4812,30 @@ mod tests {
             "Rename selected",
             "Duplicate selected",
             "Select a saved profile first",
+            // Updates.
+            "Check for updates…",
+            "Updates",
+            "Check automatically on startup",
+            "Never",
+            "Help › Check for updates… checks now. The check reads update.json from FashionCraft's releases; nothing about your projects is sent.",
+            "FashionCraft update",
+            "Checking for updates…",
+            "Downloading and verifying the update…",
+            "FashionCraft {} is available",
+            "You have version {}.",
+            "Release notes",
+            "The ArtCraft launcher installs FashionCraft's updates: update it there.",
+            "This copy is not updated in place: download the new version from the release page.",
+            "Update and restart",
+            "Open download page",
+            "Skip this version",
+            "Later",
+            "Could not check for updates: {}",
+            "Try again",
+            "FashionCraft is up to date ({}).",
+            "Save or discard your changes first: updating restarts FashionCraft.",
+            "update.json lists no file for this installation",
+            "The update stopped unexpectedly",
         ];
         let missing: Vec<_> = labels.iter().filter(|l| spanish(l).is_none()).collect();
         assert!(missing.is_empty(), "no Spanish for {missing:?}");
@@ -4847,6 +4904,22 @@ mod tests {
         assert_eq!(tr_ui("Freeze"), "Congelar");
         Language::show(Language::English);
         assert_eq!(tr_ui("Freeze"), "Freeze");
+    }
+
+    /// The update notice speaks Spanish around its version numbers.
+    #[test]
+    fn the_update_notice_is_translated_around_its_versions() {
+        Language::show(Language::Spanish);
+        assert_eq!(
+            trf!("FashionCraft {} is available", "0.2.7"),
+            "FashionCraft 0.2.7 está disponible"
+        );
+        assert_eq!(tr_ui("Check for updates…"), "Buscar actualizaciones…");
+        Language::show(Language::English);
+        assert_eq!(
+            trf!("FashionCraft {} is available", "0.2.7"),
+            "FashionCraft 0.2.7 is available"
+        );
     }
 
     /// `trf!` writes its message as `format!` does, whatever its values.

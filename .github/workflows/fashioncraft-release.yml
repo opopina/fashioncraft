@@ -2,10 +2,12 @@ name: FashionCraft release
 
 # Builds the FashionCraft app for macOS (.dmg), Windows (.msi installer and portable .zip) and Linux
 # (AppImage and .tar.gz) and puts the files, with their
-# SHA256SUMS.txt, on a draft GitHub Release for the tag. File names follow the ArtCraft launcher's
+# SHA256SUMS.txt and the updater's manifest update.json (src/update.rs), on a draft GitHub Release
+# for the tag. File names follow the ArtCraft launcher's
 # `<app>-<version>-<os>-<arch>[-portable].<ext>`; the tag is `v<version>` from Cargo.toml.
 # Pull requests that touch the program or its Linux packaging build only the Linux files and
-# start the AppImage (the appimage-* jobs), so a fix to the AppImage is proven before a release.
+# start the AppImage (the appimage-* jobs), so a fix to the AppImage is proven before a release;
+# update-roundtrip updates a copy of the AppImage from a local server, without network.
 on:
   push:
     tags: ['v*']
@@ -193,9 +195,120 @@ jobs:
               for second in $(seq 20); do xwininfo -root >/dev/null 2>&1 && break; sleep 1; done
               sh scripts/check-appimage.sh "$0" 30' dist/fashioncraft-*.AppImage
 
+  # The updater end to end, without network (a network namespace with only `lo`): a local HTTP
+  # server publishes an update.json whose release is the AppImage just built;
+  # `fashioncraft-cli update --check --json` must find it, a tampered copy must be refused with the
+  # installed file untouched, and `update --install` must replace a writable stand-in AppImage
+  # atomically, keep the previous one as .prev, and leave an AppImage that runs.
+  update-roundtrip:
+    needs: linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: dist
+      - name: The round trip script
+        run: |
+          cat > "$RUNNER_TEMP/roundtrip.sh" <<'SH'
+          set -eu
+          work=$(mktemp -d)
+          mkdir -p "$work/tar" "$work/srv" "$work/apps"
+          tar -xzf dist/fashioncraft-*-linux-*.tar.gz -C "$work/tar"
+          cli="$work/tar/bin/fashioncraft-cli"
+          current=$("$cli" --version | awk '{print $2}')
+          release=fashioncraft-99.0.0-linux-x86_64.AppImage
+          cp dist/fashioncraft-*.AppImage "$work/srv/$release"
+          installed="$work/apps/FashionCraft.AppImage"
+          printf 'old AppImage\n' > "$installed"
+          chmod 755 "$installed"
+          python3 - "$work/srv" "$release" <<'PY'
+          import hashlib, json, pathlib, sys
+          srv, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+          data = (srv / name).read_bytes()
+          manifest = {
+              "version": "99.0.0", "tag": "v99.0.0", "notes_url": "http://127.0.0.1:8765/notes",
+              "assets": [{"name": name, "url": f"http://127.0.0.1:8765/{name}",
+                          "sha256": hashlib.sha256(data).hexdigest(), "size": len(data),
+                          "os": "linux", "arch": "x86_64", "kind": "appimage"}],
+          }
+          (srv / "update.json").write_text(json.dumps(manifest, indent=2))
+          bad = json.loads(json.dumps(manifest))
+          bad["assets"][0]["sha256"] = "0" * 64
+          (srv / "tampered.json").write_text(json.dumps(bad, indent=2))
+          PY
+          cp "$work/srv/update.json" "$work/good.json"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$work/srv" > "$work/http.log" 2>&1 &
+          server=$!
+          trap 'kill $server' EXIT
+          for attempt in $(seq 50); do
+            python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8765/update.json")' 2>/dev/null && break
+            sleep 0.2
+          done
+          export FASHIONCRAFT_DATA_DIR="$work/data" APPIMAGE="$installed"
+          export FASHIONCRAFT_UPDATE_URL=http://127.0.0.1:8765/update.json
+          unset APPIMAGE_EXTRACT_AND_RUN
+
+          echo '== update --check --json'
+          "$cli" update --check --json | tee "$work/check.json"
+          python3 - "$work/check.json" "$current" <<'PY'
+          import json, sys
+          check = json.load(open(sys.argv[1]))
+          assert check["current_version"] == sys.argv[2], check
+          assert check["latest_version"] == "99.0.0", check
+          assert check["update_available"] is True, check
+          assert check["install_kind"] == "linux_appimage", check
+          assert check["can_install_in_place"] is True, check
+          assert check["check_status"] == "fetched", check
+          assert check["asset"]["kind"] == "appimage", check
+          assert check["notes_url"] == "http://127.0.0.1:8765/notes", check
+          PY
+
+          echo '== a tampered download is refused'
+          cp "$work/srv/tampered.json" "$work/srv/update.json"
+          if "$cli" update --install --json > "$work/tampered.json"; then
+            cat "$work/tampered.json"; echo 'A tampered download was installed'; exit 1
+          fi
+          cat "$work/tampered.json"
+          grep -q 'SHA-256 mismatch' "$work/tampered.json"
+          test "$(cat "$installed")" = 'old AppImage'
+          test ! -e "$work/data/session/updates/$release.part"
+          test ! -e "$installed.prev"
+
+          echo '== update --install replaces the AppImage'
+          cp "$work/good.json" "$work/srv/update.json"
+          "$cli" update --install --json | tee "$work/install.json"
+          python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["installed"] is True, r' "$work/install.json"
+          cmp "$installed" "$work/srv/$release"
+          test "$(cat "$installed.prev")" = 'old AppImage'
+          test -x "$installed"
+          test ! -e "$installed.new"
+          # The replaced file is a working AppImage (extracted: no FUSE needed).
+          APPIMAGE_EXTRACT_AND_RUN=1 "$installed" --version | tee "$work/version.txt"
+          grep -q "FashionCraft $current" "$work/version.txt"
+
+          echo '== an up-to-date copy installs nothing'
+          python3 - "$work/srv/update.json" "$current" <<'PY'
+          import json, sys
+          path, current = sys.argv[1], sys.argv[2]
+          manifest = json.load(open(path))
+          manifest["version"] = current
+          json.dump(manifest, open(path, "w"))
+          PY
+          "$cli" update --install --json | tee "$work/same.json"
+          python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["update_available"] is False and r["installed"] is False, r' "$work/same.json"
+          SH
+      # lo is brought up as root in the new namespace; the checks run as the normal user.
+      - name: Check, refuse a tampered file and install, without network
+        timeout-minutes: 5
+        run: |
+          sudo unshare --net -- sh -ec 'ip link set lo up; exec runuser -u "$0" -- sh "$1"' \
+            "$USER" "$RUNNER_TEMP/roundtrip.sh"
+
   release:
     if: github.event_name != 'pull_request'
-    needs: [macos, windows, linux, appimage-catalog, appimage-bare]
+    needs: [macos, windows, linux, appimage-catalog, appimage-bare, update-roundtrip]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -210,13 +323,64 @@ jobs:
           cd dist
           sha256sum fashioncraft-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
+      # The updater's manifest (src/update.rs): every file's URL on this release, its size and
+      # SHA-256, and its system, architecture and kind, read from the launcher-style file name
+      # `fashioncraft-<version>-<os>-<arch>[-portable].<ext>`.
+      - name: Update manifest
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, sys
+          dist = pathlib.Path("dist")
+          version = re.search(r'^version = "(.*)"', pathlib.Path("Cargo.toml").read_text(), re.M).group(1)
+          tag = f"v{version}"
+          repository = os.environ["REPOSITORY"]
+          base = f"https://github.com/{repository}/releases/download/{tag}"
+          kinds = [("-portable.zip", "zip"), (".zip", "zip"), (".dmg", "dmg"), (".msi", "msi"),
+                   (".AppImage", "appimage"), (".tar.gz", "tar_gz")]
+          assets = []
+          for path in sorted(dist.glob(f"fashioncraft-{version}-*")):
+              kind = next((k for suffix, k in kinds if path.name.endswith(suffix)), None)
+              if kind is None:
+                  continue
+              stem = path.name[len(f"fashioncraft-{version}-"):]
+              for suffix, _ in kinds:
+                  if stem.endswith(suffix):
+                      stem = stem[: -len(suffix)]
+                      break
+              system, arch = stem.split("-", 1)
+              assets.append({
+                  "name": path.name,
+                  "url": f"{base}/{path.name}",
+                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "size": path.stat().st_size,
+                  "os": system,
+                  "arch": arch,
+                  "kind": kind,
+              })
+          expected = {("macos", "dmg"), ("windows", "msi"), ("windows", "zip"),
+                      ("linux", "appimage"), ("linux", "tar_gz")}
+          found = {(a["os"], a["kind"]) for a in assets}
+          if found != expected:
+              sys.exit(f"update.json: expected {sorted(expected)}, found {sorted(found)}")
+          manifest = {
+              "version": version,
+              "tag": tag,
+              "notes_url": f"https://github.com/{repository}/releases/tag/{tag}",
+              "assets": assets,
+          }
+          (dist / "update.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print(json.dumps(manifest, indent=2))
+          PY
       - name: Draft the release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --draft --title "FashionCraft $GITHUB_REF_NAME" \
-            --notes "FashionCraft $GITHUB_REF_NAME" dist/fashioncraft-* dist/SHA256SUMS.txt
+            --notes "FashionCraft $GITHUB_REF_NAME" dist/fashioncraft-* dist/SHA256SUMS.txt \
+            dist/update.json
       - name: Keep the files of a manual run
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v4
@@ -225,3 +389,4 @@ jobs:
           path: |
             dist/fashioncraft-*
             dist/SHA256SUMS.txt
+            dist/update.json

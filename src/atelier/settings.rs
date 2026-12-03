@@ -121,6 +121,29 @@ pub(super) struct Preferences {
     pub(super) sleep_at_rest: bool,
     /// Each tool's name under its icon in the tool rows (Display › Tool names under the icons).
     pub(super) tool_names: bool,
+    /// Update checks (Settings › Updates).
+    pub(super) updates: UpdatePrefs,
+}
+
+/// Update checks. A check reads the release manifest (`update.json`); nothing about the person
+/// or their projects is sent.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub(super) struct UpdatePrefs {
+    /// Whether FashionCraft checks by itself after it starts (at most once a day over the
+    /// network; Help › Check for updates… asks at any time).
+    pub(super) check_automatically: bool,
+    /// The version whose notice the person dismissed with "Skip this version".
+    pub(super) skipped_version: Option<String>,
+}
+
+impl Default for UpdatePrefs {
+    fn default() -> Self {
+        Self {
+            check_automatically: true,
+            skipped_version: None,
+        }
+    }
 }
 
 /// AI agents and the Assistant panel. API keys are not kept here: they go to the system's
@@ -244,6 +267,7 @@ impl Default for Preferences {
             print_cover: true,
             sleep_at_rest: true,
             tool_names: false,
+            updates: Default::default(),
         }
     }
 }
@@ -533,12 +557,33 @@ pub(super) fn window(
                 .weak(),
             );
             ui.separator();
+            ui.separator();
             ui.horizontal(|ui| {
                 if ui.button(t("Restore defaults")).clicked() {
                     *prefs = Preferences::default();
                     edited = true;
                 }
                 ui.small(format!("{} {FILE_NAME}", t("Stored in the session folder as")));
+            });
+            ui.separator();
+            // Last, below the footer: the rows above keep their place on a 960-point screen.
+            ui.horizontal(|ui| {
+                ui.label(t("Updates"));
+                edited |= ui
+                    .selectable_value(
+                        &mut prefs.updates.check_automatically,
+                        true,
+                        t("Check automatically on startup"),
+                    )
+                    .changed();
+                edited |= ui
+                    .selectable_value(&mut prefs.updates.check_automatically, false, t("Never"))
+                    .changed();
+                super::workspace::info_tip(
+                    ui,
+                    t("Help › Check for updates… checks now. The check reads update.json from \
+                        FashionCraft's releases; nothing about your projects is sent."),
+                );
             });
         });
     *changed |= edited;
@@ -726,6 +771,25 @@ mod tests {
         assert_eq!(prefs.dt, DT_MAX);
         assert_eq!(prefs.iterations, ITERATIONS_MAX);
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// Preferences saved before updates existed check automatically; a skipped version and
+    /// "Never" survive a reload.
+    #[test]
+    fn update_preferences_default_to_automatic_checks_and_round_trip() {
+        let legacy = super::parse(r#"{"theme":"dark"}"#);
+        assert!(legacy.updates.check_automatically);
+        assert_eq!(legacy.updates.skipped_version, None);
+        let never =
+            super::parse(r#"{"updates":{"check_automatically":false,"skipped_version":"0.2.7"}}"#);
+        assert!(!never.updates.check_automatically);
+        assert_eq!(never.updates.skipped_version.as_deref(), Some("0.2.7"));
+        let json = serde_json::to_string(&never).unwrap();
+        assert_eq!(serde_json::from_str::<Preferences>(&json).unwrap(), never);
+        // A broken updates section falls back alone.
+        let broken = super::parse(r#"{"theme":"light","updates":{"check_automatically":"x"}}"#);
+        assert_eq!(broken.theme, ThemeChoice::Light);
+        assert!(broken.updates.check_automatically);
     }
 
     #[test]

@@ -484,6 +484,7 @@ const HELP: &[Item] = &[
     Run("Keyboard shortcuts", C::KeyboardShortcuts),
     Run("User manual", C::OpenUserManual),
     Run("What's new", C::OpenWhatsNew),
+    Run("Check for updates…", C::CheckForUpdates),
 ];
 
 /// The menu bar, left to right.

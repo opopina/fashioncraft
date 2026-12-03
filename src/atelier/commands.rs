@@ -169,6 +169,7 @@ pub enum CommandId {
     SaveAvatar,
     OpenUserManual,
     OpenWhatsNew,
+    CheckForUpdates,
     ShowPieceNames,
     ShowToolNames,
     KeyboardShortcuts,
@@ -1755,6 +1756,15 @@ pub const REGISTRY: &[CommandDescriptor] = &[
         NativeWorkspace
     ),
     entry!(
+        CheckForUpdates,
+        "help.check_for_updates",
+        "Check for updates…",
+        Workspace,
+        None,
+        NotUndoable,
+        NativeWorkspace
+    ),
+    entry!(
         ShowPieceNames,
         "display.piece_names_3d",
         "Show piece names in 3D",
@@ -2534,7 +2544,8 @@ pub fn agent_use(id: CommandId) -> AgentUse {
         | TearSeam
         | EditTears
         | AddDiamondDart
-        | KeyboardShortcuts => AgentUse::Window,
+        | KeyboardShortcuts
+        | CheckForUpdates => AgentUse::Window,
         NewProject | OpenProject | SaveProject | SaveProjectAs | RecoverSnapshot | ImportAvatar
         | ImportDxf | ImportDxfAama | ImportSvg | ExportSession | ExportPointCache
         | ExportObjSequence | CaptureView3d | CaptureVideo | ExportGltf | ExportDxfAama
@@ -2757,6 +2768,10 @@ pub fn agent_reason(id: CommandId) -> Option<&'static str> {
              GLB and save_project the project into Documents/FashionCraft"
         }
         OpenUserManual | OpenWhatsNew => "opens a web page; guide has the basics",
+        CheckForUpdates => {
+            "updating FashionCraft is the person's decision: it downloads a new version and \
+             restarts the app"
+        }
         _ => return None,
     })
 }

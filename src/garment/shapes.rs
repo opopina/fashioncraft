@@ -91,6 +91,7 @@ pub fn primitive(
         target_lengths: Default::default(),
         seam_allowances: Default::default(),
         notches: Default::default(),
+        corner_treatments: Default::default(),
     })
 }
 
@@ -115,7 +116,26 @@ pub fn mirror(poly: &mut PolygonPattern, axis: MirrorAxis, size: DVec2) {
         }
         c.swap(0, 1);
     }
+    let old_edges = poly.edges.clone();
     reverse_contour(&mut poly.points, &mut poly.edges);
+    if !poly.corner_treatments.is_empty() {
+        let n = old_edges.len();
+        let mut remapped = BTreeMap::new();
+        for (k, edge) in old_edges.iter().enumerate() {
+            if let Some(&treatment) = poly.corner_treatments.get(edge) {
+                remapped.insert(old_edges[(k + n - 1) % n].clone(), treatment);
+            }
+        }
+        for h in &poly.holes {
+            let m = h.edges.len();
+            for (k, edge) in h.edges.iter().enumerate() {
+                if let Some(&treatment) = poly.corner_treatments.get(edge) {
+                    remapped.insert(h.edges[(k + m - 1) % m].clone(), treatment);
+                }
+            }
+        }
+        poly.corner_treatments = remapped;
+    }
     for h in &mut poly.holes {
         for p in &mut h.points {
             reflect(p);
@@ -223,6 +243,7 @@ pub fn boolean(
             target_lengths: Default::default(),
             seam_allowances: Default::default(),
             notches: Default::default(),
+            corner_treatments: Default::default(),
         });
     }
     Ok(out)

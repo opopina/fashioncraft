@@ -30,9 +30,51 @@ pub const MIN_NOTCH_END_M: f64 = 0.001;
 pub const MAX_ALLOWANCE_M: f64 = 0.1;
 /// Longest accepted notch marker, in metres (50 mm).
 pub const MAX_NOTCH_LENGTH_M: f64 = 0.05;
-/// A miter longer than this multiple of the local allowance is refused instead of
-/// silently producing a spike that would not survive as a cutting line.
+/// A miter longer than this multiple of the local allowance falls back to an
+/// explicit bevel instead of producing a spike on the cutting line.
 const MAX_MITER_RATIO: f64 = 8.0;
+/// Safety bound for `CornerTreatment::Prolonged` against near-parallel offset
+/// lines shooting off to infinity.
+const MAX_PROLONGED_RATIO: f64 = 64.0;
+
+/// How the cutting contour finishes the corner at the start of a named boundary.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CornerTreatment {
+    /// Standard miter join, falling back to a bevel past the miter ratio cap.
+    #[default]
+    Miter,
+    /// Reflects the adjacent cut boundary across the hem fold line so a tapered
+    /// hem folds back flush with the side seam.
+    MirroredHem,
+    /// Cuts the allowance corner at 90 degrees perpendicular to the seam edge.
+    Squared90,
+    /// Clean chamfered cut across the allowance corner to reduce bulk.
+    AngledCut,
+    /// Extends adjacent offset lines to their exact intersection without the
+    /// standard miter bevel cap, bounded safely against parallel degeneracy.
+    Prolonged,
+}
+
+impl CornerTreatment {
+    pub const ALL: [Self; 5] = [
+        Self::Miter,
+        Self::MirroredHem,
+        Self::Squared90,
+        Self::AngledCut,
+        Self::Prolonged,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Miter => "Miter",
+            Self::MirroredHem => "Mirrored hem",
+            Self::Squared90 => "Squared 90°",
+            Self::AngledCut => "Angled cut",
+            Self::Prolonged => "Prolonged",
+        }
+    }
+}
 
 /// Marker shape for one notch. The default is a V wedge, matching the published
 /// default notch type; a straight slit is the other common marker.
@@ -350,21 +392,56 @@ fn segment_split_parameters(a: DVec2, b: DVec2, c: DVec2, d: DVec2, splits: &mut
     }
 }
 
+/// Reflect `point` across the infinite line through `origin` with unit direction `unit_dir`.
+fn reflect_across_line(point: DVec2, origin: DVec2, unit_dir: DVec2) -> DVec2 {
+    let v = point - origin;
+    origin + unit_dir * (2.0 * v.dot(unit_dir)) - v
+}
+
+/// Push the default miter join (falling back to a two-point bevel `[pb, ca]` when
+/// the miter exceeds `max_ratio` or the lines are non-coincident parallel).
+fn push_miter_join(
+    out: &mut Vec<DVec2>,
+    pa: DVec2,
+    pb: DVec2,
+    ca: DVec2,
+    cb: DVec2,
+    max_dist: f64,
+) {
+    match line_intersection(pa, pb, ca, cb) {
+        Some(point) if point.is_finite() && point.distance(pb) <= max_dist => {
+            out.push(point);
+        }
+        // Parallel edges: the offset endpoints already coincide.
+        None if pb.distance(ca) < 1e-9 => out.push(pb),
+        // A spike or a numerical miss becomes an explicit bevel, two points.
+        _ => {
+            out.push(pb);
+            out.push(ca);
+        }
+    }
+}
+
 /// Offset one closed loop of directed segments outward (to the right of each
-/// segment direction) and join adjacent edges with a miter at their intersection.
-/// A degenerate or explosive miter is refused rather than beveled silently, so a
-/// caller always learns that a given allowance cannot be represented.
-fn joined_offset(segments: &[(DVec2, DVec2, f64)]) -> Result<Vec<DVec2>, String> {
+/// segment direction) and join adjacent edges according to each corner's
+/// [`CornerTreatment`]. With the default [`CornerTreatment::Miter`], adjacent
+/// offset lines meet at their intersection and fall back to an explicit two-point
+/// bevel when the miter would exceed `MAX_MITER_RATIO`.
+fn joined_offset(segments: &[(DVec2, DVec2, f64, CornerTreatment)]) -> Result<Vec<DVec2>, String> {
     if segments.len() < 3 {
         return Err("A cutting contour needs at least three edges".into());
     }
+    let dirs: Vec<DVec2> = segments
+        .iter()
+        .map(|(a, b, _, _)| (*b - *a).normalize_or_zero())
+        .collect();
+    if dirs.iter().any(|d| *d == DVec2::ZERO || !d.is_finite()) {
+        return Err("Degenerate boundary in a seam allowance offset".into());
+    }
     let offsets: Vec<(DVec2, DVec2)> = segments
         .iter()
-        .map(|(a, b, width)| {
-            let dir = (*b - *a).normalize_or_zero();
-            if dir == DVec2::ZERO {
-                return (DVec2::splat(f64::NAN), DVec2::splat(f64::NAN));
-            }
+        .zip(&dirs)
+        .map(|((a, b, width, _), dir)| {
             let normal = DVec2::new(dir.y, -dir.x);
             (*a + normal * *width, *b + normal * *width)
         })
@@ -376,23 +453,91 @@ fn joined_offset(segments: &[(DVec2, DVec2, f64)]) -> Result<Vec<DVec2>, String>
         return Err("Degenerate boundary in a seam allowance offset".into());
     }
     let count = segments.len();
-    let mut out = Vec::with_capacity(count + 4);
+    let mut out = Vec::with_capacity(count + 8);
     for i in 0..count {
         let previous = (i + count - 1) % count;
         let (pa, pb) = offsets[previous];
         let (ca, cb) = offsets[i];
-        let width = segments[previous].2.abs().max(segments[i].2.abs());
-        match line_intersection(pa, pb, ca, cb) {
-            Some(point) if point.distance(pb) <= MAX_MITER_RATIO * width.max(1e-6) => {
-                out.push(point);
+        let corner = segments[i].0;
+        let w_prev = segments[previous].2;
+        let w_curr = segments[i].2;
+        let width = w_prev.abs().max(w_curr.abs());
+        if width == 0. {
+            out.push(corner);
+            continue;
+        }
+        let d_prev = dirs[previous];
+        let d_curr = dirs[i];
+        let convex = d_prev.perp_dot(d_curr) > 1e-12;
+        let treatment = segments[i].3;
+        let miter_limit = MAX_MITER_RATIO * width.max(1e-6);
+        match treatment {
+            CornerTreatment::Miter => push_miter_join(&mut out, pa, pb, ca, cb, miter_limit),
+            CornerTreatment::Prolonged => {
+                let prolonged_limit = MAX_PROLONGED_RATIO * width.max(1e-6);
+                push_miter_join(&mut out, pa, pb, ca, cb, prolonged_limit);
             }
-            // Parallel edges: the offset endpoints already coincide.
-            None if pb.distance(ca) < 1e-9 => out.push(pb),
-            // A spike or a numerical miss becomes an explicit bevel, two points.
-            _ => {
-                out.push(pb);
-                out.push(ca);
+            CornerTreatment::AngledCut if convex => {
+                if pb.distance(ca) < 1e-9 {
+                    out.push(pb);
+                } else {
+                    out.push(pb);
+                    out.push(ca);
+                }
             }
+            CornerTreatment::Squared90 if convex => {
+                let orthogonal = d_prev.dot(d_curr).abs() < 1e-12;
+                if w_curr >= w_prev {
+                    let s = ca + d_curr * (pb - ca).dot(d_curr);
+                    if pb.distance(s) < 1e-9 || orthogonal {
+                        out.push(s);
+                    } else {
+                        out.push(pb);
+                        out.push(s);
+                    }
+                } else {
+                    let s = pb + d_prev * (ca - pb).dot(d_prev);
+                    if ca.distance(s) < 1e-9 || orthogonal {
+                        out.push(s);
+                    } else {
+                        out.push(s);
+                        out.push(ca);
+                    }
+                }
+            }
+            CornerTreatment::MirroredHem if convex => {
+                let orthogonal = d_prev.dot(d_curr).abs() < 1e-12;
+                let reflected = if w_curr >= w_prev {
+                    let fold = line_intersection(pa, pb, corner, corner + d_curr);
+                    let pa_ref = reflect_across_line(pa, corner, d_curr);
+                    let pb_ref = reflect_across_line(pb, corner, d_curr);
+                    let hem = line_intersection(pa_ref, pb_ref, ca, cb);
+                    fold.zip(hem).map(|(f, m)| (f, m, true))
+                } else {
+                    let fold = line_intersection(ca, cb, corner - d_prev, corner);
+                    let ca_ref = reflect_across_line(ca, corner, d_prev);
+                    let cb_ref = reflect_across_line(cb, corner, d_prev);
+                    let hem = line_intersection(ca_ref, cb_ref, pa, pb);
+                    fold.zip(hem).map(|(f, m)| (m, f, false))
+                };
+                match reflected {
+                    Some((first, second, first_is_fold))
+                        if first.is_finite()
+                            && second.is_finite()
+                            && first.distance(corner) <= miter_limit
+                            && second.distance(corner) <= miter_limit =>
+                    {
+                        if first.distance(second) < 1e-9 || orthogonal {
+                            out.push(if first_is_fold { second } else { first });
+                        } else {
+                            out.push(first);
+                            out.push(second);
+                        }
+                    }
+                    _ => push_miter_join(&mut out, pa, pb, ca, cb, miter_limit),
+                }
+            }
+            _ => push_miter_join(&mut out, pa, pb, ca, cb, miter_limit),
         }
     }
     Ok(out)
@@ -466,6 +611,15 @@ impl PolygonPattern {
         self.seam_allowances.get(edge).copied().unwrap_or(0.)
     }
 
+    /// Corner treatment stored for the corner at the start of `edge`, or
+    /// [`CornerTreatment::Miter`] when none is set.
+    pub fn corner_treatment_of(&self, edge: &str) -> CornerTreatment {
+        self.corner_treatments
+            .get(edge)
+            .copied()
+            .unwrap_or_default()
+    }
+
     /// A seam allowance applies to a closed boundary of the material (an outer
     /// edge or a hole rim). An open internal line has two sides, so it is not a
     /// cutting-contour boundary.
@@ -534,8 +688,14 @@ impl PolygonPattern {
         let mut outer_segments = vec![];
         for i in 0..self.points.len() {
             let width = self.allowance_of(&self.edges[i]);
-            for pair in self.edge_points(i)?.windows(2) {
-                outer_segments.push((pair[0], pair[1], width));
+            let corner_treatment = self.corner_treatment_of(&self.edges[i]);
+            for (seg_idx, pair) in self.edge_points(i)?.windows(2).enumerate() {
+                let treatment = if seg_idx == 0 {
+                    corner_treatment
+                } else {
+                    CornerTreatment::Miter
+                };
+                outer_segments.push((pair[0], pair[1], width, treatment));
             }
         }
         let outer = joined_offset(&outer_segments)?;
@@ -553,10 +713,12 @@ impl PolygonPattern {
             let mut segments = vec![];
             for i in 0..hole.points.len() {
                 let width = self.allowance_of(&hole.edges[i]);
+                let treatment = self.corner_treatment_of(&hole.edges[i]);
                 segments.push((
                     hole.points[i],
                     hole.points[(i + 1) % hole.points.len()],
                     width,
+                    treatment,
                 ));
             }
             if segments.iter().all(|s| s.2 == 0.) {
@@ -580,7 +742,7 @@ impl PolygonPattern {
                 let midpoint = offset[i].lerp(offset[(i + 1) % n], 0.5);
                 if let Some((distance, width)) = segments
                     .iter()
-                    .map(|(a, b, w)| (segment_distance(midpoint, *a, *b), w.abs()))
+                    .map(|(a, b, w, _)| (segment_distance(midpoint, *a, *b), w.abs()))
                     .min_by(|a, b| a.0.total_cmp(&b.0))
                     && width > 0.
                     && distance + 1e-9 < width
@@ -691,6 +853,13 @@ impl PolygonPattern {
                 ));
             }
         }
+        for edge in self.corner_treatments.keys() {
+            if !self.marking_edge_exists(edge) {
+                return Err(format!(
+                    "Corner treatment references unknown boundary {edge}"
+                ));
+            }
+        }
         self.cutting_contour()?;
         Ok(())
     }
@@ -763,6 +932,7 @@ mod tests {
             target_lengths: Default::default(),
             notches: Default::default(),
             seam_allowances: Default::default(),
+            corner_treatments: Default::default(),
         }
     }
 

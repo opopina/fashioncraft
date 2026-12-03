@@ -138,6 +138,7 @@ fn sample() -> GarmentTemplate {
                 vec![Notch::new(1. - 0.025 / 0.13, 0.005, NotchKind::Slit)],
             ),
         ]),
+        corner_treatments: Default::default(),
     });
     t.panels.push(pocket);
     t.compile().unwrap();

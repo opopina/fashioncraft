@@ -1,4 +1,6 @@
 //! One metric drafting board. Layout is presentation; rest contours remain local.
+#[path = "seam_walk.rs"]
+pub(super) mod seam_walk;
 use super::{
     authoring_ui::{Tool, segment_distance},
     *,
@@ -1338,6 +1340,9 @@ impl Atelier {
             Tool::Graphic => {
                 "Drag a graphic to move it · its corners scale it · its top handle turns it (Shift: 15°) · Delete removes it"
             }
+            Tool::WalkSeam => {
+                "Walk seam: click a sewn edge, slide along it or use Left/Right arrows · Shift+Click adds notches · Esc exits"
+            }
             _ => match self.prefs.navigation {
                 super::settings::NavigationMode::Mouse => {
                     "Right-click for tools · middle-drag to pan · wheel to zoom"
@@ -2657,6 +2662,8 @@ impl Atelier {
         let hud_open = self.numeric_hud_tick(ui.ctx(), rect, &response);
         if self.authoring.tool == Tool::Graphic {
             self.graphic_tool_events(&response, rect);
+        } else if self.authoring.tool == Tool::WalkSeam {
+            self.seam_walk_events(&response, rect);
         } else if !hud_open
             && !matches!(self.authoring.tool, Tool::Inspect | Tool::Measure)
             && !self.sewing_canvas_confirm(&response)
@@ -2669,6 +2676,9 @@ impl Atelier {
         }
         if self.authoring.tool == Tool::Graphic {
             self.paint_graphic_handles(ui, rect);
+        }
+        if self.authoring.tool == Tool::WalkSeam {
+            self.paint_seam_walk(ui, rect);
         }
         if self.authoring.tool == Tool::Measure {
             self.measure_board(ui, rect, &response);

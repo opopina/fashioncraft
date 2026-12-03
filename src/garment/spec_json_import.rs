@@ -989,6 +989,7 @@ fn build_panel(
         target_lengths: BTreeMap::new(),
         seam_allowances: BTreeMap::new(),
         notches: BTreeMap::new(),
+        corner_treatments: Default::default(),
     };
 
     let panel = Panel {

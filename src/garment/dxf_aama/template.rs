@@ -591,6 +591,7 @@ pub fn convert(piece: &Piece) -> Result<Converted, String> {
         target_lengths: BTreeMap::new(),
         seam_allowances: BTreeMap::new(),
         notches: BTreeMap::new(),
+        corner_treatments: Default::default(),
     };
     for (name, boundary) in edges.iter().zip(&rebuilt) {
         if let Some(c) = boundary.curve {

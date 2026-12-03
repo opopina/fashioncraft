@@ -1001,6 +1001,7 @@ mod tests {
             target_lengths: BTreeMap::new(),
             seam_allowances: BTreeMap::new(),
             notches: BTreeMap::new(),
+            corner_treatments: Default::default(),
         }
     }
 

@@ -187,6 +187,7 @@ pub fn shape_outline_polygon(
         target_lengths: Default::default(),
         seam_allowances: Default::default(),
         notches: Default::default(),
+        corner_treatments: Default::default(),
     })
 }
 
@@ -426,6 +427,7 @@ impl Spiral {
             target_lengths: Default::default(),
             seam_allowances: Default::default(),
             notches: Default::default(),
+            corner_treatments: Default::default(),
         })
     }
 }

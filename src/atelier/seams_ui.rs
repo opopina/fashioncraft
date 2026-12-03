@@ -146,6 +146,9 @@ impl Atelier {
         if let Some(id) = todo.edit {
             self.begin_seam_edit(&id);
         }
+        if let Some(id) = todo.walk {
+            self.start_seam_walk(id);
+        }
     }
 
     /// Edit › Select all seams: switch them all on or off, or delete them.
@@ -330,12 +333,14 @@ impl Atelier {
             let mut acted = false;
             if picked || hovered {
                 let size = Vec2::splat(22.);
-                let edit_rect = egui::Rect::from_min_size(
+                let walk_rect = egui::Rect::from_min_size(
                     egui::pos2(rect.left() + columns.actions, rect.center().y - 11.),
                     size,
                 );
+                let edit_rect = walk_rect.translate(Vec2::new(24., 0.));
                 let bin_rect = edit_rect.translate(Vec2::new(24., 0.));
                 for (r, icon, tip, key) in [
+                    (walk_rect, icons::Icon::Seam, "Walk seam", "walk"),
                     (edit_rect, icons::Icon::Edit, "Edit ranges / chain…", "edit"),
                     (
                         bin_rect,
@@ -358,10 +363,10 @@ impl Atelier {
                     icons::glyph(ui.painter(), r.shrink(4.), icon, ink, 1.4);
                     if response.clicked() {
                         acted = true;
-                        if key == "edit" {
-                            todo.edit = Some(seam.id.clone());
-                        } else {
-                            todo.remove = Some(seam.id.clone());
+                        match key {
+                            "walk" => todo.walk = Some(seam.id.clone()),
+                            "edit" => todo.edit = Some(seam.id.clone()),
+                            _ => todo.remove = Some(seam.id.clone()),
                         }
                     }
                 }
@@ -477,6 +482,16 @@ impl Atelier {
             });
         self.seam_tear_controls(ui, id);
         ui.horizontal_wrapped(|ui| {
+            if ui
+                .button(i18n::tr(ui_lang, "Walk seam"))
+                .on_hover_text(i18n::tr(
+                    ui_lang,
+                    "Roll side B along stationary side A on the 2D board to check ease and notches",
+                ))
+                .clicked()
+            {
+                todo.walk = Some(id.to_owned());
+            }
             let button = ui.button(i18n::tr(ui_lang, "Edit ranges / chain…"));
             self.smoke_target_ui(ui, "edit_seam", button.rect);
             if button.clicked() {
@@ -525,6 +540,7 @@ struct SeamActions {
     remove_all: bool,
     merge: Option<String>,
     edit: Option<String>,
+    walk: Option<String>,
 }
 
 /// Where the columns of the seams table start, from the row's left edge.
@@ -576,7 +592,7 @@ impl SeamColumns {
     const JOINS_FROM: f32 = 330.;
 
     fn new(width: f32) -> Self {
-        let actions = width - 50.;
+        let actions = width - 74.;
         let kind = actions - 46.;
         let name = 26.;
         let joins = if width < Self::JOINS_FROM {

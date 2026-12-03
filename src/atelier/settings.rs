@@ -352,24 +352,29 @@ pub(super) fn window(
         return;
     }
     let mut edited = false;
-    egui::Window::new("Preferences")
+    // The window's text in the language as the frame began, while `prefs` is edited below.
+    let language = prefs.language;
+    let tr = move |text| super::i18n::tr(language, text);
+    egui::Window::new(tr("Preferences"))
         .open(open)
         .resizable(true)
         .default_width(340.)
         .show(ctx, |ui| {
-            super::workspace::group_title(ui, "Appearance");
+            super::workspace::group_title(ui, tr("Appearance"));
             ui.horizontal(|ui| {
-                ui.label("Theme");
+                ui.label(tr("Theme"));
                 edited |= ui
-                    .selectable_value(&mut prefs.theme, ThemeChoice::Light, "Light")
+                    .selectable_value(&mut prefs.theme, ThemeChoice::Light, tr("Light"))
                     .changed();
                 edited |= ui
-                    .selectable_value(&mut prefs.theme, ThemeChoice::Dark, "Dark")
+                    .selectable_value(&mut prefs.theme, ThemeChoice::Dark, tr("Dark"))
                     .changed();
             });
-            ui.small("Viewport appearance: use the gear above the 3D view. Pane sizes: drag a divider; double-click to reset.");
+            ui.small(tr(
+                "Viewport appearance: use the gear above the 3D view. Pane sizes: drag a divider; double-click to reset.",
+            ));
             ui.horizontal(|ui| {
-                ui.label("Language");
+                ui.label(tr("Language"));
                 for language in super::i18n::Language::ALL {
                     edited |= ui
                         .selectable_value(&mut prefs.language, language, language.name())
@@ -377,42 +382,41 @@ pub(super) fn window(
                 }
             })
             .response
-            .on_hover_text("Language of the menus and the tool rows of the views");
+            .on_hover_text(tr("Language of the menus and the tool rows of the views"));
             ui.horizontal(|ui| {
-                ui.label("Keyboard map");
+                ui.label(tr("Keyboard map"));
                 for map in super::keymap::KeymapName::ALL {
                     edited |= ui
-                        .selectable_value(&mut prefs.keymap, map, map.label())
+                        .selectable_value(&mut prefs.keymap, map, tr(map.label()))
                         .changed();
                 }
             })
             .response
-            .on_hover_text(
+            .on_hover_text(tr(
                 "Compatible: the single keys garment designers know (S rectangle, H polygon, \
                  Cmd+K freeze…). FashionCraft classic: this editor's earlier keys (G, R, M, K, D)",
-            );
+            ));
             ui.horizontal(|ui| {
-                ui.label(super::i18n::tr(prefs.language, "Navigation"));
+                ui.label(tr("Navigation"));
                 for mode in NavigationMode::ALL {
                     edited |= ui
                         .selectable_value(
                             &mut prefs.navigation,
                             mode,
-                            super::i18n::tr(prefs.language, mode.label()),
+                            tr(mode.label()),
                         )
                         .changed();
                 }
             })
             .response
-            .on_hover_text(super::i18n::tr(
-                prefs.language,
+            .on_hover_text(tr(
                 "Trackpad: two-finger pan (2D) or orbit (3D), Shift+scroll pans 3D, pinch or Cmd/Ctrl+scroll zooms, Option/Alt+drag orbits 3D. Mouse: wheel zooms, middle or right drag pans or orbits.",
             ));
 
             ui.separator();
-            super::workspace::group_title(ui, "Board");
+            super::workspace::group_title(ui, tr("Board"));
             ui.horizontal(|ui| {
-                ui.label("Snap step (mm)");
+                ui.label(tr("Snap step (mm)"));
                 edited |= ui
                     .add(
                         egui::DragValue::new(&mut prefs.snap_mm)
@@ -423,18 +427,18 @@ pub(super) fn window(
             });
 
             ui.separator();
-            super::workspace::group_title(ui, "Overlays");
+            super::workspace::group_title(ui, tr("Overlays"));
             edited |= ui
-                .checkbox(&mut prefs.seam_links, "Seam links enabled at startup")
+                .checkbox(&mut prefs.seam_links, tr("Seam links enabled at startup"))
                 .changed();
             edited |= ui
-                .checkbox(&mut prefs.wireframe, "Wireframe enabled at startup")
+                .checkbox(&mut prefs.wireframe, tr("Wireframe enabled at startup"))
                 .changed();
 
             ui.separator();
-            super::workspace::group_title(ui, "Simulation defaults for next launch");
+            super::workspace::group_title(ui, tr("Simulation defaults for next launch"));
             ui.horizontal(|ui| {
-                ui.label("Time step (s)");
+                ui.label(tr("Time step (s)"));
                 edited |= ui
                     .add(
                         egui::DragValue::new(&mut prefs.dt)
@@ -444,7 +448,7 @@ pub(super) fn window(
                     .changed();
             });
             ui.horizontal(|ui| {
-                ui.label("Iterations");
+                ui.label(tr("Iterations"));
                 edited |= ui
                     .add(
                         egui::DragValue::new(&mut prefs.iterations)
@@ -454,7 +458,6 @@ pub(super) fn window(
                     .changed();
             });
             ui.separator();
-            let tr = |text| super::i18n::tr(prefs.language, text);
             super::workspace::group_title(ui, tr("AI agents"));
             let allow = ui.horizontal(|ui| {
                 let allow = ui.checkbox(
@@ -514,11 +517,11 @@ pub(super) fn window(
             );
             ui.separator();
             ui.horizontal(|ui| {
-                if ui.button("Restore defaults").clicked() {
+                if ui.button(tr("Restore defaults")).clicked() {
                     *prefs = Preferences::default();
                     edited = true;
                 }
-                ui.small(format!("Stored as {FILE_NAME} in the session folder"));
+                ui.small(super::i18n::trf!("Stored as {FILE_NAME} in the session folder"));
             });
         });
     *changed |= edited;
@@ -555,6 +558,8 @@ fn mcp_entry() -> String {
 /// Install the workspace chrome for the selected theme, and select that theme so
 /// widgets that branch on `dark_mode` agree with the installed palette.
 pub(super) fn apply(ctx: &egui::Context, prefs: &Preferences) {
+    // Text drawn where no `Language` value is at hand follows the preferences as well.
+    super::i18n::Language::show(prefs.language);
     ctx.set_theme(match prefs.theme {
         ThemeChoice::Light => egui::Theme::Light,
         ThemeChoice::Dark => egui::Theme::Dark,
@@ -578,6 +583,11 @@ mod tests {
         assert_eq!(prefs.ai.base_url, "http://127.0.0.1:18765/v1");
         let spanish = super::parse(r#"{"language": "Spanish"}"#);
         assert_eq!(spanish.language, super::super::i18n::Language::Spanish);
+        // The language is saved in snake case, and reads under its own names too.
+        let saved = super::parse(r#"{"language": "chinese"}"#);
+        assert_eq!(saved.language, super::super::i18n::Language::Chinese);
+        let named = super::parse(r#"{"language": "简体中文"}"#);
+        assert_eq!(named.language, super::super::i18n::Language::Chinese);
         assert_eq!(super::parse("not json"), super::Preferences::default());
     }
 
@@ -763,5 +773,76 @@ mod tests {
             reviewed
         );
         assert!(!ctx.style_of(egui::Theme::Light).visuals.dark_mode);
+    }
+
+    /// The window is drawn in the language the preferences name, its message with a value
+    /// included.
+    #[test]
+    fn the_window_is_drawn_in_the_language_of_the_preferences() {
+        use super::super::i18n::Language;
+        let ctx = egui::Context::default();
+        // What the window draws with these preferences, a text a line.
+        let drawn = |prefs: &mut Preferences| -> Vec<String> {
+            apply(&ctx, prefs);
+            // The fonts a context is given take effect on its next pass, and a new window's
+            // first pass only sizes it: the second frame is the first that shows its text.
+            let frame = |prefs: &mut Preferences, changed: &mut bool| {
+                let mut open = true;
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(1280., 960.),
+                        )),
+                        ..Default::default()
+                    },
+                    |ctx| window(ctx, &mut open, prefs, changed),
+                );
+                output.textures_delta.clear();
+                output
+            };
+            let mut changed = false;
+            let _ = frame(prefs, &mut changed);
+            let output = frame(prefs, &mut changed);
+            // The texts of the window, those of the groups it nests included.
+            fn texts_of(shapes: &[egui::Shape], out: &mut Vec<String>) {
+                for shape in shapes {
+                    match shape {
+                        egui::Shape::Text(text) => out.push(text.galley.text().to_owned()),
+                        egui::Shape::Vec(inner) => texts_of(inner, out),
+                        _ => {}
+                    }
+                }
+            }
+            let mut texts = Vec::new();
+            for clipped in &output.shapes {
+                texts_of(std::slice::from_ref(&clipped.shape), &mut texts);
+            }
+            texts
+        };
+        let mut prefs = Preferences {
+            language: Language::Chinese,
+            ..Preferences::default()
+        };
+        let chinese = drawn(&mut prefs).join("\n");
+        for text in [
+            "首选项",
+            "外观",
+            "主题",
+            "浅色",
+            "吸附步长（mm）",
+            "启动时显示线框",
+            "恢复默认值",
+        ] {
+            assert!(chinese.contains(text), "{text:?} is not drawn: {chinese}");
+        }
+        // The message with a value comes from its template.
+        assert!(
+            chinese.contains("以 preferences.json 为名保存在会话文件夹中"),
+            "{chinese}"
+        );
+        prefs.language = Language::English;
+        let english = drawn(&mut prefs).join("\n");
+        assert!(english.contains("Snap step (mm)"), "{english}");
     }
 }

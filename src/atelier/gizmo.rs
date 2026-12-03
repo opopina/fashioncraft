@@ -386,20 +386,24 @@ impl Atelier {
                 format!(
                     "{} · {} · {}{}",
                     if gesture.subtract {
-                        "Subtract"
+                        super::i18n::tr(self.prefs.language, "Subtract")
                     } else if gesture.add {
-                        "Add"
+                        super::i18n::tr(self.prefs.language, "Add")
                     } else {
-                        "Replace"
+                        super::i18n::tr(self.prefs.language, "Replace")
                     },
                     if gesture.through {
-                        "through"
+                        super::i18n::tr(self.prefs.language, "through")
                     } else {
-                        "visible"
+                        super::i18n::tr(self.prefs.language, "visible")
                     },
-                    if gesture.lasso { "lasso" } else { "box" },
+                    if gesture.lasso {
+                        super::i18n::tr(self.prefs.language, "lasso")
+                    } else {
+                        super::i18n::tr(self.prefs.language, "box")
+                    },
                     if gesture.overflow {
-                        " · too complex"
+                        super::i18n::tr(self.prefs.language, " · too complex")
                     } else {
                         ""
                     }

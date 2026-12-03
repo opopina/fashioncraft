@@ -212,7 +212,10 @@ impl Atelier {
                             let name = file.display().to_string();
                             let row = ui
                                 .selectable_label(false, &name)
-                                .on_hover_text(format!("Double-click: {}", verb.to_lowercase()));
+                                .on_hover_text(i18n::trf!(
+                                    "Double-click: {}",
+                                    i18n::tr(ui_lang, verb).to_lowercase()
+                                ));
                             if ui.small_button(i18n::tr(ui_lang, verb)).clicked()
                                 || row.double_clicked()
                             {

@@ -56,6 +56,8 @@ mod board_media;
 mod camera_props_ui;
 #[path = "atelier/camera_views.rs"]
 mod camera_views;
+#[path = "atelier/chinese.rs"]
+mod chinese;
 #[path = "atelier/chrome.rs"]
 mod chrome;
 #[path = "atelier/command_palette.rs"]
@@ -1748,7 +1750,10 @@ fn show_toolbar(
                         .extra_letter_spacing(1.)
                         .color(ui.visuals().warn_fg_color),
                 )
-                .on_hover_text("Early alpha · built on ClothCraft by erythrofr and contributors");
+                .on_hover_text(i18n::tr(
+                    state.language,
+                    "Early alpha · built on ClothCraft by erythrofr and contributors",
+                ));
             let language = state.language;
             let compact = ui.ctx().content_rect().width() < 1140.;
             ui.add_space(12.);
@@ -1977,24 +1982,21 @@ fn show_status_bar(
                     ui.add_space(8.);
                     ui.add(
                         egui::Label::new(
-                            egui::RichText::new(format!(
-                                "{:.0} steps/s · {:.2}×",
-                                speed / dt_s,
-                                speed
-                            ))
-                            .small()
-                            .color(if speed >= 0.95 {
-                                ui.visuals().weak_text_color()
-                            } else {
-                                ui.visuals().warn_fg_color
-                            }),
+                            egui::RichText::new(i18n::trf!("{:.0} steps/s · {:.2}×", speed / dt_s, speed))
+                                .small()
+                                .color(if speed >= 0.95 {
+                                    ui.visuals().weak_text_color()
+                                } else {
+                                    ui.visuals().warn_fg_color
+                                }),
                         )
                         .wrap_mode(egui::TextWrapMode::Extend)
                         .selectable(false),
                     )
-                    .on_hover_text(
+                    .on_hover_text(i18n::tr(
+                        language,
                         "Actual physical time advanced per wall-clock second. Independent of render FPS.",
-                    );
+                    ));
                 }
                 // Simulated time and where the solver runs, at rest as while simulating.
                 ui.add_space(8.);
@@ -2600,7 +2602,7 @@ mod command_action_tests {
 
     #[test]
     fn toolbar_and_status_bar_do_not_clip_at_laptop_widths() {
-        for language in [i18n::Language::English, i18n::Language::Spanish] {
+        for language in i18n::Language::ALL {
             for width in [1040., 1140., 1280., 1360., 1440., 1512.] {
                 let ctx = egui::Context::default();
                 let mut view_mode = layout::ViewMode::Split;

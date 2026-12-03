@@ -420,7 +420,7 @@ impl Atelier {
                                     .selected_text(t("Presets"))
                                     .show_ui(ui, |ui| {
                                         for (w, h, label) in SIZES {
-                                            if ui.selectable_label(false, label).clicked() {
+                                            if ui.selectable_label(false, t(label)).clicked() {
                                                 (s.width, s.height) = (w, h);
                                             }
                                         }

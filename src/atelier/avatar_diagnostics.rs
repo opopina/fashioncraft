@@ -119,7 +119,12 @@ impl Inspector {
                 ctx.request_repaint();
             }) {
             Ok(_) => self.pending = Some(Arc::new(Mutex::new(receive))),
-            Err(error) => self.error = Some(format!("Could not start inspection: {error}")),
+            Err(error) => {
+                self.error = Some(crate::fitting_editor::i18n::trf!(
+                    "Could not start inspection: {}",
+                    error
+                ))
+            }
         }
     }
 }
@@ -154,7 +159,7 @@ pub(super) fn show(
     if action(
         ui,
         "avatar.inspect",
-        "Inspect collision mesh",
+        crate::fitting_editor::i18n::tr_ui("Inspect collision mesh"),
         inspector.pending.is_none(),
     ) {
         request = Some(Action::Inspect);
@@ -162,26 +167,32 @@ pub(super) fn show(
     if action(
         ui,
         "avatar.check_start",
-        "Check current initialization",
+        crate::fitting_editor::i18n::tr_ui("Check current initialization"),
         inspector.pending.is_none() && !playing && !worker_pending,
     ) {
         request = Some(Action::CheckStart);
     }
-    ui.small("Static triangle surface used by collisions. Cosmetic visibility does not remove collision geometry.");
+    ui.small(crate::fitting_editor::i18n::tr_ui(
+        "Static triangle surface used by collisions. Cosmetic visibility does not remove collision geometry.",
+    ));
     if playing || worker_pending {
-        ui.small("Pause simulation before checking initialization.");
+        ui.small(crate::fitting_editor::i18n::tr_ui(
+            "Pause simulation before checking initialization.",
+        ));
     }
-    ui.small(format!(
+    ui.small(crate::fitting_editor::i18n::trf!(
         "VBD / OGC contact radius: {:.3} mm",
         settings.contact.radius * 1000.
     ));
-    ui.small(format!(
+    ui.small(crate::fitting_editor::i18n::trf!(
         "Reference penalty collider only: clearance {:.3} mm · stiffness {:.3e} N/m",
         scene.collider.clearance * 1000.,
         scene.collider.stiffness
     ));
     if inspector.pending.is_some() {
-        ui.small("Inspecting a captured snapshot on CPU…");
+        ui.small(crate::fitting_editor::i18n::tr_ui(
+            "Inspecting a captured snapshot on CPU…",
+        ));
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(100));
     }
@@ -191,11 +202,13 @@ pub(super) fn show(
     if let Some(sample) = &inspector.sample {
         let current = sample.current(Stamp::new(scene, generation));
         ui.small(if current {
-            "Current snapshot"
+            crate::fitting_editor::i18n::tr_ui("Current snapshot")
         } else {
-            "Stale snapshot — inspect again after editing or simulation"
+            crate::fitting_editor::i18n::tr_ui(
+                "Stale snapshot — inspect again after editing or simulation",
+            )
         });
-        ui.small(format!(
+        ui.small(crate::fitting_editor::i18n::trf!(
             "Generation {} · captured at {:.6} s · CPU {:.2} ms",
             sample.stamp.generation,
             f64::from_bits(sample.stamp.time),
@@ -206,57 +219,77 @@ pub(super) fn show(
                 ui.colored_label(egui::Color32::LIGHT_RED, error);
             }
             Ok(r) => {
-                ui.small(format!(
+                ui.small(crate::fitting_editor::i18n::trf!(
                     "{} vertices ({} referenced) · {} triangles",
-                    r.vertices, r.used_vertices, r.triangles
+                    r.vertices,
+                    r.used_vertices,
+                    r.triangles
                 ));
-                ui.small(format!(
+                ui.small(crate::fitting_editor::i18n::trf!(
                     "Size: {:.3} × {:.3} × {:.3} m",
                     r.max.x - r.min.x,
                     r.max.y - r.min.y,
                     r.max.z - r.min.z
                 ));
-                ui.small(format!(
+                ui.small(crate::fitting_editor::i18n::trf!(
                     "Min: {:.3}, {:.3}, {:.3} m",
-                    r.min.x, r.min.y, r.min.z
+                    r.min.x,
+                    r.min.y,
+                    r.min.z
                 ));
-                ui.small(format!(
+                ui.small(crate::fitting_editor::i18n::trf!(
                     "Max: {:.3}, {:.3}, {:.3} m",
-                    r.max.x, r.max.y, r.max.z
+                    r.max.x,
+                    r.max.y,
+                    r.max.z
                 ));
-                ui.small(format!(
+                ui.small(crate::fitting_editor::i18n::trf!(
                     "Open edges: {} · nonmanifold edges: {}",
-                    r.boundary_edges, r.nonmanifold_edges
+                    r.boundary_edges,
+                    r.nonmanifold_edges
                 ));
-                ui.small(format!(
+                ui.small(crate::fitting_editor::i18n::trf!(
                     "Inconsistent two-face edges: {} · duplicate faces: {}",
-                    r.inconsistent_two_face_edges, r.duplicate_triangles
+                    r.inconsistent_two_face_edges,
+                    r.duplicate_triangles
                 ));
-                ui.small(&r.fingerprint).on_hover_text("Order-sensitive geometry fingerprint, not a security hash or collision certificate.");
+                ui.small(&r.fingerprint).on_hover_text(crate::fitting_editor::i18n::tr_ui(
+                    "Order-sensitive geometry fingerprint, not a security hash or collision certificate.",
+                ));
             }
         }
         match &sample.initialization {
             None => {
-                ui.small("Cloth initialization: not checked.");
+                ui.small(crate::fitting_editor::i18n::tr_ui(
+                    "Cloth initialization: not checked.",
+                ));
             }
             Some(Ok(())) => {
                 ui.small(if current {
-                    "Captured state passed the existing VBD initialization checks."
+                    crate::fitting_editor::i18n::tr_ui(
+                        "Captured state passed the existing VBD initialization checks.",
+                    )
                 } else {
-                    "The old captured state passed; the current state has not been checked."
+                    crate::fitting_editor::i18n::tr_ui(
+                        "The old captured state passed; the current state has not been checked.",
+                    )
                 });
             }
             Some(Err(error)) => {
                 ui.colored_label(
                     egui::Color32::LIGHT_RED,
-                    format!("Captured initialization failed: {error}"),
+                    crate::fitting_editor::i18n::trf!("Captured initialization failed: {}", error),
                 );
             }
         }
     } else {
-        ui.small("No inspection yet. Analysis runs only when requested.");
+        ui.small(crate::fitting_editor::i18n::tr_ui(
+            "No inspection yet. Analysis runs only when requested.",
+        ));
     }
-    ui.small("Indexed topology only; no welding or avatar self-intersection test. Start checks use production sewing exclusions and do not certify global inside/outside containment. No repairs or solver changes.");
+    ui.small(crate::fitting_editor::i18n::tr_ui(
+        "Indexed topology only; no welding or avatar self-intersection test. Start checks use production sewing exclusions and do not certify global inside/outside containment. No repairs or solver changes.",
+    ));
     if let Some(request) = request {
         inspector.start(request, scene, generation, ui.ctx());
     }

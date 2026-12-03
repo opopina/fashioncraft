@@ -326,13 +326,13 @@ impl Atelier {
 /// 3D view bar: preset directions, framing, restore and the projection toggle.
 pub(super) fn view_bar(ui: &mut egui::Ui, camera: &mut Camera, bounds: ViewBounds) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(egui::RichText::new("View").small());
+        ui.label(egui::RichText::new(i18n::tr_ui("View")).small());
         for preset in PresetView::ALL {
             if ui
-                .selectable_label(false, preset.label())
-                .on_hover_text(format!(
+                .selectable_label(false, i18n::tr_ui(preset.label()))
+                .on_hover_text(i18n::trf!(
                     "Look at the model from the {} direction",
-                    preset.label()
+                    i18n::tr_ui(preset.label())
                 ))
                 .clicked()
             {
@@ -342,8 +342,8 @@ pub(super) fn view_bar(ui: &mut egui::Ui, camera: &mut Camera, bounds: ViewBound
         ui.separator();
         let all = center_radius(bounds.all);
         if ui
-            .add_enabled(all.is_some(), egui::Button::new("Frame all"))
-            .on_hover_text("Frame the garment and the mannequin")
+            .add_enabled(all.is_some(), egui::Button::new(i18n::tr_ui("Frame all")))
+            .on_hover_text(i18n::tr_ui("Frame the garment and the mannequin"))
             .clicked()
             && let Some((center, radius)) = all
         {
@@ -351,8 +351,11 @@ pub(super) fn view_bar(ui: &mut egui::Ui, camera: &mut Camera, bounds: ViewBound
         }
         let selection = center_radius(bounds.selection);
         if ui
-            .add_enabled(selection.is_some(), egui::Button::new("Frame selection"))
-            .on_hover_text("Frame the selected piece")
+            .add_enabled(
+                selection.is_some(),
+                egui::Button::new(i18n::tr_ui("Frame selection")),
+            )
+            .on_hover_text(i18n::tr_ui("Frame the selected piece"))
             .clicked()
             && let Some((center, radius)) = selection
         {
@@ -360,26 +363,33 @@ pub(super) fn view_bar(ui: &mut egui::Ui, camera: &mut Camera, bounds: ViewBound
         }
         ui.separator();
         if ui
-            .add_enabled(camera.has_saved_pose(), egui::Button::new("Restore"))
-            .on_hover_text("Swap back to the view from before the last preset or frame")
+            .add_enabled(
+                camera.has_saved_pose(),
+                egui::Button::new(i18n::tr_ui("Restore")),
+            )
+            .on_hover_text(i18n::tr_ui(
+                "Swap back to the view from before the last preset or frame",
+            ))
             .clicked()
         {
             camera.restore_pose();
         }
         let projection = if camera.orthographic {
-            "Orthographic"
+            i18n::tr_ui("Orthographic")
         } else {
-            "Perspective"
+            i18n::tr_ui("Perspective")
         };
         if ui
             .selectable_label(camera.orthographic, projection)
-            .on_hover_text("Switch between the matched perspective and orthographic projections")
+            .on_hover_text(i18n::tr_ui(
+                "Switch between the matched perspective and orthographic projections",
+            ))
             .clicked()
         {
             camera.toggle_projection();
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.small(format!("distance {:.2} m", camera.distance));
+            ui.small(i18n::trf!("distance {:.2} m", camera.distance));
         });
     });
 }
@@ -387,17 +397,17 @@ pub(super) fn view_bar(ui: &mut egui::Ui, camera: &mut Camera, bounds: ViewBound
 /// 2D board bar: view rotation, fit and reset. Presentation only.
 pub(super) fn board_bar(ui: &mut egui::Ui, board: &mut Board, navigation: NavigationMode) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(egui::RichText::new("Board view").small());
+        ui.label(egui::RichText::new(i18n::tr_ui("Board view")).small());
         if ui
-            .button("Rotate -90°")
-            .on_hover_text("Turn the board a quarter turn anticlockwise")
+            .button(i18n::tr_ui("Rotate -90°"))
+            .on_hover_text(i18n::tr_ui("Turn the board a quarter turn anticlockwise"))
             .clicked()
         {
             board.rotate_view_by(-90.);
         }
         if ui
-            .button("Rotate +90°")
-            .on_hover_text("Turn the board a quarter turn clockwise")
+            .button(i18n::tr_ui("Rotate +90°"))
+            .on_hover_text(i18n::tr_ui("Turn the board a quarter turn clockwise"))
             .clicked()
         {
             board.rotate_view_by(90.);
@@ -410,28 +420,28 @@ pub(super) fn board_bar(ui: &mut egui::Ui, board: &mut Board, navigation: Naviga
                     .range(-180.0..=180.0)
                     .suffix("°"),
             )
-            .on_hover_text("Board view angle in degrees")
+            .on_hover_text(i18n::tr_ui("Board view angle in degrees"))
             .changed()
         {
             board.set_view_rotation_degrees(degrees);
         }
         ui.separator();
         if ui
-            .button("Fit all")
-            .on_hover_text("Fit every piece in the window")
+            .button(i18n::tr_ui("Fit all"))
+            .on_hover_text(i18n::tr_ui("Fit every piece in the window"))
             .clicked()
         {
             board.request_fit();
         }
         if ui
-            .button("Reset view")
-            .on_hover_text("Reset the rotation and fit the pieces again")
+            .button(i18n::tr_ui("Reset view"))
+            .on_hover_text(i18n::tr_ui("Reset the rotation and fit the pieces again"))
             .clicked()
         {
             board.reset_view();
         }
         ui.separator();
-        ui.label(egui::RichText::new(hint_2d_view(navigation)).small());
+        ui.label(egui::RichText::new(i18n::tr_ui(hint_2d_view(navigation))).small());
     });
 }
 

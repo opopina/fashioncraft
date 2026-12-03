@@ -199,21 +199,28 @@ impl ImportUi {
     }
     fn controls(&mut self, ui: &mut egui::Ui, template: &GarmentTemplate) -> Option<Action> {
         ui.set_width((ui.ctx().content_rect().width() - 64.).clamp(180., 620.));
-        ui.heading("Import SVG patterns");
+        ui.heading(crate::fitting_editor::i18n::tr_ui("Import SVG patterns"));
         let mut action = None;
         let height = (ui.ctx().content_rect().height() - 150.).clamp(100., 650.);
         egui::ScrollArea::vertical().id_salt("svg-details").auto_shrink([false,false]).max_height(height).min_scrolled_height(height).show(ui, |ui| {
-            if button(ui, "svg.choose", "Choose SVG…", true) { action = Some(Action::Choose); }
+            if button(ui, "svg.choose", crate::fitting_editor::i18n::tr_ui("Choose SVG…"), true) { action = Some(Action::Choose); }
             if let Some(s) = &self.source { ui.label(s.path.display().to_string()); }
-            ui.small("Physical units required · +Y down · no automatic holes or sewing");
-            if field(ui, "svg.tolerance", "Curve chord error (mm)", &mut self.tolerance_mm) { self.invalidate(); }
-            if button(ui, "svg.refresh", "Update preview", self.source.is_some()) { self.refresh(); }
-            if self.source.is_some() && !self.current() { ui.colored_label(egui::Color32::YELLOW, "Update preview and review the outlines again"); }
+            ui.small(crate::fitting_editor::i18n::tr_ui(
+                "Physical units required · +Y down · no automatic holes or sewing",
+            ));
+            if field(ui, "svg.tolerance", crate::fitting_editor::i18n::tr_ui("Curve chord error (mm)"), &mut self.tolerance_mm) { self.invalidate(); }
+            if button(ui, "svg.refresh", crate::fitting_editor::i18n::tr_ui("Update preview"), self.source.is_some()) { self.refresh(); }
+            if self.source.is_some() && !self.current() { ui.colored_label(egui::Color32::YELLOW, crate::fitting_editor::i18n::tr_ui("Update preview and review the outlines again")); }
             if let Some(e) = &self.error { ui.colored_label(egui::Color32::LIGHT_RED, e); }
             if let Some(d) = &self.drawing {
-                ui.label(format!("{} closed outlines · dimensions in millimetres", d.outlines.len()));
+                ui.label(crate::fitting_editor::i18n::trf!(
+                    "{} closed outlines · dimensions in millimetres",
+                    d.outlines.len()
+                ));
                 preview(ui, d, &self.selected);
-                ui.small("Display-only sampling; full geometry is used on Apply.");
+                ui.small(crate::fitting_editor::i18n::tr_ui(
+                    "Display-only sampling; full geometry is used on Apply.",
+                ));
                 egui::ScrollArea::vertical().id_salt("svg-outlines").max_height(140.).show_rows(ui,22.,d.outlines.len(), |ui, rows| {
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
                     for i in rows {
@@ -225,19 +232,26 @@ impl ImportUi {
                         if r.changed() { if selected { self.selected.insert(i); } else { self.selected.remove(&i); } self.acknowledged = false; }
                     }
                 });
-                ui.label("Conversion losses");
+                ui.label(crate::fitting_editor::i18n::tr_ui("Conversion losses"));
                 for loss in &d.losses { ui.label(loss); }
             }
-            field(ui,"svg.mesh","Mesh spacing (mm, 3–500)",&mut self.mesh_mm);
-            egui::ComboBox::from_id_salt("svg-fabric").selected_text(template.fabrics.iter().find(|f|f.id==self.fabric).map(|f|f.name.as_str()).unwrap_or("Choose fabric")).show_ui(ui,|ui| {
+            field(ui,"svg.mesh",crate::fitting_editor::i18n::tr_ui("Mesh spacing (mm, 3–500)"),&mut self.mesh_mm);
+            egui::ComboBox::from_id_salt("svg-fabric").selected_text(template.fabrics.iter().find(|f|f.id==self.fabric).map(|f|f.name.as_str()).unwrap_or(crate::fitting_editor::i18n::tr_ui("Choose fabric"))).show_ui(ui,|ui| {
                 for f in &template.fabrics { let r=ui.selectable_value(&mut self.fabric,f.id.clone(),&f.name); named(ui,&r,&format!("svg.fabric.{}",f.id)); }
             });
-            ui.small("New pieces are arranged to the right of the avatar and cloth. Existing panels keep their drape; caches rebuild. No seams are inferred.");
-            let r=ui.checkbox(&mut self.acknowledged,"Accept these losses and import only the selected outlines"); named(ui,&r,"svg.acknowledge");
+            ui.small(crate::fitting_editor::i18n::tr_ui(
+                "New pieces are arranged to the right of the avatar and cloth. Existing panels keep their drape; caches rebuild. No seams are inferred.",
+            ));
+            let r=ui.checkbox(&mut self.acknowledged,crate::fitting_editor::i18n::tr_ui("Accept these losses and import only the selected outlines")); named(ui,&r,"svg.acknowledge");
         });
         ui.separator();
         ui.horizontal(|ui| {
-            if button(ui, "svg.cancel", "Cancel", true) {
+            if button(
+                ui,
+                "svg.cancel",
+                crate::fitting_editor::i18n::tr_ui("Cancel"),
+                true,
+            ) {
                 action = Some(Action::Cancel);
             }
             let mesh_ok = metres(&self.mesh_mm).is_ok_and(|n| (0.003..=0.5).contains(&n));
@@ -245,7 +259,7 @@ impl ImportUi {
             if button(
                 ui,
                 "svg.confirm",
-                &format!("Add {} panel(s)", self.selected.len()),
+                &crate::fitting_editor::i18n::trf!("Add {} panel(s)", self.selected.len()),
                 self.current()
                     && self.acknowledged
                     && !self.selected.is_empty()

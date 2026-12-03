@@ -80,7 +80,7 @@ impl Atelier {
                         (Tool::InternalLine, icons::Icon::Pen, "Internal line"),
                         (Tool::Measure, icons::Icon::Measure, "Measure"),
                     ] {
-                        let button = icons::tool_button(ui, icon, name, self.authoring.tool == tool, i18n::tr(ui_lang, "Choose, then drag on the 2D board. Shift makes a circle or square."));
+                        let button = icons::tool_button(ui, icon, i18n::tr(ui_lang, name), self.authoring.tool == tool, i18n::tr(ui_lang, "Choose, then drag on the 2D board. Shift makes a circle or square."));
                         self.smoke_target(&format!("quick_{name}"), button.rect.center());
                         if button.clicked() { self.set_authoring_tool(tool, false); close = true; }
                     }
@@ -97,7 +97,7 @@ impl Atelier {
                 ui.add_enabled_ui(active.is_some(), |ui| {
                     ui.horizontal(|ui| {
                         for (axis, label) in [(MirrorAxis::X, "Flip X"), (MirrorAxis::Y, "Flip Y")] {
-                            if icons::tool_button(ui, icons::Icon::Mirror, label, false, i18n::tr(ui_lang, "Reflect in local pattern coordinates; one undoable edit")).clicked() {
+                            if icons::tool_button(ui, icons::Icon::Mirror, i18n::tr(ui_lang, label), false, i18n::tr(ui_lang, "Reflect in local pattern coordinates; one undoable edit")).clicked() {
                                 close = self.edit(Command::Mirror { panel: active.clone().unwrap(), axis, copy_side: None });
                             }
                         }
@@ -125,7 +125,7 @@ impl Atelier {
                 ui.add_enabled_ui(pair.is_some(), |ui| {
                     ui.horizontal(|ui| {
                         for (op, icon, name) in [(BooleanOp::Union, icons::Icon::Union, "Union"), (BooleanOp::Difference, icons::Icon::Subtract, "A − B"), (BooleanOp::Intersection, icons::Icon::Intersect, "Intersect")] {
-                            let button = icons::tool_button(ui, icon, name, false, i18n::tr(ui_lang, "Uses the two selected pieces' 2D overlap. Failed edits leave the document intact."));
+                            let button = icons::tool_button(ui, icon, i18n::tr(ui_lang, name), false, i18n::tr(ui_lang, "Uses the two selected pieces' 2D overlap. Failed edits leave the document intact."));
                             self.smoke_target(&format!("quick_{name}"), button.rect.center());
                             if button.clicked() {
                                 let (a, b) = pair.clone().unwrap();

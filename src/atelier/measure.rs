@@ -56,7 +56,7 @@ impl Atelier {
                 delta.y.atan2(delta.x).to_degrees()
             )
         } else {
-            "Click the first point · then click the second point".into()
+            i18n::tr_ui("Click the first point · then click the second point").into()
         };
         let galley = painter.layout_no_wrap(
             text,

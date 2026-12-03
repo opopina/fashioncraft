@@ -780,7 +780,7 @@ impl Atelier {
                 }
                 if tell {
                     self.assistant.attach_note =
-                        Some(format!("The clipboard could not be read: {e}"));
+                        Some(i18n::trf!("The clipboard could not be read: {e}", e = e));
                 }
                 return false;
             }
@@ -808,8 +808,9 @@ impl Atelier {
             Err(arboard::Error::ContentNotAvailable) => {}
             Err(e) => {
                 if tell {
-                    self.assistant.attach_note = Some(format!(
-                        "The picture on the clipboard could not be read: {e}"
+                    self.assistant.attach_note = Some(i18n::trf!(
+                        "The picture on the clipboard could not be read: {e}",
+                        e = e
                     ))
                 }
             }
@@ -1554,7 +1555,7 @@ impl Atelier {
                 .unwrap_or_else(|e| e.into_inner());
             if conversation.provider() != settings.provider {
                 if !conversation.is_empty() {
-                    self.assistant.entries.push(Entry::Notice(format!(
+                    self.assistant.entries.push(Entry::Notice(i18n::trf!(
                         "A new conversation with {}.",
                         settings.provider.label()
                     )));
@@ -1887,7 +1888,7 @@ impl Atelier {
                     self.assistant.key_message =
                         assistant_keys::save(provider, &self.assistant.key_input)
                             .err()
-                            .map(|e| format!("Could not save the key: {e}"));
+                            .map(|e| i18n::trf!("Could not save the key: {e}", e = e));
                     self.assistant.key_input.clear();
                     self.assistant.key = None;
                 }
@@ -1901,7 +1902,7 @@ impl Atelier {
                     if ui.small_button(tr("Forget it")).clicked() {
                         self.assistant.key_message = assistant_keys::forget(provider)
                             .err()
-                            .map(|e| format!("Could not remove the key: {e}"));
+                            .map(|e| i18n::trf!("Could not remove the key: {e}", e = e));
                         self.assistant.key = None;
                     }
                 }

@@ -106,17 +106,25 @@ pub(super) fn execute(
             let value = Presentation::capture(camera, appearance)?;
             let bytes = serde_json::to_vec_pretty(&value).map_err(|e| e.to_string())?;
             fashioncraft::document::atomic_write(path, &bytes)?;
-            Ok(format!("Presentation saved to {}", path.display()))
+            Ok(super::i18n::trf!(
+                "Presentation saved to {}",
+                path.display()
+            ))
         }
         Action::Restore => {
             Presentation::load(path)?.apply(camera, appearance);
-            Ok("Presentation restored · camera, lighting, background and floor".into())
+            Ok(
+                super::i18n::tr_ui(
+                    "Presentation restored · camera, lighting, background and floor",
+                )
+                .into(),
+            )
         }
     }
 }
 
 pub(super) fn menu_button() -> egui::containers::menu::SubMenuButton<'static> {
-    egui::containers::menu::SubMenuButton::new("Presentation").config(
+    egui::containers::menu::SubMenuButton::new(super::i18n::tr_ui("Presentation")).config(
         egui::containers::menu::MenuConfig::new()
             .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside),
     )
@@ -127,7 +135,9 @@ pub(super) fn controls(
     enabled: bool,
     appearance: &mut Appearance,
 ) -> Option<Action> {
-    ui.small("World-space lighting · presentation only");
+    ui.small(super::i18n::tr_ui(
+        "World-space lighting · presentation only",
+    ));
     ui.add_enabled_ui(enabled, |ui| {
         let light = &mut appearance.lighting;
         for (id, label, value, range) in [
@@ -172,10 +182,10 @@ pub(super) fn controls(
                         .speed(if angular { 1. } else { 0.01 })
                         .suffix(if angular { "°" } else { "×" }),
                 );
-                ui.label(label);
+                ui.label(super::i18n::tr_ui(label));
             });
         }
-        let reset = ui.button("Reset lighting");
+        let reset = ui.button(super::i18n::tr_ui("Reset lighting"));
         #[cfg(test)]
         super::authoring_smoke::widget_harness::named(ui, &reset, "presentation.light.reset");
         if reset.clicked() {
@@ -191,7 +201,7 @@ pub(super) fn controls(
             Action::Restore,
         ),
     ] {
-        let r = ui.add_enabled(enabled, egui::Button::new(label));
+        let r = ui.add_enabled(enabled, egui::Button::new(super::i18n::tr_ui(label)));
         #[cfg(test)]
         super::authoring_smoke::widget_harness::named(ui, &r, id);
         #[cfg(not(test))]
@@ -200,7 +210,9 @@ pub(super) fn controls(
             action = Some(value);
         }
     }
-    ui.small("Save replaces presentation.json in this session folder. Restore leaves the garment and simulation unchanged.");
+    ui.small(super::i18n::tr_ui(
+        "Save replaces presentation.json in this session folder. Restore leaves the garment and simulation unchanged.",
+    ));
     action
 }
 

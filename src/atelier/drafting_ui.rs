@@ -122,7 +122,7 @@ impl Atelier {
                 ui.horizontal_wrapped(|ui| {
                     for (axis, label) in [(MirrorAxis::X, "Mirror X"), (MirrorAxis::Y, "Mirror Y")]
                     {
-                        if ui.button(label).clicked() {
+                        if ui.button(i18n::tr(ui_lang, label)).clicked() {
                             self.edit(Command::Mirror {
                                 panel: panel.id.clone(),
                                 axis,
@@ -166,7 +166,7 @@ impl Atelier {
             .cloned();
         if let Some(link) = link {
             let partner = if link.a == panel { link.b } else { link.a };
-            ui.strong(format!("Linked mirror {:?} · {partner}", link.axis));
+            ui.strong(i18n::trf!("Linked mirror {:?} · {partner}", link.axis));
             ui.small(i18n::tr(ui_lang, "Edit either piece. Shape, curves, internal lines and grain update together on release. Placement and fabric stay independent."));
             if ui.button(i18n::tr(ui_lang, "Unlink mirror")).clicked() {
                 self.edit(Command::UnlinkMirror {
@@ -208,7 +208,7 @@ impl Atelier {
                 choices
                     .iter()
                     .find(|p| p.0 == d.operand)
-                    .map_or("Choose B", |p| p.1.as_str()),
+                    .map_or(i18n::tr(ui_lang, "Choose B"), |p| p.1.as_str()),
             )
             .show_ui(ui, |ui| {
                 for (id, name) in choices {
@@ -233,7 +233,7 @@ impl Atelier {
                 if ui
                     .add_enabled(
                         !self.authoring.drafting.operand.is_empty(),
-                        egui::Button::new(label),
+                        egui::Button::new(i18n::tr(ui_lang, label)),
                     )
                     .clicked()
                 {
@@ -249,11 +249,14 @@ impl Atelier {
     }
     pub(super) fn finish_internal_line(&mut self) {
         let Some(id) = self.authoring.drafting.line_panel.clone() else {
-            self.authoring.error = Some("Select a panel before using Internal line".into());
+            self.authoring.error =
+                Some(i18n::tr_ui("Select a panel before using Internal line").into());
             return;
         };
         let Some(i) = self.project.template.panels.iter().position(|p| p.id == id) else {
-            self.authoring.error = Some("The target panel no longer exists; select a piece and activate Internal line again".into());
+            self.authoring.error = Some(i18n::tr_ui(
+                "The target panel no longer exists; select a piece and activate Internal line again",
+            ).into());
             return;
         };
         let origin = authoring::layout(&self.project.template, i);
@@ -390,14 +393,14 @@ impl Atelier {
         else {
             return;
         };
-        ui.strong(format!("Internal line · {name}"));
+        ui.strong(i18n::trf!("Internal line · {name}", name = name));
         let length: f64 = line
             .samples()
             .unwrap_or_default()
             .windows(2)
             .map(|p| p[0].distance(p[1]))
             .sum();
-        ui.small(format!(
+        ui.small(i18n::trf!(
             "{:.1} mm · sew in 2D / 3D · draggable points and tangents",
             length * 1000.
         ));
@@ -534,7 +537,7 @@ impl Atelier {
             super::workspace::prop_row(ui, i18n::tr(ui_lang, "Extend to outline"), |ui| {
                 for (label, at_start) in [("Start", true), ("End", false)] {
                     if ui
-                        .small_button(label)
+                        .small_button(i18n::tr(ui_lang, label))
                         .on_hover_text(i18n::tr(
                             ui_lang,
                             "Carry this end on straight up to the outline or the nearest line",
@@ -673,11 +676,11 @@ impl Atelier {
         ui.menu_button(i18n::tr(ui_lang, "Free patterns · Web"), |ui| {
             ui.label(i18n::tr(ui_lang, "FreeSewing · parametric patterns"));
             for (label,url) in [("Teagan · T-shirt","https://freesewing.eu/designs/teagan/"),("Titan · trouser block","https://freesewing.eu/designs/titan/"),("Jett · bomber","https://freesewing.eu/designs/jett/")] {
-                ui.hyperlink_to(label,url);
+                ui.hyperlink_to(i18n::tr(ui_lang, label),url);
             }
             ui.separator();
             ui.small(i18n::tr(ui_lang, "Open the website to generate a pattern from your measurements. FreeSewing / SVG import is planned; these links do not add pieces to the scene."));
-            ui.hyperlink_to("FreeSewing terms of use","https://freesewing.eu/docs/about/faq/commercial-use/");
+            ui.hyperlink_to(i18n::tr(ui_lang, "FreeSewing terms of use"),"https://freesewing.eu/docs/about/faq/commercial-use/");
         });
     }
 }

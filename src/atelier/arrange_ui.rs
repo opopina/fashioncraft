@@ -155,7 +155,11 @@ impl Atelier {
         let ui_lang = self.prefs.language;
         let mut command = None;
         ui.horizontal_wrapped(|ui| {
-            ui.label(super::garment_display::counted(count, "point", "points"));
+            ui.label(super::garment_display::counted(
+                count,
+                i18n::tr(ui_lang, "point"),
+                i18n::tr(ui_lang, "points"),
+            ));
             ui.separator();
             ui.label(i18n::tr(ui_lang, "Align"));
             let reference = self.authoring.anchor.clone();
@@ -167,12 +171,15 @@ impl Atelier {
                     count >= 2
                 };
                 let tip = if needs_reference {
-                    format!("{} of the focused point", mode.label())
+                    i18n::trf!("{} of the focused point", i18n::tr(ui_lang, mode.label()))
                 } else {
-                    format!("{} of the selected points", mode.label())
+                    i18n::trf!("{} of the selected points", i18n::tr(ui_lang, mode.label()))
                 };
                 if ui
-                    .add_enabled(enabled, egui::Button::new(align_button(mode)).small())
+                    .add_enabled(
+                        enabled,
+                        egui::Button::new(i18n::tr(ui_lang, align_button(mode))).small(),
+                    )
                     .on_hover_text(tip)
                     .clicked()
                 {
@@ -229,7 +236,11 @@ impl Atelier {
             .clone()
             .filter(|id| panels.contains(id));
         ui.horizontal_wrapped(|ui| {
-            ui.label(super::garment_display::pieces(panels.len()));
+            ui.label(super::garment_display::counted(
+                panels.len(),
+                i18n::tr(ui_lang, "piece"),
+                i18n::tr(ui_lang, "pieces"),
+            ));
             ui.separator();
             let scale = self.scale_inputs(ui);
             if ui
@@ -247,16 +258,25 @@ impl Atelier {
                 let name = reference
                     .as_ref()
                     .and_then(|id| self.project.template.panels.iter().find(|p| &p.id == id))
-                    .map_or("the active piece".to_string(), |p| p.name.clone());
-                ui.label(i18n::tr(ui_lang, "Align to"))
-                    .on_hover_text(format!("Line pieces up with {name}"));
+                    .map_or(
+                        i18n::tr(ui_lang, "the active piece").to_string(),
+                        |p| p.name.clone(),
+                    );
+                ui.label(i18n::tr(ui_lang, "Align to")).on_hover_text(i18n::trf!(
+                    "Line pieces up with {name}",
+                    name = name
+                ));
                 for mode in AlignMode::ALL.into_iter().take(6) {
                     if ui
                         .add_enabled(
                             reference.is_some(),
-                            egui::Button::new(align_button(mode)).small(),
+                            egui::Button::new(i18n::tr(ui_lang, align_button(mode))).small(),
                         )
-                        .on_hover_text(format!("{} edge or centre of {name}", mode.label()))
+                        .on_hover_text(i18n::trf!(
+                            "{} edge or centre of {name}",
+                            i18n::tr(ui_lang, mode.label()),
+                            name = name
+                        ))
                         .clicked()
                         && let Some(reference) = reference.clone()
                     {
@@ -296,7 +316,7 @@ impl Atelier {
                 }
                 for (axis, label) in [(Axis::Horizontal, "Across"), (Axis::Vertical, "Down")] {
                     if ui
-                        .small_button(label)
+                        .small_button(i18n::tr(ui_lang, label))
                         .on_hover_text(match axis {
                             Axis::Horizontal => i18n::tr(ui_lang, "Space the pieces left to right"),
                             Axis::Vertical => i18n::tr(ui_lang, "Space the pieces top to bottom"),

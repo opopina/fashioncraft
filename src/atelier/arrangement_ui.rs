@@ -285,7 +285,10 @@ impl Atelier {
                         return;
                     }
                     Some((_, Err(e))) => {
-                        ui.colored_label(Color32::LIGHT_RED, format!("Anchors not loaded: {e}"));
+                        ui.colored_label(
+                            Color32::LIGHT_RED,
+                            i18n::trf!("Anchors not loaded: {e}", e = e),
+                        );
                         return;
                     }
                     None => return,

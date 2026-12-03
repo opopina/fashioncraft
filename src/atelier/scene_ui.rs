@@ -57,7 +57,7 @@ impl Atelier {
     /// collides with, kept with the project's scene objects.
     pub(super) fn add_avatar_object(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
-            .set_title("Add avatar")
+            .set_title(super::i18n::tr_ui("Add avatar"))
             .add_filter("Avatar", OBJECT_FILES)
             .pick_file()
         {

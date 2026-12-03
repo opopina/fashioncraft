@@ -219,7 +219,7 @@ impl Radial {
                     p.text(
                         at + Vec2::new(0., 14.),
                         egui::Align2::CENTER_CENTER,
-                        label,
+                        i18n::tr_ui(label),
                         egui::FontId::proportional(11.5),
                         color,
                     );
@@ -230,14 +230,14 @@ impl Radial {
                 p.text(
                     center - Vec2::new(0., 6.),
                     egui::Align2::CENTER_CENTER,
-                    title,
+                    i18n::tr_ui(title),
                     egui::FontId::proportional(12.),
                     ink,
                 );
                 p.text(
                     center + Vec2::new(0., 13.),
                     egui::Align2::CENTER_CENTER,
-                    "Esc · cancel",
+                    i18n::tr_ui("Esc · cancel"),
                     egui::FontId::proportional(10.),
                     ink.gamma_multiply(0.6),
                 );
@@ -252,7 +252,7 @@ impl Radial {
                 p.text(
                     r.center(),
                     egui::Align2::CENTER_CENTER,
-                    hint,
+                    i18n::tr_ui(hint),
                     egui::FontId::proportional(11.),
                     ink,
                 );

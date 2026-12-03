@@ -451,7 +451,7 @@ impl ImportUi {
                         file.dialect_reason,
                         file.units.map_or_else(
                             || format!("{:.4} mm/unit", file.metres_per_unit * 1000.),
-                            |u| u.label().to_string()
+                            |u| tr(u.label()).to_string()
                         ),
                         file.units_source
                     ));
@@ -604,7 +604,7 @@ impl ImportUi {
                             .iter()
                             .find(|f| f.id == self.fabric)
                             .map(|f| f.name.as_str())
-                            .unwrap_or("Choose fabric"),
+                            .unwrap_or(tr("Choose fabric")),
                     )
                     .show_ui(ui, |ui| {
                         for f in &template.fabrics {
@@ -667,7 +667,7 @@ impl super::Atelier {
                 .export
                 .file_name(&self.project.template);
             if let Some(path) = rfd::FileDialog::new()
-                .set_title("Export DXF-AAMA / ASTM patterns")
+                .set_title(i18n::tr(ui_lang, "Export DXF-AAMA / ASTM patterns"))
                 .add_filter("DXF", &["dxf"])
                 .set_file_name(name)
                 .save_file()
@@ -718,7 +718,7 @@ impl super::Atelier {
         {
             Some(Action::Choose) => {
                 if let Some(path) = rfd::FileDialog::new()
-                    .set_title("Import DXF-AAMA / ASTM patterns")
+                    .set_title(i18n::tr(ui_lang, "Import DXF-AAMA / ASTM patterns"))
                     .add_filter("DXF", &["dxf"])
                     .pick_file()
                 {

@@ -746,7 +746,11 @@ impl Atelier {
                         ui,
                         ("graphic_w", &g.id),
                         g.size_m.x * 1000.,
-                        mm("W", "Width of the image on the piece", 1.0..=2000.),
+                        mm(
+                            "W",
+                            i18n::tr(ui_lang, "Width of the image on the piece"),
+                            1.0..=2000.,
+                        ),
                     ) {
                         // Width and height keep the image's proportions.
                         let ratio = g.size_m.y / g.size_m.x;
@@ -756,7 +760,11 @@ impl Atelier {
                         ui,
                         ("graphic_h", &g.id),
                         g.size_m.y * 1000.,
-                        mm("H", "Height of the image on the piece", 1.0..=2000.),
+                        mm(
+                            "H",
+                            i18n::tr(ui_lang, "Height of the image on the piece"),
+                            1.0..=2000.,
+                        ),
                     ) {
                         let ratio = g.size_m.x / g.size_m.y;
                         edited.size_m = DVec2::new(h * ratio, h) / 1000.;
@@ -767,7 +775,11 @@ impl Atelier {
                         ui,
                         ("graphic_x", &g.id),
                         g.center_m.x * 1000.,
-                        mm("X", "Centre across the piece", -5000.0..=5000.),
+                        mm(
+                            "X",
+                            i18n::tr(ui_lang, "Centre across the piece"),
+                            -5000.0..=5000.,
+                        ),
                     ) {
                         edited.center_m.x = x / 1000.;
                     }
@@ -775,7 +787,11 @@ impl Atelier {
                         ui,
                         ("graphic_y", &g.id),
                         g.center_m.y * 1000.,
-                        mm("Y", "Centre along the piece", -5000.0..=5000.),
+                        mm(
+                            "Y",
+                            i18n::tr(ui_lang, "Centre along the piece"),
+                            -5000.0..=5000.,
+                        ),
                     ) {
                         edited.center_m.y = y / 1000.;
                     }

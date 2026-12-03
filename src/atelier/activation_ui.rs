@@ -79,7 +79,7 @@ impl Atelier {
                 ui.horizontal_wrapped(|ui| {
                     if ui
                         .selectable_label(strong, i18n::tr(ui_lang, "Strengthen"))
-                        .on_hover_text(format!(
+                        .on_hover_text(i18n::trf!(
                             "Simulate the selected pieces {}× stiffer so they hold their shape while the garment settles; click again to return them to normal",
                             fashioncraft::garment::template::STRENGTHEN_FACTOR
                         ))

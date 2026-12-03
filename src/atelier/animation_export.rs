@@ -132,7 +132,7 @@ impl Atelier {
     /// timeline, played back and exported like a recording.
     pub(super) fn import_point_cache(&mut self) -> Result<(), String> {
         let Some(path) = FileDialog::new()
-            .set_title("Import a point cache")
+            .set_title(i18n::tr(self.prefs.language, "Import a point cache"))
             .add_filter("PC2 point cache", &["pc2"])
             .pick_file()
         else {
@@ -144,7 +144,7 @@ impl Atelier {
     pub(super) fn export_obj_sequence(&mut self) -> Result<(), String> {
         let take = self.current_take().ok_or(NO_TAKE)?;
         let Some(dir) = FileDialog::new()
-            .set_title("Folder for the OBJ sequence")
+            .set_title(i18n::tr(self.prefs.language, "Folder for the OBJ sequence"))
             .pick_folder()
         else {
             return Ok(());
@@ -487,8 +487,9 @@ impl Atelier {
                 .get(paper.key())
                 .copied()
                 .unwrap_or([100.; 2]),
+            // The print's fonts carry Latin text only: the Chinese interface prints in English.
             language: match self.prefs.language {
-                i18n::Language::English => PrintLanguage::English,
+                i18n::Language::English | i18n::Language::Chinese => PrintLanguage::English,
                 i18n::Language::Spanish => PrintLanguage::Spanish,
             },
         }
@@ -829,6 +830,7 @@ impl Atelier {
     /// Run a capture in progress and collect a finished video. Call once per frame after the
     /// views are painted.
     pub(super) fn drive_media3d(&mut self, ctx: &egui::Context) {
+        let ui_lang = self.prefs.language;
         if self
             .authoring
             .media3d
@@ -839,7 +841,7 @@ impl Atelier {
             let done = self.authoring.media3d.encoding.take().unwrap().join();
             self.status = match done {
                 Ok(Ok(message)) | Ok(Err(message)) => message,
-                Err(_) => "The video encoder stopped unexpectedly".into(),
+                Err(_) => i18n::tr(ui_lang, "The video encoder stopped unexpectedly").into(),
             };
         }
         let Some(capture) = self.authoring.media3d.capture.as_mut() else {
@@ -881,7 +883,9 @@ impl Atelier {
             .garment_rect
             .and_then(|r| super::board_media::capture_rect(r, image.size, pixels_per_point))
         else {
-            self.end_capture("Capture stopped: the 3D view is not on screen".into());
+            self.end_capture(
+                i18n::tr(ui_lang, "Capture stopped: the 3D view is not on screen").into(),
+            );
             return;
         };
         let view = image.region(&rect, Some(pixels_per_point));
@@ -900,7 +904,7 @@ impl Atelier {
             view.size[1] as u32,
             image::ColorType::Rgba8,
         ) {
-            self.end_capture(format!("Capture could not be saved: {e}"));
+            self.end_capture(i18n::trf!("Capture could not be saved: {}", e));
             return;
         }
         capture.frame += 1;
@@ -918,7 +922,7 @@ impl Atelier {
         }
         let (dir, video, fps) = (capture.target.clone(), capture.video.clone(), capture.fps);
         let Some(video) = video else {
-            self.end_capture(format!(
+            self.end_capture(i18n::trf!(
                 "3D view saved as {} ({} × {} px)",
                 dir.display(),
                 view.size[0],
@@ -931,9 +935,9 @@ impl Atelier {
                 self.authoring.media3d.encoding = Some(std::thread::spawn(move || {
                     encode(&program, &dir, fps, &video)
                 }));
-                self.end_capture("Encoding the video…".into());
+                self.end_capture(i18n::tr(ui_lang, "Encoding the video…").into());
             }
-            None => self.end_capture(format!(
+            None => self.end_capture(i18n::trf!(
                 "Frames saved in {}; install ffmpeg to have them encoded as a video",
                 dir.display()
             )),

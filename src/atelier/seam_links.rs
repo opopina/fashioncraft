@@ -206,7 +206,7 @@ impl Atelier {
                 &guides,
                 Color32::from_rgb(248, 117, 188),
                 true,
-                "Preview A ↔ B",
+                i18n::tr_ui("Preview A ↔ B"),
             );
         }
     }

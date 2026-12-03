@@ -236,7 +236,7 @@ impl Atelier {
                 if let Some(path) = self.svg_smoke_fixture() {
                     self.document.svg_import.choose(&path);
                 } else if let Some(path) = FileDialog::new()
-                    .set_title("Import SVG patterns")
+                    .set_title(i18n::tr(ui_lang, "Import SVG patterns"))
                     .add_filter("SVG", &["svg"])
                     .pick_file()
                 {
@@ -286,7 +286,7 @@ impl Atelier {
         {
             Some(Action::Choose) => {
                 if let Some(path) = FileDialog::new()
-                    .set_title("Import DXF patterns")
+                    .set_title(i18n::tr(ui_lang, "Import DXF patterns"))
                     .add_filter("ASCII DXF", &["dxf"])
                     .pick_file()
                 {
@@ -384,7 +384,7 @@ impl Atelier {
         match self.document.avatar_import.show(ctx, self.prefs.language) {
             Some(Action::Choose) => {
                 if let Some(path) = FileDialog::new()
-                    .set_title("Import static avatar")
+                    .set_title(i18n::tr(self.prefs.language, "Import static avatar"))
                     .add_filter(
                         "Static mesh",
                         &[
@@ -472,7 +472,7 @@ impl Atelier {
             }
             Some(Action::Import) => {
                 if let Some(path) = FileDialog::new()
-                    .set_title("Import native garment template")
+                    .set_title(i18n::tr_ui("Import native garment template"))
                     .add_filter("FashionCraft template JSON", &["json"])
                     .pick_file()
                 {
@@ -658,9 +658,17 @@ impl Atelier {
         if !self.document.dirty && self.authoring.preview.is_none() && !self.has_document_draft() {
             return true;
         }
-        match MessageDialog::new().set_title("Unsaved garment")
-            .set_description("Save committed changes before continuing?\nUnfinished drawing/sewing drafts are not saved.\nYes: save · No: discard · Cancel: stay here.")
-            .set_buttons(MessageButtons::YesNoCancel).show() {
+        match MessageDialog::new()
+            .set_title(i18n::tr_ui("Unsaved garment"))
+            .set_description(format!(
+                "{}\n{}\n{}",
+                i18n::tr_ui("Save committed changes before continuing?"),
+                i18n::tr_ui("Unfinished drawing/sewing drafts are not saved."),
+                i18n::tr_ui("Yes: save · No: discard · Cancel: stay here.")
+            ))
+            .set_buttons(MessageButtons::YesNoCancel)
+            .show()
+        {
             MessageDialogResult::Yes => self.save_document(ctx, false),
             MessageDialogResult::No => true,
             _ => false,
@@ -680,7 +688,7 @@ impl Atelier {
                     return Err("Appearance fixture avatar is missing; no dialog opened".to_owned());
                 }
                 let Some(avatar) = FileDialog::new()
-                    .set_title("Locate missing avatar OBJ")
+                    .set_title(i18n::tr_ui("Locate missing avatar OBJ"))
                     .add_filter("Avatar mesh", &["obj"])
                     .pick_file()
                 else {
@@ -748,7 +756,7 @@ impl Atelier {
         let picker = if recovery {
             picker
                 .set_directory(&self.output)
-                .set_title("Open a recovery-*.json snapshot")
+                .set_title(i18n::tr_ui("Open a recovery-*.json snapshot"))
         } else {
             picker
         };

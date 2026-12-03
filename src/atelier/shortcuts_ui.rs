@@ -206,7 +206,7 @@ mod tests {
     fn help_sheet_tracks_every_wired_and_keymap_shortcut() {
         let menus = menu_commands();
         for map in super::super::keymap::KeymapName::ALL {
-            for language in [i18n::Language::English, i18n::Language::Spanish] {
+            for language in i18n::Language::ALL {
                 let sheet = rows(language, map);
                 // Every unique REGISTRY command that has an active key in `map` must appear once.
                 let mut active_commands = Vec::new();

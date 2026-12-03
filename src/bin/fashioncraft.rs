@@ -114,30 +114,38 @@ fn usage() -> String {
 
 /// Why a project given to open cannot be, in the interface's language.
 fn unreadable(path: &Path, output: &Path) -> String {
-    let spanish = std::fs::read_to_string(output.join("preferences.json"))
+    let language = std::fs::read_to_string(output.join("preferences.json"))
         .ok()
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .is_some_and(|prefs| prefs["language"] == "spanish");
-    unreadable_message(path, spanish, cfg!(target_os = "macos"))
+        .and_then(|prefs| prefs["language"].as_str().map(str::to_owned))
+        .unwrap_or_default();
+    unreadable_message(path, &language, cfg!(target_os = "macos"))
 }
 
 /// The message of [`unreadable`]. Only macOS keeps an app out of a cloud folder until it is
 /// given access in System Settings, so only there does the message give that advice.
-fn unreadable_message(path: &Path, spanish: bool, macos: bool) -> String {
+fn unreadable_message(path: &Path, language: &str, macos: bool) -> String {
     let path = path.display();
-    match (spanish, macos) {
-        (true, true) => format!(
+    match language {
+        "spanish" if macos => format!(
             "FashionCraft no puede leer {path}.\n\nSi está en una carpeta de la nube (Nextcloud, iCloud, Dropbox…), \
              dale acceso en Ajustes del Sistema › Privacidad y seguridad, o ábrelo desde Archivo › Abrir."
         ),
-        (true, false) => format!(
+        "spanish" => format!(
             "FashionCraft no puede leer {path}.\n\nComprueba que el archivo existe, o ábrelo desde Archivo › Abrir."
         ),
-        (false, true) => format!(
+        "chinese" if macos => format!(
+            "FashionCraft 无法读取 {path}。\n\n如果它位于云盘文件夹（Nextcloud、iCloud、Dropbox…）中，\
+             请在“系统设置 › 隐私与安全性”里授予访问权限，或改用“文件 › 打开”来打开它。"
+        ),
+        "chinese" => format!(
+            "FashionCraft 无法读取 {path}。\n\n请确认文件存在，或改用“文件 › 打开”来打开它。"
+        ),
+        _ if macos => format!(
             "FashionCraft cannot read {path}.\n\nIf it is in a cloud folder (Nextcloud, iCloud, Dropbox…), \
              give FashionCraft access in System Settings › Privacy & Security, or open it with File › Open."
         ),
-        (false, false) => format!(
+        _ => format!(
             "FashionCraft cannot read {path}.\n\nCheck that the file exists, or open it with File › Open."
         ),
     }
@@ -250,16 +258,20 @@ mod tests {
         );
     }
 
-    /// The System Settings advice is given on macOS only, in either language.
+    /// The System Settings advice is given on macOS only, in every language.
     #[test]
     fn suggests_system_settings_only_on_macos() {
         let path = Path::new("vest.fashioncraft");
-        for spanish in [false, true] {
-            let mac = unreadable_message(path, spanish, true);
-            let other = unreadable_message(path, spanish, false);
+        for (language, settings) in [
+            ("english", "Privacy & Security"),
+            ("spanish", "Privacidad y seguridad"),
+            ("chinese", "隐私与安全性"),
+        ] {
+            let mac = unreadable_message(path, language, true);
+            let other = unreadable_message(path, language, false);
             assert!(mac.contains("vest.fashioncraft") && other.contains("vest.fashioncraft"));
-            assert!(mac.contains("Privacy & Security") || mac.contains("Privacidad y seguridad"));
-            assert!(!other.contains("Privacy") && !other.contains("Privacidad"));
+            assert!(mac.contains(settings), "{language}");
+            assert!(!other.contains(settings), "{language}");
         }
     }
 

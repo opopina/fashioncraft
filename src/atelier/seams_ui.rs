@@ -369,9 +369,9 @@ impl Atelier {
             let row = row.on_hover_text(format!(
                 "{} / {} ↔ {} / {} · {}:{}",
                 piece(&seam.a.panel),
-                seam.a.edge.as_deref().unwrap_or("boundary"),
+                seam.a.edge.as_deref().unwrap_or(i18n::tr_ui("boundary")),
                 piece(&seam.b.panel),
-                seam.b.edge.as_deref().unwrap_or("boundary"),
+                seam.b.edge.as_deref().unwrap_or(i18n::tr_ui("boundary")),
                 1 + seam.a_tail.len(),
                 1 + seam.b_tail.len()
             ));
@@ -405,12 +405,12 @@ impl Atelier {
         let side_a = format!(
             "{} · {}",
             piece(&seam.a.panel),
-            seam.a.edge.as_deref().unwrap_or("boundary")
+            seam.a.edge.as_deref().unwrap_or(i18n::tr_ui("boundary"))
         );
         let side_b = format!(
             "{} · {}",
             piece(&seam.b.panel),
-            seam.b.edge.as_deref().unwrap_or("boundary")
+            seam.b.edge.as_deref().unwrap_or(i18n::tr_ui("boundary"))
         );
         let accent = super::workspace::accent(ui.visuals());
         ui.add_space(6.);

@@ -1,0 +1,5005 @@
+//! Chinese (Simplified) interface text, keyed by the English as the Spanish tables are.
+//!
+//! [`chinese`] holds the grading, home and general text in one table, in the order the
+//! Spanish lookup tries theirs, and the keys of the Chinese table alone;
+//! [`STATUS_TEMPLATES`] the status messages that carry values; [`TEMPLATES`] the other
+//! messages with values, keyed by their format string.
+
+/// Chinese for the interface; `None` for text that is not its own.
+pub(super) fn chinese(text: &str) -> Option<&'static str> {
+    Some(match text {
+        "Grading" => "放码",
+        "Sizes and grade rules…" => "尺码与放码规则…",
+        "Points of measure (POM)…" => "测量点（POM）…",
+        "Points of measure" => "测量点",
+        "Grade point on / off" => "放码点：开 / 关",
+        "Review all sizes on the board" => "在板面上检查所有尺码",
+        "Next size" => "下一个尺码",
+        "Previous size" => "上一个尺码",
+        "Grading: sizes and grade rules…" => "放码：尺码与放码规则…",
+        "Points of measure (POM): measurements in every size…" => {
+            "测量点（POM）：每个尺码的尺寸…"
+        }
+        "Grade point: make the selected point a grade point or a proportional one" => {
+            "放码点：把所选点设为放码点或比例点"
+        }
+        "Grading review: every size laid over the base on the board" => {
+            "放码检查：所有尺码叠加显示在板面的基础码上"
+        }
+        "Show the next size in 3D" => "在 3D 中显示下一个尺码",
+        "Show the previous size in 3D" => "在 3D 中显示上一个尺码",
+        "Sizes" => "尺码",
+        "Base size" => "基础码",
+        "Base" => "基础码",
+        "Shown" => "显示",
+        "In 3D" => "在 3D 中",
+        "Size group" => "尺码组",
+        "name" => "名称",
+        "Rename" => "重命名",
+        "New group" => "新建组",
+        "Remove group" => "移除组",
+        "Insert after" => "在后面插入",
+        "new size" => "新尺码",
+        "Add larger size" => "添加更大尺码",
+        "Add smaller size" => "添加更小尺码",
+        "Create sizes" => "创建尺码",
+        "Remove grading" => "移除放码",
+        "Grade rules" => "放码规则",
+        "Point" => "点",
+        "Grade" => "放码量",
+        "Equal step" => "等差",
+        "Curve" => "曲线",
+        "Notches" => "剪口",
+        "Boundary" => "边界",
+        "Follows" => "跟随",
+        "Proportional" => "比例",
+        "Fixed from the start" => "距起点固定",
+        "Fixed distance from the end" => "距终点固定距离",
+        "Measurement" => "尺寸",
+        "Tolerance ±" => "公差 ±",
+        "Add distance" => "添加距离",
+        "Saved" => "已保存",
+        "All sizes" => "所有尺码",
+        "New point of measure" => "新建测量点",
+        "Seams in each size" => "每个尺码的缝线",
+        "Save the table as CSV…" => "把表格保存为 CSV…",
+        "Length of the selected boundaries" => "所选边界的长度",
+        "Distance between two points of" => "两点之间的距离，属于",
+        "mm; in brackets the difference from the base size." => "mm；括号内为与基础码的差值。",
+        "The garment is drawn in one size. List its sizes, smallest first, and choose the base: the size the pieces are drawn in." => {
+            "服装按单一尺码绘制。列出它的尺码（从小到大），并选择基础码：即裁片绘制时所用的尺码。"
+        }
+        "The base size must be one of the sizes" => "基础码必须是所列尺码之一",
+        "A new group with the same sizes; assign pieces to it below" => {
+            "一个使用相同尺码的新组；在下方把裁片指定给它"
+        }
+        "The size the pieces are drawn in" => "裁片绘制时所用的尺码",
+        "A size between this one and the next, its growths halfway" => {
+            "在此尺码与下一个尺码之间的尺码，其放码量取两者中间值"
+        }
+        "Grade the selected pieces in this group" => "在此组中对所选裁片放码",
+        "Both sides of every seam keep the same length in every size." => {
+            "每条缝线的两侧在每个尺码中都保持相同长度。"
+        }
+        "A seam of unequal sides eases in that size when simulated." => {
+            "两侧长度不等的缝线在该尺码模拟时会做归拔。"
+        }
+        "Back to one size; Undo brings the sizes and rules back" => {
+            "回到单一尺码；撤销可找回尺码和规则"
+        }
+        "Select a piece to see its grade rules." => "选择一个裁片以查看它的放码规则。",
+        "This piece has no editable outline to grade." => "此裁片没有可放码的可编辑轮廓。",
+        "The selected piece is graded in another size group." => "所选裁片在另一个尺码组中放码。",
+        "Growth from the base size, mm: X across, Y down the board. Squares on the board are grade points; rings follow the grade points around them. Fields take sums such as 10+2." => {
+            "相对基础码的放码量，单位 mm：X 为板面横向，Y 为板面纵向。板面上的方块是放码点；圆环跟随其周围的放码点。输入框可接受 10+2 这样的和式。"
+        }
+        "Move the selected point in the size shown in 3D" => "在 3D 中显示的尺码里移动所选点",
+        "Select a point and show a size other than the base to use the arrows." => {
+            "选择一个点并显示非基础码的尺码，才能使用箭头。"
+        }
+        "A grade point grows by its own rule; a proportional point follows the grade points around it" => {
+            "放码点按自己的规则放码；比例点跟随其周围的放码点"
+        }
+        "Equal step: every size grows from the one before by what the size above the base grows" => {
+            "等差：每个尺码相对前一个尺码的放码量，都等于基础码上一档的放码量"
+        }
+        "How each notch follows its boundary; the extra distance moves it away from the end it keeps (from the start for proportional ones)." => {
+            "每个剪口如何跟随其边界；额外距离使它远离其所保持的端点（比例点保持起点）。"
+        }
+        "Graphics follow the piece. Add an offset (mm) or a size (% of the base, proportions locked) per size." => {
+            "图案跟随裁片。可按尺码添加偏移（mm）或大小（基础的百分比，比例锁定）。"
+        }
+        "Points of measure are read in every size: create sizes first (2D Pattern › Grading › Sizes and grade rules)." => {
+            "测量点会在每个尺码中读取：请先创建尺码（2D 纸样 › 放码 › 尺码与放码规则）。"
+        }
+        "No points of measure yet. Add one from the selection below." => {
+            "还没有测量点。请在下方从选区添加一个。"
+        }
+        "Select a piece (and a point) for a distance; select one or more boundaries for a length." => {
+            "选择一个裁片（和一个点）可测距离；选择一条或多条边界可测长度。"
+        }
+        "Create sizes first: 2D Pattern › Grading › Sizes and grade rules" => {
+            "请先创建尺码：2D 纸样 › 放码 › 尺码与放码规则"
+        }
+        "Select a contour point on the board first" => "请先在板面上选择一个轮廓点",
+        "Grade point: it grows by its own rule" => "放码点：按自己的规则放码",
+        "Proportional point: it follows the grade points around it" => "比例点：跟随其周围的放码点",
+        "The size shown and simulated in 3D; the board edits the base size" => {
+            "在 3D 中显示和模拟的尺码；板面编辑的是基础码"
+        }
+        "Show this size in 3D" => "在 3D 中显示此尺码",
+        "Lay every shown size over the base on the board" => "把所有显示的尺码叠加在板面的基础码上",
+        "the board and edits stay in the base size" => "板面和编辑保持在基础码",
+        "Grade rules out" => "导出放码规则",
+        "Grade rules: " => "放码规则：",
+        "rules" => "条规则",
+        "The pieces carry grade rule numbers, but no .rul file is beside the DXF: they come in ungraded." => {
+            "裁片带有放码规则编号，但 DXF 旁边没有 .rul 文件：它们按未放码导入。"
+        }
+        "Import the grade rules" => "导入放码规则",
+        "Rule table" => "规则表",
+        "Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF." => {
+            "每个裁片都是一个块，包含裁剪线、缝合线、剪口、布纹线、名称、尺码和数量。曲线按 0.25 mm 以内的精度写成点。放码后的服装以基础码输出，放码规则放在 DXF 旁边的 .rul 文件中。"
+        }
+        "Boundaries" => "边界",
+        "Add the selected boundary" => "添加所选边界",
+        "Add length" => "添加长度",
+        "Length along the boundaries, added up; the gaps between pieces are not counted" => {
+            "沿边界累加的长度；裁片之间的空隙不计入"
+        }
+        "Grading: 2D Pattern › Grading › Sizes and grade rules" => {
+            "放码：2D 纸样 › 放码 › 尺码与放码规则"
+        }
+        "Sizes S M L XL, base M" => "尺码 S M L XL，基础码 M",
+        "Type a growth as a sum: 10+2 mm across for the hem's corner in L" => {
+            "以和式输入放码量：例如 L 码下摆角点横向 10+2 mm"
+        }
+        "An equal step between sizes" => "尺码之间等差",
+        "Show XL in 3D from the 2D bar" => "从 2D 工具栏在 3D 中显示 XL",
+        "Drape XL" => "垂坠 XL",
+        "Every size over the base" => "所有尺码叠加在基础码上",
+        "Undo takes the rules back; the size on show stays" => "撤销会撤回规则；显示的尺码保持不变",
+        "Points of measure in every size" => "每个尺码的测量点",
+        "Grade rule" => "放码规则",
+        "Grade point" => "放码点",
+        "Rename size" => "重命名尺码",
+        "Rename size group" => "重命名尺码组",
+        "New size group" => "新建尺码组",
+        "Remove size group" => "移除尺码组",
+        "Show size" => "显示尺码",
+        "Hide size" => "隐藏尺码",
+        "Insert size" => "插入尺码",
+        "Add size" => "添加尺码",
+        "Remove size" => "移除尺码",
+        "Assign size group" => "指定尺码组",
+        "Notch grading" => "剪口放码",
+        "Graphic grading" => "图案放码",
+        "Add measurement" => "添加测量值",
+        "Rename measurement" => "重命名测量值",
+        "Measurement tolerance" => "测量值公差",
+        "Remove measurement" => "移除测量值",
+        "Home" => "主页",
+        "Home screen" => "主页面",
+        "Design, sew and drape garments in 3D" => "在 3D 中设计、缝纫并垂坠服装",
+        "Begin" => "开始",
+        "New empty project" => "新建空项目",
+        "The avatar alone · draw or import your first piece" => {
+            "只有人台 · 绘制或导入你的第一个裁片"
+        }
+        "From a template" => "从模板开始",
+        "Skirt" => "裙子",
+        "Trousers" => "裤子",
+        "The two-piece example, placed on the avatar" => "两片式示例，已放在人台上",
+        "Drafted from the avatar's measurements" => "根据人台尺寸打版",
+        "More templates…" => "更多模板…",
+        "Browse every bundled template" => "浏览所有内置模板",
+        "Recent projects" => "最近的项目",
+        "No recent projects yet" => "还没有最近的项目",
+        "Open…" => "打开…",
+        "Don't show at startup" => "启动时不显示",
+        "Window › Home shows this again" => "“窗口 › 主页”可再次显示",
+        "Nothing to simulate yet · draw a piece or pick a template" => {
+            "还没有可模拟的内容 · 绘制裁片或选择一个模板"
+        }
+        "New project · draw a piece or pick a template" => "新项目 · 绘制裁片或选择一个模板",
+        "Nothing to export yet: the project has no pieces" => "还没有可导出的内容：项目没有裁片",
+        "File" => "文件",
+        "Edit" => "编辑",
+        "3D Garment" => "3D 服装",
+        "2D Pattern" => "2D 纸样",
+        "Sewing" => "缝纫",
+        "Materials" => "材质",
+        "Avatar" => "人台",
+        "Animation" => "动画",
+        "Animation editor" => "动画编辑器",
+        "Record" => "录制",
+        "Delete animation" => "删除动画",
+        "Video capture…" => "视频捕获…",
+        "To the start" => "回到开头",
+        "Play" => "播放",
+        "Pause" => "暂停",
+        "frame" => "帧",
+        "frames" => "帧",
+        "Playback speed" => "播放速度",
+        "Loop" => "循环",
+        "Set key" => "设置关键帧",
+        "Key the pose being edited in the Pose window, or the avatar's pose, at this time" => {
+            "在此时刻为姿势窗口中正在编辑的姿势（或人台当前姿势）设置关键帧"
+        }
+        "Delete key" => "删除关键帧",
+        "Walk in place" => "原地行走",
+        "Raise arms" => "举起双臂",
+        "Wave" => "挥手",
+        "Twist" => "转动躯干",
+        "Use motion" => "使用动作",
+        "Replace the keys with this motion, starting from the avatar's pose" => {
+            "用这个动作替换现有关键帧，从人台当前姿势开始"
+        }
+        "Add marker" => "添加标记",
+        "Frames recorded per second" => "每秒录制的帧数",
+        "Stop" => "停止",
+        "Simulate the cloth while the avatar moves, from the drape as it is now" => {
+            "在人台运动的同时模拟布料，从当前垂坠状态开始"
+        }
+        "Take" => "录制段",
+        "Clear take" => "清除录制段",
+        "T-shirt from measurements…" => "按尺寸生成 T 恤…",
+        "MDD cache…" => "MDD 缓存…",
+        "MDD cache (Maya/3ds Max)…" => "MDD 缓存（Maya/3ds Max）…",
+        "Render" => "渲染",
+        "Display" => "显示",
+        "Settings" => "设置",
+        "Window" => "窗口",
+        "Help" => "帮助",
+        "About FashionCraft" => "关于 FashionCraft",
+        "Settings…" => "设置…",
+        "Services" => "服务",
+        "Hide FashionCraft" => "隐藏 FashionCraft",
+        "Hide Others" => "隐藏其他",
+        "Show All" => "全部显示",
+        "Quit FashionCraft" => "退出 FashionCraft",
+        "Files & formats…" => "文件与格式…",
+        "Presentation…" => "演示…",
+        "Presentation" => "演示",
+        "FreeSewing terms of use" => "FreeSewing 使用条款",
+        "Simulating" => "模拟中",
+        "Ready" => "就绪",
+        "Seams of this piece" => "此裁片的缝线",
+        "Render quality (3D view)" => "渲染质量（3D 视图）",
+        "Smooth edges" => "平滑边缘",
+        "Soft ground shadow" => "柔和的地面阴影",
+        "Floor grid" => "地面网格",
+        "Show trims and pins" => "显示辅料和固定针",
+        "Maps" => "贴图",
+        "Properties" => "属性",
+        "Property editor" => "属性编辑器",
+        "Design" => "设计",
+        "Search commands" => "搜索命令",
+        "Space" => "空格",
+        "No trims yet: add them from the 2D tool row." => "还没有辅料：可在 2D 工具栏中添加。",
+        "No graphics yet." => "还没有图案。",
+        "Fabric type" => "面料类型",
+        "Particle distance (mm)" => "粒子间距（mm）",
+        "Name" => "名称",
+        "Joins" => "连接",
+        "Type" => "类型",
+        "Seam" => "缝线",
+        "Side A" => "A 侧",
+        "Side B" => "B 侧",
+        "segments" => "线段",
+        "More tools" => "更多工具",
+        "Shape by size" => "按尺寸塑形",
+        "Shape by size…" => "按尺寸塑形…",
+        "Select" => "选择",
+        "Select with" => "选择方式",
+        "More tools: the corner triangle or a right-click" => {
+            "更多工具：点角落的三角标记或右键单击"
+        }
+        "New project" => "新建项目",
+        "Open project…" => "打开项目…",
+        "Open" => "打开",
+        "Garment…" => "服装…",
+        "Trim…" => "辅料…",
+        "Avatar…" => "人台…",
+        "Pose…" => "姿势…",
+        "Scene and props…" => "场景与道具…",
+        "Add" => "添加",
+        "Project…" => "项目…",
+        "Save project" => "保存项目",
+        "Save as" => "另存为",
+        "Import" => "导入",
+        "SVG patterns…" => "SVG 纸样…",
+        "DXF patterns…" => "DXF 纸样…",
+        "OBJ…" => "OBJ…",
+        "FBX…" => "FBX…",
+        "glTF…" => "glTF…",
+        "Alembic…" => "Alembic…",
+        "USD…" => "USD…",
+        "Point cache…" => "点缓存…",
+        "Python script…" => "Python 脚本…",
+        "Export" => "导出",
+        "Session files (OBJ, patterns, previews)" => "会话文件（OBJ、纸样、预览）",
+        "OBJ (selected)…" => "OBJ（所选部分）…",
+        "glTF / GLB…" => "glTF / GLB…",
+        "OBJ sequence…" => "OBJ 序列…",
+        "Snapshot" => "快照",
+        "2D patterns at 1:1…" => "1:1 的 2D 纸样…",
+        "3D view…" => "3D 视图…",
+        "Recover snapshot…" => "恢复快照…",
+        "Garment templates…" => "服装模板…",
+        "Examples" => "示例",
+        "T-shirt" => "T 恤",
+        "Dress" => "连衣裙",
+        "Undo" => "撤销",
+        "Redo" => "重做",
+        "Delete" => "删除",
+        "Copy" => "复制",
+        "Paste" => "粘贴",
+        "Select all" => "全选",
+        "Select all seams" => "选择所有缝线",
+        "Invert selection" => "反选",
+        "Lock" => "锁定",
+        "Lock selected pieces" => "锁定所选裁片",
+        "Lock all pieces" => "锁定所有裁片",
+        "Unlock all pieces" => "解锁所有裁片",
+        "Lock internal lines" => "锁定内部线",
+        "Unlock internal lines" => "解锁内部线",
+        "Simulate" => "模拟",
+        "Advance one step" => "前进一步",
+        "High-resolution garment" => "高分辨率服装",
+        "Low-resolution garment" => "低分辨率服装",
+        "Custom resolution…" => "自定义分辨率…",
+        "Pieces" => "裁片",
+        "Archive" => "归档",
+        "Deactivate" => "停用",
+        "Deactivate with seams" => "连同缝线一起停用",
+        "Activate" => "启用",
+        "Freeze" => "冻结",
+        "Unfreeze" => "解冻",
+        "Strengthen" => "加强",
+        "Solidify" => "加厚",
+        "Flip normals" => "翻转法线",
+        "Convert to quads" => "转换为四边形",
+        "Convert to triangles" => "转换为三角形",
+        "Superimpose over" => "叠放在上层",
+        "Superimpose under" => "叠放在下层",
+        "Superimpose side" => "并排叠放",
+        "Move in 3D" => "在 3D 中移动",
+        "Rotate in 3D" => "在 3D 中旋转",
+        "Grab cloth" => "抓取布料",
+        "Select mesh (brush)" => "选择网格（画笔）",
+        "Select mesh (box)" => "选择网格（框选）",
+        "Select mesh (lasso)" => "选择网格（套索）",
+        "Pins" => "固定针",
+        "Pin (box)" => "固定针（框选）",
+        "Pin (lasso)" => "固定针（套索）",
+        "Attach all pins to avatar" => "将所有固定针附到人台",
+        "Detach all pins from avatar" => "将所有固定针从人台分离",
+        "Style lines" => "款式线",
+        "3D pen" => "3D 画笔",
+        "Fold arrangement" => "对折排布",
+        "Reset 2D arrangement (all)" => "重置 2D 排布（全部）",
+        "Reset 3D arrangement (all)" => "重置 3D 排布（全部）",
+        "Reset 3D arrangement (selected)" => "重置 3D 排布（所选）",
+        "Re-drape 3D arrangement" => "重新垂坠 3D 排布",
+        "Garment measurements" => "服装尺寸",
+        "Linear measure" => "线性测量",
+        "Circumference measure" => "围度测量",
+        "Tear" => "撕裂",
+        "Edit tears" => "编辑撕裂",
+        "Tear seam" => "撕开缝线",
+        "Mark simulation issue" => "标记模拟问题",
+        "Transform pattern" => "变换纸样",
+        "Duplicate piece" => "创建裁片副本",
+        "Add point / split line" => "添加点 / 分割线",
+        "Smooth curve" => "平滑曲线",
+        "Cut and extend" => "剪开并展开",
+        "Create" => "创建",
+        "Back to before this message" => "回到此消息之前",
+        "This piece" => "此裁片",
+        "This job is getting long:" => "这项任务耗时渐长：",
+        "of the model's time" => "模型时间",
+        "Nothing is on the body yet." => "人台上还没有任何东西。",
+        "Not simulated for" => "距上次模拟已过",
+        "A simpler way is often quicker: start from the drafted garment, simulate it and adjust it, the details after." => {
+            "更简单的做法往往更快：先从打好的版开始，模拟并调整，细节放到后面。"
+        }
+        "Ask for the simpler way" => "要求改用更简单的方式",
+        "It stops after this step and then gets that request" => {
+            "它在这一步之后停下，然后接收该请求"
+        }
+        "Let it go on" => "让它继续",
+        "Do it the simpler way: start from the drafted garment, simulate it and show it to me; we add the details after." => {
+            "改用更简单的方式：先从打好的版开始，模拟并展示给我，细节放到后面。"
+        }
+        "to the avatar's measurements" => "按人台尺寸",
+        "settings" => "设置",
+        "a T-shirt" => "一件 T 恤",
+        "a shirt" => "一件衬衫",
+        "a dress" => "一条连衣裙",
+        "a skirt" => "一条裙子",
+        "trousers" => "一条裤子",
+        "Light woven cotton" => "轻薄机织棉布",
+        "Cotton-blend jersey" => "棉混纺针织布",
+        "Thick woven wool" => "厚实机织羊毛",
+        "Denim" => "牛仔布",
+        "Thick nappa leather" => "厚实纳帕皮革",
+        "Light silk" => "轻薄真丝",
+        "Linen" => "亚麻",
+        "Nylon ripstop" => "尼龙防撕布",
+        "Stretch knit / Lycra" => "弹力针织 / 莱卡",
+        "white" => "白色",
+        "ivory" => "象牙白",
+        "cream" => "奶油色",
+        "beige" => "米色",
+        "camel" => "驼色",
+        "light grey" => "浅灰色",
+        "grey" => "灰色",
+        "charcoal" => "炭灰色",
+        "black" => "黑色",
+        "navy" => "藏青色",
+        "blue" => "蓝色",
+        "light blue" => "浅蓝色",
+        "teal" => "蓝绿色",
+        "green" => "绿色",
+        "olive" => "橄榄绿",
+        "khaki" => "卡其色",
+        "yellow" => "黄色",
+        "mustard" => "芥末黄",
+        "orange" => "橙色",
+        "red" => "红色",
+        "burgundy" => "酒红色",
+        "pink" => "粉色",
+        "fuchsia" => "玫红色",
+        "purple" => "紫色",
+        "lilac" => "丁香紫",
+        "brown" => "棕色",
+        "The connection failed; trying again" => "连接失败；正在重试",
+        "Could not reach the model after 3 tries:" => "尝试 3 次后仍无法连接模型：",
+        "Check the connection, then write \"continue\" to go on from here." => {
+            "检查连接，然后输入“continue”从这里继续。"
+        }
+        "more in the steps" => "条更多，见步骤",
+        "What shall we do?" => "我们做什么？",
+        "there is no garment yet" => "中，还没有服装",
+        "there is a garment of" => "中，有一件服装，共",
+        "there is a skirt of" => "中，有一条裙子，共",
+        "there are trousers of" => "中，有一条裤子，共",
+        "there is a shirt of" => "中，有一件衬衫，共",
+        "In" => "在",
+        "this project" => "此项目",
+        "on the avatar" => "在人台上",
+        "Ask for a change, a new garment or a check." => "可以要求修改、制作新服装或进行检查。",
+        "For this project" => "针对此项目",
+        "Draft a skirt for this avatar" => "为这个人台打一条裙子",
+        "Draft a shirt for this avatar" => "为这个人台打一件衬衫",
+        "Make a garment from a photo" => "根据照片制作服装",
+        "What can you do here?" => "在这里能做什么？",
+        "Make a shirt to go with this skirt" => "做一件衬衫来搭配这条裙子",
+        "Make a shirt to go with these trousers" => "做一件衬衫来搭配这条裤子",
+        "Make a skirt to go with this shirt" => "做一条裙子来搭配这件衬衫",
+        "Make a garment to go with this one" => "做一件服装来搭配这件",
+        "Check seams, strain and pressure" => "检查缝线、应变和压力",
+        "Grade it to sizes S, M and L" => "放码到 S、M、L 码",
+        "Show me the size chart" => "给我看尺码表",
+        "Make it from a photo" => "根据照片制作",
+        "Remembered for this project" => "为此项目记住的备注",
+        "One note per line: who it is for, sizes, fabrics, the workshop's rules" => {
+            "每行一条备注：为谁而做、尺码、面料、工坊的规则"
+        }
+        "Save notes" => "保存备注",
+        "Nothing yet. What you or the assistant note here goes to every conversation about this project." => {
+            "还没有内容。你或助手在这里记下的内容会用于关于此项目的每次对话。"
+        }
+        "Edit project notes" => "编辑项目备注",
+        "Each project also keeps its own notes, read at the start too." => {
+            "每个项目还保存自己的备注，同样会在开始时读取。"
+        }
+        "Noting for the project" => "正在记入项目备注",
+        "Who answers" => "由谁回答",
+        "Ready to use" => "可用",
+        "Automatic" => "自动",
+        "Always the same" => "始终用同一个",
+        "Simple steps" => "简单步骤",
+        "New garments and fixes" => "新服装和修改",
+        "Changing a colour does not need the large model; drawing a garment does." => {
+            "改颜色不需要大模型；绘制服装需要。"
+        }
+        "Instructions" => "指令",
+        "Permissions" => "权限",
+        "Limits and usage" => "限额与用量",
+        "Own instructions" => "自定义指令",
+        "Defaults" => "默认值",
+        "Permissions, review, pictures, spend cap and Automatic as they come; the connection and your instructions stay" => {
+            "权限、审查、截图、花费上限和自动选择恢复默认；连接和你的指令保持不变"
+        }
+        "They go at the start of every conversation, in every project." => {
+            "它们会加在每个项目每次对话的开头。"
+        }
+        "For example: I work for a school uniform workshop. Measure in centimetres and use sizes by age. Ask me the size before exporting." => {
+            "例如：我在一家校服工坊工作。请用厘米测量，并按年龄分尺码。导出前先问我尺码。"
+        }
+        "What it does inside the project is undone with Undo. What leaves the project is not." => {
+            "它在项目内做的更改可用撤销还原；离开项目的操作则无法撤销。"
+        }
+        "Edit patterns and garments" => "编辑纸样和服装",
+        "Drawing, sewing, changing fabrics and colours" => "绘制、缝纫、更改面料和颜色",
+        "Simulate and take pictures" => "模拟和截图",
+        "Moves the cloth; does not change the pattern" => "移动布料；不更改纸样",
+        "Read what you attach" => "读取你附加的内容",
+        "Photos, tables, PDF, DXF and SVG" => "照片、表格、PDF、DXF 和 SVG",
+        "Save the project" => "保存项目",
+        "Overwrites the project's file" => "覆盖项目文件",
+        "Export and write files" => "导出和写入文件",
+        "OBJ, glTF, pictures, outside the project" => "OBJ、glTF、图片（项目之外）",
+        "Without asking" => "无需询问",
+        "Ask first" => "先询问",
+        "Never" => "从不",
+        "of your plan's limit" => "占你的套餐限额",
+        "of the model's context" => "占模型的上下文",
+        "Nothing used yet in this conversation" => "此次对话尚未使用任何内容",
+        "This conversation" => "此次对话",
+        "tokens" => "token",
+        "Pictures" => "截图",
+        "After each simulation" => "每次模拟之后",
+        "Only when needed" => "仅在需要时",
+        "Spend cap" => "花费上限",
+        "per conversation · API key only" => "每次对话 · 仅限 API 密钥",
+        "It stops a conversation once it has cost this much, from published prices; 0: no cap" => {
+            "累计花费达到此金额后停止对话（按公开价格计算）；0 表示不设上限"
+        }
+        "Open the Assistant's settings" => "打开助手的设置",
+        "Auto" => "自动",
+        "A small model for simple steps, a large one for new garments and fixes" => {
+            "简单步骤用小模型，新服装和修改用大模型"
+        }
+        "This conversation reached its spend cap" => "此次对话已达到花费上限",
+        "Start a new chat, or raise the cap in Settings › Limits and usage." => {
+            "开始新对话，或在“设置 › 限额与用量”中调高上限。"
+        }
+        "Spend cap reached" => "已达到花费上限",
+        "it stops after this step." => "它在这一步之后停止。",
+        "Change the project" => "更改项目",
+        "Simulate or take a picture" => "模拟或截图",
+        "Open what you attached" => "打开你附加的内容",
+        "Save the project on your computer" => "将项目保存到你的电脑",
+        "Save a file on your computer" => "将文件保存到你的电脑",
+        "Outside the project: Undo does not delete it." => "在项目之外：撤销不会删除它。",
+        "Undo takes it back." => "撤销可将其撤回。",
+        "Allow" => "允许",
+        "Always in this project" => "在此项目中始终允许",
+        "It stops asking for this kind of step in this project until FashionCraft closes" => {
+            "在 FashionCraft 关闭之前，它不再就此项目的这类步骤询问"
+        }
+        "No" => "否",
+        "Allowed" => "已允许",
+        "Allowed in this project" => "已在此项目中允许",
+        "Not allowed" => "不允许",
+        "Paused after" => "已暂停，此前执行了",
+        "steps" => "步",
+        "Look at how it goes in the 3D view. You can go on, tell it something else or go back." => {
+            "看看 3D 视图里的效果。你可以继续、告诉它别的要求，或者返回。"
+        }
+        "Back to before the pause" => "回到暂停之前",
+        "Put the project back as it was before these steps (Undo brings them back)" => {
+            "将项目恢复到这些步骤之前的状态（撤销可再将其找回）"
+        }
+        "Or tell it something else (Enter sends)" => "或者告诉它别的要求（按 Enter 发送）",
+        "What it may do without asking is chosen in Settings › Permissions." => {
+            "它无需询问就能做的事在“设置 › 权限”中选择。"
+        }
+        "Write the next instruction; it goes when this ends" => "写下一条指令；当前步骤结束后发送",
+        "Stop ends after the step in progress; what is done is undone with ⌘Z." => {
+            "停止会在当前步骤结束后生效；已完成的操作可用 ⌘Z 撤销。"
+        }
+        "Stop ends after the step in progress; what is done is undone with Ctrl+Z." => {
+            "停止会在当前步骤结束后生效；已完成的操作可用 Ctrl+Z 撤销。"
+        }
+        "Next, when this ends:" => "下一步（当前步骤结束后）：",
+        "Take it back into the box" => "放回输入框",
+        "These pieces" => "这些裁片",
+        "Take the piece off the message" => "从消息中移除此裁片",
+        "Write, or paste a picture with ⌘V (Enter sends)" => {
+            "输入文字，或用 ⌘V 粘贴图片（按 Enter 发送）"
+        }
+        "Write, or paste a picture with Ctrl+V (Enter sends)" => {
+            "输入文字，或用 Ctrl+V 粘贴图片（按 Enter 发送）"
+        }
+        "Every change is undone with Undo (⌘Z)." => "每项更改都可通过撤销（⌘Z）恢复。",
+        "Every change is undone with Undo (Ctrl+Z)." => "每项更改都可通过撤销（Ctrl+Z）恢复。",
+        "Attach" => "附加",
+        "Put the project back as it was before this message (Undo brings it back)" => {
+            "将项目恢复到此消息之前的状态（撤销可再将其找回）"
+        }
+        "Project put back to before" => "项目已恢复到以下消息之前",
+        "Project put back to before that message" => "项目已恢复到该消息之前",
+        "Checking the garment" => "正在检查服装",
+        "Turning the view" => "正在转动视图",
+        "Setting a sleeve" => "正在装袖",
+        "Adding a detail" => "正在添加细节",
+        "Adding buttons" => "正在添加纽扣",
+        "Adding a line" => "正在添加线条",
+        "Bending a segment" => "正在弯曲线段",
+        "Moving a piece" => "正在移动裁片",
+        "Measuring" => "正在测量",
+        "Reading the guide" => "正在查阅指南",
+        "Looking up tools" => "正在查找工具",
+        "Editing the pattern" => "正在编辑纸样",
+        "Strain" => "应变",
+        "on" => "位于",
+        "Tight:" => "过紧：",
+        "Still moving: simulate longer" => "仍在运动：请延长模拟时间",
+        "of" => "/",
+        "step in the project" => "步（项目内）",
+        "steps in the project" => "步（项目内）",
+        "Plan" => "计划",
+        "done" => "项已完成",
+        "seams closed" => "条缝线已闭合",
+        "Nothing inside the body" => "没有东西在人体内部",
+        "Review after simulating" => "模拟后审查",
+        "Default" => "默认",
+        "waiting for your answer" => "正在等待你的回答",
+        "Assistant settings" => "助手设置",
+        "Copy the conversation" => "复制对话",
+        "Other…" => "其他…",
+        "Close the Assistant" => "关闭助手",
+        "Open the Assistant" => "打开助手",
+        "Open the Assistant; it is thinking" => "打开助手；它正在思考",
+        "Open the Assistant; it is working" => "打开助手；它正在工作",
+        "Open the Assistant; it is waiting for your answer" => "打开助手；它正在等待你的回答",
+        "Replace" => "替换",
+        "Wear it over the garment on the board, which stays (simulate that one first)" => {
+            "穿在板面上已有服装的外层，原服装保留（请先模拟它）"
+        }
+        "This takes every piece off the board; unsaved changes are lost." => {
+            "这会移除板面上的所有裁片；未保存的更改将丢失。"
+        }
+        "The garment on the board is still laid out flat: simulate it first, then add this one over it" => {
+            "板面上的服装还是平铺状态：请先模拟它，再把这个服装叠加上去"
+        }
+        "Added over the garment on the board, on an outer layer: simulate to drape it" => {
+            "已叠加到板面上服装的外层：模拟使其垂坠"
+        }
+        "Polygon" => "多边形",
+        "Freehand" => "徒手绘制",
+        "Rectangle" => "矩形",
+        "Ellipse" => "椭圆",
+        "Arc sector" => "扇形",
+        "Spiral" => "螺旋线",
+        "Internal polygon or line" => "内部多边形或线条",
+        "Internal rectangle" => "内部矩形",
+        "Internal ellipse" => "内部椭圆",
+        "Dart" => "省道",
+        "Trace" => "描摹",
+        "Measure on the board" => "在板面上测量",
+        "Pleats" => "褶裥",
+        "Single pleat" => "单个褶裥",
+        "Pleat sewing" => "褶裥缝制",
+        "Auto fit" => "自动贴合",
+        "Segment sewing" => "线段缝纫",
+        "Free sewing" => "自由缝纫",
+        "M:N segment sewing" => "M:N 线段缝纫",
+        "M:N free sewing" => "M:N 自由缝纫",
+        "Auto sewing" => "自动缝纫",
+        "Check sewing length" => "检查缝线长度",
+        "Activate all seams" => "启用所有缝线",
+        "Texture" => "贴图",
+        "Edit texture (2D)" => "编辑贴图（2D）",
+        "Edit texture (3D)" => "编辑贴图（3D）",
+        "Refresh textures" => "刷新贴图",
+        "Graphics" => "图案",
+        "Transform graphic" => "变换图案",
+        "Graphic on the selected piece…" => "在所选裁片上添加图案…",
+        "Graphic on the 3D garment" => "在 3D 服装上添加图案",
+        "Buttons" => "纽扣",
+        "Button" => "纽扣",
+        "Buttonhole" => "扣眼",
+        "Fasten buttons" => "扣上纽扣",
+        "Zipper" => "拉链",
+        "Piping" => "滚边",
+        "Tape" => "牵条",
+        "Topstitch" => "明线",
+        "Segment topstitch" => "线段明线",
+        "Free topstitch" => "自由明线",
+        "Seamline topstitch" => "缝线明线",
+        "Puckering" => "起皱",
+        "Steam" => "蒸汽",
+        "Seam taping" => "缝线牵条",
+        "Delete avatar" => "删除人台",
+        "Delete scene and props" => "删除场景与道具",
+        "Avatar measurements" => "人台尺寸",
+        "Tape measure" => "皮尺",
+        "Height measure" => "高度测量",
+        "Play animation" => "播放动画",
+        "Avatar editor…" => "人台编辑器…",
+        "High-quality 3D view" => "高质量 3D 视图",
+        "Technical view" => "技术视图",
+        "Viewpoint" => "视角",
+        "Front" => "正面",
+        "Three-quarter, avatar's left" => "四分之三侧（人台左侧）",
+        "Back" => "背面",
+        "Avatar's right side" => "人台右侧",
+        "Avatar's left side" => "人台左侧",
+        "Top" => "顶部",
+        "Bottom" => "底部",
+        "Three-quarter, avatar's right" => "四分之三侧（人台右侧）",
+        "Frame selection" => "聚焦所选",
+        "3D garment" => "3D 服装",
+        "Show garment" => "显示服装",
+        "Show pins" => "显示固定针",
+        "Show piece names" => "显示裁片名称",
+        "Show internal lines" => "显示内部线",
+        "Show graphics" => "显示图案",
+        "Show trims" => "显示辅料",
+        "Show avatar" => "显示人台",
+        "Show arrangement points" => "显示排布点",
+        "Show joints" => "显示关节",
+        "Garment style" => "服装样式",
+        "Textured with thickness" => "带厚度贴图",
+        "Textured" => "贴图",
+        "Plain colour" => "纯色",
+        "Translucent" => "半透明",
+        "Random piece colours" => "裁片随机配色",
+        "Fit maps" => "贴合图",
+        "Strain map" => "应变图",
+        "Stress map" => "应力图",
+        "Pressure map" => "压力图",
+        "Isolate selection" => "隔离所选",
+        "Gizmo" => "Gizmo",
+        "Screen axes" => "屏幕坐标轴",
+        "Local axes" => "局部坐标轴",
+        "World axes" => "世界坐标轴",
+        "2D snapping" => "2D 吸附",
+        "Smart guides" => "智能参考线",
+        "Snap to pattern" => "吸附到纸样",
+        "Snap to grid" => "吸附到网格",
+        "Grid properties…" => "网格属性…",
+        "Camera properties…" => "相机属性…",
+        "Simulation properties…" => "模拟属性…",
+        "Language" => "语言",
+        "English" => "English",
+        "Español" => "Español",
+        "Preferences…" => "首选项…",
+        "Split view" => "分屏视图",
+        "3D only" => "仅 3D",
+        "2D only" => "仅 2D",
+        "Properties inspector" => "属性面板",
+        "Library" => "库",
+        "Object browser" => "对象浏览器",
+        "History" => "历史记录",
+        "Reset layout" => "重置布局",
+        "User manual" => "用户手册",
+        "What's new" => "新增功能",
+        "Select and move" => "选择并移动",
+        "Grab cloth · pins and tacks" => "抓取布料 · 固定针与假缝",
+        "Keyboard map" => "键位方案",
+        "Tool rail" => "工具栏",
+        "Workspace profiles…" => "工作区配置…",
+        "Compatible" => "兼容",
+        "FashionCraft classic" => "FashionCraft 经典",
+        "Cut and sew along line" => "沿线剪开并缝合",
+        "Replace outline with shape" => "用形状替换轮廓",
+        "Slash and spread along line" => "沿线剪开并展开",
+        "Merge pieces along seam" => "沿缝线合并裁片",
+        "Unfold across segment" => "沿线段展开",
+        "Extend line to outline" => "延长线至轮廓",
+        "Diamond dart" => "菱形省",
+        "Rest pose" => "初始姿势",
+        "Commands…" => "命令…",
+        "⏸ Pause" => "⏸ 暂停",
+        "▶ Sew and simulate" => "▶ 缝合并模拟",
+        "▶ Simulate" => "▶ 模拟",
+        "3D GARMENT" => "3D 服装",
+        "2D PATTERNS" => "2D 纸样",
+        "PROPERTIES" => "属性",
+        "180° is flat; less folds toward the pieces' front, more away from it" => {
+            "180° 为平摊；角度更小向裁片正面折叠，更大则向背面折叠"
+        }
+        "1× is the original point spring strength. Higher values pull harder; collision limits still apply. Changes apply to the next drag." => {
+            "1× 为原始的点弹簧强度。数值越大拉力越强；碰撞限制仍然有效。更改在下次拖动时生效。"
+        }
+        "2 m/s is a light breeze, 8 m/s a strong wind" => "2 m/s 为微风，8 m/s 为强风",
+        "2D measurements" => "2D 测量",
+        "2D ruler · two clicks · third click: new measurement · Esc: clear · Ctrl: no snap. Board distance, not a 3D surface tape." => {
+            "2D 标尺 · 单击两次 · 第三次单击：开始新的测量 · Esc：清除 · Ctrl：不吸附。测量的是板面距离，而非 3D 表面皮尺。"
+        }
+        "90° is perpendicular; smaller angles lean towards the end" => {
+            "90° 为垂直；角度越小越向末端倾斜"
+        }
+        "A 15 mm button at the middle of the piece" => "在裁片中央放置一个 15 mm 纽扣",
+        "A locked piece cannot be picked or box-selected on the 2D board; the 3D view still reaches it" => {
+            "锁定的裁片无法在 2D 板面上点选或框选；3D 视图中仍可选中"
+        }
+        "A new piece of the same fabric with this outline, next to this one" => {
+            "在旁边新建一个同面料、同轮廓的裁片"
+        }
+        "A physical floor the cloth can rest on; starts under the avatar's feet" => {
+            "布料可以落在上面的实体地面；初始位于人台脚下"
+        }
+        "A ratio > 1 adds ease. Adjust the initial placement, especially along a curve." => {
+            "比率 > 1 会加入余量。请调整初始摆放，沿曲线时尤其要注意。"
+        }
+        "A row of topstitching 4 mm inside this segment" => "在此线段内侧 4 mm 处的一行明线",
+        "A spiral strip, e.g. for a ruffle or a cascade" => "螺旋条带，例如用于荷叶边或层叠褶饰",
+        "Active panel" => "活动裁片",
+        "Add as internal shape" => "添加为内部形状",
+        "Add at board center" => "在板面中心添加",
+        "Add button" => "添加纽扣",
+        "Add buttonhole" => "添加扣眼",
+        "Add collinear Bézier handles; the outline is unchanged" => {
+            "添加共线的贝塞尔手柄；轮廓保持不变"
+        }
+        "Add diamond dart" => "添加菱形省",
+        "Add evenly spaced guides from this one" => "以此为起点添加等间距参考线",
+        "Add graphic…" => "添加图案…",
+        "Add internal shape" => "添加内部形状",
+        "Add line" => "添加线条",
+        "Add object…" => "添加对象…",
+        "Add spiral at board center" => "在板面中心添加螺旋线",
+        "Air damping: how much the air slows the cloth down (1/s)" => {
+            "空气阻尼：空气使布料减速的程度（1/s）"
+        }
+        "Align" => "对齐",
+        "Align to" => "对齐到",
+        "All pieces" => "所有裁片",
+        "All seam samples" => "所有缝线采样",
+        "Allow different lengths · E" => "允许长度不一致 · E",
+        "Allow easing (different lengths)" => "允许归拔（长度不一致）",
+        "Also leave their seams out of the simulation" => "同时让它们的缝线退出模拟",
+        "Also points on straight lines, under" => "直线上的点也包括在内（偏差小于）",
+        "An 18 mm buttonhole at the middle of the piece" => "在裁片中央放置一个 18 mm 扣眼",
+        "An 8 mm zipper 6 mm inside this segment" => "在此线段内侧 6 mm 处的一条 8 mm 拉链",
+        "Anchors on joints estimated from the avatar's shape." => "根据人台外形估算出的关节锚点。",
+        "Angle" => "角度",
+        "Apply" => "应用",
+        "Apply and restart" => "应用并重新开始",
+        "Apply dimensions" => "应用尺寸",
+        "Apply fabric" => "应用面料",
+        "Apply point" => "应用点",
+        "Apply target" => "应用目标",
+        "Apply to all panels" => "应用到所有裁片",
+        "Arc sweep" => "弧度",
+        "Arrange on body" => "在人体上排布",
+        "At the feet" => "在脚下",
+        "Avatar colour" => "人台颜色",
+        "Avatar editor" => "人台编辑器",
+        "Avatar pose" => "人台姿势",
+        "Avatar silhouette" => "人台轮廓",
+        "Avatar · Shift+A" => "人台 · Shift+A",
+        "BACKGROUND IMAGE" => "背景图像",
+        "Bending stiffness across the seam, times the fabric's" => {
+            "跨缝线的弯曲刚度（相对于面料自身的倍数）"
+        }
+        "Bending stiffness of the crease, times the fabric's" => {
+            "折痕处的弯曲刚度（相对于面料自身的倍数）"
+        }
+        "Boolean · A = active panel" => "布尔运算 · A = 活动裁片",
+        "Both faces of the cloth, apart by the fabric's look thickness (1 mm without one), joined by a rim" => {
+            "布料的正反两面，按面料外观厚度分开（没有则为 1 mm），边缘以侧沿相连"
+        }
+        "Both sides" => "两侧",
+        "Bring them back where they were, sewn to the pieces still on the board" => {
+            "把它们放回原位，并与仍在板面上的裁片缝合"
+        }
+        "COMBINE TWO SELECTED PIECES" => "合并两个所选裁片",
+        "Cancel" => "取消",
+        "Cancel draft" => "取消打版",
+        "Cancel · Esc" => "取消 · Esc",
+        "Centre" => "中心",
+        "Centre of the piece" => "裁片中心",
+        "Change length" => "更改长度",
+        "Check initialization, then place (one undo step)" => "先检查初始化，再放置（一次撤销）",
+        "Choose a boundary in either the 2D or 3D view." => "在 2D 或 3D 视图中选择一条边界。",
+        "Choose folder…" => "选择文件夹…",
+        "Choose image…" => "选择图片…",
+        "Circle: H = W" => "圆形：高 = 宽",
+        "Clean up this piece" => "清理此裁片",
+        "Clean view · hide all annotations" => "简洁视图 · 隐藏所有标注",
+        "Clear" => "清除",
+        "Clear target" => "清除目标",
+        "Click a point on the 2D board to edit its exact position." => {
+            "在 2D 板面上单击一个点，以编辑其精确位置。"
+        }
+        "Clicks and boxes on the board reach only the pieces" => "在板面上单击和框选只会选中裁片",
+        "Clone as piece" => "克隆为裁片",
+        "Make this the outline" => "将此设为轮廓",
+        "Bake the look" => "烘焙外观",
+        "Quads" => "四边形",
+        "Weld seams" => "焊接缝线",
+        "Retopology" => "重拓扑",
+        "Each piece remeshed as quads of this size along its grain, lying on the drape; pieces stay apart" => {
+            "每个裁片沿其布纹重新划分为此尺寸的四边形网格，贴合垂坠形状；各裁片互不相连"
+        }
+        "Each seam's two edges joined vertex to vertex, so the pieces make one connected mesh; vertices are added where the two sides' meshes differ" => {
+            "每条缝线的两侧边逐顶点接合，使各裁片连成一个整体网格；两侧网格不同处会补充顶点"
+        }
+        "Neighbouring triangles joined into quads where they make a flat, convex, nearly rectangular one" => {
+            "相邻三角形在能组成平整、凸起且近似矩形的四边形时合并"
+        }
+        "Colours, fabric textures and prints painted into one image, with every piece packed into it" => {
+            "将颜色、面料贴图和印花绘制到一张图像中，所有裁片都排入其中"
+        }
+        "Import static avatar" => "导入静态人台",
+        "OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX · metres · Y-up" => {
+            "OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX · 单位为米 · Y 轴向上"
+        }
+        "Choose a local static mesh. Animated glTF assets are not supported; skinned ones only as VRM avatars, in their bind pose." => {
+            "选择一个本地的静态网格。不支持带动画的 glTF 资源；带蒙皮的只能作为 VRM 人台导入，并处于绑定姿势。"
+        }
+        "Authored patterns, seams, materials and placement are kept. Unfinished edits are discarded. Save your current drape first if you want to keep it." => {
+            "已制作的纸样、缝线、材质和摆放会保留。未完成的编辑会被丢弃。若想保留当前的垂坠效果，请先保存。"
+        }
+        "Resets draped cloth and undo history." => "重置已垂坠的布料和撤销历史。",
+        "Choose file…" => "选择文件…",
+        "Replace avatar" => "替换人台",
+        "VRM 1.0 avatar, read in its bind pose." => "VRM 1.0 人台，按其绑定姿势读取。",
+        "VRM 0.x avatar, read in its bind pose and turned to face +Z." => {
+            "VRM 0.x 人台，按其绑定姿势读取，并转为朝向 +Z。"
+        }
+        "Skinning, blend shapes, spring bones and expressions are not imported." => {
+            "不导入蒙皮、混合变形、弹簧骨骼和表情。"
+        }
+        "Static geometry only: normals, UVs, materials, textures, cameras and lights are not imported." => {
+            "仅导入静态几何体：不导入法线、UV、材质、贴图、相机和灯光。"
+        }
+        "Import does not repair intersections, open surfaces or inconsistent winding. Check placement before simulating." => {
+            "导入不会修复穿插、开放曲面或不一致的面朝向。模拟前请检查摆放。"
+        }
+        "Geometry only: materials, textures, skinning and animation are not read; skinned meshes are in their bind pose." => {
+            "仅几何体：不读取材质、贴图、蒙皮和动画；蒙皮网格处于绑定姿势。"
+        }
+        "Trim segment" => "修剪线段",
+        "Cut away" => "剪掉",
+        "Remove this segment of the line; the parts on either side stay" => {
+            "移除线条的这一段；两侧的部分保留"
+        }
+        "Open at segment" => "在此段断开",
+        "Remove this segment of the shape, leaving it an open line" => {
+            "移除形状的这一段，使其成为开放的线条"
+        }
+        "Right" => "右",
+        "Both" => "两者",
+        "Slash the piece along this line and turn the chosen part about where the line leaves the outline past its end, opening a wedge at its start" => {
+            "沿这条线剪开裁片，并以线条末端超出轮廓处为轴转动所选部分，在其起点处展开一个楔形"
+        }
+        "Replace the piece's outline with this shape; what lies inside keeps its place" => {
+            "用此形状替换裁片的轮廓；内部的内容保持原位"
+        }
+        "Closed internal shapes following the whole outline" => "沿整个轮廓的封闭内部形状",
+        "Cloth touching the avatar, in red" => "与人台接触的布料，以红色显示",
+        "FashionCraft project and template JSON" => "FashionCraft 项目与模板 JSON",
+        "Collecting physical-step history…" => "正在收集物理步历史…",
+        "Collision distance" => "碰撞距离",
+        "Contact points" => "接触点",
+        "Copies" => "份数",
+        "Copy details" => "复制详情",
+        "Copy path" => "复制路径",
+        "Copy that piece's outline into this one, centred on Centre" => {
+            "把那个裁片的轮廓复制到此裁片中，以“中心”点居中"
+        }
+        "Create a mirrored partner. Later shape edits update both pieces; undo restores both." => {
+            "创建镜像伙伴裁片。之后的形状编辑会同时更新两个裁片；撤销也会同时还原两者。"
+        }
+        "Create an independent mirrored copy" => "创建独立的镜像副本",
+        "Create and select an independent mirrored copy beside the source" => {
+            "在源裁片旁创建并选中一个独立的镜像副本"
+        }
+        "Create and sew a ruffle" => "创建并缝合荷叶边",
+        "Create folder" => "新建文件夹",
+        "Create panel" => "创建裁片",
+        "Curve points" => "曲线点",
+        "Curve the panel around the anchor axis, clearing the body across its width and height" => {
+            "绕锚点轴弯曲裁片，使其在宽度和高度上避开人体"
+        }
+        "Cut and sew along this line" => "沿这条线剪开并缝合",
+        "Cut out as hole" => "剪出为孔",
+        "Cut the line in two at this point" => "在此点把线条一分为二",
+        "DRAW IN 2D" => "在 2D 中绘制",
+        "Del removes the selected seam · Ctrl+Z restores it" => {
+            "Del 删除所选缝线 · Ctrl+Z 将其恢复"
+        }
+        "Del removes the selected seam · Cmd+Z restores it" => "Del 删除所选缝线 · Cmd+Z 将其恢复",
+        "Delete all" => "全部删除",
+        "Delete all pins" => "删除所有固定针",
+        "Delete line" => "删除线条",
+        "Delete panel" => "删除裁片",
+        "Delete point" => "删除点",
+        "Delete the seam" => "删除缝线",
+        "Delete this seam only" => "仅删除这条缝线",
+        "Delete this view" => "删除此视图",
+        "Dimensions (mm)" => "尺寸（mm）",
+        "Direction of the copies: 0° up, 90° right" => "副本的方向：0° 向上，90° 向右",
+        "Discard" => "放弃",
+        "Discard settings" => "放弃设置",
+        "Distance between the centres of neighbouring copies" => "相邻副本中心之间的距离",
+        "Distance from the segment's start" => "距线段起点的距离",
+        "Distance from the skin, measured along the anchor's outward direction" => {
+            "与皮肤的距离，沿锚点向外的方向测量"
+        }
+        "Distribute" => "分布",
+        "Done" => "完成",
+        "Downward acceleration; 9.81 on Earth, 0 for weightless cloth" => {
+            "向下的加速度；地球为 9.81，0 表示布料无重量"
+        }
+        "Drag a line on the board to move it with its group." => {
+            "在板面上拖动一条线，可连同其组一起移动。"
+        }
+        "Drag a new panel outline, release to preview, then Create panel" => {
+            "拖出新的裁片轮廓，松开后预览，然后点击“创建裁片”"
+        }
+        "Drag an axis / ring · Shift: 15° angles · release: commit · Escape: cancel." => {
+            "拖动轴或环 · Shift：15° 角度 · 松开：确认 · Escape：取消。"
+        }
+        "Drag out of a ruler to add one (Ctrl: the other axis); drop it back on a ruler to delete it" => {
+            "从标尺拖出可添加参考线（Ctrl：另一条轴）；把它拖回标尺即可删除"
+        }
+        "Drag the cloth while it simulates" => "在模拟过程中拖动布料",
+        "Drag the points or handles on the 2D plane." => "在 2D 平面上拖动点或手柄。",
+        "Draw the first panel of a new garment; replaces the current garment when the contour is closed" => {
+            "绘制新服装的第一个裁片；轮廓闭合后将替换当前服装"
+        }
+        "Duplicate" => "创建副本",
+        "Earth" => "地球",
+        "Ease · E" => "归拔 · E",
+        "Edges" => "边",
+        "Edit either piece. Shape, curves, internal lines and grain update together on release. Placement and fabric stay independent." => {
+            "可编辑任一裁片。形状、曲线、内部线和布纹在松开时一起更新。摆放和面料各自独立。"
+        }
+        "Edit ranges / chain…" => "编辑范围 / 链…",
+        "Elastic" => "弹性",
+        "Enter commits a pair · Ctrl+Enter commits a chain" => {
+            "Enter 确认一对 · Ctrl+Enter 确认一条链"
+        }
+        "Enter commits a pair · Cmd+Enter commits a chain" => {
+            "Enter 确认一对 · Cmd+Enter 确认一条链"
+        }
+        "Environment" => "环境",
+        "Even" => "等距",
+        "Exact millimetre size; invalid values leave the document unchanged" => {
+            "精确的毫米尺寸；无效的数值不会更改文档"
+        }
+        "Explicitly allow unequal lengths. This changes correspondence, not the fabric's elasticity." => {
+            "明确允许长度不相等。这会改变对应关系，而不改变面料的弹性。"
+        }
+        "Export folder (files replaced on every export):" => {
+            "导出文件夹（每次导出都会覆盖其中的文件）："
+        }
+        "Export report" => "导出报告",
+        "Export…" => "导出…",
+        "Extend to outline" => "延长至轮廓",
+        "F / Shift+wheel: direction · E: easing · Q: quick actions" => {
+            "F / Shift+滚轮：方向 · E：归拔 · Q：快捷操作"
+        }
+        "F / Shift+wheel: flip direction · Esc: cancel" => "F / Shift+滚轮：翻转方向 · Esc：取消",
+        "Fabric · weight and stretch" => "面料 · 克重与拉伸",
+        "Fasten each button to the nearest buttonhole on another piece" => {
+            "把每个纽扣扣到另一裁片上最近的扣眼"
+        }
+        "Field of view" => "视场",
+        "Fill" => "填充",
+        "Fill the hole back in, leaving an internal shape along its rim" => {
+            "把孔填回去，沿其边缘保留一个内部形状"
+        }
+        "Final accepted state" => "最终接受的状态",
+        "Fit tolerance" => "贴合公差",
+        "Flat placement: this piece takes the shape of its pattern. The other pieces stay in place." => {
+            "平铺摆放：此裁片呈现其纸样的形状。其他裁片保持原位。"
+        }
+        "Flip · F" => "翻转 · F",
+        "Floor" => "地面",
+        "Floor height" => "地面高度",
+        "Fold" => "折叠",
+        "Frame the panel" => "聚焦裁片",
+        "FreeSewing · parametric patterns" => "FreeSewing · 参数化纸样",
+        "Friction" => "摩擦",
+        "From" => "从",
+        "From the avatar" => "来自人台",
+        "From the file's units to metres" => "从文件单位换算到米",
+        "GPU compute" => "GPU 计算",
+        "Gap between neighbouring pieces" => "相邻裁片之间的间距",
+        "Garment colour" => "服装颜色",
+        "Garment · Shift+C" => "服装 · Shift+C",
+        "Gather this line to a share of its cut length, like an elastic band sewn along it" => {
+            "把这条线抽褶到其裁剪长度的一定比例，就像沿它缝了一根松紧带"
+        }
+        "Girths are taken around the torso: bust at the chest, the narrowest waist, the widest hip." => {
+            "围度沿躯干量取：胸围在胸部，腰围取最细处，臀围取最宽处。"
+        }
+        "Go to this view; Restore comes back" => "转到此视图；“恢复”可返回",
+        "Grab" => "抓取",
+        "Gravity" => "重力",
+        "Grid" => "网格",
+        "Group with…" => "与…编组",
+        "Guides" => "参考线",
+        "Height" => "高度",
+        "Hide the inspector · Window › Properties inspector shows it again" => {
+            "隐藏属性面板 · “窗口 › 属性面板”可再次显示"
+        }
+        "Hold the selected pieces where they are and let other cloth pass through them; seams stay" => {
+            "把所选裁片固定在当前位置，让其他布料可以穿过它们；缝线保留"
+        }
+        "Horizontal scale" => "水平缩放",
+        "Include the avatar and scene objects" => "包括人台和场景对象",
+        "Indicative presets. Elasticity and bending must be calibrated on your fabric." => {
+            "预设值仅供参考。弹性和弯曲必须根据你的面料进行校准。"
+        }
+        "Industrial DXF, GLB export, animated avatars, USD, Alembic, FBX and PDF are not yet supported." => {
+            "工业级 DXF、GLB 导出、动画人台、USD、Alembic、FBX 和 PDF 尚不支持。"
+        }
+        "Inspect jitter hotspots" => "检查抖动热点",
+        "Inspect problem faces" => "检查问题面",
+        "Internal damping settles stretching and bending; the piece as a whole still moves freely." => {
+            "内部阻尼让拉伸和弯曲稳定下来；裁片整体仍可自由运动。"
+        }
+        "Internal lines from this segment" => "自此线段生成内部线",
+        "Internal shapes & holes" => "内部形状与孔",
+        "Interval" => "间距",
+        "Isolate selection · Shift+I" => "隔离所选 · Shift+I",
+        "Keep B" => "保留 B",
+        "Keep adding edges, or Ctrl+Enter to apply" => "继续添加边，或按 Ctrl+Enter 应用",
+        "Keep adding edges, or Cmd+Enter to apply" => "继续添加边，或按 Cmd+Enter 应用",
+        "Keep the selected pieces in their current 3D shape: they still move and collide as a whole. Click again to release them" => {
+            "让所选裁片保持当前的 3D 形状：它们仍作为一个整体运动和碰撞。再次单击可解除"
+        }
+        "Keep this line from stretching, like a stay tape sewn along it" => {
+            "防止这条线被拉伸，就像沿它缝了一根牵条"
+        }
+        "LOCK" => "锁定",
+        "Lay the selected pieces on the inside of the pieces they are sewn to" => {
+            "把所选裁片放在与它们缝合的裁片内侧"
+        }
+        "Lay the selected pieces on the outside of the pieces they are sewn to" => {
+            "把所选裁片放在与它们缝合的裁片外侧"
+        }
+        "Layer" => "层",
+        "Left" => "左",
+        "Length" => "长度",
+        "Limit tension" => "限制张力",
+        "Line at" => "线位置",
+        "Line colour" => "线条颜色",
+        "Line dragged points and pieces up with the points around them · Ctrl: off while held" => {
+            "线条工具拖动点时，会连同周围的点和裁片一起带动 · 按住 Ctrl 可关闭"
+        }
+        "Line width on screen" => "屏幕上的线宽",
+        "Linked copy" => "关联副本",
+        "Local capture only. Share the exported folder path to request debugging." => {
+            "仅在本地捕获。分享导出的文件夹路径以请求调试。"
+        }
+        "Lock all" => "全部锁定",
+        "Lock selected" => "锁定所选",
+        "Locked in 2D" => "已在 2D 中锁定",
+        "MIRROR ACTIVE PIECE" => "镜像活动裁片",
+        "Make avatar…" => "制作人台…",
+        "Make the library folder so you can drop files in it" => "创建库文件夹，以便把文件放进去",
+        "Make the two pieces meet at an angle across this seam, like a pressed collar or a turned facing" => {
+            "让两个裁片在这条缝线处成一定角度相接，就像烫平的衣领或翻折的贴边"
+        }
+        "Make this corner sharp" => "把此角变尖",
+        "Match length to the" => "长度匹配到",
+        "Match up at" => "对齐位置",
+        "Merge the two pieces here" => "在此合并两个裁片",
+        "Mesh resolution" => "网格分辨率",
+        "Move" => "移动",
+        "Move (G)" => "移动（G）",
+        "Move 3D (G) / Rotate 3D (R) in the toolbar." => "工具栏中的“3D 移动 (G)”/“3D 旋转 (R)”。",
+        "Move earlier in the chain" => "在链中前移",
+        "Move into pose" => "过渡到姿势",
+        "Move out" => "向外移动",
+        "Move this boundary to the target length, as one edit" => {
+            "把这条边界移到目标长度，作为一次编辑"
+        }
+        "Move this point only; invalid contours and incompatible seams are rejected" => {
+            "只移动这个点；无效的轮廓和不兼容的缝线会被拒绝"
+        }
+        "Moves" => "移动端",
+        "Multiple edges per side" => "每侧多条边",
+        "Negative values move the segment into the piece" => "负值把线段移入裁片",
+        "New" => "新建",
+        "New sheet" => "新建图纸",
+        "No objects yet." => "还没有对象。",
+        "No saved views yet. They are stored with the project." => {
+            "还没有保存的视图。它们随项目一起保存。"
+        }
+        "No seams. Sewing links two boundaries." => "没有缝线。缝纫会把两条边界连起来。",
+        "Normal" => "正常",
+        "Not grouped" => "未编组",
+        "Now" => "当前",
+        "Off the board and out of the simulation, kept with the project" => {
+            "离开板面并退出模拟，随项目保留"
+        }
+        "Offset" => "偏移",
+        "Offset outline inwards" => "轮廓向内偏移",
+        "One distinct colour per piece instead of the fabric colour" => {
+            "每个裁片一种独特的颜色，而不是面料颜色"
+        }
+        "One object per piece" => "每个裁片一个对象",
+        "Opacity" => "不透明度",
+        "Open material, weight and stretch for this piece" => "打开此裁片的材质、克重和拉伸",
+        "Open the website to generate a pattern from your measurements. FreeSewing / SVG import is planned; these links do not add pieces to the scene." => {
+            "打开网站，根据你的尺寸生成纸样。FreeSewing / SVG 导入已在计划中；这些链接不会向场景添加裁片。"
+        }
+        "Optimize this piece" => "优化此裁片",
+        "Or click either canvas / press Enter to sew" => "或在任一画布上单击 / 按 Enter 来缝合",
+        "Other side" => "另一侧",
+        "Outline of" => "轮廓来源",
+        "Outline offsets and clean-up" => "轮廓偏移与清理",
+        "Over" => "叠放在上方",
+        "Overlap the pieces on the 2D board. A supplies fabric and placement." => {
+            "在 2D 板面上把裁片重叠。A 提供面料和摆放。"
+        }
+        "Overlapping within" => "重叠范围",
+        "Overlays" => "叠加显示",
+        "Own collision distance" => "自身碰撞距离",
+        "Own friction" => "自身摩擦",
+        "Coulomb friction coefficient of this fabric on the avatar, the floor and other cloth; two fabrics rub with the mean of theirs. Off: the scene's Friction in Simulation" => {
+            "这种面料与人台、地面和其他布料之间的库仑摩擦系数；两种面料之间取两者的平均值。关闭时使用“模拟”中场景的摩擦"
+        }
+        "Without its own friction a fabric uses the scene's, in Simulation." => {
+            "没有自身摩擦的面料使用“模拟”中场景的摩擦。"
+        }
+        "PATTERN DISPLAY" => "纸样显示",
+        "Pack every piece into the unit square of texture space; fabric textures are left out" => {
+            "把每个裁片都排入纹理空间的单位正方形；不包括面料贴图"
+        }
+        "Paint visible cloth · Shift erases · right drag orbits · simulation paused" => {
+            "在可见的布料上绘制 · Shift 擦除 · 右键拖动环绕视角 · 模拟已暂停"
+        }
+        "Parallel copies of this segment inside the piece" => "此线段在裁片内部的平行副本",
+        "Pattern outlines: generic ASCII DXF · physical SVG subsets" => {
+            "纸样轮廓：通用 ASCII DXF · 物理 SVG 子集"
+        }
+        "Pause and mark faces around up to 12 strongest detected vertices. Export report includes motion measurements." => {
+            "暂停并标出检测到的最强顶点（最多 12 个）周围的面。导出的报告包含运动测量值。"
+        }
+        "Pick a segment on another piece…" => "在另一个裁片上选取一条线段…",
+        "Pick the other segment…" => "选取另一条线段…",
+        "Piece names" => "裁片名称",
+        "Pieces stay split along seams." => "各裁片沿缝线保持分开。",
+        "Pieces share their vertices along welded seams." => "各裁片沿焊接的缝线共享顶点。",
+        "Pin" => "固定针",
+        "Place" => "放置",
+        "Position" => "位置",
+        "Position in the piece, from its top-left corner" => "在裁片中的位置，从其左上角算起",
+        "Preset" => "预设",
+        "Preview" => "预览",
+        "Print a PNG image on this piece, 12 cm wide at its middle" => {
+            "在此裁片上印一个 PNG 图案，位于中部，宽 12 cm"
+        }
+        "Print on the back face of the fabric instead" => "改为印在面料的背面",
+        "Project and template JSON · garment OBJ · SVG patterns · fiber guides" => {
+            "项目与模板 JSON · 服装 OBJ · SVG 纸样 · 纤维引导线"
+        }
+        "Project and template JSON · garment OBJ (welded, quads, retopology, baked look) · glTF · GLB · FBX · USD · USDZ · Alembic · MDD and PC2 caches · SVG patterns · fiber guides" => {
+            "项目与模板 JSON · 服装 OBJ（焊接、四边形、重拓扑、烘焙外观）· glTF · GLB · FBX · USD · USDZ · Alembic · MDD 和 PC2 缓存 · SVG 纸样 · 纤维引导线"
+        }
+        "Industrial DXF and PDF are not yet supported." => "工业级 DXF 和 PDF 尚不支持。",
+        "Put the first shape in the middle of the piece" => "把第一个形状放在裁片中央",
+        "Quality" => "质量",
+        "Quick actions · Q" => "快捷操作 · Q",
+        "Quick · Q" => "快速 · Q",
+        "RULERS & GUIDES" => "标尺与参考线",
+        "Ratio" => "比率",
+        "Real width the image spans; set it from a known measurement to trace at scale" => {
+            "图像对应的实际宽度；按已知尺寸设置，以便按比例描摹"
+        }
+        "Refresh" => "刷新",
+        "Remesh" => "重建网格",
+        "Remove" => "移除",
+        "Remove seams, pins, internal lines and target lengths first." => {
+            "请先移除缝线、固定针、内部线和目标长度。"
+        }
+        "Remove tacks" => "移除假缝",
+        "Remove the cloth inside this closed shape" => "移除这个封闭形状内的布料",
+        "Remove this point and rejoin its two boundaries (Del)" => {
+            "移除这个点并重新连接其两侧边界（Del）"
+        }
+        "Remove this segment from the draft" => "从打版中移除这段",
+        "Repeated reversals, not rendering FPS. Real fabric vibration can also trigger this indicator." => {
+            "指反复的往复运动，而非渲染帧率。真实面料的振动也可能触发此指示。"
+        }
+        "Replace both incident curves by straight boundaries" => "把两侧相邻的曲线都替换为直线边界",
+        "Replace the garment with this T-shirt" => "用这件 T 恤替换当前服装",
+        "Replace…" => "替换…",
+        "Replicate" => "复制排列",
+        "Reset" => "重置",
+        "Reset 3D arrangement" => "重置 3D 排布",
+        "Reset all layers" => "重置所有层",
+        "Reshape the avatar to these measurements, then confirm it like an imported avatar" => {
+            "按这些尺寸重塑人台，然后像导入的人台一样进行确认"
+        }
+        "Rest" => "复位",
+        "Rest length of every outline segment, in millimetres; off, only the selected piece shows them" => {
+            "每段轮廓的原长，单位为毫米；关闭时只显示所选裁片的"
+        }
+        "Seam chips" => "缝线标签",
+        "A numbered chip in each seam's colour beside its sewn edges, the same number on both sides" => {
+            "在每条缝线的缝合边旁显示带编号的彩色标签（颜色同缝线），两侧编号相同"
+        }
+        "Seam guide lines" => "缝线引导线",
+        "On fold" => "对折裁剪",
+        "Fold edge missing" => "缺少对折边",
+        "Start a pattern" => "开始一个纸样",
+        "Print tiles 1:1" => "1:1 打印分页",
+        "The pages the pieces print on at actual size, as arranged on the board: page names, margins, registration marks and a 100 mm test square. The saved PDF lays the pieces out on its own sheet." => {
+            "裁片按实际尺寸打印所在的页面，按板面上的排布显示：页名、页边距、对位标记和一个 100 mm 测试方块。保存的 PDF 会把裁片排到它自己的图纸上。"
+        }
+        "Portrait" => "纵向",
+        "Landscape" => "横向",
+        "portrait" => "纵向",
+        "landscape" => "横向",
+        "15° steps" => "15° 步进",
+        "no snapping" => "不吸附",
+        "last point" => "上一个点",
+        "close" => "闭合",
+        "finish" => "完成",
+        "cancel" => "取消",
+        "nudge 1 mm" => "微移 1 mm",
+        "delete point" => "删除点",
+        "Pen: click for corners, drag for curves" => "画笔：单击得到角点，拖动得到曲线",
+        "Or File › Import › DXF or SVG patterns" => "或“文件 › 导入 › DXF 或 SVG 纸样”",
+        "Dashed lines between the sewn sides of every seam; the chosen or hovered seam always shows them" => {
+            "每条缝线的两侧缝合边之间显示虚线；所选或悬停的缝线始终显示"
+        }
+        "Restore" => "恢复",
+        "Reverse" => "反向",
+        "Reverse side B · F or Shift + wheel over either canvas" => {
+            "反转 B 侧 · F 或在任一画布上按 Shift + 滚轮"
+        }
+        "Reverse the entire B side" => "反转整个 B 侧",
+        "Right-click either canvas to choose a tool" => "在任一画布上右键单击以选择工具",
+        "Rotate" => "旋转",
+        "Rotate (R)" => "旋转（R）",
+        "Rotate and scale the selected points about their centre" => "围绕中心旋转和缩放所选点",
+        "Rotation" => "旋转",
+        "Round this corner" => "把此角变圆",
+        "Ruffle width" => "荷叶边宽度",
+        "Rulers" => "标尺",
+        "Run each copy up to the outline instead of stopping at the segment's ends" => {
+            "让每个副本一直延伸到轮廓，而不是止于线段的端点"
+        }
+        "Run simulation to measure motion." => "运行模拟以测量运动。",
+        "SELECTED SEAM" => "所选缝线",
+        "Same scale both ways" => "两个方向使用相同比例",
+        "Save board as PNG…" => "把板面保存为 PNG…",
+        "Save current view" => "保存当前视图",
+        "Save the 2D board exactly as shown, at screen resolution" => {
+            "按屏幕分辨率原样保存 2D 板面"
+        }
+        "Saved views" => "已保存的视图",
+        "Scale" => "缩放",
+        "Scale piece" => "缩放裁片",
+        "Scale the piece, its holes and internal lines about its centre" => {
+            "围绕中心缩放裁片及其孔和内部线"
+        }
+        "Scene and props" => "场景与道具",
+        "Seam links" => "缝线连接显示",
+        "Segment" => "线段",
+        "Segment lengths" => "线段长度",
+        "Select A then B in either view. Ranges use rest length, in mm." => {
+            "在任一视图中先选 A 再选 B。范围按原长计算，单位为毫米。"
+        }
+        "Select a piece in the list or in a view. Pen / Rectangle to draw; Sew to assemble." => {
+            "在列表或视图中选择一个裁片。用画笔/矩形绘制；用缝纫来组合。"
+        }
+        "Select a piece to edit its fabric." => "选择一个裁片以编辑其面料。",
+        "Set exact length" => "设置精确长度",
+        "Sewing at cursor" => "光标处的缝线",
+        "Sewing audit" => "缝线检查",
+        "Sewn boundaries and those with targets, allowances or notches keep their points." => {
+            "已缝合的边界以及带有目标长度、缝份或剪口标记的边界会保留其顶点。"
+        }
+        "Shapes created in one go, the first one included" => "一次创建的形状数量，包括第一个",
+        "Shapes, mirrors and booleans near the cursor" => "光标附近的形状、镜像和布尔运算",
+        "Shift-click two pieces. The active piece is A." => {
+            "按住 Shift 单击两个裁片。活动裁片为 A。"
+        }
+        "Show only the pieces selected now; press again to show every piece" => {
+            "只显示现在选中的裁片；再按一次显示所有裁片"
+        }
+        "Show only the shaded garment and avatar. Keeps your overlay settings for later." => {
+            "只显示带明暗的服装和人台。你的叠加显示设置会保留。"
+        }
+        "Show skeleton (X-ray)" => "显示骨架（X 光）",
+        "Show the panel on the anchor without changing the document" => {
+            "在锚点上显示裁片，而不更改文档"
+        }
+        "Signed millimetres; typing does not change the pattern" => {
+            "带正负号的毫米值；输入不会更改纸样"
+        }
+        "Silhouette" => "轮廓",
+        "Simulation state" => "模拟状态",
+        "Size of the drawn outline" => "所绘轮廓的大小",
+        "Size of the supporting ellipse. The sector is closed by two radii." => {
+            "所在椭圆的大小。扇形由两条半径封闭。"
+        }
+        "Size on screen. Zero uses the original point grab. The brush follows the picked piece's surface, avoiding nearby disconnected layers." => {
+            "屏幕上的大小。为零时使用原先的抓点方式。画笔贴合所选裁片的表面，并避开附近未相连的层。"
+        }
+        "Smooth tangents" => "平滑切线",
+        "Solver settings" => "求解器设置",
+        "Split" => "分割",
+        "Split at point" => "在点处分割",
+        "Static avatars: OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX" => {
+            "静态人台：OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX"
+        }
+        "Store this required length and set the boundary to it" => {
+            "保存这个目标长度，并把边界设为该长度"
+        }
+        "Strain map · Alt+7" => "应变图 · Alt+7",
+        "Strain that reaches the last of the eight colours" => "达到八种颜色中最后一种时的应变值",
+        "Strength" => "强度",
+        "Stretch under 5 N on a 5 cm strip" => "5 cm 宽布条在 5 N 拉力下的拉伸",
+        "Superimpose" => "叠放",
+        "Swap A / B" => "交换 A / B",
+        "Swap seam ends · F" => "交换缝线两端 · F",
+        "T-shirt from measurements" => "按尺寸生成 T 恤",
+        "AI agents" => "AI 智能体",
+        "Let AI agents use FashionCraft" => "允许 AI 智能体使用 FashionCraft",
+        "MCP clients such as Claude Desktop, Claude Code, Cursor or ArtCraft's gateway work in this window through fashioncraft-cli mcp. Off, nothing listens." => {
+            "Claude Desktop、Claude Code、Cursor 或 ArtCraft 的网关等 MCP 客户端可通过 fashioncraft-cli mcp 在此窗口中工作。关闭时没有任何监听。"
+        }
+        "They work in the open window, with undo, and save and export only into Documents/FashionCraft." => {
+            "它们在打开的窗口中工作，支持撤销，并且只保存和导出到 Documents/FashionCraft。"
+        }
+        "MCP client entry" => "MCP 客户端入口",
+        "Assistant" => "助手",
+        "You" => "你",
+        "Connection" => "连接",
+        "New chat" => "新对话",
+        "Model" => "模型",
+        "Address" => "地址",
+        "API key" => "API 密钥",
+        "paste a key to save it" => "粘贴一个密钥以保存",
+        "Save" => "保存",
+        "Forget it" => "忘记它",
+        "Using the key in" => "使用的密钥来自",
+        "No key yet: create one in the provider's console." => {
+            "还没有密钥：请在提供商的控制台创建一个。"
+        }
+        "A key is saved in the macOS keychain." => "密钥已保存在 macOS 钥匙串中。",
+        "A key is saved in the Windows credential manager." => {
+            "密钥已保存在 Windows 凭据管理器中。"
+        }
+        "A key is saved in a private file in FashionCraft's session folder." => {
+            "密钥已保存在 FashionCraft 会话文件夹中的一个私有文件里。"
+        }
+        "Your messages, the scene's summary and screenshots go to this provider. A local model keeps them on this computer." => {
+            "你的消息、场景摘要和截图会发送给此提供商。本地模型则把它们保留在这台电脑上。"
+        }
+        "Claude Code default" => "Claude Code 默认",
+        "Uses your Claude Code login. Messages and requested screenshots go to Claude." => {
+            "使用你的 Claude Code 登录信息。消息和请求的截图会发送给 Claude。"
+        }
+        "Codex default" => "Codex 默认",
+        "Uses the ChatGPT account signed in with codex login. Messages and requested screenshots go to OpenAI." => {
+            "使用通过 codex login 登录的 ChatGPT 账户。消息和请求的截图会发送给 OpenAI。"
+        }
+        "Gemini CLI default" => "Gemini CLI 默认",
+        "Uses your Gemini CLI login. Messages and requested screenshots go to Google." => {
+            "使用你的 Gemini CLI 登录信息。消息和请求的截图会发送给 Google。"
+        }
+        "Antigravity default" => "Antigravity 默认",
+        "Uses your Antigravity CLI (agy) login. Messages and requested screenshots go to Google Antigravity." => {
+            "使用你的 Antigravity CLI (agy) 登录信息。消息和请求的截图会发送给 Google Antigravity。"
+        }
+        "no model chosen" => "未选择模型",
+        "Stopping after this step…" => "将在这一步之后停止…",
+        "Thinking…" => "思考中…",
+        "Send" => "发送",
+        "The assistant stopped unexpectedly." => "助手意外停止了。",
+        "Reading the scene" => "正在读取场景",
+        "Looking up commands" => "正在查找命令",
+        "Running a command" => "正在运行命令",
+        "Drafting a pattern" => "正在打版",
+        "Changing the fabric" => "正在更改面料",
+        "Changing the colour" => "正在更改颜色",
+        "Looking at the 3D view" => "正在查看 3D 视图",
+        "Saving the project" => "正在保存项目",
+        "Exporting the garment" => "正在导出服装",
+        "Using a tool" => "正在使用工具",
+        "Opening an attached file" => "正在打开附件",
+        "Look at the attached files." => "查看这些附件。",
+        "Drop the files here to attach them" => "把文件拖到这里以附加",
+        "Pictures, PDFs, text, CSV tables and DXF or SVG patterns. You can also drop files here or paste a picture with Cmd+V." => {
+            "图片、PDF、文本、CSV 表格以及 DXF 或 SVG 纸样。也可以把文件拖到这里，或用 Cmd+V 粘贴图片。"
+        }
+        "Attach files" => "附加文件",
+        "Pictures, documents, tables and patterns" => "图片、文档、表格和纸样",
+        "All files" => "所有文件",
+        "Continue" => "继续",
+        "Continue." => "继续。",
+        "Go on from where it paused, with everything so far" => {
+            "从暂停的地方继续，保留目前为止的全部内容"
+        }
+        "Review" => "审查",
+        "Pause every" => "每隔",
+        "Stop after this many steps so you can look before it goes on (off: it works until the job is done)" => {
+            "执行这么多步后停止，以便你在它继续之前先看看（关闭：一直工作到任务完成）"
+        }
+        "in" => "输入",
+        "out" => "输出",
+        "cached" => "缓存",
+        "This conversation's tokens, as the provider reported them: new input, output and input read from its cache. Money is estimated from published prices, where they are known (≈)." => {
+            "此次对话的 token 用量（按提供商的报告）：新输入、输出以及从其缓存读取的输入。费用按公开价格估算（已知价格处用 ≈ 标注）。"
+        }
+        "of the usage limit used, as the provider reports it" => "已用的用量限额（按提供商的报告）",
+        "Context:" => "上下文：",
+        "how full the model's context window is; not the plan's limit, which this provider does not report" => {
+            "模型上下文窗口的占用程度；不是套餐限额（此提供商不报告该数据）"
+        }
+        "Copy conversation" => "复制对话",
+        "Conversation copied" => "对话已复制",
+        "Reading a piece" => "正在读取裁片",
+        "Selecting" => "正在选择",
+        "Creating a piece" => "正在创建裁片",
+        "Moving points" => "正在移动点",
+        "Setting a length" => "正在设置长度",
+        "Adding a point" => "正在添加点",
+        "Adding a dart" => "正在添加省道",
+        "Adding pleats" => "正在添加褶裥",
+        "Editing a piece" => "正在编辑裁片",
+        "Sewing segments" => "正在缝合线段",
+        "Editing a seam" => "正在编辑缝线",
+        "Placing a piece on the body" => "正在把裁片放到人体上",
+        "Setting fabric parameters" => "正在设置面料参数",
+        "Changing the avatar" => "正在更换人台",
+        "Posing the avatar" => "正在给人台摆姿势",
+        "Grading sizes" => "正在放码",
+        "Reading the size chart" => "正在读取尺码表",
+        "Rendering" => "正在渲染",
+        "The Assistant (Window › Assistant) works in this window with Claude, ChatGPT, Gemini or a local model; set its connection in its own window." => {
+            "助手（窗口 › 助手）在此窗口中与 Claude、ChatGPT、Gemini 或本地模型协作；请在它自己的窗口中设置连接。"
+        }
+        "Tack" => "假缝",
+        "Target" => "目标",
+        "Technical view · Alt+0" => "技术视图 · Alt+0",
+        "The highlighted edge is side A. The next edge becomes side B." => {
+            "高亮的边是 A 侧。下一条边将成为 B 侧。"
+        }
+        "The larger the %, the more the fabric stretches. This is not the strain at failure." => {
+            "百分比越大，面料拉伸越多。这不是断裂时的应变。"
+        }
+        "Thick" => "厚",
+        "This avatar ships no arrangement anchors (arrangement.json next to its OBJ), and its shape does not allow estimating them: it should stand Y up, facing +Z, arms away from the body." => {
+            "这个人台没有附带排布锚点（其 OBJ 旁边的 arrangement.json），其外形也无法估算锚点：它应当 Y 轴向上站立，面向 +Z，双臂离开身体。"
+        }
+        "To" => "到",
+        "Topstitching and zippers go along a selected segment." => "明线和拉链沿所选线段添加。",
+        "Trace over a scanned or photographed pattern (PNG or TIFF)" => {
+            "在扫描或拍摄的纸样上描摹（PNG 或 TIFF）"
+        }
+        "Transform" => "变换",
+        "Turn" => "旋转",
+        "Turn the image around its centre to square a skewed scan" => {
+            "围绕中心旋转图像，以校正歪斜的扫描件"
+        }
+        "Uncommitted drawing and sewing previews are not included in the report." => {
+            "未确认的绘图和缝纫预览不包含在报告中。"
+        }
+        "Under" => "下方",
+        "Unfasten" => "解开",
+        "Unfold across this segment" => "沿此线段展开",
+        "Ungroup" => "取消编组",
+        "Unified UV" => "统一 UV",
+        "Uniform" => "统一",
+        "Units" => "单位",
+        "Unlink mirror" => "取消镜像关联",
+        "Unlock all" => "全部解锁",
+        "Up" => "上",
+        "Up to outline" => "至轮廓",
+        "Use the current average gap, left to right: equal gaps within the same overall width" => {
+            "使用当前的平均间距，从左到右：在相同的总宽度内等间距"
+        }
+        "Vertical field of view; also sets the orthographic view's size" => {
+            "垂直视场角；同时决定正交视图的大小"
+        }
+        "Vertical scale" => "垂直缩放",
+        "Where the wind comes from: 0° is +Z, 90° is +X, seen from above" => {
+            "风向：从上方看，0° 为 +Z，90° 为 +X"
+        }
+        "Width" => "宽度",
+        "Wind" => "风",
+        "Wind speed" => "风速",
+        "Wireframe" => "线框",
+        "Without its own collision distance a fabric uses the scene's, in Simulation." => {
+            "没有自身碰撞距离的面料使用“模拟”中场景的碰撞距离。"
+        }
+        "Wrap around body" => "沿身体环绕",
+        "X: left / right · Y: up / down in local pattern coordinates." => {
+            "X：左/右 · Y：上/下（纸样局部坐标）。"
+        }
+        "Z up" => "Z 轴向上",
+        "angle" => "角度",
+        "every" => "每",
+        "from skin" => "距皮肤",
+        "|stretch − 1| against the same range for every fabric" => {
+            "|拉伸 − 1|，所有面料使用相同范围"
+        }
+        "180° is flat; less folds toward the piece's front, more away from it" => {
+            "180° 为平摊；角度更小向裁片正面折叠，更大则向背面折叠"
+        }
+        "A diamond hole of this width and height at Centre, its upper and lower legs sewn together: it closes into a dart along the height" => {
+            "在“中心”处一个此宽高的菱形孔，其上下两条边缝合在一起：沿高度闭合成为一个省道"
+        }
+        "A flat sketch: plain garment colour with outline and silhouette lines" => {
+            "平面草图：纯色服装，带轮廓线和剪影线"
+        }
+        "A steady breeze. Cloth feels pressure drag where it faces the flow, and the same drag slows it as it falls" => {
+            "稳定的微风。布料迎着气流的一面受到压差阻力，下落时同样的阻力也会使其减速"
+        }
+        "Add Bézier handles" => "添加贝塞尔手柄",
+        "Anchor" => "锚点",
+        "Animation deleted" => "动画已删除",
+        "Anisotropy" => "各向异性",
+        "Appearance fixture has not been saved" => "外观测试样例尚未保存",
+        "Apply seam" => "应用缝线",
+        "Archived" => "已归档",
+        "Board capture failed: the board is not on screen" => "板面捕获失败：板面不在屏幕上",
+        "Bone" => "骨骼",
+        "Both ends move by the same amount" => "两端移动相同的量",
+        "Brush px" => "画笔像素",
+        "Bust, hip, shoulders, length and placement from the current avatar" => {
+            "胸围、臀围、肩宽、长度和摆放取自当前人台"
+        }
+        "Capturing the 3D view…" => "正在捕获 3D 视图…",
+        "Carry this end on straight up to the outline or the nearest line" => {
+            "把这一端沿直线延长到轮廓或最近的线"
+        }
+        "Choose boundaries in either view · F: flip · E: ease" => {
+            "在任一视图中选择边界 · F：翻转 · E：归拔"
+        }
+        "Choose two boundaries in 2D or 3D, then create the seam in Properties" => {
+            "在 2D 或 3D 中选择两条边界，然后在“属性”中创建缝线"
+        }
+        "Choose two different positions on the boundary" => "在边界上选择两个不同的位置",
+        "Choose, then drag on the 2D board. Shift makes a circle or square." => {
+            "先选择，然后在 2D 板面上拖动。按住 Shift 可画出圆形或正方形。"
+        }
+        "Click a boundary to choose its panel, then draw inside · Enter: finish" => {
+            "单击一条边界以选择其裁片，然后在内部绘制 · Enter：完成"
+        }
+        "Click a second segment: the one that differs takes the other's length, moving the end chosen above" => {
+            "单击第二条线段：长度不同的一条会采用另一条的长度，并移动上面所选的端点"
+        }
+        "Click another internal line of this piece; grouped lines move together" => {
+            "单击此裁片的另一条内部线；编组的线会一起移动"
+        }
+        "Click on the cloth to pin it" => "在布料上单击以固定",
+        "Click on the cloth to tack it" => "在布料上单击以假缝",
+        "Click the cloth to pin a point where it is · drag a box to pin an area · click a pin to remove it · Cmd+drag removes the pins in a box" => {
+            "在布料上单击可固定一个点 · 拖动框选可固定一片区域 · 单击固定针可将其移除 · Cmd+拖动可移除框内的固定针"
+        }
+        "Click two points of the cloth to hold them together, like a basting stitch" => {
+            "单击布料上的两个点把它们固定在一起，就像一道疏缝"
+        }
+        "Close contour" => "闭合轮廓",
+        "Commit or cancel the multi-edge seam before simulating" => "模拟前请先确认或取消多边缝线",
+        "Commit the seam" => "确认缝线",
+        "Convert to straight segment" => "转换为直线段",
+        "Coulomb friction coefficient of every contact: cloth on the avatar, on itself and on the floor. 0 lets cloth slide freely. A fabric can set its own in the Fabric tab" => {
+            "每个接触对的库仑摩擦系数：布料与人台、自身以及地面之间。0 表示布料自由滑动。面料可以在“面料”选项卡中设置自己的值"
+        }
+        "Crease the piece along this line at a set angle, like a pressed pleat" => {
+            "沿这条线按设定角度给裁片压出折痕，就像烫好的褶裥"
+        }
+        "Create or cancel the freehand panel before simulating" => {
+            "模拟前请先创建或取消徒手绘制的裁片"
+        }
+        "Cut in two and sewn along the cut" => "一分为二，并沿剪开处缝合",
+        "A hole lies across the cut; move the cut line" => "有一个孔跨过了剪切线；请移动剪切线",
+        "Delete the seams on the outline and on the shape first" => "请先删除轮廓上和形状上的缝线",
+        "Clear the elastic, tape or folds on the outline and on the shape first" => {
+            "请先清除轮廓上和形状上的弹性线、牵条或折痕"
+        }
+        "Only a closed internal shape can become the outline" => "只有封闭的内部形状才能成为轮廓",
+        "A hole lies outside the new outline; delete it first" => {
+            "有一个孔在新轮廓之外；请先删除它"
+        }
+        "Remove the pins that are not on the new outline's corners first" => {
+            "请先移除不在新轮廓角点上的固定针"
+        }
+        "Release pins, unfreeze and activate the piece before replacing its outline" => {
+            "替换轮廓前请先释放固定针、解冻并启用该裁片"
+        }
+        "Unlink the mirrored pair before replacing the outline" => "替换轮廓前请先取消镜像对的关联",
+        "Replacing the outline needs an editable contour" => "替换轮廓需要一个可编辑的轮廓线",
+        "Outline replaced by the shape" => "轮廓已被形状替换",
+        "Wedge opened along the line" => "已沿线展开楔形",
+        "Recording · moving into the first pose…" => "录制中 · 正在过渡到第一个姿势…",
+        "A line with one segment is deleted, not trimmed" => "只有一段的线会被删除，而不是修剪",
+        "Pick one of the line's segments" => "选取线上的一段",
+        "Pick one of the shape's segments" => "选取形状上的一段",
+        "Open the wedge by 0.1° to 90°" => "把楔形展开 0.1° 到 90°",
+        "DXF panels added · move and sew them in the workspace · Undo is available" => {
+            "已添加 DXF 裁片 · 请在工作区中移动并缝合它们 · 可以撤销"
+        }
+        "Damping" => "阻尼",
+        "Diamond dart added and sewn" => "已添加菱形省并缝合",
+        "Distances to the outline from the cursor while drawing an internal line, and from the selected internal line" => {
+            "绘制内部线时光标到轮廓的距离，以及所选内部线到轮廓的距离"
+        }
+        "Drag a graphic to move it · its corners scale it · its top handle turns it (Shift: 15°) · Delete removes it" => {
+            "拖动图案可移动它 · 拖动四角可缩放 · 拖动顶部手柄可旋转（Shift：15°）· Delete 可将其删除"
+        }
+        "Drag points to edit · Shift+click to add · drag empty space to box select · Ctrl+C / Ctrl+V" => {
+            "拖动点以编辑 · Shift+单击可添加 · 在空白处拖动可框选 · Ctrl+C / Ctrl+V"
+        }
+        "Estimated tension against each fabric's limit: stiff fabrics reach it sooner" => {
+            "估算张力相对于各面料的极限：硬挺的面料会更早达到极限"
+        }
+        "Existing seams" => "现有缝线",
+        "Export OBJ" => "导出 OBJ",
+        "Export OBJ (selected)" => "导出 OBJ（所选部分）",
+        "Eyedropper cancelled" => "已取消吸管",
+        "Eyedropper: no cloth there" => "吸管：该处没有布料",
+        "Fabric appearance is unchanged" => "面料外观未更改",
+        "Finish line" => "完成线条",
+        "Finish or cancel the current drawing, placement or sewing before importing patterns" => {
+            "导入纸样前请先完成或取消当前的绘制、放置或缝纫"
+        }
+        "First point chosen · click the point to tack it to" => {
+            "已选择第一个点 · 单击要与它假缝在一起的点"
+        }
+        "Flip" => "翻转",
+        "Flipped" => "已翻转",
+        "Fold angle" => "折叠角度",
+        "A zipper along this seam: only the share its slider has closed is sewn" => {
+            "沿这条缝线的拉链：只有拉头已拉合的部分是缝合的"
+        }
+        "How far the slider has closed it, from the seam's start: 0 % open and apart, 100 % closed" => {
+            "拉头从缝线起点拉合了多少：0% 为打开并分开，100% 为完全拉合"
+        }
+        "Tape width" => "牵条宽度",
+        "A zipper needs a closed share of 0 to 100 % and a width of 2 to 50 mm" => {
+            "拉链需要 0 到 100% 的拉合比例和 2 到 50 mm 的宽度"
+        }
+        "Free both boundaries without deleting the fabric. Shortcut: Del. Undo: Ctrl+Z." => {
+            "释放两条边界而不删除面料。快捷键：Del。撤销：Ctrl+Z。"
+        }
+        "Front view of the avatar behind the pieces, lined up with the first piece that faces the front" => {
+            "人台的正面视图显示在裁片后面，与第一个朝前的裁片对齐"
+        }
+        "Gap the simulator keeps between this fabric and the avatar, the floor or other cloth; two fabrics keep the mean of theirs. Off: the scene's Collision distance in Simulation" => {
+            "模拟器在这种面料与人台、地面或其他布料之间保留的间隙；两种面料之间取两者的平均值。关闭时使用“模拟”中场景的碰撞距离"
+        }
+        "Gap the solver keeps between cloth and the avatar, the floor and other cloth. Larger is more forgiving with thick layers; smaller fits closer. A fabric can set its own in the Fabric tab; two sides keep the mean" => {
+            "求解器在布料与人台、地面和其他布料之间保留的间隙。较大值对厚实的层更宽容；较小值更贴合。面料可以在“面料”选项卡中设置自己的值；两侧之间取平均值"
+        }
+        "Guide deleted" => "参考线已删除",
+        "Guide limit reached; delete some guides first" => "已达到参考线上限；请先删除一些参考线",
+        "Hole cut · fill it back in from the piece inspector" => {
+            "已剪出孔 · 可在裁片属性面板中把它填回去"
+        }
+        "Hole filled · an internal shape keeps its outline" => {
+            "孔已填充 · 一个内部形状保留了它的轮廓"
+        }
+        "How solid the print looks; the image's own transparency adds to it" => {
+            "印花的实心程度；图像自身的透明度会叠加其上"
+        }
+        "In the new pose · the drape followed the body" => "已到新姿势 · 垂坠随身体一起变化",
+        "Internal shape added · select it to cut it out as a hole" => {
+            "已添加内部形状 · 选中它可将其剪出为孔"
+        }
+        "Isolation ended: every piece is shown again" => "隔离已结束：所有裁片重新显示",
+        "Iterations" => "迭代次数",
+        "Join the pieces this seam sews edge to edge into one piece; the seam goes away" => {
+            "把这条缝线边对边缝合的裁片合并成一个裁片；缝线随之消失"
+        }
+        "Lay the selected pieces flat on their arrangement again; the rest keeps its drape" => {
+            "把所选裁片重新平铺回它们的排布位置；其余裁片保持原有垂坠"
+        }
+        "Length ×" => "长度 ×",
+        "Limb placed · Move into pose to bring the avatar there" => {
+            "肢体已摆好 · 点击“过渡到姿势”让人台过渡过去"
+        }
+        "Mark issue · D" => "标记问题 · D",
+        "Material coordinates in millimetres; the rest origin is re-based without moving the other points" => {
+            "以毫米为单位的材质坐标；重新设定原点基准，其他点保持不动"
+        }
+        "Mesh axis" => "网格轴向",
+        "Mirror the piece across this straight segment into the whole piece; the segment ends up inside it" => {
+            "以这条直线段为轴把裁片镜像成完整的裁片；该线段最终位于裁片内部"
+        }
+        "Move the avatar into this pose while simulating: the drape follows the body" => {
+            "在模拟的同时让人台过渡到此姿势：垂坠随身体一起变化"
+        }
+        "New project · one unsewn rectangle" => "新项目 · 一个未缝合的矩形",
+        "No visible cloth inside the box" => "框内没有可见的布料",
+        "Number keys: 2 front · 8 back · 4/6 avatar's right/left side · 5 top · 0 bottom · 1/3 three-quarter right/left · F frame" => {
+            "数字键：2 正面 · 8 背面 · 4/6 人台右侧/左侧 · 5 顶部 · 0 底部 · 1/3 右/左四分之三侧 · F 聚焦"
+        }
+        "Only lines of the same piece can be grouped" => "只有同一裁片的线才能编组",
+        "Outline copied as an internal shape" => "轮廓已复制为内部形状",
+        "Panel holds already match the request" => "裁片的固定状态已与请求一致",
+        "Panel holds updated" => "裁片的固定状态已更新",
+        "Partial sewing · click the other endpoint on this boundary" => {
+            "部分缝纫 · 单击此边界上的另一个端点"
+        }
+        "Pause and paint problem faces in 3D" => "暂停并在 3D 中标出问题面",
+        "Pen: click = corner · drag = curve · click the first corner to close" => {
+            "画笔：单击 = 角点 · 拖动 = 曲线 · 单击第一个角点以闭合"
+        }
+        "Pick partial range (two clicks)" => "选取部分范围（单击两次）",
+        "Pick two different points" => "选取两个不同的点",
+        "Pieces arranged · Ctrl+Z undoes it" => "裁片已排布 · Ctrl+Z 可撤销",
+        "Pieces merged along the seam" => "裁片已沿缝线合并",
+        "Points arranged · Ctrl+Z undoes it" => "点已排布 · Ctrl+Z 可撤销",
+        "Pose applied · the drape starts again from the arrangement" => {
+            "姿势已应用 · 垂坠从排布位置重新开始"
+        }
+        "Pressure" => "压力",
+        "Pushes the piece along its normal, like air inside a closed garment or a cushion; negative values pull. A few pascals already outweigh the fabric" => {
+            "沿法线方向推挤裁片，就像封闭服装或靠垫里的空气；负值则为吸。几个帕斯卡就足以超过面料的重量"
+        }
+        "Radius (px)" => "半径（px）",
+        "Rebuild the avatar in this pose at once; the drape starts again" => {
+            "立即以此姿势重建人台；垂坠重新开始"
+        }
+        "Rebuild the obstacle with these objects; the drape starts again" => {
+            "用这些对象重建障碍物；垂坠重新开始"
+        }
+        "Recording…" => "录制中…",
+        "Rectangle: drag between two opposite corners" => "矩形：在两个对角之间拖动",
+        "Redo · Ctrl+Shift+Z" => "重做 · Ctrl+Shift+Z",
+        "Reflect in local pattern coordinates; one undoable edit" => {
+            "在纸样局部坐标中镜像；一次可撤销的编辑"
+        }
+        "Release the pins of that piece before superimposing it" => "叠放前请先释放该裁片的固定针",
+        "Remove extra segments before switching to single-edge sewing" => {
+            "切换到单边缝纫前请先移除多余的线段"
+        }
+        "Right-click for tools · middle-drag to pan · wheel to zoom" => {
+            "右键单击选择工具 · 中键拖动平移 · 滚轮缩放"
+        }
+        "Right-click for tools · two-finger scroll to pan · pinch or Cmd/Ctrl+scroll to zoom" => {
+            "右键单击选择工具 · 双指滚动平移 · 捏合或 Cmd/Ctrl+滚轮缩放"
+        }
+        "Ruler origin moved · double-click the corner to reset it" => {
+            "标尺原点已移动 · 双击角落可重置"
+        }
+        "Ruler origin reset" => "标尺原点已重置",
+        "SVG panels added · move and sew them in the workspace · Undo is available" => {
+            "已添加 SVG 裁片 · 请在工作区中移动并缝合它们 · 可以撤销"
+        }
+        "Scene updated · the drape starts again from the arrangement" => {
+            "场景已更新 · 垂坠从排布位置重新开始"
+        }
+        "Seam created · pick two more edges, or press Space to simulate" => {
+            "缝线已创建 · 再选两条边，或按空格键开始模拟"
+        }
+        "Seam removed · drape preserved · Ctrl+Z to undo" => {
+            "缝线已移除 · 垂坠保持不变 · Ctrl+Z 可撤销"
+        }
+        "Select a piece to put the image on" => "选择一个裁片来放置图片",
+        "Select a straight contour segment first" => "请先选择一段直的轮廓线段",
+        "Select a straight internal line first" => "请先选择一条直的内部线",
+        "Select a closed internal shape first" => "请先选择一个封闭的内部形状",
+        "Select the pieces first" => "请先选择裁片",
+        "Select the pieces to reset" => "选择要重置的裁片",
+        "Selected pieces can no longer be picked or box-selected on the board" => {
+            "所选裁片不能再在板面上点选或框选"
+        }
+        "Sew" => "缝合",
+        "Shape cloned as a piece of the same fabric" => "形状已克隆为同面料的裁片",
+        "Share of the curve points kept; the start value keeps this piece within 0.5 mm" => {
+            "保留的曲线点比例；起始值可使此裁片保持在 0.5 mm 以内"
+        }
+        "Simulation layer. Where pieces of different layers touch, only the higher (outer) one gives way, so it settles over the lower one. 0: no layer. Reset to 0 once the garment has settled" => {
+            "模拟层。不同层的裁片相接触时，只有较高（外）层会让开，从而落在低层之上。0：不分层。服装稳定后请重置为 0"
+        }
+        "Size the piece draws in to along this grain direction, in percent of its cut size, as a fabric that shrinks. 100 % is none" => {
+            "裁片沿此布纹方向收缩到的尺寸，以裁剪尺寸的百分比表示，就像会缩水的面料。100% 表示不收缩"
+        }
+        "Space the pieces left to right" => "裁片从左到右等距排列",
+        "Space the pieces top to bottom" => "裁片从上到下等距排列",
+        "Split the piece in two along this line, carried on to the outline, and sew the halves together; seams crossing the cut are split, not lost" => {
+            "沿这条线把裁片一分为二（延伸到轮廓），并把两半缝合在一起；与剪切线相交的缝线会被拆分而不是丢失"
+        }
+        "Start moved to this boundary · click its end" => "起点已移到此边界 · 单击它的终点",
+        "Superimpose works on pieces sewn to another piece" => "叠放只适用于与另一裁片缝合的裁片",
+        "Swap the piece's front and back faces: the fabric's back colour shows on the side that showed its front. Only the look changes" => {
+            "交换裁片的正反面：原来显示正面的一侧现在显示面料的背面颜色。只是外观变化"
+        }
+        "T-shirt drafted from the measurements" => "已根据尺寸打好 T 恤的版",
+        "Tacked · the two points are drawn together" => "已假缝 · 两个点被拉到了一起",
+        "Tacks removed" => "假缝已移除",
+        "Target length must be a positive finite value" => "目标长度必须是正的有限数值",
+        "Templates · browse original examples or import a native template" => {
+            "模板 · 浏览原始示例或导入原生模板"
+        }
+        "Tension at which a fabric counts as stretched to its wearable limit (100 %)" => {
+            "面料被视为拉伸到可穿着极限（100%）时的张力"
+        }
+        "Texture staged · Apply appearance to show it" => "贴图已暂存 · 点击“应用外观”以显示",
+        "That piece turns and moves so its segment lies along this one, the other way round, as if sewn edge to edge. Start: its start meets this segment's end. End: its end meets this segment's start." => {
+            "那个裁片会转动并移动，使其线段与这条线段反向贴合，就像边对边缝合。起点：其起点对上此线段的终点。终点：其终点对上此线段的起点。"
+        }
+        "The end point moves; the start stays" => "终点移动；起点不动",
+        "The start point moves; the end stays" => "起点移动；终点不动",
+        "The two segments already have the same length" => "两条线段长度已经相同",
+        "Trims" => "辅料",
+        "Turn the image on the piece" => "旋转裁片上的图片",
+        "Type the length this boundary must be, then set it exactly" => {
+            "输入这条边界应有的长度，然后精确设置"
+        }
+        "Undo · Ctrl+Z" => "撤销 · Ctrl+Z",
+        "Unfolded into the whole piece" => "已展开为完整裁片",
+        "Unlock" => "解锁",
+        "Uses the two selected pieces' 2D overlap. Failed edits leave the document intact." => {
+            "使用两个所选裁片在 2D 上的重叠部分。失败的编辑不会改动文档。"
+        }
+        "Wait for the current step to finish, then try again" => "请等待当前步骤完成，然后再试",
+        "What goes wrong here? (optional)" => "这里出了什么问题？（可选）",
+        "1 · Pick first edge" => "1 · 选取第一条边",
+        "2 · CLICK THE SECOND EDGE" => "2 · 单击第二条边",
+        "2 · Pick second edge" => "2 · 选取第二条边",
+        "3 · CONFIRM SEAM" => "3 · 确认缝线",
+        "3 · Confirm seam" => "3 · 确认缝线",
+        "A stored target length is invalid and is ignored." => "已保存的目标长度无效，已忽略。",
+        "Active: simulated and colliding" => "活动：参与模拟和碰撞",
+        "Add to A" => "添加到 A",
+        "Add to B" => "添加到 B",
+        "Advanced meshing" => "高级网格划分",
+        "Advanced stiffness" => "高级刚度",
+        "Avatar collision diagnostics" => "人台碰撞诊断",
+        "BUILD THE TWO SEAM SIDES" => "构建缝线的两侧",
+        "Bands" => "分段",
+        "Bust" => "胸围",
+        "Camera · standard views, projection and framing" => "相机 · 标准视图、投影和取景",
+        "Circle / ellipse" => "圆形 / 椭圆",
+        "Click a segment" => "单击一条线段",
+        "Click edges in sewing order. Enter switches A/B. Reverse changes one segment." => {
+            "按缝纫顺序单击各边。Enter 切换 A/B。“反向”只改变一条线段。"
+        }
+        "Clockwise" => "顺时针",
+        "Counterclockwise" => "逆时针",
+        "Dart preview" => "省道预览",
+        "Deactivated with its seams: held in place, not sewn, other cloth passes through it" => {
+            "连同缝线一起停用：固定在原地，不缝合，其他布料会穿过它"
+        }
+        "Deactivated: held in place, other cloth passes through it" => {
+            "已停用：固定在原地，其他布料会穿过它"
+        }
+        "Delete point (Del)" => "删除点（Del）",
+        "Diagnostics" => "诊断",
+        "Different lengths · click Sew with easing beside the cursor, or press E" => {
+            "长度不一致 · 单击光标旁带归拔的“缝合”，或按 E"
+        }
+        "Different lengths: easing gathers the longer side. It does not soften the fabric." => {
+            "长度不一致：归拔会把较长的一侧抽拢。它不会让面料变软。"
+        }
+        "Dimensions and points" => "尺寸与点",
+        "Display options" => "显示选项",
+        "Drag an outline · release to preview · orange edge closes the stroke · Esc: cancel" => {
+            "拖出轮廓 · 松开后预览 · 橙色边表示闭合此次绘制 · Esc：取消"
+        }
+        "EDIT SEAM" => "编辑缝线",
+        "Ease" => "归拔",
+        "Edge start · 0 mm" => "边起点 · 0 mm",
+        "Expand" => "展开",
+        "Fabric" => "面料",
+        "Files & formats" => "文件与格式",
+        "Frame all" => "聚焦全部",
+        "Free patterns · Web" => "免费纸样 · 网页",
+        "Global" => "全局",
+        "Gradient" => "渐变",
+        "Hip" => "臀围",
+        "Hybrid VBD / OGC · frictionless · uncalibrated materials" => {
+            "混合 VBD / OGC · 无摩擦 · 未校准的材质"
+        }
+        "Hybrid VBD / OGC · lagged Coulomb friction · uncalibrated materials" => {
+            "混合 VBD / OGC · 滞后库仑摩擦 · 未校准的材质"
+        }
+        "Lengths differ. Adjust the ranges or explicitly allow easing." => {
+            "长度不一致。请调整范围，或明确允许归拔。"
+        }
+        "Mirrors and booleans" => "镜像与布尔运算",
+        "Motion / jitter" => "运动 / 抖动",
+        "No PNG images in this folder yet." => "此文件夹中还没有 PNG 图片。",
+        "No avatars (.obj, .gltf, .glb) in this folder yet." => {
+            "此文件夹中还没有人台文件（.obj、.gltf、.glb）。"
+        }
+        "No project files (.json) in this folder yet." => "此文件夹中还没有项目文件（.json）。",
+        "PICK THE END OF THIS RANGE" => "选取此范围的终点",
+        "Panels · Shift to add" => "裁片 · 按住 Shift 追加",
+        "Piece" => "裁片",
+        "Points · Shift to add" => "点 · 按住 Shift 追加",
+        "Ready · Space to start the simulation" => "就绪 · 按空格键开始模拟",
+        "Rulers hidden while the board is rotated" => "板面旋转期间隐藏标尺",
+        "SIMULATION PAUSED" => "模拟已暂停",
+        "Shapes" => "形状",
+        "Shoulder height" => "肩高",
+        "Shoulders" => "肩宽",
+        "Simulation" => "模拟",
+        "Sleeve" => "袖子",
+        "Sleeve opening" => "袖口",
+        "Static OBJ, STL, PLY, COLLADA or FBX objects the cloth rests on or drapes over." => {
+            "布料可以搁在上面或垂落其上的静态 OBJ、STL、PLY、COLLADA 或 FBX 对象。"
+        }
+        "Tint frozen and deactivated pieces" => "为冻结和停用的裁片着色",
+        "Turns about the bone's joint, around the world axes at rest; children follow." => {
+            "绕骨骼的关节转动，按静止时的世界坐标轴；子骨骼随之转动。"
+        }
+        "Waist" => "腰围",
+        "centre" => "中点",
+        "end" => "终点",
+        "longer" => "较长侧",
+        "shorter" => "较短侧",
+        "start" => "起点",
+        "Paint visible faces · Shift: erase · right drag: orbit · middle drag: pan · wheel: zoom" => {
+            "在可见的面上绘制 · Shift：擦除 · 右键拖动：环绕 · 中键拖动：平移 · 滚轮：缩放"
+        }
+        "G: move · R: rotate · X/Y/Z rings · Shift: 15° · Esc: cancel · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor" => {
+            "G：移动 · R：旋转 · X/Y/Z 环 · Shift：15° · Esc：取消 · 右键拖动：环绕 · 中键拖动：平移 · 滚轮：朝光标缩放"
+        }
+        "Click boundaries to sew · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor" => {
+            "单击边界以缝合 · 右键拖动：环绕 · 中键拖动：平移 · 滚轮：朝光标缩放"
+        }
+        "Left: grab the fabric · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor" => {
+            "左键：抓取布料 · 右键拖动：环绕 · 中键拖动：平移 · 滚轮：朝光标缩放"
+        }
+        "Graphics are moved on the 2D board · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor" => {
+            "图案在 2D 板面上移动 · 右键拖动：环绕 · 中键拖动：平移 · 滚轮：朝光标缩放"
+        }
+        "Select a boundary · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor" => {
+            "选择一条边界 · 右键拖动：环绕 · 中键拖动：平移 · 滚轮：朝光标缩放"
+        }
+        "Alt + left drag: rotate · middle or right drag: pan · wheel: zoom toward the cursor · [ and ]: rotate 15° · Home: reset view" => {
+            "Alt + 左键拖动：旋转 · 中键或右键拖动：平移 · 滚轮：朝光标缩放 · [ 和 ]：旋转 15° · Home：重置视图"
+        }
+        "Two-finger scroll: pan · pinch or Cmd/Ctrl+scroll: zoom · Alt + left drag: rotate · [ and ]: rotate 15° · Home: reset view" => {
+            "双指滚动：平移 · 捏合或 Cmd/Ctrl+滚动：缩放 · Alt + 左键拖动：旋转 · [ 和 ]：旋转 15° · Home：重置视图"
+        }
+        "Paint visible faces · Shift: erase · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom" => {
+            "在可见的面上绘制 · Shift：擦除 · 双指滚动或 Option/Alt+拖动：环绕 · Shift+滚动：平移 · 捏合/Cmd+滚动：缩放"
+        }
+        "G: move · R: rotate · X/Y/Z rings · Shift: 15° · Esc: cancel · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom" => {
+            "G：移动 · R：旋转 · X/Y/Z 环 · Shift：15° · Esc：取消 · 双指滚动或 Option/Alt+拖动：环绕 · Shift+滚动：平移 · 捏合/Cmd+滚动：缩放"
+        }
+        "Click boundaries to sew · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom" => {
+            "单击边界以缝合 · 双指滚动或 Option/Alt+拖动：环绕 · Shift+滚动：平移 · 捏合/Cmd+滚动：缩放"
+        }
+        "Left: grab the fabric · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom" => {
+            "左键：抓取布料 · 双指滚动或 Option/Alt+拖动：环绕 · Shift+滚动：平移 · 捏合/Cmd+滚动：缩放"
+        }
+        "Graphics are moved on the 2D board · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom" => {
+            "图案在 2D 板面上移动 · 双指滚动或 Option/Alt+拖动：环绕 · Shift+滚动：平移 · 捏合/Cmd+滚动：缩放"
+        }
+        "Select a boundary · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom" => {
+            "选择一条边界 · 双指滚动或 Option/Alt+拖动：环绕 · Shift+滚动：平移 · 捏合/Cmd+滚动：缩放"
+        }
+        "Navigation" => "导航",
+        "Trackpad" => "触控板",
+        "Mouse" => "鼠标",
+        "Trackpad: two-finger pan (2D) or orbit (3D), Shift+scroll pans 3D, pinch or Cmd/Ctrl+scroll zooms, Option/Alt+drag orbits 3D. Mouse: wheel zooms, middle or right drag pans or orbits." => {
+            "触控板：双指平移（2D）或环绕（3D），Shift+滚动平移 3D，捏合或 Cmd/Ctrl+滚动缩放，Option/Alt+拖动环绕 3D。鼠标：滚轮缩放，中键或右键拖动平移或环绕。"
+        }
+        "Box" => "框选",
+        "Clipboard" => "剪贴板",
+        "Copy panels" => "复制裁片",
+        "Ctrl+C · copy panels and seams between them" => "Ctrl+C · 复制裁片及其间的缝线",
+        "Drag to select panels or contour points across multiple panels. Shift adds." => {
+            "拖动可跨多个裁片选择裁片或轮廓点。按住 Shift 追加。"
+        }
+        "Draw a freehand selection on the board. Shift adds to the selection." => {
+            "在板面上徒手画出一个选区。按住 Shift 追加到选区。"
+        }
+        "Lasso" => "套索",
+        "Lasso is too complex; draw a shorter, simpler shape" => {
+            "套索太复杂；请画一个更短、更简单的形状"
+        }
+        "New arrangement · run to assemble the seams" => "新的排布 · 运行以缝合各缝线",
+        "Panels" => "裁片",
+        "Panels pasted · internal seams retained · arrange copies in 3D before simulation · Ctrl+Z to undo" => {
+            "裁片已粘贴 · 内部缝线保留 · 模拟前请在 3D 中排布副本 · Ctrl+Z 可撤销"
+        }
+        "Paste the last copied panels · Ctrl+V reads the system clipboard" => {
+            "粘贴上次复制的裁片 · Ctrl+V 读取系统剪贴板"
+        }
+        "Points" => "点",
+        "points" => "个点",
+        "panels" => "个裁片",
+        "Construct point" => "构造点",
+        "Freehand piece" => "徒手裁片",
+        "Lay out pieces" => "排列裁片",
+        "Add shape" => "添加形状",
+        "Mirror" => "镜像",
+        "Linked mirror" => "关联镜像",
+        "Boolean" => "布尔运算",
+        "Internal line" => "内部线",
+        "Remove line" => "移除线条",
+        "Ruffle" => "荷叶边",
+        "Draw piece" => "绘制裁片",
+        "Place piece" => "放置裁片",
+        "Arrange pieces" => "排布裁片",
+        "Move pieces in 3D" => "在 3D 中移动裁片",
+        "Edit outline" => "编辑轮廓",
+        "Resize piece" => "调整裁片大小",
+        "Anchor piece" => "锚定裁片",
+        "Move points" => "移动点",
+        "Move point groups" => "移动点组",
+        "Nudge" => "微移",
+        "Add point" => "添加点",
+        "Curve point" => "曲线点",
+        "Target length" => "目标长度",
+        "Seam allowance" => "缝份",
+        "Notch" => "剪口",
+        "Remove notch" => "移除剪口",
+        "Move piece in 2D" => "在 2D 中移动裁片",
+        "Transform on the board" => "在板面上变换",
+        "Delete piece" => "删除裁片",
+        "Delete pieces" => "删除多个裁片",
+        "Archive pieces" => "归档裁片",
+        "Cut and sew" => "剪开并缝合",
+        "Replace outline" => "替换轮廓",
+        "Slash and spread" => "剪开并展开",
+        "Trim line" => "修剪线条",
+        "Extend line" => "延长线条",
+        "Split along line" => "沿线分割",
+        "Unfold" => "展开",
+        "Merge along seam" => "沿缝线合并",
+        "Restore archived" => "恢复已归档",
+        "Delete archived" => "删除已归档",
+        "Sew segments" => "缝合线段",
+        "Remove seam" => "移除缝线",
+        "Fabric appearance" => "面料外观",
+        "Internal shape" => "内部形状",
+        "Cut hole" => "剪出孔",
+        "Fill hole" => "填充孔",
+        "Transform points" => "变换点",
+        "Align points" => "对齐点",
+        "Align pieces" => "对齐裁片",
+        "Distribute pieces" => "分布裁片",
+        "Set length" => "设置长度",
+        "Match up" => "对齐",
+        "Clone shape as piece" => "将形状克隆为裁片",
+        "Clone outline as shape" => "将轮廓克隆为形状",
+        "Offset as lines" => "偏移为线条",
+        "Perpendicular line" => "垂直线",
+        "Clean up points" => "清理点",
+        "Group lines" => "编组线条",
+        "Ungroup lines" => "取消线条编组",
+        "Optimize curve points" => "优化曲线点",
+        "Lock on the board" => "在板面上锁定",
+        "Flip faces" => "翻转正反面",
+        "Seam fold" => "缝线折痕",
+        "Line fold" => "线条折痕",
+        "Line elastic" => "线条弹性",
+        "Shrink" => "缩水",
+        "Graphic" => "图案",
+        "Remove graphic" => "移除图案",
+        "Trim" => "辅料",
+        "Remove trim" => "移除辅料",
+        "Repeat trim" => "重复辅料",
+        "Unpin" => "取消固定",
+        "Unsolidify" => "取消加厚",
+        "Load" => "加载",
+        "Unfasten buttons" => "解开纽扣",
+        "Start" => "开始",
+        "edits are kept · pick one to go back to it" => "项编辑已保留 · 选择一项以回到那里",
+        "Undone · pick it to redo up to here" => "已撤销 · 选择它以重做到这里",
+        "Shrink warp" => "经向缩水",
+        "Shrink weft" => "纬向缩水",
+        "Posed" => "已摆姿势",
+        "keys" => "个关键帧",
+        "Object" => "对象",
+        "Garment" => "服装",
+        "Fabrics" => "面料",
+        "Seams" => "缝线",
+        "Select the pieces cut from this fabric" => "选择用这种面料裁剪的裁片",
+        "Tacks" => "假缝",
+        "Internal lines with folds" => "带折痕的内部线",
+        "Elastic lines" => "弹性线",
+        "Archived pieces" => "已归档的裁片",
+        "frozen" => "已冻结",
+        "deactivated" => "已停用",
+        "solidified" => "已加厚",
+        "strengthened" => "已加强",
+        "locked in 2D" => "已在 2D 中锁定",
+        "flipped" => "已翻转",
+        "layer" => "层",
+        "pieces" => "个裁片",
+        "Drag a box to pin every visible point inside it" => "拖出一个框，固定其中所有可见的点",
+        "Draw around the cloth to pin every visible point inside · Cmd+drag removes the pins inside" => {
+            "沿布料画一圈，固定其中所有可见的点 · Cmd+拖动可移除其中的固定针"
+        }
+        "No visible cloth inside the lasso" => "套索内没有可见的布料",
+        "selected · Shift-click: toggle · Shift-drag: add\nHold L + drag: lasso · Ctrl/Cmd: subtract · Alt: through\nMoved pieces keep their drape" => {
+            "已选中 · Shift+单击：切换 · Shift+拖动：加选\n按住 L + 拖动：套索 · Ctrl/Cmd：减选 · Alt：穿透\n移动的裁片保持原有垂坠"
+        }
+        "Click the cloth to pin a point where it is · drag a box to pin an area · click a pin to remove it · Cmd+drag removes the pins in a box · drag a pin to move its pinned area" => {
+            "在布料上单击可固定一个点 · 拖动框选可固定一片区域 · 单击固定针可将其移除 · Cmd+拖动可移除框内的固定针 · 拖动固定针可移动其固定的区域"
+        }
+        "moved · the cloth follows them when simulated" => "已移动 · 模拟时布料会跟随它们",
+        "Move pins" => "移动固定针",
+        "Skirt from measurements…" => "按尺寸生成裙子…",
+        "Skirt from measurements" => "按尺寸生成裙子",
+        "Hip depth" => "臀深",
+        "Flare" => "摆量",
+        "Waist height" => "腰位高",
+        "Waist, hip, depths, length and placement from the current avatar" => {
+            "腰围、臀围、深度、长度和摆放取自当前人台"
+        }
+        "Replace the garment with this skirt" => "用这条裙子替换当前服装",
+        "Skirt drafted from the measurements" => "已根据尺寸打好裙子的版",
+        "Trousers from measurements…" => "按尺寸生成裤子…",
+        "Trousers from measurements" => "按尺寸生成裤子",
+        "Rise" => "上裆",
+        "Leg opening" => "裤口",
+        "Waist, hip, depths, rise, length and placement from the current avatar" => {
+            "腰围、臀围、深度、上裆、长度和摆放取自当前人台"
+        }
+        "Replace the garment with these trousers" => "用这条裤子替换当前服装",
+        "Trousers drafted from the measurements" => "已根据尺寸打好裤子的版",
+        "Arm length" => "臂长",
+        "Inseam" => "下裆长",
+        "The legs do not part below the pelvis" => "双腿在骨盆以下没有分开",
+        "Start or pause simulation" => "开始或暂停模拟",
+        "Advance one simulation step" => "前进一步模拟",
+        "Reset flat arrangement" => "重置平铺排布",
+        "Export session artifacts" => "导出会话文件",
+        "Toggle properties inspector" => "切换属性面板",
+        "Reset workspace layout" => "重置工作区布局",
+        "Open preferences" => "打开首选项",
+        "Load T-shirt example" => "加载 T 恤示例",
+        "Load dress example" => "加载连衣裙示例",
+        "Select and edit" => "选择并编辑",
+        "Draw pattern" => "绘制纸样",
+        "Draw freehand pattern" => "徒手绘制纸样",
+        "Draw rectangle" => "绘制矩形",
+        "Draw ellipse" => "绘制椭圆",
+        "Draw arc sector" => "绘制扇形",
+        "Draw internal line" => "绘制内部线",
+        "Sew boundaries" => "缝合边界",
+        "Move panel in 3D" => "在 3D 中移动裁片",
+        "Rotate panel in 3D" => "在 3D 中旋转裁片",
+        "Measure on 2D board" => "在 2D 板面上测量",
+        "Lock selected pieces in 2D" => "在 2D 中锁定所选裁片",
+        "Lock all pieces in 2D" => "在 2D 中锁定所有裁片",
+        "Unlock all pieces in 2D" => "在 2D 中解锁所有裁片",
+        "Lock all internal lines in 2D" => "在 2D 中锁定所有内部线",
+        "Unlock all internal lines in 2D" => "在 2D 中解锁所有内部线",
+        "Invert piece selection" => "反选裁片",
+        "Reset 3D arrangement of selected pieces" => "重置所选裁片的 3D 排布",
+        "Save project as…" => "项目另存为…",
+        "Import avatar…" => "导入人台…",
+        "Import DXF patterns…" => "导入 DXF 纸样…",
+        "Import DXF-AAMA / ASTM patterns…" => "导入 DXF-AAMA / ASTM 纸样…",
+        "Export DXF-AAMA / ASTM patterns…" => "导出 DXF-AAMA / ASTM 纸样…",
+        "DXF-AAMA / ASTM patterns…" => "DXF-AAMA / ASTM 纸样…",
+        "DXF-AAMA / ASTM patterns" => "DXF-AAMA / ASTM 纸样",
+        "Import DXF-AAMA / ASTM patterns" => "导入 DXF-AAMA / ASTM 纸样",
+        "Dialect" => "变体",
+        "Garment size" => "服装尺码",
+        "Metric (mm)" => "公制（mm）",
+        "English (inches)" => "英制（英寸）",
+        "Only the selected pieces" => "仅所选裁片",
+        "Pieces to cut" => "裁剪数量",
+        "As drawn, and mirrored (the file's Quantity: R,L)." => {
+            "按图裁剪，另加镜像（文件中为 Quantity: R,L）。"
+        }
+        "Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. No grading yet." => {
+            "每个裁片都是一个块，包含裁剪线、缝合线、剪口、布纹线、名称、尺码和数量。曲线按 0.25 mm 以内的精度写成点。暂不支持放码。"
+        }
+        "Save DXF…" => "保存 DXF…",
+        "Choose DXF…" => "选择 DXF…",
+        "mm per unit (blank = file units)" => "每单位多少毫米（留空 = 文件单位）",
+        "Update" => "更新",
+        "Scale changed — update and review again" => "比例已更改 — 请更新并重新检查",
+        "sample size" => "基础码",
+        "size" => "尺码",
+        "boundaries" => "条边界",
+        "notches" => "个剪口",
+        "grain" => "布纹",
+        "seam allowance" => "缝份",
+        "Not imported" => "未导入",
+        "Mesh spacing (mm, 3–500)" => "网格间距（mm，3–500）",
+        "The sew line becomes the piece; the cut line becomes its seam allowance. Pieces arrive unsewn, to the right of the avatar." => {
+            "缝合线成为裁片；裁剪线成为它的缝份。裁片导入时未缝合，位于人台右侧。"
+        }
+        "Import the selected pieces; what is listed above stays out" => {
+            "导入所选裁片；上面列出的内容不导入"
+        }
+        "Add pieces" => "添加裁片",
+        "Import SVG patterns…" => "导入 SVG 纸样…",
+        "Front view" => "正面视图",
+        "Back view" => "背面视图",
+        "View of the avatar's right side" => "人台右侧视图",
+        "View of the avatar's left side" => "人台左侧视图",
+        "Top view" => "顶视图",
+        "Bottom view" => "底视图",
+        "Three-quarter view, avatar's right" => "四分之三视图（人台右侧）",
+        "Three-quarter view, avatar's left" => "四分之三视图（人台左侧）",
+        "Select all pieces" => "选择所有裁片",
+        "Copy pieces" => "复制裁片",
+        "Paste pieces" => "粘贴裁片",
+        "Delete selected pieces" => "删除所选裁片",
+        "Deactivate pieces" => "停用裁片",
+        "Deactivate pieces and their seams" => "停用裁片及其缝线",
+        "Activate pieces" => "启用裁片",
+        "Freeze pieces" => "冻结裁片",
+        "Unfreeze pieces" => "解冻裁片",
+        "Strengthen pieces" => "加强裁片",
+        "Solidify pieces" => "加厚裁片",
+        "Flip piece normals" => "翻转裁片法线",
+        "Add a button" => "添加纽扣",
+        "Add a buttonhole" => "添加扣眼",
+        "Add a graphic…" => "添加图案…",
+        "Cut and sew along the selected line" => "沿所选线剪开并缝合",
+        "Replace the outline with the selected shape" => "用所选形状替换轮廓",
+        "Slash and spread along the selected line" => "沿所选线剪开并展开",
+        "Merge the pieces of the selected seam" => "合并所选缝线连接的裁片",
+        "Unfold the piece across the selected segment" => "沿所选线段展开裁片",
+        "Extend the selected line to the outline" => "把所选线延长到轮廓",
+        "Add a diamond dart to the selected piece" => "在所选裁片上添加菱形省",
+        "Avatar pose…" => "人台姿势…",
+        "Show the avatar's skeleton" => "显示人台骨架",
+        "Put the avatar at rest" => "让人台回到静止姿势",
+        "Delete the scene objects" => "删除场景对象",
+        "Play or pause the animation" => "播放或暂停动画",
+        "Record the cloth along the animation" => "沿动画录制布料",
+        "Delete the animation" => "删除动画",
+        "Export the take as a point cache…" => "把录制段导出为点缓存…",
+        "Export the take as an OBJ sequence…" => "把录制段导出为 OBJ 序列…",
+        "Save the 3D view as PNG…" => "把 3D 视图保存为 PNG…",
+        "Capture the take as a video…" => "把录制段捕获为视频…",
+        "Export glTF / GLB…" => "导出 glTF / GLB…",
+        "Export OBJ…" => "导出 OBJ…",
+        "Export the selected pieces as OBJ…" => "把所选裁片导出为 OBJ…",
+        "Export the take as an MDD cache…" => "把录制段导出为 MDD 缓存…",
+        "Export the take as an MDD cache for Maya or 3ds Max…" => {
+            "把录制段导出为 Maya 或 3ds Max 的 MDD 缓存…"
+        }
+        "Export USD / USDZ…" => "导出 USD / USDZ…",
+        "Export FBX…" => "导出 FBX…",
+        "Export Alembic…" => "导出 Alembic…",
+        "2D patterns" => "2D 纸样",
+        "Skin" => "皮肤",
+        "Grey" => "灰色",
+        "Board" => "板面",
+        "Graphite" => "石墨色",
+        "locked" => "已锁定",
+        "to cut" => "待裁剪",
+        "The dark drafting board" => "深色打版台",
+        "Paper / cutting table" => "纸张 / 裁剪台",
+        "A light cutting-table sheet for the 2D board only; menus and panels stay as they are" => {
+            "仅为 2D 板面换上浅色裁剪台纸面；菜单和面板保持不变"
+        }
+        "Pattern information" => "纸样信息",
+        "Mesh" => "网格",
+        "pin" => "个固定针",
+        "pins" => "个固定针",
+        "tack" => "个假缝",
+        "tacks" => "个假缝",
+        "Assign" => "指定",
+        "Copy fabric" => "复制面料",
+        "Assign fabric" => "指定面料",
+        "A new fabric with the same physics and look, cut from no piece yet" => {
+            "一种物理属性和外观相同的新面料，尚无裁片使用"
+        }
+        "Pick a fabric in the list" => "在列表中选择一种面料",
+        "Cut the selected pieces from the chosen fabric" => "用所选面料裁剪选中的裁片",
+        "Pick a fabric in the list and select the pieces to cut from it" => {
+            "在列表中选择一种面料，并选中要用它裁剪的裁片"
+        }
+        "Face" => "面",
+        "State" => "状态",
+        "Deactivated" => "已停用",
+        "Deactivated with seams" => "连同缝线一起停用",
+        "Time" => "时间",
+        "Simulated time, and whether the solver runs on the graphics card or the processor" => {
+            "模拟时间，以及求解器是在显卡还是处理器上运行"
+        }
+        "piece" => "个裁片",
+        "seam" => "条缝线",
+        "seams" => "条缝线",
+        "Pattern board" => "纸样板面",
+        "Rulers and guides" => "标尺与参考线",
+        "Snap to" => "吸附到",
+        "Lock in 2D" => "在 2D 中锁定",
+        "Full-speed falls" => "全速下落",
+        "Pause at rest" => "静止时暂停",
+        "Tool names under the icons" => "图标下显示工具名称",
+        "Keyboard shortcuts" => "键盘快捷键",
+        "Quick" => "快速",
+        "Hint" => "提示",
+        "Tools" => "工具",
+        "Search…" => "搜索…",
+        "No command has those keys or that name" => "没有命令使用这些按键或这个名称",
+        "The keys of the keyboard map chosen in Settings › Keyboard map. A tool shows its keys when you hover it, too." => {
+            "“设置 › 键位方案”中所选键位方案的按键。把鼠标悬停在工具上时也会显示它的按键。"
+        }
+        "Once the cloth has stayed still for half a second, the simulation pauses and stops redrawing, sparing the computer; it carries on by itself at the next change (an edit, a grab, a pose, a setting)" => {
+            "布料静止半秒后，模拟会暂停并停止重绘，以减轻电脑负担；下一次更改（编辑、抓取、姿势、设置）时它会自动继续"
+        }
+        "At rest · the simulation carries on at the next change" => {
+            "静止中 · 下一次更改时模拟会继续"
+        }
+        "Let cloth fall as fast as gravity takes it: a step is split into up to 16 shorter ones while cloth moves fast. Off, it splits into up to 4, enough for sewing and draping, and falling cloth is held to about 0.8 m/s. Settled cloth is unaffected" => {
+            "让布料按重力全速下落：布料快速运动时，一步会被拆成最多 16 个更短的子步。关闭时最多拆成 4 个，足以应付缝纫和垂坠，下落的布料被限制在约 0.8 m/s。已稳定的布料不受影响"
+        }
+        "Bones and skin weights" => "骨骼与蒙皮权重",
+        "Remove this bone and the bones hanging from it" => "移除这根骨骼及其下的所有子骨骼",
+        "Add bone" => "添加骨骼",
+        "Click its two ends on the body; it hangs from the nearest bone" => {
+            "在身体上单击它的两个端点；它将挂在最近的骨骼下"
+        }
+        "Click the bone's first end on the body" => "在身体上单击骨骼的第一个端点",
+        "Click the bone's other end" => "单击骨骼的另一个端点",
+        "Paint weights" => "绘制权重",
+        "Drag on the body to make the skin there follow the selected bone" => {
+            "在身体上拖动，让该处的皮肤跟随所选骨骼"
+        }
+        "Painting" => "绘制中",
+        "Radius" => "半径",
+        "Clear painted weights" => "清除绘制的权重",
+        "Apply and restart uses the new bones and weights." => {
+            "“应用并重新开始”会使用新的骨骼和权重。"
+        }
+        "Click on the body" => "在身体上单击",
+        "Trace a piece on the body (3D pen)" => "在身体上描摹一个裁片（3D 画笔）",
+        "Make piece" => "生成裁片",
+        "Remove last point" => "移除上一个点",
+        "3D pen cancelled" => "已取消 3D 画笔",
+        "Show the avatar to trace on it" => "显示人台以便在其上描摹",
+        "Click on the body to trace a piece · Enter makes it · Backspace removes the last point · Esc cancels" => {
+            "在身体上单击以描摹裁片 · Enter 生成裁片 · Backspace 移除上一个点 · Esc 取消"
+        }
+        "Close the line and flatten the part of the body it encloses into a new piece" => {
+            "闭合线条，把它所围的那部分身体展平成一个新裁片"
+        }
+        "Click on the body to add a point" => "在身体上单击以添加一个点",
+        "Pick at least three points on the body" => "在身体上至少选取三个点",
+        "The line crosses or touches itself; pick points further apart" => {
+            "线条自相交或自相接触；请把点选得分散一些"
+        }
+        "The enclosed part of the body has holes; draw around them" => {
+            "围住的身体部分有孔；请绕开它们绘制"
+        }
+        "The line does not close off a part of the body" => "线条没有围住身体的任何部分",
+        "Key fabric" => "记录面料关键帧",
+        "Fabric keys" => "面料关键帧",
+        "Key the selected pieces' pressure and shrinkage, as set in their Piece tab, at this time; recording changes them from key to key" => {
+            "在此时记录所选裁片的压力和缩水（按其“裁片”选项卡中的设置）；录制时它们会随关键帧之间变化"
+        }
+        "Select the pieces to key first" => "请先选择要记录关键帧的裁片",
+        "Save the 2D patterns at 1:1…" => "保存 1:1 的 2D 纸样…",
+        "2D patterns at 1:1" => "1:1 的 2D 纸样",
+        "Paper" => "纸张",
+        "A4" => "A4",
+        "A3" => "A3",
+        "Letter" => "Letter",
+        "One sheet" => "单张",
+        "A0 (print shop)" => "A0（打印店）",
+        "36 × 48 in (print shop)" => "36 × 48 in（打印店）",
+        "Plotter roll, 24 in" => "绘图仪卷纸，24 in",
+        "Plotter roll, 36 in" => "绘图仪卷纸，36 in",
+        "Plotter roll, 42 in" => "绘图仪卷纸，42 in",
+        "Projector" => "投影仪",
+        "Pieces at actual size on one page as large as the pattern, for a plotter or a print shop." => {
+            "裁片按实际尺寸排在一页与纸样等大的页面上，供绘图仪或打印店使用。"
+        }
+        "Pieces at actual size in light lines on black, to project onto the cutting table. Zoom until the test square measures 50 mm." => {
+            "裁片按实际尺寸以黑底浅线显示，用于投影到裁剪台上。缩放至测试方块为 50 mm 为止。"
+        }
+        "Pieces at actual size in strips down the roll, framed and matched by triangles." => {
+            "裁片按实际尺寸沿卷纸逐条排列，带边框并用三角形对位。"
+        }
+        "Pieces at actual size, tiled over framed pages: trim along the frames and tape the pages so the triangles with the same names make diamonds." => {
+            "裁片按实际尺寸平铺到多个带边框的页面上：沿边框裁切并把各页拼贴起来，使同名三角形拼成菱形。"
+        }
+        "Instructions page first, with the test square and the page map" => {
+            "先打印说明页，包含测试方块和页面分布图"
+        }
+        "Every page has a 50 mm test square. Print at 100 % (actual size), never “fit to page”." => {
+            "每页都有一个 50 mm 测试方块。请按 100%（实际尺寸）打印，切勿使用“适合页面”。"
+        }
+        "Check the printer" => "检查打印机",
+        "If the test square prints a little off at 100 %, print the check page on this paper, measure its 100 mm square and type what you measured. It is kept for this paper." => {
+            "如果测试方块按 100% 打印后略有偏差，请在这种纸上打印检查页，量出其中 100 mm 方块的边长并输入实测值。此修正会用于这种纸。"
+        }
+        "Save the check page…" => "保存检查页…",
+        "Measured across" => "实测宽度",
+        "Measured down" => "实测高度",
+        "No correction: the pattern prints as drawn." => "无修正：纸样按绘制原样打印。",
+        "Corrected for this printer, across and down:" => "已针对此打印机修正，宽和高：",
+        "No correction" => "无修正",
+        "Printer check page saved: print it at 100 % and measure its square ·" => {
+            "打印机检查页已保存：请按 100% 打印并测量其中的方块 ·"
+        }
+        "Save PDF…" => "保存 PDF…",
+        "Save SVG (one sheet)…" => "保存 SVG（单张）…",
+        "Commands" => "命令",
+        "Search actions · arrow keys / Page Up Down navigate · Enter run · Esc close" => {
+            "搜索操作 · 方向键 / Page Up Down 导航 · Enter 运行 · Esc 关闭"
+        }
+        "Search commands…" => "搜索命令…",
+        "No matching commands" => "没有匹配的命令",
+        "Close" => "关闭",
+        "No garment document is loaded" => "未加载服装文档",
+        "Select a panel first" => "请先选择一个裁片",
+        "The simulation worker is unavailable" => "模拟工作线程不可用",
+        "Local export storage is unavailable" => "本地导出存储不可用",
+        "Pause simulation before stepping" => "单步执行前请先暂停模拟",
+        "The previous simulation step is still pending" => "上一步模拟仍在等待完成",
+        "A different colour on the fabric's back face, as on a lining or a two-tone fabric" => {
+            "面料背面使用不同的颜色，就像里布或双面色面料"
+        }
+        "Area weight" => "克重",
+        "Back color" => "背面颜色",
+        "Bending warp" => "经向弯曲",
+        "Bending weft" => "纬向弯曲",
+        "Choose a fabric type" => "选择面料类型",
+        "Color (sRGB)" => "颜色（sRGB）",
+        "Custom color and roughness" => "自定义颜色和粗糙度",
+        "Draw the cloth this thick, with a rim along its outline; the simulation is unchanged" => {
+            "把布料画得这么厚，并沿轮廓加一圈侧沿；模拟不受影响"
+        }
+        "Eyedropper: click a piece in the 3D view to take its colour" => {
+            "吸管：在 3D 视图中单击一个裁片以吸取它的颜色"
+        }
+        "Image…" => "图片…",
+        "Internal damping" => "内部阻尼",
+        "Knit" => "针织",
+        "Look thickness" => "外观厚度",
+        "Measurement source" => "测量来源",
+        "None" => "无",
+        "Pick" => "拾取",
+        "Plain" => "平纹",
+        "Repeat" => "重复",
+        "Repeat an image over the fabric along its grain" => "沿布纹在整个面料上重复一张图片",
+        "Roughness" => "粗糙度",
+        "Satin" => "缎纹",
+        "Shared by panels using this fabric. Does not change its mechanics." => {
+            "由使用这种面料的裁片共享。不改变其力学属性。"
+        }
+        "Shear" => "剪切",
+        "Thickness" => "厚度",
+        "Thread spacing" => "纱线间距",
+        "Twill" => "斜纹",
+        "Warp" => "经向",
+        "Warp/weft membrane" => "经纬向薄膜",
+        "Weave" => "织纹",
+        "Weave contrast" => "织纹对比度",
+        "Weft" => "纬向",
+        "image" => "张图片",
+        "sRGB byte (0-255). Apply appearance to commit." => {
+            "sRGB 字节值（0-255）。点击“应用外观”以确认。"
+        }
+        "Apply appearance" => "应用外观",
+        "Mass: panel" => "质量：裁片",
+        "garment" => "服装",
+        "Search actions · Ctrl/Cmd+Shift+P" => "搜索操作 · Ctrl/Cmd+Shift+P",
+        "Dynamic simulation · OGC contacts" => "动态模拟 · OGC 接触",
+        "Draft metadata updated" => "打版元数据已更新",
+        "Edit applied · edited pieces keep their 3D shape · ready to simulate" => {
+            "编辑已应用 · 被编辑的裁片保持其 3D 形状 · 可以模拟"
+        }
+        "Edit applied · the edited piece starts flat again: keeping its 3D shape would start inside the avatar or itself" => {
+            "编辑已应用 · 被编辑的裁片重新从平铺开始：保持其 3D 形状会导致它从人台或自身内部开始"
+        }
+        "Edit applied · unchanged panels retained · ready to simulate" => {
+            "编辑已应用 · 未更改的裁片保持不变 · 可以模拟"
+        }
+        "2D layout changed · 3D state preserved" => "2D 排布已更改 · 3D 状态保留",
+        "Avatar replaced · drape reset · save to keep the imported asset" => {
+            "人台已替换 · 垂坠已重置 · 保存可保留导入的资源"
+        }
+        "My poses" => "我的姿势",
+        "Use this pose · right-click to delete it" => "使用此姿势 · 右键单击可删除",
+        "Pose name" => "姿势名称",
+        "Save pose" => "保存姿势",
+        "Keep this pose under its name for every project" => "以此名称保存这个姿势，供所有项目使用",
+        "Arms down" => "双臂放下",
+        "T-pose" => "T 形姿势",
+        "Arms forward" => "双臂前伸",
+        "Step" => "步进",
+        "Key at" => "关键帧位置",
+        "Keep this position and turn at the animation's current time; while recording, the object moves from key to key" => {
+            "在动画当前时间记录此位置和转角；录制时对象会逐关键帧移动"
+        }
+        "Clear keys" => "清除关键帧",
+        "Keys" => "关键帧",
+        "Objects and other avatars the cloth rests on or drapes over (OBJ, glTF, FBX, STL, PLY, COLLADA, Alembic or USD); with keys they move while the animation records." => {
+            "布料可以搁在上面或垂落其上的对象和其他人台（OBJ、glTF、FBX、STL、PLY、COLLADA、Alembic 或 USD）；记录关键帧后，它们会在动画录制时移动。"
+        }
+        "Key wind" => "记录风的关键帧",
+        "Key gravity" => "记录重力的关键帧",
+        "Key the scene's wind, as set in Simulation, at this time; recording blows it from key to key" => {
+            "在此时记录场景的风（按“模拟”中的设置）；录制时风会在各关键帧之间变化"
+        }
+        "Key the scene's gravity at this time; recording changes it from key to key" => {
+            "在此时记录场景的重力；录制时它会在各关键帧之间变化"
+        }
+        "Wind and gravity keys" => "风与重力关键帧",
+        "Import a BVH motion…" => "导入 BVH 动作…",
+        "Motion (BVH)…" => "动作（BVH）…",
+        "Relief (mm)" => "浮雕高度（mm）",
+        "Bright parts of the image stand out by this much; 0 is flat" => {
+            "图像中较亮的部分凸出这么多；0 为平面"
+        }
+        "The colours tint the image: white shows it as it is." => {
+            "这些颜色会为图像着色：白色表示原样显示。"
+        }
+        "Normal map" => "法线贴图",
+        "Roughness map" => "粗糙度贴图",
+        "An image of the surface's normals over one repeat: red along it, green up it, blue out of the cloth" => {
+            "一个重复单元内表面法线的图像：红色沿着布料，绿色朝上，蓝色朝布料外"
+        }
+        "A grey image of the roughness over one repeat: black glossy, white matt" => {
+            "一个重复单元内粗糙度的灰度图像：黑色光亮，白色哑光"
+        }
+        "Map staged · Apply appearance to show it" => "贴图已暂存 · 点击“应用外观”以显示",
+        "Metalness" => "金属度",
+        "0 for cloth, 1 for bare metal (foil, lamé); a metalness map replaces it" => {
+            "布料为 0，裸金属（箔片、金属丝面料）为 1；金属度贴图会覆盖它"
+        }
+        "Metalness map" => "金属度贴图",
+        "Opacity map" => "不透明度贴图",
+        "Displacement map" => "置换贴图",
+        "Ambient occlusion map" => "环境光遮蔽贴图",
+        "A grey image of the metalness over one repeat: black cloth, white metal" => {
+            "一个重复单元内金属度的灰度图像：黑色为布料，白色为金属"
+        }
+        "A grey image of the opacity over one repeat, for lace and mesh: the cloth is cut away where it is dark" => {
+            "一个重复单元内不透明度的灰度图像，用于蕾丝和网纱：深色处的布料被去除"
+        }
+        "A grey height image over one repeat, black low and white high, drawn as relief seen in depth" => {
+            "一个重复单元内的灰度高度图，黑色低、白色高，绘制为有深度感的浮雕"
+        }
+        "A grey ambient-occlusion image over one repeat: darkens the light from all around in its creases" => {
+            "一个重复单元内的灰度环境光遮蔽图：在其褶皱处使四周来的光变暗"
+        }
+        "DirectX normal map (flip green)" => "DirectX 法线贴图（翻转绿色通道）",
+        "Tick for maps made the DirectX way (Unreal, some Substance presets); OpenGL maps (Blender, glTF) stay unticked" => {
+            "按 DirectX 方式制作的贴图（Unreal、部分 Substance 预设）请勾选；OpenGL 贴图（Blender、glTF）不勾选"
+        }
+        "Glossiness map (inverted)" => "光泽度贴图（反转）",
+        "Tick when the map is glossiness: white glossy, black matt" => {
+            "贴图为光泽度时勾选：白色光亮，黑色哑光"
+        }
+        "How far the map's white stands above its black; drawn only, the simulation is unchanged" => {
+            "贴图中白色比黑色凸出多少；仅用于绘制，模拟不受影响"
+        }
+        "Texture set" => "贴图集",
+        "Import…" => "导入…",
+        "From a folder…" => "从文件夹…",
+        "From files…" => "从文件…",
+        "Import the maps a texture tool exported (Substance Painter, Designer or Sampler, and others): pick a folder or the files. Names ending in BaseColor, Normal, Roughness or Glossiness, Metallic, Height, Opacity and AO are recognised. Substance .sbsar files are not supported: they need Adobe's proprietary engine, so export the maps as images instead" => {
+            "导入纹理工具（Substance Painter、Designer 或 Sampler 等）导出的贴图：选择一个文件夹或若干文件。能识别以 BaseColor、Normal、Roughness 或 Glossiness、Metallic、Height、Opacity 和 AO 结尾的名称。不支持 Substance 的 .sbsar 文件：它们需要 Adobe 的专有引擎，请改为把贴图导出为图像"
+        }
+        "Choose the material to use:" => "选择要使用的材质：",
+        "Substance .sbsar files cannot be opened: they need Adobe's proprietary engine. Export the maps as images from Substance and pick those" => {
+            "无法打开 Substance 的 .sbsar 文件：它们需要 Adobe 的专有引擎。请从 Substance 把贴图导出为图像，再选择这些图像"
+        }
+        "No texture maps recognised: their names need a map suffix such as _BaseColor or _Normal" => {
+            "未识别到贴图：文件名需要带贴图后缀，例如 _BaseColor 或 _Normal"
+        }
+        "Several materials found · choose one under Texture set" => {
+            "找到多个材质 · 请在“贴图集”下选择一个"
+        }
+        "The texture set has no base colour map: add a texture image first" => {
+            "此贴图集没有基础颜色贴图：请先添加一张纹理图像"
+        }
+        "Texture set staged" => "贴图集已暂存",
+        "maps" => "张贴图",
+        "Apply appearance to show it" => "点击“应用外观”以显示",
+        "Attach all pins to the avatar" => "将所有固定针附到人台",
+        "Detach all pins from the avatar" => "将所有固定针从人台分离",
+        "Pins attached to the avatar · they follow it while an animation records" => {
+            "固定针已附到人台 · 录制动画时它们会跟随人台"
+        }
+        "Pins detached from the avatar" => "固定针已从人台分离",
+        "Attach pins to the avatar" => "将固定针附到人台",
+        "Detach pins from the avatar" => "将固定针从人台分离",
+        "Save the garment as a template…" => "把服装保存为模板…",
+        "Add a garment from a file…" => "从文件添加服装…",
+        "Save the pose to a file…" => "把姿势保存到文件…",
+        "Open a pose file…" => "打开姿势文件…",
+        "Pin the cloth inside a box" => "固定框内的布料",
+        "Pin the cloth inside a lasso" => "固定套索内的布料",
+        "Pin: draw a lasso around the cloth to pin · Cmd+lasso removes pins" => {
+            "固定针：沿布料画一个套索以固定 · Cmd+套索可移除固定针"
+        }
+        "Pin: drag a box over the cloth to pin · Cmd+drag removes pins" => {
+            "固定针：在布料上拖出一个框以固定 · Cmd+拖动可移除固定针"
+        }
+        "That garment has no pieces" => "那件服装没有裁片",
+        "High-resolution garment (10 mm mesh)" => "高分辨率服装（10 mm 网格）",
+        "Low-resolution garment (30 mm mesh)" => "低分辨率服装（30 mm 网格）",
+        "Garment style: textured with thickness" => "服装样式：带厚度贴图",
+        "Garment style: textured" => "服装样式：贴图",
+        "Garment style: plain colour" => "服装样式：纯色",
+        "Garment style: translucent" => "服装样式：半透明",
+        "Gizmo: world axes" => "Gizmo：世界坐标轴",
+        "Gizmo: the piece's local axes" => "Gizmo：裁片的局部坐标轴",
+        "Gizmo: screen axes" => "Gizmo：屏幕坐标轴",
+        "Camera properties" => "相机属性",
+        "Pleats along the selected segment" => "沿所选线段的褶裥",
+        "Fold arrangement: start folded along the selected internal line" => {
+            "对折排布：从沿所选内部线对折的状态开始"
+        }
+        "Arrange folded" => "对折排布",
+        "Switch every seam back on" => "重新启用所有缝线",
+        "Pressure map: what the garment presses on the avatar" => "压力图：服装在人台上的压强",
+        "Pressure on the avatar where the garment touches it: each fibre's tension times the curvature along it" => {
+            "服装与人台接触处的压力：每根纤维的张力乘以其沿线的曲率"
+        }
+        "Last colour at" => "末色位置",
+        "Reset 2D arrangement: lay every piece out flat as on the board" => {
+            "重置 2D 排布：让每个裁片像在板面上一样平铺"
+        }
+        "There are no pieces to lay out" => "没有可排布的裁片",
+        "Graphic by clicking the cloth: choose a PNG, then click where it goes" => {
+            "通过单击布料添加图案：选择一个 PNG，然后单击要放置的位置"
+        }
+        "Click the garment where the graphic goes · Esc cancels" => {
+            "在服装上单击放置图案的位置 · Esc 取消"
+        }
+        "Graphic cancelled" => "已取消添加图案",
+        "Untitled" => "未命名",
+        "(mirror)" => "镜像",
+        "Create avatar (MakeHuman)…" => "创建人台（MakeHuman）…",
+        "Create avatar (MakeHuman)" => "创建人台（MakeHuman）",
+        "A body from MakeHuman's CC0 shapes, with Anny's settings. The measurements follow the sliders." => {
+            "用 MakeHuman 的 CC0 体型和 Anny 的设置生成身体。尺寸随滑块变化。"
+        }
+        "Ideal" => "理想值",
+        "Uncommon" => "少见的",
+        "Bust size" => "胸围尺码",
+        "Bust firmness" => "胸部挺度",
+        "Measurements" => "尺寸",
+        "Each from −100 % smaller to +100 % larger than the settings make it." => {
+            "每一项都可以在设定值的基础上从 −100%（更小）到 +100%（更大）之间调整。"
+        }
+        "Typical" => "典型",
+        "The typical build for this age and gender" => "这个年龄和性别的典型体型",
+        "Random realistic" => "随机真实",
+        "A build drawn as a real person of this age and gender might have" => {
+            "按这个年龄和性别的真人可能具有的体型随机生成"
+        }
+        "Shapes, skins, eyes and hair: MakeHuman (CC0). Settings and calibration by age: Anny, NAVER LABS Europe (Apache 2.0)." => {
+            "体型、皮肤、眼睛和头发：MakeHuman（CC0）。按年龄的设置与校准：Anny，NAVER LABS Europe（Apache 2.0）。"
+        }
+        "Underbust" => "下胸围",
+        "Hips" => "臀围",
+        "Neck" => "颈围",
+        "Neck height" => "颈高",
+        "Shoulder width" => "肩宽",
+        "Front chest width" => "前胸宽",
+        "Nape to waist" => "后颈点至腰",
+        "Waist to hip" => "腰至臀",
+        "Upper arm" => "上臂围",
+        "Upper arm length" => "上臂长",
+        "Forearm length" => "前臂长",
+        "Wrist" => "腕围",
+        "Thigh" => "大腿围",
+        "Upper leg length" => "大腿长",
+        "Knee" => "膝围",
+        "Calf" => "小腿围",
+        "Lower leg length" => "小腿长",
+        "Ankle" => "踝围",
+        "Gender" => "性别",
+        "Female" => "女性",
+        "Male" => "男性",
+        "Age" => "年龄",
+        " years" => " 岁",
+        "Muscle" => "肌肉",
+        "Weight" => "体重",
+        "Proportions" => "比例",
+        "Ancestry" => "族裔",
+        "African" => "非洲",
+        "Asian" => "亚洲",
+        "European" => "欧洲",
+        "Buttonhole placed · click for another, Esc when done" => {
+            "已放置扣眼 · 继续单击可放置更多，完成后按 Esc"
+        }
+        "Button placed · click for another, Esc when done" => {
+            "已放置纽扣 · 继续单击可放置更多，完成后按 Esc"
+        }
+        "Click on a piece in 2D to place a buttonhole · Esc when done" => {
+            "在 2D 中单击裁片以放置扣眼 · 完成后按 Esc"
+        }
+        "Click on a piece in 2D to place a button · Esc when done" => {
+            "在 2D 中单击裁片以放置纽扣 · 完成后按 Esc"
+        }
+        "Underwear" => "内衣",
+        "Painted on the skin; it does not change the simulation" => "绘制在皮肤上；不改变模拟",
+        "Always on for avatars under 18 and with a skin" => "18 岁以下且带皮肤的人台始终开启",
+        "Hair colour" => "发色",
+        "Natural" => "自然黑",
+        "Black" => "黑色",
+        "Dark brown" => "深棕色",
+        "Medium brown" => "棕色",
+        "Auburn" => "赤褐色",
+        "Blonde" => "金色",
+        "Platinum" => "白金色",
+        "Side-swept bob" => "斜刘海波波头",
+        "Braid" => "辫子",
+        "Bob" => "波波头",
+        "Afro" => "爆炸头",
+        "Avatar library…" => "人台库…",
+        "Avatar library" => "人台库",
+        "Ready-made avatars with skin, eyes and hair. Use one as it is, or open it in Create avatar to change it." => {
+            "带皮肤、眼睛和头发的现成人台。可以直接使用，也可以在“创建人台”中打开进行修改。"
+        }
+        "Use this avatar" => "使用这个人台",
+        "Use" => "使用",
+        "Customise…" => "自定义…",
+        "Open it in Create avatar" => "在“创建人台”中打开",
+        "Bodies, skins, eyes and hair: MakeHuman (CC0). Settings by age: Anny, NAVER LABS Europe (Apache 2.0)." => {
+            "身体、皮肤、眼睛和头发：MakeHuman（CC0）。按年龄的设置：Anny，NAVER LABS Europe（Apache 2.0）。"
+        }
+        "Avatar from the library · confirm to replace the current one" => {
+            "来自库的人台 · 确认以替换当前人台"
+        }
+        "Woman · medium" => "女性 · 中等身材",
+        "Woman · petite" => "女性 · 娇小",
+        "Woman · tall" => "女性 · 高挑",
+        "Woman · curvy" => "女性 · 丰满",
+        "Woman · 55" => "女性 · 55 岁",
+        "Man · medium" => "男性 · 中等身材",
+        "Man · slim" => "男性 · 瘦",
+        "Man · athletic" => "男性 · 健壮",
+        "Man · large" => "男性 · 高大",
+        "Man · 55" => "男性 · 55 岁",
+        "Girl · 8" => "女孩 · 8 岁",
+        "Boy · 8" => "男孩 · 8 岁",
+        "Look" => "外观",
+        "Eyes" => "眼睛",
+        "Eyebrows" => "眉毛",
+        "Eyelashes" => "睫毛",
+        "Hair" => "头发",
+        "Light skin, woman" => "浅色皮肤，女性",
+        "Light skin, man" => "浅色皮肤，男性",
+        "Dark skin, woman" => "深色皮肤，女性",
+        "Dark skin, man" => "深色皮肤，男性",
+        "East Asian skin, woman" => "东亚肤色，女性",
+        "East Asian skin, man" => "东亚肤色，男性",
+        "Light skin, mature woman" => "浅色皮肤，中年女性",
+        "Light skin, mature man" => "浅色皮肤，中年男性",
+        "Dark skin, mature man" => "深色皮肤，中年男性",
+        "East Asian skin, mature woman" => "东亚肤色，中年女性",
+        "Brown" => "棕色",
+        "Light brown" => "浅棕色",
+        "Blue" => "蓝色",
+        "Green" => "绿色",
+        "Thin" => "细",
+        "Long" => "长",
+        "Long lashes" => "长睫毛",
+        "Short" => "短",
+        "Cropped" => "超短",
+        "Ponytail" => "马尾",
+        "Skin, eyes and hair" => "皮肤、眼睛和头发",
+        "The avatar's skin, eyes and hair, where it has them (library and MakeHuman avatars)" => {
+            "人台的皮肤、眼睛和头发（仅适用于带这些内容的人台：库中的人台和 MakeHuman 人台）"
+        }
+        "Make this body, then confirm it like an imported avatar" => {
+            "生成这个身体，然后像导入的人台一样进行确认"
+        }
+        "Avatar made from MakeHuman's shapes · confirm to replace the current one" => {
+            "已用 MakeHuman 的体型生成人台 · 确认以替换当前人台"
+        }
+        "(copy)" => "副本",
+        "Recovery available" => "有可用的恢复快照",
+        "Open the last recovery snapshot?" => "打开上一个恢复快照？",
+        "Edit style line" => "编辑款式线",
+        "Move style line" => "移动款式线",
+        "Scale style line" => "缩放款式线",
+        "Draw style line" => "绘制款式线",
+        "Open trim: a 3D object from a mesh file, fixed where you click a piece" => {
+            "开放式辅料：来自网格文件的 3D 对象，固定在单击裁片的位置"
+        }
+        "Add avatar: another body or hard object the cloth collides with" => {
+            "添加人台：布料会与之碰撞的另一个身体或硬质对象"
+        }
+        "Edit style line: drag a garment edge to move its corner or bend it" => {
+            "编辑款式线：拖动服装的边以移动其角点或使其弯曲"
+        }
+        "Move style line: drag a garment edge to shift it whole" => {
+            "移动款式线：拖动服装的边以整体平移"
+        }
+        "Scale style line: drag a garment edge along itself to resize it" => {
+            "缩放款式线：沿服装的边拖动以调整其大小"
+        }
+        "Draw style line: click an internal line onto a draped piece" => {
+            "绘制款式线：在已垂坠的裁片上单击画出内部线"
+        }
+        "Re-drape: carry the drape from the previous avatar onto this one, same size" => {
+            "重新垂坠：把上一个人台的垂坠效果移到这个人台上，尺寸不变"
+        }
+        "Auto fit: carry the drape to this avatar and resize the pieces to fit it" => {
+            "自动贴合：把垂坠效果移到这个人台上，并调整裁片尺寸以贴合它"
+        }
+        "Python script: run a .py file on the open garment" => {
+            "Python 脚本：在打开的服装上运行一个 .py 文件"
+        }
+        "Click a piece, on the board or on the cloth, where the trim goes · Esc cancels" => {
+            "在板面或布料上单击裁片以放置辅料 · Esc 取消"
+        }
+        "Trim placed" => "辅料已放置",
+        "Trim cancelled" => "已取消添加辅料",
+        "Click on a piece" => "在裁片上单击",
+        "Avatar added beside the current one · place it in Scene and props" => {
+            "人台已添加到当前人台旁边 · 请在“场景与道具”中摆放它"
+        }
+        "Drag an edge of the garment: near an end it moves the corner, in between it bends · Esc ends" => {
+            "拖动服装的一条边：靠近端点时移动角点，在中间时使其弯曲 · Esc 结束"
+        }
+        "Drag an edge of the garment to move it · Esc ends" => {
+            "拖动服装的一条边以移动它 · Esc 结束"
+        }
+        "Drag an edge of the garment along itself to lengthen or shorten it · Esc ends" => {
+            "沿服装的边拖动以加长或缩短它 · Esc 结束"
+        }
+        "Click points on a piece; Enter or a double click makes them an internal line · Esc ends" => {
+            "在裁片上单击若干点；按 Enter 或双击把它们连成内部线 · Esc 结束"
+        }
+        "Pattern reshaped from the 3D view" => "已从 3D 视图重塑纸样",
+        "Keep the line on one piece" => "把线保持在同一个裁片上",
+        "A line needs two points" => "一条线需要两个点",
+        "Internal line drawn on the piece" => "内部线已绘制在裁片上",
+        "Avatar replaced · drape reset · Re-drape brings the drape from the previous avatar" => {
+            "人台已替换 · 垂坠已重置 · “重新垂坠”可把上一个人台的垂坠效果带过来"
+        }
+        "Open the new avatar first (File › Open › Avatar): the garment is carried over from the previous one" => {
+            "请先打开新的人台（文件 › 打开 › 人台）：服装会从上一个人台沿用过来"
+        }
+        "The garment changed since the avatar was replaced, so its earlier drape no longer fits it" => {
+            "替换人台后服装已更改，之前的垂坠效果不再适合它"
+        }
+        "The avatar was deleted; open one to drape the garment on" => {
+            "人台已被删除；请打开一个人台来垂坠服装"
+        }
+        "Re-draped from the previous avatar, same size · simulate to settle" => {
+            "已从上一个人台重新垂坠，尺寸不变 · 模拟使其贴合"
+        }
+        "Re-draped: the pieces already fit the new avatar · simulate to settle" => {
+            "已重新垂坠：裁片已适合新人台 · 模拟使其贴合"
+        }
+        "Pieces resized for the new avatar:" => "已为新人台调整裁片尺寸：",
+        "simulate to settle" => "模拟使其贴合",
+        "Running…" => "运行中…",
+        "Script applied as one edit; Undo takes it back" => {
+            "脚本已作为一次编辑应用；撤销可将其撤回"
+        }
+        "The saved garment was not applied" => "保存的服装未被应用",
+        "The script ran and saved no change" => "脚本已运行，但未保存任何更改",
+        "The script failed; see its output" => "脚本运行失败；请查看它的输出",
+        "Python script" => "Python 脚本",
+        "The script works on the open garment through the fashioncraft module: fashioncraft.garment() reads it, fashioncraft.save(garment) hands it back as one undoable edit. It runs with Python 3 on this computer." => {
+            "脚本通过 fashioncraft 模块处理打开的服装：fashioncraft.garment() 读取它，fashioncraft.save(garment) 把它交回来作为一次可撤销的编辑。它用这台电脑上的 Python 3 运行。"
+        }
+        "Run" => "运行",
+        "Choose another…" => "选择另一个…",
+        "Output" => "输出",
+        "Edit texture on the board: drag a piece's texture, set its size, turn and grain" => {
+            "在板面上编辑贴图：拖动裁片的贴图，设置其大小、旋转和布纹"
+        }
+        "Edit texture on the cloth: drag a piece's texture in the 3D view" => {
+            "在布料上编辑贴图：在 3D 视图中拖动裁片的贴图"
+        }
+        "Drag on a piece to move its texture · the window sets size, turn and grain" => {
+            "在裁片上拖动以移动其贴图 · 窗口可设置大小、旋转和布纹"
+        }
+        "Texture moved" => "贴图已移动",
+        "Edit texture" => "编辑贴图",
+        "Select a piece, or drag on one, to move its texture" => {
+            "选择一个裁片，或在裁片上拖动，以移动其贴图"
+        }
+        "Texture position" => "贴图位置",
+        "Grain of this piece" => "此裁片的布纹",
+        "Turns the warp and weft of this piece, and its texture with them" => {
+            "旋转此裁片的经纬向，贴图也随之旋转"
+        }
+        "Fabric texture" => "面料贴图",
+        "This fabric has no texture image; add one in the Fabric tab" => {
+            "这种面料没有纹理图像；请在“面料”选项卡中添加"
+        }
+        "Tear seam: open a stretch of the selected seam, as a rip" => {
+            "撕开缝线：把所选缝线的一段拆开，就像撕裂一样"
+        }
+        "Edit the tears of the selected seam" => "编辑所选缝线的撕裂",
+        "Tears" => "撕裂",
+        "Open a stretch of this seam, as a rip" => "把这条缝线的一段拆开，就像撕裂一样",
+        "Mend all" => "全部缝合",
+        "Breaks at" => "断裂阈值",
+        "The seam breaks where it is pulled harder than this while simulating" => {
+            "模拟时缝线受到超过此值的拉力处会断裂"
+        }
+        "Breaking strength: pull per centimetre of seam a stitch holds" => {
+            "断裂强度：每厘米缝线的针脚能承受的拉力"
+        }
+        "Seam broke:" => "缝线断裂：",
+        "stitch gave way" => "针脚脱开",
+        "stitches gave way" => "针脚脱开",
+        "Seam strength" => "缝线强度",
+        "Seam broke" => "缝线断裂",
+        "Fray edge" => "毛边",
+        "Fray edge: loose threads along the selected segment" => "毛边：沿所选线段的松散线头",
+        "Fray" => "毛边",
+        "Thread length" => "线头长度",
+        "Threads" => "线头数",
+        "Subdivide selected mesh" => "细分所选网格",
+        "Subdivide the selected mesh: finer triangles there" => "细分所选网格：该处的三角形更细",
+        "Subdivide mesh" => "细分网格",
+        "Subdivide" => "细分",
+        "Remove subdivision" => "移除细分",
+        "Mesh the selected cloth finer: its triangles split in half, the rest of the piece stays as it is" => {
+            "把所选布料的网格加密：三角形一分为二，裁片其余部分保持不变"
+        }
+        "Mesh the selected pieces evenly again" => "让所选裁片的网格重新均匀",
+        "The selected pieces have no subdivided zones" => "所选裁片没有细分的区域",
+        "Select mesh with a brush" => "用画笔选择网格",
+        "Mesh the selected pieces as quads along their grain" => {
+            "把所选裁片沿其布纹划分为四边形网格"
+        }
+        "Mesh the selected pieces as free triangles" => "把所选裁片划分为自由三角形网格",
+        "Meshed as quads along the grain" => "已沿布纹划分为四边形网格",
+        "Meshed as triangles" => "已划分为三角形网格",
+        "A fabric's look from a texture set" => "来自贴图集的面料外观",
+        "Texture set › Import › From a folder: Substance's exported maps" => {
+            "贴图集 › 导入 › 从文件夹：Substance 导出的贴图"
+        }
+        "Render › Photoreal render: it refines while you keep working" => {
+            "渲染 › 照片级渲染：它会在你继续工作时不断完善"
+        }
+        "A closer look" => "近看",
+        "Depth of field: pick the point in focus on the image" => "景深：在图像上选取对焦点",
+        "Light from an HDR environment" => "来自 HDR 环境的光照",
+        "Photoreal render…" => "照片级渲染…",
+        "Photoreal render" => "照片级渲染",
+        "Photoreal render: a path-traced image of the 3D view" => {
+            "照片级渲染：3D 视图的路径追踪图像"
+        }
+        "Photoreal render: the image refines while you keep working" => {
+            "照片级渲染：图像会在你继续工作时不断完善"
+        }
+        "Image saved:" => "图像已保存：",
+        "Preparing the scene…" => "正在准备场景…",
+        "samples" => "个采样",
+        "Save image…" => "保存图像…",
+        "Write the image as a PNG at the size chosen below" => {
+            "把图像以 PNG 格式按下面选择的尺寸写出"
+        }
+        "Update scene" => "更新场景",
+        "Take the 3D view again: camera, cloth and look" => "重新获取 3D 视图：相机、布料和外观",
+        "Follow the 3D view" => "跟随 3D 视图",
+        "Start over whenever the camera, the cloth or the look change" => {
+            "相机、布料或外观一有变化就重新开始"
+        }
+        "Presets" => "预设",
+        "As the 3D view" => "与 3D 视图相同",
+        "Samples" => "采样数",
+        "Rays per pixel to stop at: more is smoother and slower" => {
+            "每个像素的光线数上限：越多越平滑，也越慢"
+        }
+        "Bounces" => "反弹次数",
+        "How many times light may bounce between surfaces" => "光在表面之间最多反弹多少次",
+        "Exposure" => "曝光",
+        "Depth of field" => "景深",
+        "Radius of the lens's opening: wider blurs more" => "镜头光圈的半径：越大模糊越明显",
+        "Focus distance" => "对焦距离",
+        "Pick on the image" => "在图像上选取",
+        "Click the image where it should be sharp" => "在图像上单击应当清晰对焦的位置",
+        "Studio" => "摄影棚",
+        "HDR image…" => "HDR 图像…",
+        "Light the scene with an equirectangular HDR image (.hdr)" => {
+            "用等距柱状投影的 HDR 图像（.hdr）照亮场景"
+        }
+        "Environment strength" => "环境强度",
+        "Environment turn" => "环境旋转",
+        "Show it behind the scene" => "在场景后方显示它",
+        "Lights" => "灯光",
+        "Key light" => "主光",
+        "The 3D view's own key light, with its direction and strength" => {
+            "3D 视图自带的主光，可设置方向和强度"
+        }
+        "High-quality 3D view: draw at twice the resolution" => "高质量 3D 视图：以两倍分辨率绘制",
+        "High-quality 3D view: drawn at twice the resolution" => "高质量 3D 视图：以两倍分辨率绘制",
+        "Standard 3D view" => "标准 3D 视图",
+        "Superimpose side: lay the selected piece flat beside the piece it is sewn to" => {
+            "并排叠放：把所选裁片平放在与它缝合的裁片旁边"
+        }
+        "Select one piece sewn to another" => "选择一个与另一裁片缝合的裁片",
+        "Delete the avatar: the garment hangs on its own" => "删除人台：服装将自行悬垂",
+        "There is no avatar: import one first (File › Import)" => {
+            "没有人台：请先导入一个（文件 › 导入）"
+        }
+        "There is no avatar to delete" => "没有可删除的人台",
+        "Avatar deleted · the cloth hangs on its own; import an avatar to bring one back" => {
+            "人台已删除 · 布料将自行悬垂；导入人台可再添加一个"
+        }
+        "Superimpose side works on a piece sewn to another piece" => {
+            "并排叠放只适用于与另一裁片缝合的裁片"
+        }
+        "Piece laid beside the piece it is sewn to · simulate to settle" => {
+            "裁片已放在与它缝合的裁片旁边 · 模拟使其贴合"
+        }
+        "Select mesh with a box" => "用框选选择网格",
+        "Select mesh with a lasso" => "用套索选择网格",
+        "Select cloth in the 3D view · Shift adds, Cmd/Ctrl takes away · Esc ends" => {
+            "在 3D 视图中选择布料 · Shift 追加，Cmd/Ctrl 去除 · Esc 结束"
+        }
+        "Select mesh" => "选择网格",
+        "Brush size" => "画笔大小",
+        "[ and ] make it smaller and larger" => "[ 和 ] 可把它变小或变大",
+        "points selected" => "个点已选中",
+        "Freeze in place" => "原地冻结",
+        "Hold the selected points where they are: they are pinned" => {
+            "把所选点固定在当前位置：它们被固定住了"
+        }
+        "Brush" => "画笔",
+        "Release" => "释放",
+        "Let the selected points move again" => "让所选点重新可以移动",
+        "Select frozen" => "选择已冻结的",
+        "Trace the selected closed internal shape as a new piece" => {
+            "把所选的封闭内部形状描摹为一个新裁片"
+        }
+        "Cut and extend: prolong the selected line to the outline and add a point there" => {
+            "剪开并延长：把所选线延长到轮廓，并在那里添加一个点"
+        }
+        "Select a closed internal shape on the board first" => "请先在板面上选择一个封闭的内部形状",
+        "Select an open internal line on the board first" => "请先在板面上选择一条开放的内部线",
+        "Shape traced as a new piece of the same fabric" => "形状已描摹为同面料的新裁片",
+        "Mend" => "缝合",
+        "Sew this stretch again" => "把这一段重新缝合",
+        "Piping along the selected seam or segment" => "沿所选缝线或线段添加滚边",
+        "Select a seam or a segment first" => "请先选择一条缝线或线段",
+        "Steam brush: shrink or stretch the cloth where you paint it" => {
+            "蒸汽画笔：在你涂抹的地方让布料收缩或拉伸"
+        }
+        "Brush steam onto a piece on the board, then simulate · right-drag pans" => {
+            "在板面上的裁片上涂抹蒸汽，然后模拟 · 右键拖动可平移"
+        }
+        "Size" => "大小",
+        "Hardness" => "硬度",
+        "Brush radius" => "画笔半径",
+        "Share of the brush at full strength; the rest eases off" => {
+            "画笔达到全力的比例；其余部分逐渐减弱"
+        }
+        "Shrinkage" => "缩率",
+        "Size the cloth takes under the steam: below 100 % it shrinks, above it stretches" => {
+            "布料在蒸汽下变成的尺寸：低于 100% 为收缩，高于 100% 为拉伸"
+        }
+        "Remove steam on the selected piece" => "移除所选裁片上的蒸汽",
+        "Remove all steam" => "移除所有蒸汽",
+        "Steam removed · simulate to settle" => "蒸汽已移除 · 模拟使其贴合",
+        "Steamed · simulate to see the cloth take its new size" => {
+            "已蒸汽处理 · 模拟可看到布料变成新的尺寸"
+        }
+        "Puckering along the selected seam or segment" => "沿所选缝线或线段添加起皱",
+        "Draw this line in a little, as a tight seam does, so the cloth beside it puckers" => {
+            "把这条线稍微向内收，就像过紧的缝线那样，使它旁边的布料起皱"
+        }
+        "Select a seam, a segment or an internal line first" => "请先选择一条缝线、线段或内部线",
+        "Pleat sewing: tack the selected set of pleats shut at their segment" => {
+            "褶裥缝制：在缝线处用假缝把所选的一组褶裥收拢"
+        }
+        "Select a line of a set of pleats on the board first" => {
+            "请先在板面上选择一组褶裥中的一条线"
+        }
+        "Pleats tacked shut at their segment" => "褶裥已在缝线处用假缝收拢",
+        "Click on the cloth" => "在布料上单击",
+        "Pieces laid out as on the board, in front of the avatar · Reset 3D arrangement puts them back" => {
+            "裁片已像在板面上一样平铺在人台前方 · “重置 3D 排布”可把它们放回去"
+        }
+        "Pressure on the body · tension × curvature" => "身体上的压力 · 张力 × 曲率",
+        "Active" => "已启用",
+        "An inactive seam stays in the document but is not sewn" => {
+            "未启用的缝线保留在文档中，但不缝合"
+        }
+        "seams selected" => "条缝线已选中",
+        "Switch off" => "停用",
+        "Switch on" => "启用",
+        "Delete them" => "删除它们",
+        "Delete every seam in one step; Ctrl+Z brings them back" => {
+            "一步删除所有缝线；Ctrl+Z 可将其恢复"
+        }
+        "Clear selection" => "取消选择",
+        "off" => "已停用",
+        "Seams deleted · Ctrl+Z to undo" => "缝线已删除 · Ctrl+Z 可撤销",
+        "Turn one side of the line in 3D to the fold angle (90° without a fold), so the simulation starts folded" => {
+            "在 3D 中把线的一侧转到折叠角度（无折叠时为 90°），使模拟从折叠状态开始"
+        }
+        "Fold the other side of the line instead" => "改为折叠线的另一侧",
+        "Select an internal line on the board first" => "请先在板面上选择一条内部线",
+        "Release the pins on that side before folding it" => "折叠前请先释放该侧的固定针",
+        "One pleat along the selected segment" => "沿所选线段的一个褶裥",
+        "Select the segment the pleats start from (a waist, a yoke) on the board" => {
+            "在板面上选择褶裥起始的线段（如腰头、过肩）"
+        }
+        "Number of pleats" => "褶裥数量",
+        "Depth" => "深度",
+        "Each pleat takes up twice its depth of fabric" => "每个褶裥占用相当于其深度两倍的面料",
+        "Kind" => "类型",
+        "Knife" => "刀褶",
+        "Box pleat" => "箱式褶",
+        "Inverted box" => "倒箱式褶",
+        "Close each pleat at the segment" => "在缝线处收拢每个褶裥",
+        "Lay pleats" => "设置褶裥",
+        "pleats laid · simulate to fold them" => "褶裥已设置 · 模拟使其成型",
+        "Free sewing: sew parts of segments" => "自由缝纫：缝合线段的一部分",
+        "M:N segment sewing: several segments per side" => "M:N 线段缝纫：每侧多条线段",
+        "M:N free sewing: several parts of segments per side" => "M:N 自由缝纫：每侧多条线段的部分",
+        "Projection" => "投影",
+        "Perspective" => "透视",
+        "Orthographic" => "正交",
+        "Distance" => "距离",
+        "Tilt" => "倾斜",
+        "Measure along the body" => "沿身体测量",
+        "Measure a height on the body" => "测量身体上的高度",
+        "Measure around the body" => "测量身体围度",
+        "Measure along the garment" => "沿服装测量",
+        "Measure around the garment" => "测量服装围度",
+        "Reload textures and graphics from their files" => "从文件重新加载贴图和图案",
+        "Textures and graphics reloaded from their files" => "贴图和图案已从文件重新加载",
+        "Save the posed avatar as OBJ…" => "把摆好姿势的人台保存为 OBJ…",
+        "User manual (web)" => "用户手册（网页）",
+        "What's new (web)" => "新增功能（网页）",
+        "There is no avatar to save" => "没有可保存的人台",
+        "Show piece names in 3D" => "在 3D 中显示裁片名称",
+        "Tape along the selected line" => "沿所选线添加牵条",
+        "Sew matching segments automatically" => "自动缝合匹配的线段",
+        "Nothing to sew: no unsewn segments of equal length face each other around the body (lay the pieces around it first)" => {
+            "没有可缝合的对象：人体周围没有等长的未缝线段相对（请先把裁片排布到人体周围）"
+        }
+        "Tape along both sides of the selected seam" => "沿所选缝线的两侧添加牵条",
+        "Topstitch along both sides of the selected seam" => "沿所选缝线的两侧添加明线",
+        "Topstitch along the selected internal line" => "沿所选内部线添加明线",
+        "Select a seam (or a sewn segment) first" => "请先选择一条缝线（或已缝合的线段）",
+        "This seam joins parts of segments only; split them at the seam's ends first" => {
+            "这条缝线只连接了线段的一部分；请先在缝线的端点处把它们拆分"
+        }
+        "This line is taped already" => "这条线已经加了牵条",
+        "Select an internal line first" => "请先选择一条内部线",
+        "Select an internal line to stitch along (for a segment, use Segment topstitch)" => {
+            "选择一条内部线以沿它缝线（线段请用“线段明线”）"
+        }
+        "Round the selected points into a smooth curve" => "把所选点圆滑成一条平滑曲线",
+        "Add a point at the middle of the selected segment" => "在所选线段的中点添加一个点",
+        "Select a segment or an internal line first" => "请先选择一条线段或内部线",
+        "The selected segment has no length" => "所选线段没有长度",
+        "Select outline points on the board first (Points mode)" => {
+            "请先在板面上选择轮廓点（点模式）"
+        }
+        "Click two points on the body · Esc stops measuring" => {
+            "在身体上单击两个点 · Esc 停止测量"
+        }
+        "Click a point on the body · Esc stops measuring" => "在身体上单击一个点 · Esc 停止测量",
+        "Click the body where to measure around it · Esc stops measuring" => {
+            "在身体上单击要测量围度的位置 · Esc 停止测量"
+        }
+        "Click two points on the garment · Esc stops measuring" => {
+            "在服装上单击两个点 · Esc 停止测量"
+        }
+        "Click the garment where to measure around it · Esc stops measuring" => {
+            "在服装上单击要测量围度的位置 · Esc 停止测量"
+        }
+        "Measuring stopped" => "测量已停止",
+        "Stop measuring" => "停止测量",
+        "Along the body" => "沿身体",
+        "Height above the floor" => "离地高度",
+        "Around the body" => "身体围度",
+        "Along the garment" => "沿服装",
+        "Around the garment" => "服装围度",
+        "Across the garment (it does not close here)" => "横过服装（此处不闭合）",
+        "Import a point cache…" => "导入点缓存…",
+        "Add a spiral at the board centre" => "在板面中心添加螺旋线",
+        "Add an internal rectangle to the selected piece" => "在所选裁片中添加一个内部矩形",
+        "Add an internal ellipse to the selected piece" => "在所选裁片中添加一个内部椭圆",
+        "Check sewing lengths" => "检查缝线长度",
+        "Zipper along the selected segment" => "沿所选线段添加拉链",
+        "Topstitch along the selected segment" => "沿所选线段添加明线",
+        "Smart guides on the board" => "板面上的智能参考线",
+        "Snap to the board grid" => "吸附到板面网格",
+        "Snap to pattern points and lines" => "吸附到纸样的点和线",
+        "Simulation properties" => "模拟属性",
+        "Snap to pattern points, segment midpoints and lines" => "吸附到纸样的点、线段中点和线",
+        "Select an outline segment first" => "请先选择一段轮廓线段",
+        "The garment has no seams to check" => "服装没有可检查的缝线",
+        "Select a piece first" => "请先选择一个裁片",
+        "The piece has no outline to draw in" => "裁片没有可供绘制的轮廓",
+        "The piece has no outline" => "裁片没有轮廓",
+        "This segment is too short or too curved for a trim inside it" => {
+            "这段太短或弯曲度太大，无法在其内侧添加辅料"
+        }
+        "Stop the recording first" => "请先停止录制",
+        "There are no pins to attach; pin points with the Pin tool first" => {
+            "没有可附着的固定针；请先用固定针工具固定一些点"
+        }
+        "Move joints" => "移动关节",
+        "Drag the skeleton's joints to fit the body; Apply and restart uses them" => {
+            "拖动骨架的关节以贴合身体；“应用并重新开始”会使用它们"
+        }
+        "Put the avatar at rest to move its joints" => "让人台回到静止姿势才能移动其关节",
+        "joint moved · Apply and restart to use the new skeleton" => {
+            "关节已移动 · 点击“应用并重新开始”以使用新的骨架"
+        }
+        "UV" => "UV",
+        "UV editor" => "UV 编辑器",
+        "Pack UV islands" => "打包 UV 岛",
+        "Automatic UV layout" => "自动 UV 布局",
+        "UV editor: lay out each piece's island in the texture square for exports and baking" => {
+            "UV 编辑器：在纹理方块中排布每个裁片的 UV 岛，用于导出和烘焙"
+        }
+        "Pack UV islands: fit every piece into the texture square without overlap" => {
+            "打包 UV 岛：把每个裁片都排入纹理方块且互不重叠"
+        }
+        "Automatic UV layout: forget the edited island placements" => {
+            "自动 UV 布局：放弃手动调整的 UV 岛位置"
+        }
+        "UV editor: drag islands to move, corners to scale, the round handle to turn" => {
+            "UV 编辑器：拖动 UV 岛可移动，拖动四角可缩放，拖动圆形手柄可旋转"
+        }
+        "UV islands packed" => "UV 岛已打包",
+        "The UV layout is automatic already" => "UV 布局已经是自动的",
+        "UV layout back to automatic" => "UV 布局已恢复为自动",
+        "Pack" => "打包",
+        "Fit every island into the square without overlap, a margin apart" => {
+            "把每个 UV 岛排入方块且互不重叠，并保留边距"
+        }
+        "Margin" => "边距",
+        "Allow quarter turns" => "允许旋转 90°",
+        "Keep relative sizes" => "保持相对大小",
+        "Automatic layout" => "自动布局",
+        "Forget the edited placements and lay the islands out automatically" => {
+            "放弃手动调整的位置，自动排布 UV 岛"
+        }
+        "Fit view" => "适应视图",
+        "Texture units per metre of material" => "每米面料的纹理单位数",
+        "Click an island to select it; Shift adds to the selection" => {
+            "单击一个 UV 岛以选择它；按住 Shift 追加到选区"
+        }
+        "automatic layout" => "自动布局",
+        "overlapping" => "有重叠",
+        "outside the square" => "在方块之外",
+        "px/cm at 2048 px" => "px/cm（2048 px 时）",
+        "Move UV islands" => "移动 UV 岛",
+        "Scale UV islands" => "缩放 UV 岛",
+        "Turn UV islands" => "旋转 UV 岛",
+        "Edit UV island" => "编辑 UV 岛",
+        "Measure fabric…" => "测量面料…",
+        "Measure fabric" => "测量面料",
+        "Measure fabric: fit a fabric to a workshop's tests of a real one" => {
+            "测量面料：根据工坊对真实面料的测试来拟合一种面料"
+        }
+        "Measured fabric" => "实测面料",
+        "Type the workshop's readings, then Fit fabric" => "输入工坊的测量值，然后点击“拟合面料”",
+        "Select a piece to cut from this fabric" => "选择一个要用这种面料裁剪的裁片",
+        "Measured fabric applied · simulate to see it drape" => {
+            "实测面料已应用 · 模拟可看到它的垂坠效果"
+        }
+        "Measure a sample of your fabric with simple tools, type the readings and FashionCraft fits a fabric whose virtual tests give the same readings." => {
+            "用简单的工具测量一块面料样品，输入读数，FashionCraft 会拟合成一种面料，使其虚拟测试给出相同的读数。"
+        }
+        "Measuring procedure" => "测量步骤",
+        "Weight and thickness" => "克重与厚度",
+        "Weigh a 10 × 10 cm square: its grams × 100 are its g/m²." => {
+            "称量一块 10 × 10 cm 的方块：克数 × 100 即为其 g/m²。"
+        }
+        "Strip test with weights" => "挂重条带测试",
+        "Strip width" => "条带宽度",
+        "Length between clamps" => "夹具间长度",
+        "Distance between marks" => "标记间距离",
+        "Ruler resolution" => "标尺分度",
+        "Bias" => "斜向",
+        "Load: the bottom clamp and everything hanging from it. Length: between the two marks, at the centre of the strip, after a minute." => {
+            "载荷：下夹具及其悬挂的所有物件。长度：一分钟后，两条标记之间、条带中线处的距离。"
+        }
+        "Hanging load" => "悬挂载荷",
+        "Length between marks" => "标记间长度",
+        "Remove reading" => "移除读数",
+        "Add reading" => "添加读数",
+        "Cantilever at 41.5°" => "41.5° 悬臂法",
+        "Overhang when the tip touches the 41.5° line: the mean of four readings, both ends, face up and face down." => {
+            "尖端触到 41.5° 线时的伸出长度：取四次读数的平均值（两端各测正面和反面）。"
+        }
+        "Warp overhang" => "经向伸出长度",
+        "Weft overhang" => "纬向伸出长度",
+        "Friction (optional)" => "摩擦（可选）",
+        "Slide angle" => "滑动角",
+        "Fit fabric" => "拟合面料",
+        "Run the virtual tests and search the fabric that matches the readings" => {
+            "运行虚拟测试，搜索与读数相符的面料"
+        }
+        "Example readings" => "示例读数",
+        "Fill in readings of a light cotton poplin to try the window" => {
+            "填入一种轻薄棉府绸的读数，试用此窗口"
+        }
+        "Starting…" => "正在启动…",
+        "Save to library" => "保存到库",
+        "Apply to selected piece" => "应用到所选裁片",
+        "Use friction in simulation" => "在模拟中使用此摩擦",
+        "Cotton poplin (example)" => "棉府绸（示例）",
+        "Fabric saved to the library:" => "面料已保存到库：",
+        "Simulation friction set to" => "模拟摩擦已设为",
+        "Fabric fitted · compare the readings, then save or apply it" => {
+            "面料已拟合 · 请比较读数，然后保存或应用它"
+        }
+        "Fitting the warp strip…" => "正在拟合经向条带…",
+        "Fitting the weft strip…" => "正在拟合纬向条带…",
+        "Fitting the bias strip…" => "正在拟合斜向条带…",
+        "Fitting the weft cantilever…" => "正在拟合纬向悬臂…",
+        "Fitting the warp cantilever…" => "正在拟合经向悬臂…",
+        "Running every test with the fitted fabric…" => "正在用拟合出的面料运行全部测试…",
+        "Fitted fabric" => "拟合出的面料",
+        "The readings changed: fit again before saving" => "读数已更改：保存前请重新拟合",
+        "Warp stiffness" => "经向刚度",
+        "Weft stiffness" => "纬向刚度",
+        "at 5 N / 5 cm" => "在 5 N / 5 cm 下",
+        "Readings and virtual tests" => "读数与虚拟测试",
+        "Test" => "测试",
+        "Measured" => "实测",
+        "Simulated" => "模拟",
+        "Cantilever" => "悬臂",
+        "virtual tests solved" => "项虚拟测试已求解",
+        "Name the fabric first" => "请先给面料命名",
+        "Cancelled" => "已取消",
+        "A virtual test did not settle" => "某项虚拟测试未能稳定",
+        "A virtual strip did not reach its load" => "某条虚拟条带未能达到其载荷",
+        "A search did not bracket its target" => "某次搜索未能框定其目标",
+        "A search did not converge" => "某次搜索未能收敛",
+        "No measured fabrics in this folder yet: make one with Materials › Measure fabric…" => {
+            "此文件夹中还没有实测面料：可通过“材质 › 测量面料…”制作一个"
+        }
+        "Apply to piece" => "应用到裁片",
+        "Cut the selected piece from this fabric" => "用这种面料裁剪所选裁片",
+        "Area weight must be between 5 and 3000 g/m²" => "克重必须在 5 到 3000 g/m² 之间",
+        "Thickness must be between 0.01 and 10 mm" => "厚度必须在 0.01 到 10 mm 之间",
+        "Strip width must be between 10 and 200 mm" => "条带宽度必须在 10 到 200 mm 之间",
+        "Gauge length must be between 20 and 800 mm" => "标距长度必须在 20 到 800 mm 之间",
+        "Free strip length must be at least the gauge length plus 20 mm, at most 1000 mm" => {
+            "自由条带长度至少为标距长度加 20 mm，最多 1000 mm"
+        }
+        "Ruler resolution must be between 0.01 and 5 mm" => "标尺分度必须在 0.01 到 5 mm 之间",
+        "Each load must be between 1 g and 50 kg" => "每个载荷必须在 1 g 到 50 kg 之间",
+        "Each reading must be longer than the gauge length: the strip stretches" => {
+            "每个读数都必须大于标距长度：条带会伸长"
+        }
+        "A reading is more than three times the gauge length" => "某个读数超过标距长度的三倍",
+        "Measure at least the warp or the weft strip" => "至少测量经向或纬向条带",
+        "Cantilever overhang must be between 5 and 1000 mm" => {
+            "悬臂伸出长度必须在 5 到 1000 mm 之间"
+        }
+        "Slide angle must be between 1 and 56°" => "滑动角必须在 1° 到 56° 之间",
+        "Garments" => "服装",
+        "Avatars" => "人台",
+        "Images" => "图片",
+        "Add to piece" => "添加到裁片",
+        "Cutting" => "裁剪",
+        "Grain lines" => "布纹线",
+        "Draws each piece's grain line with arrows at both ends, turned with the piece" => {
+            "绘制每个裁片的布纹线，两端带箭头，随裁片一起旋转"
+        }
+        "Cutting data" => "裁剪信息",
+        "on the fold" => "对折裁剪",
+        "On the fold" => "对折裁剪",
+        "Not on the fold" => "非对折裁剪",
+        "Cut" => "裁剪",
+        "as drawn" => "按原图",
+        "mirrored" => "镜像",
+        "missing" => "缺失",
+        "Category" => "类别",
+        "Notes for the cutter" => "给裁剪工的备注",
+        "Cut on the fold along" => "对折裁剪，沿",
+        "Back to the piece's cutting data" => "返回裁片的裁剪信息",
+        "How many to cut as drawn, and how many mirrored (the other half of a left/right pair)" => {
+            "按原图裁剪的数量，以及镜像裁剪的数量（左右对的另一半）"
+        }
+        "The straight boundary the piece is laid on the fold along; the DXF export writes it as the mirror line. The piece stays drawn as a half." => {
+            "裁片对折时所在的直边；DXF 导出会把它写成镜像线。裁片仍按一半绘制。"
+        }
+        "What the piece is cut from in the cutting room: shell, lining, interfacing…" => {
+            "裁片在裁剪车间用什么裁剪：大身、里布、衬布…"
+        }
+        "Cutting data never changes the drape. The DXF-AAMA/ASTM export and the 1:1 print use it." => {
+            "裁剪信息不会改变垂坠。DXF-AAMA/ASTM 导出和 1:1 打印会用到它。"
+        }
+        "As drawn, and mirrored (the file's Quantity: R,L). Each piece starts from its cutting data; a change here is for this export only." => {
+            "按图裁剪，另加镜像（文件中为 Quantity: R,L）。每个裁片以其裁剪信息为准；此处的更改仅用于这次导出。"
+        }
+        "Each piece is a block with its cut and sew lines, notches, grain line, fold line, buttons as drill holes, name, size, quantity, category and notes. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF." => {
+            "每个裁片都是一个块，包含裁剪线、缝合线、剪口、布纹线、对折线、纽扣（作为钻孔）、名称、尺码、数量、类别和备注。曲线按 0.25 mm 以内的精度写成点。放码后的服装以基础码输出，放码规则放在 DXF 旁边的 .rul 文件中。"
+        }
+        "Fit a fabric to a workshop's tests of your own" => "根据你自己的工坊测试拟合一种面料",
+        "2D board" => "2D 板面",
+        "3D view" => "3D 视图",
+        "Command palette" => "命令面板",
+        "Quick actions" => "快捷操作",
+        "Rotate 2D view -15°" => "旋转 2D 视图 -15°",
+        "Rotate 2D view +15°" => "旋转 2D 视图 +15°",
+        "Reset 2D view" => "重置 2D 视图",
+        "Nudge selected points 1 mm" => "将所选点微移 1 mm",
+        "Nudge selected points 10 mm" => "将所选点微移 10 mm",
+        "Undo last polygon point" => "撤销上一个多边形顶点",
+        "Close polygon or finish internal line" => "闭合多边形或完成内部线",
+        "Flip sewing direction" => "翻转缝纫方向",
+        "Toggle seam easing" => "切换缝线归拔",
+        "Create seam" => "创建缝线",
+        "Apply chained seam" => "应用链式缝线",
+        "Switch to Move 3D" => "切换到 3D 移动",
+        "Switch to Rotate 3D" => "切换到 3D 旋转",
+        "Smaller 3D selection brush" => "缩小 3D 选择画笔",
+        "Larger 3D selection brush" => "放大 3D 选择画笔",
+        "add" => "加选",
+        "subtract" => "减选",
+        "replace" => "替换选择",
+        "through" => "穿透选择",
+        "visible surface samples" => "仅可见表面采样",
+        "left hand" => "左手",
+        "right hand" => "右手",
+        "left foot" => "左脚",
+        "right foot" => "右脚",
+        "VIEWPORT DISPLAY" => "视口显示",
+        "Anti-aliasing" => "抗锯齿",
+        "Off" => "关",
+        "Smooth silhouette edges; uses more graphics memory" => "平滑轮廓边缘；占用更多显存",
+        "4× MSAA is unavailable on this adapter." => "此显卡不支持 4× MSAA。",
+        "Background" => "背景",
+        "Neutral" => "中性",
+        "Top color" => "顶部颜色",
+        "Background color" => "背景颜色",
+        "Bottom color" => "底部颜色",
+        "Ground plane" => "地面",
+        "Ground color" => "地面颜色",
+        "Ground grid" => "地面网格",
+        "Soft contact-style preview under the model. Does not affect simulation." => {
+            "模型下方的柔和接触式预览。不影响模拟。"
+        }
+        "Reset display" => "重置显示",
+        "Step {:.2} ms · detection {:.2} ms · seam gap {:.2} mm" => {
+            "步长 {} ms · 检测 {} ms · 缝线间距 {} mm"
+        }
+        "Extension: 95% of rest area ≤ {:.1}% · max {:.1}%" => {
+            "拉伸：95% 的静止面积 ≤ {}% · 最大 {}%"
+        }
+        "High-pass RMS {:.3} mm · max {:.3} mm" => "高通 RMS {} mm · 最大 {} mm",
+        "{} vertices with persistent oscillation" => "{} 个顶点持续振荡",
+        "Sample final state" => "采样最终状态",
+        "Run a one-shot CPU audit after the next accepted step. If paused, this advances one step. It does not change contact coverage, the predictor or the rejection policy." => {
+            "在下一个被接受的步之后运行一次性 CPU 审计。若已暂停，则前进一步。不改变接触覆盖率、预测器或拒绝策略。"
+        }
+        "Sampling after the next accepted step…" => "将在下一个被接受的步之后采样…",
+        "Final sample failed: {error}" => "最终采样失败：{}",
+        "Sampling is opt-in; no final-state sample has been accepted yet." => {
+            "采样为可选操作；尚未接受过最终状态采样。"
+        }
+        "No final-state sample yet. Sampling is opt-in and runs after the next accepted step." => {
+            "还没有最终状态采样。采样为可选操作，会在下一个被接受的步之后运行。"
+        }
+        "View" => "视图",
+        "Iso" => "等轴",
+        "3/4 left" => "四分之三（左）",
+        "3/4 right" => "四分之三（右）",
+        "Look at the model from the {} direction" => "从{}方向查看模型",
+        "Frame the garment and the mannequin" => "聚焦服装和人台",
+        "Frame the selected piece" => "聚焦所选裁片",
+        "Swap back to the view from before the last preset or frame" => {
+            "回到最近一次预设或聚焦之前的视图"
+        }
+        "Switch between the matched perspective and orthographic projections" => {
+            "在配套的透视与正交投影之间切换"
+        }
+        "distance {:.2} m" => "距离 {} m",
+        "Board view" => "板面视图",
+        "Rotate -90°" => "旋转 -90°",
+        "Turn the board a quarter turn anticlockwise" => "将板面逆时针旋转四分之一圈",
+        "Rotate +90°" => "旋转 +90°",
+        "Turn the board a quarter turn clockwise" => "将板面顺时针旋转四分之一圈",
+        "Board view angle in degrees" => "板面视图角度（度）",
+        "Fit all" => "全部适配",
+        "Fit every piece in the window" => "在窗口内显示所有裁片",
+        "Reset view" => "重置视图",
+        "Reset the rotation and fit the pieces again" => "重置旋转并重新适配裁片",
+        "Presentation saved to {}" => "演示已保存到 {}",
+        "Presentation restored · camera, lighting, background and floor" => {
+            "已恢复演示 · 相机、光照、背景和地面"
+        }
+        "World-space lighting · presentation only" => "世界空间光照 · 仅用于演示",
+        "Ambient" => "环境光",
+        "Reset lighting" => "重置光照",
+        "Save presentation" => "保存演示",
+        "Restore presentation" => "恢复演示",
+        "Save replaces presentation.json in this session folder. Restore leaves the garment and simulation unchanged." => {
+            "保存会把 presentation.json 写入此会话文件夹。恢复不会改变服装和模拟。"
+        }
+        "Width of the image on the piece" => "图案在裁片上的宽度",
+        "Height of the image on the piece" => "图案在裁片上的高度",
+        "Centre across the piece" => "在裁片横向上的中心位置",
+        "Centre along the piece" => "在裁片纵向上的中心位置",
+        "Fast" => "快速",
+        "Accurate" => "精确",
+        "Quick previews; may need a final Accurate pass" => "快速预览；最后可能需要一次精确预览",
+        "The default balance of speed and accuracy" => "速度与精度的默认平衡",
+        "Smaller steps and more iterations: slower, for fitting" => {
+            "更小的步长和更多次迭代：较慢，用于试穿"
+        }
+        "{} · step {:.1} ms · {} iterations" => "{} · 步长 {} ms · {} 次迭代",
+        "Step {:.1} ms · {} iterations" => "步长 {} ms · {} 次迭代",
+        "Cotton" => "棉",
+        "Grippy" => "防滑",
+        "Drag to resize · double-click to reset" => "拖动调整大小 · 双击重置",
+        "Pen" => "钢笔",
+        "Arc" => "弧线",
+        "Measure" => "测量",
+        "Flip X" => "翻转 X",
+        "Flip Y" => "翻转 Y",
+        "Union" => "并集",
+        "Intersect" => "交集",
+        "Teagan · T-shirt" => "Teagan · T 恤",
+        "Titan · trouser block" => "Titan · 长裤原型",
+        "Jett · bomber" => "Jett · 飞行员夹克",
+        "Subtract" => "减选",
+        "visible" => "可见",
+        "lasso" => "套索",
+        "box" => "框选",
+        " · too complex" => " · 过于复杂",
+        "Add avatar" => "添加人台",
+        "Portrait 1080 × 1350" => "纵向 1080 × 1350",
+        "Vertical 1080 × 1920" => "竖屏 1080 × 1920",
+        "Square 2048 × 2048" => "正方形 2048 × 2048",
+        "Click the first point · then click the second point" => "单击第一个点 · 再单击第二个点",
+        "Add a garment" => "添加服装",
+        "Back to none" => "恢复默认",
+        "Cancel change" => "取消更改",
+        "Choose an example or import a native template JSON file." => {
+            "选择一个示例或导入原生模板 JSON 文件。"
+        }
+        "Confirm" => "确认",
+        "Cubic boundary example for editing and sewing experiments." => {
+            "三次曲线边界示例，用于编辑和缝合实验。"
+        }
+        "Curved panels" => "弯曲裁片",
+        "Discard changes and open" => "放弃更改并打开",
+        "Double-click: {}" => "双击：{}",
+        "Duplicate selected" => "创建所选副本",
+        "Garment templates" => "服装模板",
+        "Import native garment template" => "导入原生服装模板",
+        "Import template JSON…" => "导入模板 JSON…",
+        "Layout, viewport, tool rail and overlay visibility. Garment and simulation settings stay unchanged." => {
+            "布局、视口、工具栏和叠加显示。服装和模拟设置保持不变。"
+        }
+        "License: {}" => "许可证：{}",
+        "Local easing" => "局部归拔",
+        "Locate missing avatar OBJ" => "找到缺失的人台 OBJ",
+        "Name for new or renamed profile" => "新配置或重命名所用名称",
+        "No saved profiles yet" => "还没有已保存的配置",
+        "Nonuniform seam correspondence example with explicit easing." => {
+            "带显式归拔的非均匀缝线对应示例。"
+        }
+        "Open a pose" => "打开姿势",
+        "Open a recovery-*.json snapshot" => "打开 recovery-*.json 恢复快照",
+        "Open template" => "打开模板",
+        "Open template as a new project?" => "将模板打开为新项目？",
+        "Original examples · metres · uncalibrated fabrics · not production patterns" => {
+            "原创示例 · 单位为米 · 面料未经校准 · 非生产用纸样"
+        }
+        "Partial and chained seams" => "部分缝线与链式缝线",
+        "Put the {} layered pieces back on 0" => "将 {} 个已分层裁片恢复为 0",
+        "Reload saved profiles" => "重新加载已保存的配置",
+        "Remove saved profile ‘{name}’?" => "移除已保存的配置“{}”？",
+        "Remove…" => "移除…",
+        "Rename selected" => "重命名所选",
+        "Replace saved profile ‘{name}’ with the current presentation?" => {
+            "将已保存的配置“{}”替换为当前演示？"
+        }
+        "Retry loading" => "重试加载",
+        "Save committed changes before continuing?" => "继续之前保存已提交的更改？",
+        "Unfinished drawing/sewing drafts are not saved." => "未完成的绘制/缝合打版不会保存。",
+        "Yes: save · No: discard · Cancel: stay here." => {
+            "是：保存 · 否：放弃 · 取消：留在此处。"
+        }
+        "Save current as new" => "将当前保存为新配置",
+        "Save current, then open" => "保存当前，然后打开",
+        "Save the avatar" => "保存人台",
+        "Save the garment" => "保存服装",
+        "Save the pose" => "保存姿势",
+        "Saving keeps committed geometry and placement. Unfinished drawing and sewing drafts are not saved." => {
+            "保存时保留已提交的几何体和摆放。未完成的绘制和缝合打版不会保存。"
+        }
+        "Simple nonmatching seam example. Panels may be pinned; inspect before simulating." => {
+            "简单的不等长缝线示例。裁片可加固定针；模拟前请先检查。"
+        }
+        "Simulate the selected pieces {}× stiffer so they hold their shape while the garment settles; click again to return them to normal" => {
+            "模拟时将所选裁片的刚度提高 {} 倍，使其在服装贴合时保持形状；再次点击可恢复正常"
+        }
+        "Small fixture illustrating partial boundaries and ordered seam chains." => {
+            "展示部分边界和有序缝线链的小示例。"
+        }
+        "The current document has unsaved changes or unfinished edits." => {
+            "当前文档有未保存的更改或未完成的编辑。"
+        }
+        "The current garment will be replaced. Your avatar and simulation settings will be kept." => {
+            "当前服装将被替换。人台和模拟设置将保留。"
+        }
+        "The existing file is preserved. Fix it or move it aside, then retry." => {
+            "现有文件保持不变。请修复它或将其移开，然后重试。"
+        }
+        "The new project has no saved path. Its first save will ask for a filename." => {
+            "新项目没有保存路径。首次保存时会询问文件名。"
+        }
+        "Two rectangles" => "两个矩形",
+        "Two-panel dress fixture for the 1.75 m MakeHuman mannequin. Check placement on other avatars." => {
+            "面向 1.75 m MakeHuman 人台的双裁片连衣裙示例。请检查在其他人台上的摆放。"
+        }
+        "Two-panel engineering fixture for the 1.75 m MakeHuman mannequin. Not a graded sewing pattern." => {
+            "面向 1.75 m MakeHuman 人台的双裁片工程示例。不是放码的缝纫纸样。"
+        }
+        "Unsaved garment" => "未保存的服装",
+        "Use this template…" => "使用此模板…",
+        "Workspace profiles" => "工作区配置",
+        "{} faces marked" => "已标记 {} 个面",
+        "{} panels · {} seams · units: metres" => "{} 个裁片 · {} 条缝线 · 单位：米",
+        "Import SVG patterns" => "导入 SVG 纸样",
+        "Choose SVG…" => "选择 SVG…",
+        "Physical units required · +Y down · no automatic holes or sewing" => {
+            "需要物理单位 · +Y 向下 · 不自动生成孔洞或推断缝合"
+        }
+        "Curve chord error (mm)" => "曲线弦误差（mm）",
+        "Update preview" => "更新预览",
+        "Update preview and review the outlines again" => "更新预览并再次检查轮廓",
+        "{} closed outlines · dimensions in millimetres" => "{} 条闭合轮廓 · 尺寸单位为毫米",
+        "Display-only sampling; full geometry is used on Apply." => {
+            "仅用于显示的采样；应用时使用完整几何。"
+        }
+        "Conversion losses" => "转换损失",
+        "Choose fabric" => "选择面料",
+        "New pieces are arranged to the right of the avatar and cloth. Existing panels keep their drape; caches rebuild. No seams are inferred." => {
+            "新裁片排布在人台和布料的右侧。现有裁片保持其垂坠；缓存会重建。不推断缝线。"
+        }
+        "Accept these losses and import only the selected outlines" => {
+            "接受这些损失，仅导入所选轮廓"
+        }
+        "Add {} panel(s)" => "添加 {} 个裁片",
+        "Import DXF patterns" => "导入 DXF 纸样",
+        "Generic planar DXF · no AAMA/ASTM, automatic holes or sewing inference" => {
+            "通用平面 DXF · 无 AAMA/ASTM，不自动生成孔洞或推断缝合"
+        }
+        "mm per DXF unit (blank = file units)" => "每 DXF 单位的毫米数（留空 = 文件单位）",
+        "Scale changed — update preview and review again" => "比例已更改 — 请更新预览并再次检查",
+        "{} paths · {} unsupported entities · {:.6} mm/unit{}" => {
+            "{} 条路径 · {} 个不支持的实体 · {} mm/单位{}"
+        }
+        " (override)" => "（覆盖）",
+        " (file units)" => "（文件单位）",
+        "Preview shows up to 128 paths with display-only sampling. Select closed outlines below." => {
+            "预览最多显示 128 条路径，仅为显示用采样。请在下方选择闭合轮廓。"
+        }
+        "Closed panel outline" => "闭合的裁片轮廓",
+        "Layer: {}\nEntity: {}\n{}" => "图层：{}\n实体：{}\n{}",
+        "Unsupported entities ({})" => "不支持的实体（{}）",
+        "Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild." => {
+            "布纹：90°。新裁片排布在人台和布料的右侧。未更改的现有裁片保持其垂坠；模拟缓存会重建。"
+        }
+        "Import only selected outlines; ignore all remaining paths and unsupported entities" => {
+            "仅导入所选轮廓；忽略其余所有路径和不支持的实体"
+        }
+        "Export DXF-AAMA / ASTM patterns" => "导出 DXF-AAMA / ASTM 纸样",
+        "Import a point cache" => "导入点缓存",
+        "Folder for the OBJ sequence" => "OBJ 序列的目标文件夹",
+        "Exported {} with the take as an animation" => "已导出 {}（含录制的动画）",
+        "The video encoder stopped unexpectedly" => "视频编码器意外停止",
+        "Capture stopped: the 3D view is not on screen" => "捕获已停止：3D 视图未显示在屏幕上",
+        "Capture could not be saved: {}" => "无法保存捕获：{}",
+        "3D view saved as {} ({} × {} px)" => "3D 视图已保存为 {}（{} × {} px）",
+        "Encoding the video…" => "正在编码视频…",
+        "Frames saved in {}; install ffmpeg to have them encoded as a video" => {
+            "帧已保存在 {}；安装 ffmpeg 后可将它们编码为视频"
+        }
+        "Moving into the pose… {}" => "正在过渡到该姿势… {}",
+        "Inspect collision mesh" => "检查碰撞网格",
+        "Check current initialization" => "检查当前初始化",
+        "Static triangle surface used by collisions. Cosmetic visibility does not remove collision geometry." => {
+            "供碰撞使用的静态三角形曲面。仅为美观而隐藏并不会移除碰撞几何。"
+        }
+        "Pause simulation before checking initialization." => "检查初始化前请先暂停模拟。",
+        "VBD / OGC contact radius: {:.3} mm" => "VBD / OGC 接触半径：{} mm",
+        "Reference penalty collider only: clearance {:.3} mm · stiffness {:.3e} N/m" => {
+            "仅作参考的惩罚碰撞体：间隙 {} mm · 刚度 {} N/m"
+        }
+        "Inspecting a captured snapshot on CPU…" => "正在 CPU 上检查捕获的快照…",
+        "Current snapshot" => "当前快照",
+        "Stale snapshot — inspect again after editing or simulation" => {
+            "快照已过期 — 编辑或模拟后请重新检查"
+        }
+        "Generation {} · captured at {:.6} s · CPU {:.2} ms" => {
+            "第 {} 代 · 捕获于 {} s · CPU {} ms"
+        }
+        "{} vertices ({} referenced) · {} triangles" => "{} 个顶点（{} 个被引用）· {} 个三角形",
+        "Size: {:.3} × {:.3} × {:.3} m" => "尺寸：{} × {} × {} m",
+        "Min: {:.3}, {:.3}, {:.3} m" => "最小值：{}, {}, {} m",
+        "Max: {:.3}, {:.3}, {:.3} m" => "最大值：{}, {}, {} m",
+        "Open edges: {} · nonmanifold edges: {}" => "开放边：{} · 非流形边：{}",
+        "Inconsistent two-face edges: {} · duplicate faces: {}" => {
+            "两面不一致的边：{} · 重复面：{}"
+        }
+        "Order-sensitive geometry fingerprint, not a security hash or collision certificate." => {
+            "顺序敏感的几何指纹，不是安全哈希或碰撞证书。"
+        }
+        "Cloth initialization: not checked." => "布料初始化：未检查。",
+        "Captured state passed the existing VBD initialization checks." => {
+            "捕获的状态已通过现有的 VBD 初始化检查。"
+        }
+        "The old captured state passed; the current state has not been checked." => {
+            "旧捕获的状态已通过；当前状态尚未检查。"
+        }
+        "Captured initialization failed: {}" => "捕获状态的初始化失败：{}",
+        "No inspection yet. Analysis runs only when requested." => {
+            "尚未检查。仅在请求时才运行分析。"
+        }
+        "Indexed topology only; no welding or avatar self-intersection test. Start checks use production sewing exclusions and do not certify global inside/outside containment. No repairs or solver changes." => {
+            "仅限索引拓扑；无焊接或人台自相交测试。启动检查使用生产环境的缝合排除项，不证明全局的内/外包含关系。不做修复，也不更改求解器。"
+        }
+        "Could not start inspection: {}" => "无法开始检查：{}",
+        "Video saved as {}" => "视频已保存为 {}",
+        "ffmpeg could not encode the video: {}" => "ffmpeg 无法编码视频：{}",
+        "Cut-and-sewn dart…" => "剪开并缝合省道…",
+        "Preview on the 2D board. Apply cuts away the triangle and sews its legs; the full contour is validated on Apply." => {
+            "在 2D 板面上预览。应用时剪除三角形并缝合其两条边；完整轮廓在应用时校验。"
+        }
+        "Apply dart" => "应用省道",
+        "Cancel dart" => "取消省道",
+        "Allowance must be in (0, {} mm]" => "缝份必须在 (0, {} mm] 范围内",
+        "Apply allowance" => "应用缝份",
+        "Offset this boundary outward to make the cutting line" => "将此边界向外偏移，形成裁剪线",
+        "Clear allowance" => "清除缝份",
+        "Cutting line: {} points" => "裁剪线：{} 个点",
+        "Marks the sewing line; the cut edge is drawn unmarked." => {
+            "标出缝合线位置；裁剪边绘制时不带标记。"
+        }
+        "At" => "位置",
+        "Slit" => "直线",
+        "Boundary has no measurable length" => "边界没有可测量的长度",
+        "Add notch" => "添加剪口",
+        "Slit: 1 mm from each end; V: its full span stays inside" => {
+            "直线剪口：距两端各 1 mm；V 形：整个长度都在边界内"
+        }
+        "#{} at {:.1} mm · {:.1} mm · {}" => "#{} · 位置 {} mm · 长度 {} mm · {}",
+        "slit" => "直线",
+        "No notches on this boundary." => "此边界上没有剪口。",
+        "→ Reference A" => "→ 参考线 A",
+        "→ Reference" => "→ 参考线",
+        "→ Reference B" => "→ 参考线 B",
+        "○ Current" => "○ 当前",
+        "● Proposed" => "● 拟定",
+        "Auto-scaled board view · Apply still validates the contour and seams." => {
+            "自动缩放的板面视图 · 应用时仍会校验轮廓与缝线。"
+        }
+        "Choose a straight edge" => "选择一条直边",
+        "Reference A · start → end" => "参考线 A · 起点 → 终点",
+        "Reference B · start → end" => "参考线 B · 起点 → 终点",
+        "Project onto the infinite line; endpoints do not clamp it." => {
+            "投影到无限延长线上；端点不限制范围。"
+        }
+        "Signed distance from the reference start toward its end." => {
+            "从参考线起点沿其方向的带符号距离。"
+        }
+        "Intersection of two infinite straight lines; not clamped to edge endpoints." => {
+            "两条无限延长直线的交点；不受边端点限制。"
+        }
+        "Offset from the projection; + follows a 90° turn in board coordinates." => {
+            "从投影点偏移；+ 沿板面坐标的 90° 转向。"
+        }
+        "Local result: X {:.2} mm · Y {:.2} mm" => "局部结果：X {} mm · Y {} mm",
+        "Apply construction" => "应用构造点",
+        "Boundary {name}" => "边界 {}",
+        "Measured {:.1} mm · deviation from target {:+.2} mm" => "实测 {} mm · 与目标相差 {} mm",
+        "Rest area {:.3} m² · {} triangles" => "静置面积 {} m² · {} 个三角形",
+        "Point {} (mm)" => "点 {}（mm）",
+        "Point {} · Construction" => "点 {} · 构造",
+        "Refresh audit" => "刷新检查",
+        "Run audit" => "运行检查",
+        "Material rest lengths · not draped gaps or simulation stress." => {
+            "材料静置长度 · 非垂坠间隙或模拟应力。"
+        }
+        "Check authored sewing without changing the garment." => "检查已设置的缝合，不更改服装。",
+        "Out of date — refresh before inspecting seams." => "已过期 — 检查缝线前请先刷新。",
+        "Audit unavailable: {error}" => "缝线检查不可用：{}",
+        "{} seams · {} shared material endpoints" => "{} 条缝线 · {} 个共用材料端点",
+        "Snapshot: no authored-sewing errors" => "快照：没有缝合设置错误",
+        "Snapshot: authored-sewing errors" => "快照：存在缝合设置错误",
+        "Positive B − A means extra material on side B. Easing may be intentional." => {
+            "B − A 为正表示 B 侧的面料富余。归拔可能是有意为之。"
+        }
+        "unresolved" => "未解析",
+        "Easing: {}" => "归拔：{}",
+        "allowed" => "允许",
+        "not allowed" => "不允许",
+        "B direction: {}" => "B 侧方向：{}",
+        "reversed" => "反向",
+        "forward" => "正向",
+        "unresolved boundary" => "未解析的边界",
+        "Interval {}: A {:.2} / B {:.2} mm · B − A {:+.2} mm{}" => {
+            "区间 {}：A {} / B {} mm · B − A {}{}"
+        }
+        "Interval {}: A {:.2} / B {:.2} mm · B − A {:+.2} mm" => {
+            "区间 {}：A {} / B {} mm · B − A {}"
+        }
+        " · easing required" => " · 需要归拔",
+        "Inspect seam" => "检查此缝线",
+        "Open the existing sewing draft. The document changes only on Apply." => {
+            "打开现有的缝合草稿。文档只有在应用时才会更改。"
+        }
+        "boundary" => "边界",
+        "Difference {:.1} mm" => "长度差 {} mm",
+        "Editing {id} · apply to commit" => "正在编辑 {} · 应用以提交",
+        "edge" => "边",
+        "These edges have different lengths. Click Sew with easing to gather the longer side, or adjust the ranges." => {
+            "这两条边长度不同。点击“以归拔缝合”收拢较长的一侧，或调整范围。"
+        }
+        "Individual authored pins" => "手动添加的固定针",
+        "Pins and freeze" => "固定针与冻结",
+        "Selection: {points} contour points | Active panel: {pins} authored pins" => {
+            "选择：{} 个轮廓点 | 当前裁片：{} 个手动添加的固定针"
+        }
+        "Pause simulation and finish placement before editing holds." => {
+            "编辑固定之前，请先暂停模拟并完成摆放。"
+        }
+        "Unfreeze selected panels before editing their individual pins." => {
+            "编辑单个固定针之前，请先解冻所选裁片。"
+        }
+        "Unfreeze all selected panels before releasing their pins together." => {
+            "一起释放固定针之前，请先解冻所有所选裁片。"
+        }
+        "Unfreeze keeps individual pins. Legacy template pins are unchanged." => {
+            "解冻会保留单个固定针。模板自带的固定针保持不变。"
+        }
+        "Linked mirror {:?} · {partner}" => "联动镜像 {} · {}",
+        "Choose B" => "选择 B",
+        "Select a panel before using Internal line" => "使用内部线工具前，请先选择裁片",
+        "The target panel no longer exists; select a piece and activate Internal line again" => {
+            "目标裁片已不存在；请选择一个裁片并重新启用内部线工具"
+        }
+        "Internal line · {name}" => "内部线 · {}",
+        "{:.1} mm · sew in 2D / 3D · draggable points and tangents" => {
+            "{} mm · 可在 2D / 3D 缝合 · 点和手柄可拖动"
+        }
+        "From point {} to point {} · {:.1} mm" => "从点 {} 到点 {} · {} mm",
+        "Group {name} · {members} lines" => "组 {} · {} 条线",
+        "Outer edge {:.1} mm · {:.2} turns" => "外边长 {} mm · {} 圈",
+        "Hole {} · {} points" => "洞 {} · {} 个点",
+        "Open trim" => "打开辅料",
+        "Move 3D" => "3D 移动",
+        "Rotate 3D" => "3D 旋转",
+        "Mark issue" => "标记问题",
+        "Select, points and Bézier handles · 2D rotation with the round handle" => {
+            "选择、点和贝塞尔手柄 · 用圆形手柄在 2D 中旋转"
+        }
+        "Click for a corner, click and drag for a curve" => "单击创建角点，单击并拖动创建曲线",
+        "Drag between two corners to create fabric" => "在两个角点之间拖动以创建面料",
+        "Choose two boundaries in the 2D or 3D views" => "在 2D 或 3D 视图中选择两条边界",
+        "Click a boundary to choose its panel, then draw inside; Enter to finish" => {
+            "单击边界以选择其裁片，然后在内部绘制；按 Enter 结束"
+        }
+        "Click two points on the 2D board · Esc: clear" => "在 2D 板面上单击两个点 · Esc：清除",
+        "Drag a graphic to move it, its corners to scale, its top handle to turn" => {
+            "拖动图案移动它，拖动角点缩放，拖动顶部手柄旋转"
+        }
+        "Move the selected panel's flat arrangement · G and R switch move and turn" => {
+            "移动所选裁片的平面排布 · G 和 R 切换移动和旋转"
+        }
+        "X/Y/Z rings · Shift for 15°" => "X/Y/Z 圆环 · Shift 为 15°",
+        "Drag the simulated cloth with the mouse" => "用鼠标拖动模拟中的布料",
+        "Pause and paint problem faces; export a diagnostic report" => {
+            "暂停模拟并涂抹问题面；导出诊断报告"
+        }
+        "Center from edge start" => "距边起点的中心位置",
+        "Intake width" => "省量宽度",
+        "Inward depth" => "向内深度",
+        "Project" => "投影",
+        "Perpendicular" => "垂直",
+        "Intersection" => "交点",
+        "Nudge X" => "微调 X",
+        "Nudge Y" => "微调 Y",
+        "Pin selected" => "固定所选",
+        "Unpin selected" => "取消固定所选",
+        "Release panel pins" => "释放裁片固定针",
+        "Freeze panel" => "冻结裁片",
+        "Unfreeze panel" => "解冻裁片",
+        "Freeze selected panels" => "冻结所选裁片",
+        "Release selected panel pins" => "释放所选裁片的固定针",
+        "Unfreeze selected panels" => "解冻所选裁片",
+        "Sew these edges" => "缝合这些边",
+        "Sew with easing" => "以归拔缝合",
+        "Apply seam changes" => "应用缝线更改",
+        "Apply with easing" => "以归拔应用",
+        "End" => "终点",
+        "Click the segment to match lengths with · Esc cancels" => {
+            "单击要匹配长度的线段 · Esc 取消"
+        }
+        "Click a segment of the piece to bring here · Esc cancels" => {
+            "单击要移到此处的裁片线段 · Esc 取消"
+        }
+        "Click the internal line to group with · Esc cancels" => "单击要编组的内部线 · Esc 取消",
+        "Mirror X" => "镜像 X",
+        "Mirror Y" => "镜像 Y",
+        "Inner length" => "内长",
+        "Inner width" => "内宽",
+        "Outer width" => "外宽",
+        "Offset per turn" => "每圈偏移",
+        "Free · snap off" => "自由 · 吸附关闭",
+        "Free" => "自由",
+        "Midpoint" => "中点",
+        "On edge · {:.1} mm" => "沿边 · {} mm",
+        "Angle {:.1}°" => "角度 {}°",
+        "Grid {:.1} mm" => "网格 {} mm",
+        "Guide" => "参考线",
+        "Aligned" => "对齐",
+        "Stroke exceeds 4096 samples. Draw a shorter outline." => {
+            "笔迹超过 4096 个采样点。请绘制更短的轮廓。"
+        }
+        "Boundary: {}" => "边界：{}",
+        "{:.1} mm · same selection in 2D / 3D" => "{} mm · 2D / 3D 中为同一选区",
+        "Snap to {} mm" => "吸附到 {} mm",
+        "Click a panel or boundary" => "单击裁片或边界",
+        "Internal line → {target} · Enter: finish · Esc: cancel" => {
+            "内部线 → {} · Enter：结束 · Esc：取消"
+        }
+        "measured {measured_mm:.1} mm · {deviation:+.1} mm from the stored target" => {
+            "实测 {} mm · 与已存目标相差 {} mm"
+        }
+        "measured {measured_mm:.1} mm · {deviation:+.1} mm from the typed target" => {
+            "实测 {} mm · 与输入目标相差 {} mm"
+        }
+        "{} stored target(s) ignored" => "已忽略 {} 个已存目标",
+        "{first}\nStored targets are ignored until corrected." => "{}\n已存目标在修正前将被忽略。",
+        "This panel has no editable points" => "此裁片没有可编辑的点",
+        "That point no longer exists" => "该点已不存在",
+        "A contour needs at least three points" => "轮廓至少需要三个点",
+        "A seam uses this point's boundaries; delete the seam first" => {
+            "此点的边界已被缝线使用；请先删除缝线"
+        }
+        "{edge} has a stored target; clear it first" => "{} 有已存目标；请先清除",
+        "{edge} is curved; make the corner sharp first" => "{} 为曲线；请先变尖此角",
+        "Perimeter {:.1} mm · {} corners" => "周长 {} mm · {} 个角",
+        "Insert point on {} · {:.1} mm" => "在 {} 上插入点 · {} mm",
+        "{name} · {:.1} mm true · {:.1} mm chord" => "{} · 实际 {} mm · 弦长 {} mm",
+        "{} guide · {}" => "{}参考线 · {}",
+        "Horizontal" => "水平",
+        "Vertical" => "垂直",
+        "TOOLS" => "工具",
+        "Esc · cancel" => "Esc · 取消",
+        "Choose a tool · click or press 1–8" => "选择工具 · 单击或按 1–8",
+        "Select pieces, points and handles" => "选择裁片、点和手柄",
+        "Click corners · drag to draw curves" => "单击角点 · 拖动绘制曲线",
+        "Drag opposite corners to create cloth" => "在两个对角之间拖动以创建布料",
+        "Connect named edges in 2D or 3D" => "在 2D 或 3D 中连接指定的边",
+        "Arrange the active panel · G" => "排布当前裁片 · G",
+        "Rotate the active panel · R" => "旋转当前裁片 · R",
+        "Pull the simulated cloth" => "拉动模拟中的布料",
+        "Click a panel boundary, then draw inside" => "单击裁片边界，然后在其内部绘制",
+        "Palette" => "调色板",
+        "Save the current colour in the project palette" => "将当前颜色保存到项目调色板",
+        "Preview A ↔ B" => "预览 A ↔ B",
+        "point" => "个点",
+        "{} of the focused point" => "所选点对齐到焦点点的{}",
+        "{} of the selected points" => "{}对齐所选点",
+        "Middle" => "中部",
+        "To X" => "到 X",
+        "To Y" => "到 Y",
+        "Center" => "中心",
+        "To point X" => "横坐标",
+        "To point Y" => "纵坐标",
+        "the active piece" => "活动裁片",
+        "Line pieces up with {name}" => "使各裁片与{}对齐",
+        "{} edge or centre of {name}" => "{}（{} 的边缘或中心）",
+        "Across" => "横向",
+        "Down" => "纵向",
+        "Anchors not loaded: {e}" => "锚点未加载：{}",
+        " % of limit" => " %（占极限）",
+        "Fabric limit · tension ÷ limit tension" => "面料极限 · 张力 ÷ 极限张力",
+        "Strain |stretch − 1|" => "应变 |拉伸 − 1|",
+        "{name} · stretch {elongation:+.1} % · {:.0} % of limit" => "{} · 拉伸 {}% · 极限的 {}%",
+        "{name} · stretch {elongation:+.1} %" => "{} · 拉伸 {}%",
+        "{name} · stretch {elongation:+.1} % · tension {:.0} N/m" => {
+            "{} · 拉伸 {}% · 张力 {} N/m"
+        }
+        "A new conversation with {}." => "正在以 {} 开始新的对话。",
+        "Could not save the key: {e}" => "无法保存密钥：{}",
+        "Could not remove the key: {e}" => "无法移除密钥：{}",
+        "The clipboard could not be read: {e}" => "无法读取剪贴板：{}",
+        "The picture on the clipboard could not be read: {e}" => "无法读取剪贴板中的图片：{}",
+        "Building from a description" => "按描述搭建",
+        "Early alpha · built on ClothCraft by erythrofr and contributors" => {
+            "早期测试版 · 基于 ClothCraft，由 erythrofr 和贡献者打造"
+        }
+        "Actual physical time advanced per wall-clock second. Independent of render FPS." => {
+            "每经过一秒实际时间所推进的物理时间，与渲染帧率无关。"
+        }
+        "{:.0} steps/s · {:.2}×" => "{} 步/秒 · {}×",
+        "over" => "之上",
+        "under" => "之下",
+        "rectangle" => "矩形",
+        "ellipse" => "椭圆",
+        "Topstitching" => "明线",
+        "Picked #{} · Apply appearance to use it" => "已选取 #{} · 应用外观后生效",
+        "Saves the JSON project, the patterns, the OBJ garment and the previews into the session folder." => {
+            "将 JSON 项目、纸样、OBJ 服装和预览图保存到会话文件夹。"
+        }
+        "Preferences" => "首选项",
+        "Appearance" => "外观",
+        "Theme" => "主题",
+        "Light" => "浅色",
+        "Dark" => "深色",
+        "Viewport appearance: use the gear above the 3D view. Pane sizes: drag a divider; double-click to reset." => {
+            "视口外观：使用 3D 视图上方的齿轮按钮。窗格大小：拖动分隔条，双击可重置。"
+        }
+        "Language of the menus and the tool rows of the views" => "菜单和各视图工具行所用的语言",
+        "Compatible: the single keys garment designers know (S rectangle, H polygon, Cmd+K freeze…). FashionCraft classic: this editor's earlier keys (G, R, M, K, D)" => {
+            "兼容：服装设计师熟悉的单键（S 矩形、H 多边形、Cmd+K 冻结…）。FashionCraft 经典：本编辑器早期的按键（G、R、M、K、D）"
+        }
+        "Snap step (mm)" => "吸附步长（mm）",
+        "Seam links enabled at startup" => "启动时显示缝线连接",
+        "Wireframe enabled at startup" => "启动时显示线框",
+        "Simulation defaults for next launch" => "下次启动时的模拟默认值",
+        "Time step (s)" => "时间步长（s）",
+        "Restore defaults" => "恢复默认值",
+        "Stored as {FILE_NAME} in the session folder" => "以 {} 为名保存在会话文件夹中",
+        "Strengthened · simulated stiffer until released" => "已加强 · 模拟时更硬，直到解除",
+        "Back to the fabric's own stiffness" => "已恢复面料自身的刚度",
+        "{what} solidified · they keep this shape" => "{}已加厚 · 它们保持此形状",
+        "{what} deactivated · other cloth passes through" => "{}已停用 · 其他布料会穿过",
+        "{what} deactivated with their seams" => "{}已连同缝线一起停用",
+        "{what} active again" => "{}已重新启用",
+        "{what} laid {} the pieces they are sewn to · simulate to settle" => {
+            "{}已放在与它们缝合的裁片 {} · 模拟使其贴合"
+        }
+        "Not folded: the cloth would start intersecting ({error})" => {
+            "未对折：布料会开始相互穿插（{}）"
+        }
+        "Folded at {angle:.0}° · simulate to settle" => "已在 {}° 处对折 · 模拟使其贴合",
+        "Not laid out: the cloth would start intersecting ({error})" => {
+            "未排布：布料会开始相互穿插（{}）"
+        }
+        "Point cache loaded: {frames} frames at {fps} fps · play it from the timeline" => {
+            "点缓存已加载：{} 帧，{} fps · 可从时间轴播放"
+        }
+        "{} selected · switch them off, on or delete them under Existing seams" => {
+            "已选中 {} · 可在“现有缝线”下停用、启用或删除它们"
+        }
+        "Garment remeshed at {:.0} mm: {} vertices · the drape starts again from the arrangement" => {
+            "服装已按 {} mm 重新划分网格：{} 个顶点 · 垂坠从排布位置重新开始"
+        }
+        "Diamond dart (30 × 150 mm) added at the middle of the piece and sewn" => {
+            "已在裁片中部添加菱形省（30 × 150 mm）并缝合"
+        }
+        "Simulation paused · paint problem faces, then Export report" => {
+            "模拟已暂停 · 涂抹问题面，然后“导出报告”"
+        }
+        "Move mode · simulation paused · moved pieces keep their drape" => {
+            "移动模式 · 模拟已暂停 · 移动的裁片保持原有垂坠"
+        }
+        "Edit mode · simulation paused" => "编辑模式 · 模拟已暂停",
+        "Boundary fixed at {target_mm:.1} mm" => "边界已固定在 {} mm",
+        "Target length cleared" => "目标长度已清除",
+        "Internal line: click inside a panel, or click its boundary to select it" => {
+            "内部线：单击裁片内部，或单击其边界以选中它"
+        }
+        "Finish or cancel the current internal line before choosing another panel" => {
+            "请先完成或取消当前内部线，再选择其他裁片"
+        }
+        "{} locked in 2D · Unlock all pieces to edit them on the board again" => {
+            "{}已在 2D 中锁定 · 点击“解锁所有裁片”可重新在板面上编辑"
+        }
+        "All pieces unlocked in 2D" => "所有裁片已在 2D 中解锁",
+        "Internal lines locked in 2D: clicks and boxes now select only pieces" => {
+            "内部线已在 2D 中锁定：单击和框选现在只会选中裁片"
+        }
+        "Internal lines unlocked in 2D" => "内部线已在 2D 中解锁",
+        "Board saved as {} ({} × {} px)" => "板面已保存为 {}（{} × {} px）",
+        "Board capture could not be saved: {error}" => "无法保存板面捕获：{}",
+        "Template opened as a new project · Save As to keep it" => {
+            "模板已作为新项目打开 · “另存为”可保留它"
+        }
+        "Saved {}" => "已保存 {}",
+        "Saved {} · unfinished drawing/sewing is not included" => {
+            "已保存 {} · 未包含未完成的绘制/缝纫"
+        }
+        "Recovery opened · Save As to keep it" => "恢复快照已打开 · “另存为”可保留它",
+        "Project opened" => "项目已打开",
+        "Internal line created · Sew to a boundary or add a ruffle in the inspector" => {
+            "内部线已创建 · 可在属性面板中把它缝合到边界，或添加荷叶边"
+        }
+        "Ruffle created with ease · adjust its 3D placement before simulation" => {
+            "已创建带余量的荷叶边 · 模拟前请调整其 3D 摆放"
+        }
+        "Line prolonged to {edge}, with a new point there" => {
+            "线已延长到 {}，并在该处添加了一个新点"
+        }
+        "{count} pieces saved in {}, grade rules in {}" => {
+            "已将 {} 个裁片保存到 {}，放码规则保存到 {}"
+        }
+        "{count} pieces saved in {}" => "已将 {} 个裁片保存到 {}",
+        "Eyedropper: click a piece in the 3D view" => "吸管：在 3D 视图中单击一个裁片",
+        "Cannot open {}: {e}" => "无法打开 {}：{}",
+        "Cannot read {}: {e}" => "无法读取 {}：{}",
+        "Isolating an empty selection: the 3D view stays empty until Shift+I" => {
+            "隔离空所选：3D 视图会保持为空，直到按 Shift+I"
+        }
+        "Isolated {} in 3D · Shift+I shows every piece again" => {
+            "已在 3D 中隔离 {} · 按 Shift+I 可重新显示所有裁片"
+        }
+        "Garment saved: {} in {} · open it from the garment templates or add it to another project" => {
+            "服装已保存：{}，位于 {} · 可从“服装模板”打开它，或将其添加到其他项目"
+        }
+        "Garment added: {} with their seams, to the right on the board · arrange them in 3D before simulating" => {
+            "已添加服装：{}及其缝线，放在板面右侧 · 模拟前请在 3D 中排布它们"
+        }
+        "Garment added: {} with their seams, to the right on the board (its pins stay behind) · arrange them in 3D before simulating" => {
+            "已添加服装：{}及其缝线，放在板面右侧（其固定针留在原处） · 模拟前请在 3D 中排布它们"
+        }
+        "Avatar saved: {} vertices, {} triangles in {}" => {
+            "人台已保存：{} 个顶点，{} 个三角形，位于 {}"
+        }
+        "Pose saved: {} rotated bones in {}" => "姿势已保存：{} 个已旋转的骨骼，位于 {}",
+        "Library folder created" => "库文件夹已创建",
+        "Cannot create the library folder: {e}" => "无法创建库文件夹：{}",
+        "Select cloth first: 3D Garment › Select mesh (brush, box or lasso)" => {
+            "请先选择布料：3D 服装 › 选择网格（画笔、框选或套索）"
+        }
+        "Subdivided the selection on {} · {} more triangles there; the rest is unchanged" => {
+            "已在 {} 上细分所选区域 · 该处新增 {} 个三角形；其余保持不变"
+        }
+        "Buttons fastened to their buttonholes" => "纽扣已扣到扣眼上",
+        "Buttons unfastened" => "纽扣已解开",
+        "Frozen pieces are held already; unfreeze them to pin single points" => {
+            "冻结的裁片已被固定；解冻后才能固定单个点"
+        }
+        "Those points are pinned already" => "这些点已被固定",
+        "No pins there" => "该处没有固定针",
+        "Seam {} torn from 40 to 60 % · change it under Tears · simulate to see it open" => {
+            "已将缝线 {} 的撕裂设为 40% 到 60% · 可在“撕裂”下更改 · 模拟可看到它裂开"
+        }
+        "Tears of seam {} are under Tears in the inspector" => {
+            "缝线 {} 的撕裂设置在属性面板的“撕裂”下"
+        }
+        "Click another internal line of this piece · Esc cancels" => {
+            "单击此裁片的另一条内部线 · Esc 取消"
+        }
+        "Click a segment of a piece outline · Esc cancels" => "单击裁片轮廓的一段线段 · Esc 取消",
+        "Lengths matched" => "长度已匹配",
+        "Piece matched up" => "裁片已对齐",
+        "Lines grouped · they move together" => "线已编组 · 它们会一起移动",
+        "Removed {}" => "已移除 {}",
+        "{} contour points selected across {} panels · drag a selected point or use arrow keys" => {
+            "已选中 {} 个轮廓点，分布在 {} 个裁片中 · 拖动所选的点或使用方向键"
+        }
+        "All {total} seams match within 1 mm" => "全部 {} 条缝线都在 1 mm 内匹配",
+        "{b} of {total} seams could not be measured · see the audit" => {
+            "有 {} 条缝线（共 {} 条）无法测量 · 请查看缝线检查"
+        }
+        "{n} of {total} seams differ by more than 1 mm: {}" => {
+            "有 {} 条缝线（共 {} 条）相差超过 1 mm：{}"
+        }
+        "Seam preview ready · click Sew beside the cursor or press Enter" => {
+            "缝线预览已就绪 · 单击光标旁的“缝合”或按 Enter"
+        }
+        "First edge selected · click the second edge in either view" => {
+            "已选中第一条边 · 请在任一视图中单击第二条边"
+        }
+        "Auto sewing: {} added ({}) · openings the body passes through stay open" => {
+            "自动缝合：已添加 {}（{}） · 身体会穿过的开口保持敞开"
+        }
+        "Internal {} ({:.0} × {:.0} mm) added at the middle of the piece · select it to cut it out as a hole" => {
+            "已在裁片中部添加内部形状 {}（{} × {} mm） · 选中它可将其剪出为孔"
+        }
+        "Point added at the middle of the segment ({:.1} mm from each end)" => {
+            "已在线段中点添加一个点（距两端各 {} mm）"
+        }
+        "{} rounded into a smooth curve" => "{}已圆整为平滑曲线",
+        "{} along {} of seam {}" => "{}已沿 {} 添加到缝线 {} 上",
+        "{} along {} of seam {} · parts of segments were left out" => {
+            "{}已沿 {} 添加到缝线 {} 上 · 部分线段被跳过"
+        }
+        "Piping along {} · it changes the look, not the drape" => {
+            "已沿 {} 添加滚边 · 它改变外观，不改变垂坠"
+        }
+        "Frayed {} · loose threads drawn in 3D; change their length under Trims" => {
+            "已对 {} 做出毛边 · 散出的线头以 3D 绘制；可在“辅料”下更改其长度"
+        }
+        "Puckering along {} of {} · simulate to see it" => {
+            "已沿 {} 设置起皱（{}） · 模拟可看到起皱效果"
+        }
+        "Puckering along {} of {} · simulate to see it · parts of segments were left out" => {
+            "已沿 {} 设置起皱（{}） · 模拟可看到起皱效果 · 部分线段被跳过"
+        }
+        "Tape along {line}: it no longer stretches" => "已沿 {} 添加牵条：它不再拉伸",
+        "Topstitching along {name}" => "已沿 {} 添加明线",
+        _ => return None,
+    })
+}
+
+/// Status messages that carry data, as templates: each `{}` stands for a value, kept as it
+/// is in the translation, in the same order.
+pub(super) const STATUS_TEMPLATES: &[(&str, &str)] = &[
+    (
+        "Piece traced on the body ({} % stretch on average) · simulate to settle",
+        "裁片已按人体描摹（平均拉伸 {}%）· 模拟使其贴合",
+    ),
+    (
+        "Piece made, but it cannot start on the body ({}); it starts in front",
+        "裁片已创建，但无法贴着人体开始（{}）；它将从前方开始",
+    ),
+    (
+        "Patterns at 1:1 saved: {} pages in {}",
+        "1:1 纸样已保存：{} 页，位于 {}",
+    ),
+    (
+        "Alembic saved: {} frames in {}",
+        "Alembic 已保存：{} 帧，位于 {}",
+    ),
+    (
+        "Avatar made to {} / {} / {} / {} / {} / {} cm · confirm to replace the current one",
+        "人台已按 {} / {} / {} / {} / {} / {} cm 制作 · 确认以替换当前人台",
+    ),
+    ("Source: {}", "来源：{}"),
+    (
+        "Recorded {} frames · scrub the timeline to play the take back",
+        "已录制 {} 帧 · 拖动时间轴可回放这段录制",
+    ),
+    ("Recording stopped after {} frames", "录制在 {} 帧后停止"),
+    ("Recording… {} %", "录制中… {}%"),
+    ("{} vertices · {} triangles", "{} 个顶点 · {} 个三角形"),
+    ("Size X/Y/Z: {} / {} / {} m", "尺寸 X/Y/Z：{} / {} / {} m"),
+    (
+        "Min: {}, {}, {} m · Max: {}, {}, {} m",
+        "最小值：{}, {}, {} m · 最大值：{}, {}, {} m",
+    ),
+    (
+        "Graphic {} lies across the cut; move it first",
+        "图案 {} 跨过了剪切线；请先移动它",
+    ),
+    (
+        "Trim {} lies across the cut; move it first",
+        "辅料 {} 跨过了剪切线；请先移动它",
+    ),
+    (
+        "Tack {} lies across the cut; move it first",
+        "假缝 {} 跨过了剪切线；请先移动它",
+    ),
+    (
+        "Graphic {} lies outside the new outline; move it first",
+        "图案 {} 在新轮廓之外；请先移动它",
+    ),
+    (
+        "Trim {} lies outside the new outline; move it first",
+        "辅料 {} 在新轮廓之外；请先移动它",
+    ),
+    (
+        "Tack {} lies outside the new outline; move it first",
+        "假缝 {} 在新轮廓之外；请先移动它",
+    ),
+    (
+        "Internal line {} lies outside the new outline; delete it first",
+        "内部线 {} 在新轮廓之外；请先删除它",
+    ),
+    (
+        "Capturing the take… frame {} of {}",
+        "正在捕获录制… 第 {} 帧，共 {} 帧",
+    ),
+    (
+        "Copied {} panels and {} internal seams · Ctrl+V to paste",
+        "已复制 {} 个裁片和 {} 条内部缝线 · Ctrl+V 粘贴",
+    ),
+    (
+        "Exported {}: {} vertices, {} faces, {} textures",
+        "已导出 {}：{} 个顶点，{} 个面，{} 张贴图",
+    ),
+    ("Exported {}", "已导出 {}"),
+    ("Guide at {}", "参考线位于 {}"),
+    ("Guide moved to {}", "参考线已移到 {}"),
+    (
+        "Internal line → {} · now click inside this panel",
+        "内部线 → {} · 现在在此裁片内部单击",
+    ),
+    ("Key set at {} s", "已在 {} s 处设置关键帧"),
+    (
+        "MDD cache saved: {} frames in {}",
+        "MDD 缓存已保存：{} 帧，位于 {}",
+    ),
+    ("Motion: {}", "动作：{}"),
+    (
+        "Moving into the pose over {} steps…",
+        "正在分 {} 步过渡到该姿势…",
+    ),
+    ("Moving into the pose… {} %", "正在过渡到该姿势… {}%"),
+    (
+        "Not superimposed: the pieces would start intersecting ({})",
+        "未叠放：裁片会开始相互穿插（{}）",
+    ),
+    (
+        "OBJ sequence saved: {} frames of the cloth and the avatar in {}",
+        "OBJ 序列已保存：{} 帧布料与人台画面，位于 {}",
+    ),
+    (
+        "Open failed; current document retained: {}",
+        "打开失败；当前文档已保留：{}",
+    ),
+    (
+        "Point cache saved: {} frames in {}",
+        "点缓存已保存：{} 帧，位于 {}",
+    ),
+    ("Preferences could not be saved: {}", "无法保存首选项：{}"),
+    ("Reaching with the {}", "正在用{}伸展"),
+    ("Recovery save failed: {}", "恢复快照保存失败：{}"),
+    ("Report failed: {}", "报告失败：{}"),
+    (
+        "Report saved · path copied · {}",
+        "报告已保存 · 路径已复制 · {}",
+    ),
+    ("Save failed: {}", "保存失败：{}"),
+    ("Selection inverted: {} selected", "已反选：选中 {}"),
+    ("View “{}” saved with the project", "视图“{}”已随项目保存"),
+    ("View “{}” updated", "视图“{}”已更新"),
+    ("View “{}” deleted", "视图“{}”已删除"),
+    (
+        "{} back on the arrangement · the rest keeps its drape",
+        "{}已回到排布位置 · 其余裁片保持原有垂坠",
+    ),
+    (
+        "{} panels selected · drag to arrange in 2D · Ctrl+C to copy",
+        "已选中 {} 个裁片 · 拖动可在 2D 中排布 · Ctrl+C 复制",
+    ),
+    (
+        "{} panels selected · {} · {} · moved pieces keep their drape",
+        "已选中 {} 个裁片 · {} · {} · 移动的裁片保持原有垂坠",
+    ),
+    (
+        "{}: select a piece, then click the point to place it",
+        "{}：先选择一个裁片，再单击要放置的位置点",
+    ),
+    (
+        "Motion imported: {} keys over {} s from {}",
+        "动作已导入：{} 个关键帧，时长 {} s，来自 {}",
+    ),
+    (
+        "{} added · the points stay where they are",
+        "已添加 {} · 各点保持原位",
+    ),
+];
+
+/// Messages of the interface that carry values, past the Spanish status templates: the
+/// format string as it is written, and its Chinese with a `{}` for every value, in the
+/// same order. The longest first: the most particular match wins.
+pub(super) const TEMPLATES: &[(&str, &str)] = &[
+    (
+        "Simulate the selected pieces {}× stiffer so they hold their shape while the garment settles; click again to return them to normal",
+        "模拟时将所选裁片的刚度提高 {} 倍，使其在服装贴合时保持形状；再次点击可恢复正常",
+    ),
+    (
+        "Garment added: {} with their seams, to the right on the board (its pins stay behind) · arrange them in 3D before simulating",
+        "已添加服装：{}及其缝线，放在板面右侧（其固定针留在原处） · 模拟前请在 3D 中排布它们",
+    ),
+    (
+        "Garment added: {} with their seams, to the right on the board · arrange them in 3D before simulating",
+        "已添加服装：{}及其缝线，放在板面右侧 · 模拟前请在 3D 中排布它们",
+    ),
+    (
+        "Internal {} ({:.0} × {:.0} mm) added at the middle of the piece · select it to cut it out as a hole",
+        "已在裁片中部添加内部形状 {}（{} × {} mm） · 选中它可将其剪出为孔",
+    ),
+    (
+        "Garment saved: {} in {} · open it from the garment templates or add it to another project",
+        "服装已保存：{}，位于 {} · 可从“服装模板”打开它，或将其添加到其他项目",
+    ),
+    (
+        "Garment remeshed at {:.0} mm: {} vertices · the drape starts again from the arrangement",
+        "服装已按 {} mm 重新划分网格：{} 个顶点 · 垂坠从排布位置重新开始",
+    ),
+    (
+        "{} contour points selected across {} panels · drag a selected point or use arrow keys",
+        "已选中 {} 个轮廓点，分布在 {} 个裁片中 · 拖动所选的点或使用方向键",
+    ),
+    (
+        "Subdivided the selection on {} · {} more triangles there; the rest is unchanged",
+        "已在 {} 上细分所选区域 · 该处新增 {} 个三角形；其余保持不变",
+    ),
+    (
+        "Puckering along {} of {} · simulate to see it · parts of segments were left out",
+        "已沿 {} 设置起皱（{}） · 模拟可看到起皱效果 · 部分线段被跳过",
+    ),
+    (
+        "Seam {} torn from 40 to 60 % · change it under Tears · simulate to see it open",
+        "已将缝线 {} 的撕裂设为 40% 到 60% · 可在“撕裂”下更改 · 模拟可看到它裂开",
+    ),
+    (
+        "Point cache loaded: {frames} frames at {fps} fps · play it from the timeline",
+        "点缓存已加载：{} 帧，{} fps · 可从时间轴播放",
+    ),
+    (
+        "Reference penalty collider only: clearance {:.3} mm · stiffness {:.3e} N/m",
+        "仅作参考的惩罚碰撞体：间隙 {} mm · 刚度 {} N/m",
+    ),
+    (
+        "measured {measured_mm:.1} mm · {deviation:+.1} mm from the stored target",
+        "实测 {} mm · 与已存目标相差 {} mm",
+    ),
+    (
+        "Selection: {points} contour points | Active panel: {pins} authored pins",
+        "选择：{} 个轮廓点 | 当前裁片：{} 个手动添加的固定针",
+    ),
+    (
+        "measured {measured_mm:.1} mm · {deviation:+.1} mm from the typed target",
+        "实测 {} mm · 与输入目标相差 {} mm",
+    ),
+    (
+        "Auto sewing: {} added ({}) · openings the body passes through stay open",
+        "自动缝合：已添加 {}（{}） · 身体会穿过的开口保持敞开",
+    ),
+    (
+        "Frayed {} · loose threads drawn in 3D; change their length under Trims",
+        "已对 {} 做出毛边 · 散出的线头以 3D 绘制；可在“辅料”下更改其长度",
+    ),
+    (
+        "{} selected · switch them off, on or delete them under Existing seams",
+        "已选中 {} · 可在“现有缝线”下停用、启用或删除它们",
+    ),
+    (
+        "{} locked in 2D · Unlock all pieces to edit them on the board again",
+        "{}已在 2D 中锁定 · 点击“解锁所有裁片”可重新在板面上编辑",
+    ),
+    (
+        "Frames saved in {}; install ffmpeg to have them encoded as a video",
+        "帧已保存在 {}；安装 ffmpeg 后可将它们编码为视频",
+    ),
+    (
+        "Point added at the middle of the segment ({:.1} mm from each end)",
+        "已在线段中点添加一个点（距两端各 {} mm）",
+    ),
+    (
+        "{what} laid {} the pieces they are sewn to · simulate to settle",
+        "{}已放在与它们缝合的裁片 {} · 模拟使其贴合",
+    ),
+    (
+        "Replace saved profile ‘{name}’ with the current presentation?",
+        "将已保存的配置“{}”替换为当前演示？",
+    ),
+    (
+        "Not laid out: the cloth would start intersecting ({error})",
+        "未排布：布料会开始相互穿插（{}）",
+    ),
+    (
+        "{b} of {total} seams could not be measured · see the audit",
+        "有 {} 条缝线（共 {} 条）无法测量 · 请查看缝线检查",
+    ),
+    (
+        "{:.1} mm · sew in 2D / 3D · draggable points and tangents",
+        "{} mm · 可在 2D / 3D 缝合 · 点和手柄可拖动",
+    ),
+    (
+        "Not folded: the cloth would start intersecting ({error})",
+        "未对折：布料会开始相互穿插（{}）",
+    ),
+    (
+        "{} along {} of seam {} · parts of segments were left out",
+        "{}已沿 {} 添加到缝线 {} 上 · 部分线段被跳过",
+    ),
+    (
+        "{name} · stretch {elongation:+.1} % · tension {:.0} N/m",
+        "{} · 拉伸 {}% · 张力 {} N/m",
+    ),
+    (
+        "Step {:.2} ms · detection {:.2} ms · seam gap {:.2} mm",
+        "步长 {} ms · 检测 {} ms · 缝线间距 {} mm",
+    ),
+    (
+        "Internal line → {target} · Enter: finish · Esc: cancel",
+        "内部线 → {} · Enter：结束 · Esc：取消",
+    ),
+    (
+        "{name} · stretch {elongation:+.1} % · {:.0} % of limit",
+        "{} · 拉伸 {}% · 极限的 {}%",
+    ),
+    (
+        "Inconsistent two-face edges: {} · duplicate faces: {}",
+        "两面不一致的边：{} · 重复面：{}",
+    ),
+    (
+        "Interval {}: A {:.2} / B {:.2} mm · B − A {:+.2} mm{}",
+        "区间 {}：A {} / B {} mm · B − A {}{}",
+    ),
+    (
+        "{} paths · {} unsupported entities · {:.6} mm/unit{}",
+        "{} 条路径 · {} 个不支持的实体 · {} mm/单位{}",
+    ),
+    (
+        "Saved {} · unfinished drawing/sewing is not included",
+        "已保存 {} · 未包含未完成的绘制/缝纫",
+    ),
+    (
+        "Piping along {} · it changes the look, not the drape",
+        "已沿 {} 添加滚边 · 它改变外观，不改变垂坠",
+    ),
+    (
+        "Measured {:.1} mm · deviation from target {:+.2} mm",
+        "实测 {} mm · 与目标相差 {} mm",
+    ),
+    (
+        "Interval {}: A {:.2} / B {:.2} mm · B − A {:+.2} mm",
+        "区间 {}：A {} / B {} mm · B − A {}",
+    ),
+    (
+        "{first}\nStored targets are ignored until corrected.",
+        "{}\n已存目标在修正前将被忽略。",
+    ),
+    (
+        "The picture on the clipboard could not be read: {e}",
+        "无法读取剪贴板中的图片：{}",
+    ),
+    (
+        "Isolated {} in 3D · Shift+I shows every piece again",
+        "已在 3D 中隔离 {} · 按 Shift+I 可重新显示所有裁片",
+    ),
+    (
+        "Generation {} · captured at {:.6} s · CPU {:.2} ms",
+        "第 {} 代 · 捕获于 {} s · CPU {} ms",
+    ),
+    (
+        "Extension: 95% of rest area ≤ {:.1}% · max {:.1}%",
+        "拉伸：95% 的静止面积 ≤ {}% · 最大 {}%",
+    ),
+    (
+        "Tears of seam {} are under Tears in the inspector",
+        "缝线 {} 的撕裂设置在属性面板的“撕裂”下",
+    ),
+    (
+        "{n} of {total} seams differ by more than 1 mm: {}",
+        "有 {} 条缝线（共 {} 条）相差超过 1 mm：{}",
+    ),
+    (
+        "Line prolonged to {edge}, with a new point there",
+        "线已延长到 {}，并在该处添加了一个新点",
+    ),
+    (
+        "{what} deactivated · other cloth passes through",
+        "{}已停用 · 其他布料会穿过",
+    ),
+    (
+        "{} closed outlines · dimensions in millimetres",
+        "{} 条闭合轮廓 · 尺寸单位为毫米",
+    ),
+    (
+        "{edge} is curved; make the corner sharp first",
+        "{} 为曲线；请先变尖此角",
+    ),
+    (
+        "{count} pieces saved in {}, grade rules in {}",
+        "已将 {} 个裁片保存到 {}，放码规则保存到 {}",
+    ),
+    (
+        "Avatar saved: {} vertices, {} triangles in {}",
+        "人台已保存：{} 个顶点，{} 个三角形，位于 {}",
+    ),
+    (
+        "Puckering along {} of {} · simulate to see it",
+        "已沿 {} 设置起皱（{}） · 模拟可看到起皱效果",
+    ),
+    (
+        "Stored as {FILE_NAME} in the session folder",
+        "以 {} 为名保存在会话文件夹中",
+    ),
+    (
+        "{} vertices ({} referenced) · {} triangles",
+        "{} 个顶点（{} 个被引用）· {} 个三角形",
+    ),
+    (
+        "{edge} has a stored target; clear it first",
+        "{} 有已存目标；请先清除",
+    ),
+    (
+        "Folded at {angle:.0}° · simulate to settle",
+        "已在 {}° 处对折 · 模拟使其贴合",
+    ),
+    (
+        "Exported {} with the take as an animation",
+        "已导出 {}（含录制的动画）",
+    ),
+    (
+        "Board capture could not be saved: {error}",
+        "无法保存板面捕获：{}",
+    ),
+    (
+        "Tape along {line}: it no longer stretches",
+        "已沿 {} 添加牵条：它不再拉伸",
+    ),
+    (
+        "{what} solidified · they keep this shape",
+        "{}已加厚 · 它们保持此形状",
+    ),
+    (
+        "{} vertices with persistent oscillation",
+        "{} 个顶点持续振荡",
+    ),
+    (
+        "Look at the model from the {} direction",
+        "从{}方向查看模型",
+    ),
+    (
+        "{} seams · {} shared material endpoints",
+        "{} 条缝线 · {} 个共用材料端点",
+    ),
+    (
+        "{name} · {:.1} mm true · {:.1} mm chord",
+        "{} · 实际 {} mm · 弦长 {} mm",
+    ),
+    (
+        "Picked #{} · Apply appearance to use it",
+        "已选取 #{} · 应用外观后生效",
+    ),
+    (
+        "Open edges: {} · nonmanifold edges: {}",
+        "开放边：{} · 非流形边：{}",
+    ),
+    (
+        "High-pass RMS {:.3} mm · max {:.3} mm",
+        "高通 RMS {} mm · 最大 {} mm",
+    ),
+    (
+        "ffmpeg could not encode the video: {}",
+        "ffmpeg 无法编码视频：{}",
+    ),
+    (
+        "Local result: X {:.2} mm · Y {:.2} mm",
+        "局部结果：X {} mm · Y {} mm",
+    ),
+    (
+        "Cannot create the library folder: {e}",
+        "无法创建库文件夹：{}",
+    ),
+    (
+        "{} panels · {} seams · units: metres",
+        "{} 个裁片 · {} 条缝线 · 单位：米",
+    ),
+    (
+        "From point {} to point {} · {:.1} mm",
+        "从点 {} 到点 {} · {} mm",
+    ),
+    (
+        "{:.1} mm · same selection in 2D / 3D",
+        "{} mm · 2D / 3D 中为同一选区",
+    ),
+    ("The clipboard could not be read: {e}", "无法读取剪贴板：{}"),
+    (
+        "Put the {} layered pieces back on 0",
+        "将 {} 个已分层裁片恢复为 0",
+    ),
+    ("{name} · stretch {elongation:+.1} %", "{} · 拉伸 {}%"),
+    (
+        "{what} deactivated with their seams",
+        "{}已连同缝线一起停用",
+    ),
+    ("Boundary fixed at {target_mm:.1} mm", "边界已固定在 {} mm"),
+    (
+        "All {total} seams match within 1 mm",
+        "全部 {} 条缝线都在 1 mm 内匹配",
+    ),
+    (
+        "{} · step {:.1} ms · {} iterations",
+        "{} · 步长 {} ms · {} 次迭代",
+    ),
+    (
+        "VBD / OGC contact radius: {:.3} mm",
+        "VBD / OGC 接触半径：{} mm",
+    ),
+    (
+        "Captured initialization failed: {}",
+        "捕获状态的初始化失败：{}",
+    ),
+    (
+        "Pose saved: {} rotated bones in {}",
+        "姿势已保存：{} 个已旋转的骨骼，位于 {}",
+    ),
+    (
+        "Rest area {:.3} m² · {} triangles",
+        "静置面积 {} m² · {} 个三角形",
+    ),
+    ("Outer edge {:.1} mm · {:.2} turns", "外边长 {} mm · {} 圈"),
+    (
+        "3D view saved as {} ({} × {} px)",
+        "3D 视图已保存为 {}（{} × {} px）",
+    ),
+    (
+        "Allowance must be in (0, {} mm]",
+        "缝份必须在 (0, {} mm] 范围内",
+    ),
+    (
+        "#{} at {:.1} mm · {:.1} mm · {}",
+        "#{} · 位置 {} mm · 长度 {} mm · {}",
+    ),
+    ("Perimeter {:.1} mm · {} corners", "周长 {} mm · {} 个角"),
+    ("Remove saved profile ‘{name}’?", "移除已保存的配置“{}”？"),
+    ("Capture could not be saved: {}", "无法保存捕获：{}"),
+    ("Could not start inspection: {}", "无法开始检查：{}"),
+    ("Editing {id} · apply to commit", "正在编辑 {} · 应用以提交"),
+    ("Linked mirror {:?} · {partner}", "联动镜像 {} · {}"),
+    ("Group {name} · {members} lines", "组 {} · {} 条线"),
+    (
+        "Board saved as {} ({} × {} px)",
+        "板面已保存为 {}（{} × {} px）",
+    ),
+    ("{} rounded into a smooth curve", "{}已圆整为平滑曲线"),
+    ("Step {:.1} ms · {} iterations", "步长 {} ms · {} 次迭代"),
+    ("Size: {:.3} × {:.3} × {:.3} m", "尺寸：{} × {} × {} m"),
+    ("Insert point on {} · {:.1} mm", "在 {} 上插入点 · {} mm"),
+    ("Could not remove the key: {e}", "无法移除密钥：{}"),
+    ("Final sample failed: {error}", "最终采样失败：{}"),
+    ("{} stored target(s) ignored", "已忽略 {} 个已存目标"),
+    ("{} edge or centre of {name}", "{}（{} 的边缘或中心）"),
+    ("A new conversation with {}.", "正在以 {} 开始新的对话。"),
+    ("Could not save the key: {e}", "无法保存密钥：{}"),
+    ("Min: {:.3}, {:.3}, {:.3} m", "最小值：{}, {}, {} m"),
+    ("Max: {:.3}, {:.3}, {:.3} m", "最大值：{}, {}, {} m"),
+    ("Audit unavailable: {error}", "缝线检查不可用：{}"),
+    ("Line pieces up with {name}", "使各裁片与{}对齐"),
+    ("{count} pieces saved in {}", "已将 {} 个裁片保存到 {}"),
+    ("Unsupported entities ({})", "不支持的实体（{}）"),
+    ("{} of the selected points", "{}对齐所选点"),
+    ("Topstitching along {name}", "已沿 {} 添加明线"),
+    ("Presentation saved to {}", "演示已保存到 {}"),
+    ("Moving into the pose… {}", "正在过渡到该姿势… {}"),
+    ("Layer: {}\nEntity: {}\n{}", "图层：{}\n实体：{}\n{}"),
+    ("Cutting line: {} points", "裁剪线：{} 个点"),
+    ("Point {} · Construction", "点 {} · 构造"),
+    ("{} of the focused point", "所选点对齐到焦点点的{}"),
+    ("Anchors not loaded: {e}", "锚点未加载：{}"),
+    ("Internal line · {name}", "内部线 · {}"),
+    ("{:.0} steps/s · {:.2}×", "{} 步/秒 · {}×"),
+    ("{} along {} of seam {}", "{}已沿 {} 添加到缝线 {} 上"),
+    ("Difference {:.1} mm", "长度差 {} mm"),
+    ("Hole {} · {} points", "洞 {} · {} 个点"),
+    ("{what} active again", "{}已重新启用"),
+    ("Cannot open {}: {e}", "无法打开 {}：{}"),
+    ("Cannot read {}: {e}", "无法读取 {}：{}"),
+    ("On edge · {:.1} mm", "沿边 · {} mm"),
+    ("Video saved as {}", "视频已保存为 {}"),
+    ("distance {:.2} m", "距离 {} m"),
+    ("Double-click: {}", "双击：{}"),
+    ("{} faces marked", "已标记 {} 个面"),
+    ("Add {} panel(s)", "添加 {} 个裁片"),
+    ("Boundary {name}", "边界 {}"),
+    ("B direction: {}", "B 侧方向：{}"),
+    ("Point {} (mm)", "点 {}（mm）"),
+    ("Grid {:.1} mm", "网格 {} mm"),
+    ("Snap to {} mm", "吸附到 {} mm"),
+    ("{} guide · {}", "{}参考线 · {}"),
+    ("Angle {:.1}°", "角度 {}°"),
+    ("Boundary: {}", "边界：{}"),
+    ("License: {}", "许可证：{}"),
+    ("Easing: {}", "归拔：{}"),
+    ("Removed {}", "已移除 {}"),
+    ("Saved {}", "已保存 {}"),
+];
+
+/// A value a status template fills in: its own translation when the table has one ("subtract",
+/// "left hand"), else a counted value with its noun in Chinese ("3 pieces" is "3 个裁片").
+pub(super) fn template_value(value: &str) -> String {
+    chinese(value).map_or_else(|| counted_nouns(value), str::to_owned)
+}
+
+/// A value a message drawn with `trf!` fills in: a counted one with its noun in Chinese, any
+/// other as it is (a name is never taken for a word of the table).
+pub(super) fn counted_value(value: &str) -> String {
+    counted_nouns(value)
+}
+
+/// A counted value such as "3 pieces" or "1 pin" with its noun in Chinese, which has no plural
+/// forms: both English forms give the same words.
+fn counted_nouns(value: &str) -> String {
+    const NOUNS: &[(&str, &str)] = &[
+        ("pieces", "个裁片"),
+        ("piece", "个裁片"),
+        ("panels", "个裁片"),
+        ("panel", "个裁片"),
+        ("pins", "个固定针"),
+        ("pin", "个固定针"),
+        ("frames", "帧"),
+        ("frame", "帧"),
+        ("seams", "条缝线"),
+        ("seam", "条缝线"),
+        ("segments", "个线段"),
+        ("segment", "个线段"),
+        ("points", "个点"),
+        ("point", "个点"),
+        ("guides", "条参考线"),
+        ("guide", "条参考线"),
+        ("keys", "个关键帧"),
+        ("key", "个关键帧"),
+    ];
+    match value.split_once(' ') {
+        Some((number, noun)) if number.chars().all(|c| c.is_ascii_digit()) => NOUNS
+            .iter()
+            .find(|(en, _)| *en == noun)
+            .map_or_else(|| value.to_string(), |(_, zh)| format!("{number} {zh}")),
+        _ => value.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use eframe::egui;
+
+    use super::*;
+
+    #[test]
+    fn values_are_words_of_the_table_or_counted() {
+        assert_eq!(template_value("subtract"), "减选");
+        assert_eq!(template_value("left hand"), "左手");
+        assert_eq!(template_value("3 pieces"), "3 个裁片");
+        assert_eq!(template_value("1 pin"), "1 个固定针");
+        assert_eq!(template_value("40 frames"), "40 帧");
+        assert_eq!(template_value("12"), "12");
+        assert_eq!(template_value("shirt front"), "shirt front");
+    }
+
+    /// A message with values is said again in Chinese with the message's own values, whatever
+    /// format they were written with.
+    #[test]
+    fn templates_are_said_again_with_their_values() {
+        use super::super::i18n::{Language, message};
+
+        // The format string with "1", "2"… where it has a placeholder.
+        fn numbered(template: &str) -> String {
+            let mut out = String::new();
+            let mut rest = template;
+            let mut k = 0;
+            while let Some(at) = rest.find('{') {
+                if rest[at..].starts_with("{{") {
+                    out.push_str(&rest[..at + 2]);
+                    rest = &rest[at + 2..];
+                    continue;
+                }
+                out.push_str(&rest[..at]);
+                let end = at + rest[at..].find('}').unwrap();
+                k += 1;
+                out.push_str(&k.to_string());
+                rest = &rest[end + 1..];
+            }
+            out.push_str(rest);
+            out.replace("{{", "{").replace("}}", "}")
+        }
+
+        Language::show(Language::Chinese);
+        for (template, translation) in TEMPLATES {
+            let text = numbered(template);
+            assert_eq!(
+                message(template, &text),
+                numbered(translation),
+                "{template}"
+            );
+        }
+        Language::show(Language::English);
+        // A message the language has no words for stays as it is.
+        assert_eq!(
+            message("Not in the table {}", "Not in the table 1"),
+            "Not in the table 1"
+        );
+    }
+
+    /// Every character of the table has a glyph in the workspace fonts: text without one
+    /// would draw as empty boxes. The table is read from this file, a literal per piece.
+    #[test]
+    fn every_character_is_in_the_fonts() {
+        let ctx = egui::Context::default();
+        super::super::workspace::style(&ctx);
+        // Fonts set on a context take effect on its next pass.
+        let mut output = ctx.run_ui(Default::default(), |_| {});
+        output.textures_delta.clear();
+        let font = egui::FontId::proportional(13.);
+        let table = include_str!("chinese.rs");
+        let table = table.split("fn template_value").next().unwrap();
+        let mut pieces = 0;
+        for line in table.lines().filter(|line| line.starts_with("        ")) {
+            let mut literal = false;
+            for piece in line.split('"').skip(1) {
+                literal = !literal;
+                if literal && !piece.is_empty() {
+                    pieces += 1;
+                    let shown = ctx.fonts_mut(|f| f.has_glyphs(&font, piece));
+                    assert!(shown, "no glyph for a character of {piece:?}");
+                }
+            }
+        }
+        assert!(pieces > 2500, "{pieces} pieces read from the table");
+    }
+}

@@ -727,11 +727,11 @@ impl Atelier {
         let origin = self.project.board_guides.origin_m[guide_axis_index(line.axis)];
         ui.horizontal_wrapped(|ui| {
             ui.label(
-                egui::RichText::new(format!(
+                egui::RichText::new(i18n::trf!(
                     "{} guide · {}",
                     match line.axis {
-                        GuideAxis::Horizontal => "Horizontal",
-                        GuideAxis::Vertical => "Vertical",
+                        GuideAxis::Horizontal => i18n::tr(ui_lang, "Horizontal"),
+                        GuideAxis::Vertical => i18n::tr(ui_lang, "Vertical"),
                     },
                     unit.format(line.position_m - origin)
                 ))

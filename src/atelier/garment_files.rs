@@ -39,7 +39,7 @@ fn read_garment(path: &Path) -> Result<GarmentTemplate, String> {
 impl Atelier {
     pub(super) fn save_garment(&mut self) -> Result<(), String> {
         let Some(path) = FileDialog::new()
-            .set_title("Save the garment")
+            .set_title(i18n::tr_ui("Save the garment"))
             .add_filter("FashionCraft template JSON", &["json"])
             .set_file_name("garment.json")
             .save_file()
@@ -59,7 +59,7 @@ impl Atelier {
 
     pub(super) fn add_garment(&mut self) -> Result<(), String> {
         let Some(path) = FileDialog::new()
-            .set_title("Add a garment")
+            .set_title(i18n::tr_ui("Add a garment"))
             .add_filter("FashionCraft garment or project", &["json"])
             .pick_file()
         else {
@@ -168,7 +168,7 @@ impl Atelier {
             return Err("There is no avatar to save".into());
         }
         let Some(path) = FileDialog::new()
-            .set_title("Save the avatar")
+            .set_title(i18n::tr_ui("Save the avatar"))
             .add_filter("OBJ mesh", &["obj"])
             .set_file_name("avatar.obj")
             .save_file()
@@ -189,7 +189,7 @@ impl Atelier {
     pub(super) fn save_pose_file(&mut self) -> Result<(), String> {
         let pose = self.pose_on_show();
         let Some(path) = FileDialog::new()
-            .set_title("Save the pose")
+            .set_title(i18n::tr_ui("Save the pose"))
             .add_filter("FashionCraft pose", &["json"])
             .set_file_name("pose.json")
             .save_file()
@@ -207,7 +207,7 @@ impl Atelier {
 
     pub(super) fn load_pose_file(&mut self) -> Result<(), String> {
         let Some(path) = FileDialog::new()
-            .set_title("Open a pose")
+            .set_title(i18n::tr_ui("Open a pose"))
             .add_filter("FashionCraft pose", &["json"])
             .pick_file()
         else {

@@ -137,22 +137,28 @@ pub(super) fn view_header(
 /// Shared by the real popup and CPU-only presentation tests.
 pub(super) fn appearance_controls(ui: &mut egui::Ui, value: &mut Appearance, msaa4: bool) {
     ui.set_min_width(240.);
-    ui.strong("VIEWPORT DISPLAY");
+    ui.strong(i18n::tr_ui("VIEWPORT DISPLAY"));
     ui.separator();
     ui.horizontal(|ui| {
-        ui.label("Anti-aliasing");
-        ui.selectable_value(&mut value.anti_aliasing, AntiAliasing::Off, "Off");
+        ui.label(i18n::tr_ui("Anti-aliasing"));
+        ui.selectable_value(
+            &mut value.anti_aliasing,
+            AntiAliasing::Off,
+            i18n::tr_ui("Off"),
+        );
         ui.add_enabled_ui(msaa4, |ui| {
             ui.selectable_value(&mut value.anti_aliasing, AntiAliasing::Msaa4, "4× MSAA");
         })
         .response
-        .on_hover_text("Smooth silhouette edges; uses more graphics memory");
+        .on_hover_text(i18n::tr_ui(
+            "Smooth silhouette edges; uses more graphics memory",
+        ));
     });
     if !msaa4 {
-        ui.small("4× MSAA is unavailable on this adapter.");
+        ui.small(i18n::tr_ui("4× MSAA is unavailable on this adapter."));
     }
     ui.separator();
-    ui.strong("Background");
+    ui.strong(i18n::tr_ui("Background"));
     ui.horizontal(|ui| {
         for (name, top, bottom, floor) in [
             ("Neutral", [128, 130, 135], [88, 90, 95], [98, 100, 105]),
@@ -160,49 +166,50 @@ pub(super) fn appearance_controls(ui: &mut egui::Ui, value: &mut Appearance, msa
             ("Light", [190, 199, 210], [231, 235, 240], [196, 203, 212]),
             ("Dark", [27, 30, 36], [65, 72, 83], [54, 61, 71]),
         ] {
-            if ui.small_button(name).clicked() {
+            if ui.small_button(i18n::tr_ui(name)).clicked() {
                 value.top = top;
                 value.bottom = bottom;
                 value.floor_color = floor;
             }
         }
     });
-    ui.checkbox(&mut value.gradient, "Gradient");
+    ui.checkbox(&mut value.gradient, i18n::tr_ui("Gradient"));
     ui.horizontal(|ui| {
         ui.color_edit_button_srgb(&mut value.top);
         ui.label(if value.gradient {
-            "Top color"
+            i18n::tr_ui("Top color")
         } else {
-            "Background color"
+            i18n::tr_ui("Background color")
         });
     });
     if value.gradient {
         ui.horizontal(|ui| {
             ui.color_edit_button_srgb(&mut value.bottom);
-            ui.label("Bottom color");
+            ui.label(i18n::tr_ui("Bottom color"));
         });
     }
     ui.separator();
-    ui.checkbox(&mut value.floor, "Ground plane");
+    ui.checkbox(&mut value.floor, i18n::tr_ui("Ground plane"));
     ui.add_enabled_ui(value.floor, |ui| {
         ui.horizontal(|ui| {
             ui.color_edit_button_srgb(&mut value.floor_color);
-            ui.label("Ground color");
+            ui.label(i18n::tr_ui("Ground color"));
         });
-        ui.checkbox(&mut value.grid, "Ground grid");
-        ui.checkbox(&mut value.shadow, "Soft ground shadow")
-            .on_hover_text(
+        ui.checkbox(&mut value.grid, i18n::tr_ui("Ground grid"));
+        ui.checkbox(&mut value.shadow, i18n::tr_ui("Soft ground shadow"))
+            .on_hover_text(i18n::tr_ui(
                 "Soft contact-style preview under the model. Does not affect simulation.",
-            );
+            ));
         if value.shadow {
             super::workspace::slim(
                 ui,
-                egui::Slider::new(&mut value.shadow_opacity, 0.0..=0.8).text("Opacity"),
+                egui::Slider::new(&mut value.shadow_opacity, 0.0..=0.8)
+                    .text(i18n::tr_ui("Opacity")),
             );
         }
     });
     ui.separator();
-    if ui.small_button("Reset display").clicked() {
+    if ui.small_button(i18n::tr_ui("Reset display")).clicked() {
         *value = Appearance::default();
     }
 }
@@ -386,13 +393,13 @@ impl Atelier {
                             i18n::tr(ui_lang, "Hybrid VBD / OGC · frictionless · uncalibrated materials")
                         });
                         if let Some(m) = &self.metrics {
-                            ui.small(format!(
+                            ui.small(i18n::trf!(
                                 "Step {:.2} ms · detection {:.2} ms · seam gap {:.2} mm",
                                 m.step_ms,
                                 m.detection_ms,
                                 1000. * m.max_seam_gap_m
                             ));
-                            ui.small(format!(
+                            ui.small(i18n::trf!(
                                 "Extension: 95% of rest area ≤ {:.1}% · max {:.1}%",
                                 m.extension_p95_percent, m.extension_max_percent
                             ));
@@ -440,8 +447,8 @@ impl Atelier {
                     ui.collapsing(super::workspace::section(i18n::tr(ui_lang, "Motion / jitter")), |ui| {
                         let mut inspect = false;
                         if let Some(m) = self.metrics.as_ref().and_then(|m| m.motion.as_ref()) {
-                            ui.small(format!("High-pass RMS {:.3} mm · max {:.3} mm", m.highpass_rms_m * 1000., m.highpass_max_m * 1000.));
-                            ui.small(format!("{} vertices with persistent oscillation", m.oscillating_vertices));
+                            ui.small(i18n::trf!("High-pass RMS {:.3} mm · max {:.3} mm", m.highpass_rms_m * 1000., m.highpass_max_m * 1000.));
+                            ui.small(i18n::trf!("{} vertices with persistent oscillation", m.oscillating_vertices));
                             if m.observed_seconds < 0.75 { ui.small(i18n::tr(ui_lang, "Collecting physical-step history…")); }
                             inspect = ui.add_enabled(!m.hotspots.is_empty(), egui::Button::new(i18n::tr(ui_lang, "Inspect jitter hotspots")))
                                 .on_hover_text(i18n::tr(ui_lang, "Pause and mark faces around up to 12 strongest detected vertices. Export report includes motion measurements.")).clicked();
@@ -796,10 +803,10 @@ fn final_diagnostics_controls(ui: &mut egui::Ui, view: FinalDiagnosticsView<'_>)
     let mut requested = false;
     ui.horizontal(|ui| {
         let response = ui
-            .button("Sample final state")
-            .on_hover_text(
+            .button(i18n::tr_ui("Sample final state"))
+            .on_hover_text(i18n::tr_ui(
                 "Run a one-shot CPU audit after the next accepted step. If paused, this advances one step. It does not change contact coverage, the predictor or the rejection policy.",
-            );
+            ));
         #[cfg(test)]
         super::authoring_smoke::widget_harness::named(
             ui,
@@ -810,13 +817,13 @@ fn final_diagnostics_controls(ui: &mut egui::Ui, view: FinalDiagnosticsView<'_>)
             requested = true;
         }
         if view.pending {
-            ui.small("Sampling after the next accepted step…");
+            ui.small(i18n::tr_ui("Sampling after the next accepted step…"));
         }
     });
     if let Some(error) = view.error {
         ui.colored_label(
             ui.visuals().error_fg_color,
-            format!("Final sample failed: {error}"),
+            i18n::trf!("Final sample failed: {error}"),
         );
     }
     if let Some(sample) = view.sample {
@@ -827,11 +834,13 @@ fn final_diagnostics_controls(ui: &mut egui::Ui, view: FinalDiagnosticsView<'_>)
         ui.small(format!("{} · {}", text.backend, text.freshness));
         ui.small(text.semantics);
     } else if view.pending {
-        ui.small("Sampling is opt-in; no final-state sample has been accepted yet.");
+        ui.small(i18n::tr_ui(
+            "Sampling is opt-in; no final-state sample has been accepted yet.",
+        ));
     } else {
-        ui.small(
+        ui.small(i18n::tr_ui(
             "No final-state sample yet. Sampling is opt-in and runs after the next accepted step.",
-        );
+        ));
     }
     requested
 }

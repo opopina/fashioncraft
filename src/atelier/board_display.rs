@@ -305,40 +305,38 @@ impl Default for PatternDisplay {
 /// cut, then on the fold or as a mirrored pair. `on_fold` is whether the fold boundary is
 /// valid ([`Panel::fold_line`](fashioncraft::garment::template::Panel::fold_line)).
 pub(super) fn cut_label(language: Language, cutting: &CutInfo, on_fold: bool) -> String {
-    let spanish = language == Language::Spanish;
     let total = cutting.right + cutting.left;
-    let mut text = if spanish {
-        format!("Cortar ×{total}")
-    } else {
-        format!("Cut ×{total}")
+    let mut text = match language {
+        Language::Spanish => format!("Cortar ×{total}"),
+        Language::Chinese => format!("裁剪 ×{total}"),
+        Language::English => format!("Cut ×{total}"),
     };
     if on_fold {
-        text.push_str(if spanish {
-            " · Al doblez"
-        } else {
-            " · On fold"
+        text.push_str(match language {
+            Language::Spanish => " · Al doblez",
+            Language::Chinese => " · 对折裁剪",
+            Language::English => " · On fold",
         });
     }
     if cutting.left > 0 {
         if cutting.right == cutting.left {
-            text.push_str(if spanish {
-                " · Par simétrico"
-            } else {
-                " · Mirrored pair"
+            text.push_str(match language {
+                Language::Spanish => " · Par simétrico",
+                Language::Chinese => " · 镜像对",
+                Language::English => " · Mirrored pair",
             });
         } else if cutting.right == 0 {
-            text.push_str(if spanish {
-                " · En espejo"
-            } else {
-                " · Mirrored"
+            text.push_str(match language {
+                Language::Spanish => " · En espejo",
+                Language::Chinese => " · 镜像",
+                Language::English => " · Mirrored",
             });
-        } else if spanish {
-            text.push_str(&format!(
-                " · {} + {} en espejo",
-                cutting.right, cutting.left
-            ));
         } else {
-            text.push_str(&format!(" · {} + {} mirrored", cutting.right, cutting.left));
+            text.push_str(&match language {
+                Language::Spanish => format!(" · {} + {} en espejo", cutting.right, cutting.left),
+                Language::Chinese => format!(" · {} + {} 镜像", cutting.right, cutting.left),
+                Language::English => format!(" · {} + {} mirrored", cutting.right, cutting.left),
+            });
         }
     }
     text
@@ -546,6 +544,9 @@ pub(super) fn sew_status(language: Language, mismatched: usize) -> String {
         (Language::Spanish, 0) => "Listo para coser".into(),
         (Language::Spanish, 1) => "1 costura con diferencia de largo".into(),
         (Language::Spanish, n) => format!("{n} costuras con diferencia de largo"),
+        // Chinese has no plural forms: one line counts for every number.
+        (Language::Chinese, 0) => "可以缝合".into(),
+        (Language::Chinese, n) => format!("{n} 条缝线长度不一致"),
     }
 }
 
@@ -561,13 +562,24 @@ pub(super) fn cut_badge(
     cutting: &CutInfo,
     on_fold: bool,
 ) -> (String, Option<&'static str>) {
-    let spanish = language == Language::Spanish;
     let note = if on_fold {
-        Some(if spanish { "Al doblez" } else { "On fold" })
+        Some(match language {
+            Language::Spanish => "Al doblez",
+            Language::Chinese => "对折裁剪",
+            Language::English => "On fold",
+        })
     } else if cutting.left > 0 && cutting.left == cutting.right {
-        Some(if spanish { "Par" } else { "Pair" })
+        Some(match language {
+            Language::Spanish => "Par",
+            Language::Chinese => "成对",
+            Language::English => "Pair",
+        })
     } else if cutting.left > 0 {
-        Some(if spanish { "Espejo" } else { "Mirrored" })
+        Some(match language {
+            Language::Spanish => "Espejo",
+            Language::Chinese => "镜像",
+            Language::English => "Mirrored",
+        })
     } else {
         None
     };
@@ -1142,6 +1154,22 @@ mod tests {
             cut_label(Language::Spanish, &cut(0, 1), false),
             "Cortar ×1 · En espejo"
         );
+        assert_eq!(
+            cut_label(Language::Chinese, &cut(1, 0), true),
+            "裁剪 ×1 · 对折裁剪"
+        );
+        assert_eq!(
+            cut_label(Language::Chinese, &cut(1, 1), false),
+            "裁剪 ×2 · 镜像对"
+        );
+        assert_eq!(
+            cut_label(Language::Chinese, &cut(0, 1), false),
+            "裁剪 ×1 · 镜像"
+        );
+        assert_eq!(
+            cut_label(Language::Chinese, &cut(2, 1), false),
+            "裁剪 ×3 · 2 + 1 镜像"
+        );
     }
 
     /// Whether the segment `p`–`q` passes through the box centred on `c` with half sizes `h`.
@@ -1303,6 +1331,8 @@ mod tests {
             sew_status(Language::Spanish, 1),
             "1 costura con diferencia de largo"
         );
+        assert_eq!(sew_status(Language::Chinese, 0), "可以缝合");
+        assert_eq!(sew_status(Language::Chinese, 2), "2 条缝线长度不一致");
         assert_eq!(delta_text(0.0064), "+6.4");
         assert_eq!(delta_text(-0.0075), "\u{2212}7.5");
         let cut = |right, left| CutInfo {
@@ -1321,6 +1351,18 @@ mod tests {
         assert_eq!(
             cut_badge(Language::English, &cut(2, 0), false),
             ("×2".into(), None)
+        );
+        assert_eq!(
+            cut_badge(Language::Chinese, &cut(1, 0), true),
+            ("×1".into(), Some("对折裁剪"))
+        );
+        assert_eq!(
+            cut_badge(Language::Chinese, &cut(1, 1), false),
+            ("×2".into(), Some("成对"))
+        );
+        assert_eq!(
+            cut_badge(Language::Chinese, &cut(0, 1), false),
+            ("×1".into(), Some("镜像"))
         );
     }
 

@@ -62,7 +62,7 @@ impl Atelier {
     pub(super) fn issue_controls(&mut self, ui: &mut egui::Ui) {
         let ui_lang = self.prefs.language;
         ui.horizontal_wrapped(|ui| {
-            ui.strong(format!("{} faces marked", self.issue.faces.len()));
+            ui.strong(i18n::trf!("{} faces marked", self.issue.faces.len()));
             super::workspace::slim(
                 ui,
                 egui::Slider::new(&mut self.issue.radius, 4. ..=48.)

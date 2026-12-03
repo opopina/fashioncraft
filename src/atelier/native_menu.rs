@@ -121,13 +121,13 @@ fn nodes(items: &[Item], language: Language, keymap: KeymapName) -> Vec<Node> {
                     let tip = Some(tr("Open the website to generate a pattern from your measurements. FreeSewing / SVG import is planned; these links do not add pieces to the scene."));
                     let mut links = vec![Node::Note(tr("FreeSewing · parametric patterns"))];
                     links.extend(FREE_PATTERNS.iter().map(|&(title, url)| Node::Item {
-                        title: title.to_owned(),
+                        title: tr(title),
                         action: Action::OpenUrl(url),
                         keys: None,
                         tip: tip.clone(),
                     }));
                     links.push(Node::Separator);
-                    links.push(item("FreeSewing terms of use".into(), Action::OpenUrl(FREESEWING_TERMS)));
+                    links.push(item(tr("FreeSewing terms of use"), Action::OpenUrl(FREESEWING_TERMS)));
                     Node::Sub {
                         title: tr("Free patterns · Web"),
                         items: links,

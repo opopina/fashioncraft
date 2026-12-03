@@ -38,7 +38,7 @@ impl Atelier {
             if !layered.is_empty()
                 && ui
                     .small_button(i18n::tr(ui_lang, "Reset all layers"))
-                    .on_hover_text(format!(
+                    .on_hover_text(i18n::trf!(
                         "Put the {} layered pieces back on 0",
                         layered.len()
                     ))
@@ -212,7 +212,7 @@ pub(super) fn committed_value(
             && current != reset
             && ui
                 .small_button(format!("{reset}"))
-                .on_hover_text("Back to none")
+                .on_hover_text(i18n::tr_ui("Back to none"))
                 .clicked()
         {
             draft = reset;

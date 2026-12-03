@@ -70,40 +70,58 @@ impl Browser {
     pub fn controls(&mut self, ui: &mut egui::Ui, dirty: bool) -> Option<Action> {
         ui.set_width((ui.ctx().content_rect().width() - 64.).clamp(160., 560.));
         ui.heading(if self.confirming {
-            "Open template as a new project?"
+            crate::fitting_editor::i18n::tr_ui("Open template as a new project?")
         } else {
-            "Garment templates"
+            crate::fitting_editor::i18n::tr_ui("Garment templates")
         });
         if let Some(error) = &self.error {
             ui.colored_label(egui::Color32::LIGHT_RED, error);
         }
         if self.confirming {
             if let Some(selection) = &self.selection {
-                ui.label(&selection.title);
+                ui.label(crate::fitting_editor::i18n::tr_ui(&selection.title));
             }
-            ui.label("The current garment will be replaced. Your avatar and simulation settings will be kept.");
-            ui.label("The new project has no saved path. Its first save will ask for a filename.");
-            ui.small("Saving keeps committed geometry and placement. Unfinished drawing and sewing drafts are not saved.");
+            ui.label(crate::fitting_editor::i18n::tr_ui(
+                "The current garment will be replaced. Your avatar and simulation settings will be kept.",
+            ));
+            ui.label(crate::fitting_editor::i18n::tr_ui(
+                "The new project has no saved path. Its first save will ask for a filename.",
+            ));
+            ui.small(crate::fitting_editor::i18n::tr_ui(
+                "Saving keeps committed geometry and placement. Unfinished drawing and sewing drafts are not saved.",
+            ));
             if dirty {
                 ui.colored_label(
                     egui::Color32::YELLOW,
-                    "The current document has unsaved changes or unfinished edits.",
+                    crate::fitting_editor::i18n::tr_ui(
+                        "The current document has unsaved changes or unfinished edits.",
+                    ),
                 );
             }
             let mut action = None;
             ui.horizontal_wrapped(|ui| {
-                if button(ui, "Cancel", "templates.cancel", true) {
+                if button(
+                    ui,
+                    crate::fitting_editor::i18n::tr_ui("Cancel"),
+                    "templates.cancel",
+                    true,
+                ) {
                     action = Some(Action::Cancel);
                 }
-                if button(ui, "Save current, then open", "templates.save-open", true) {
+                if button(
+                    ui,
+                    crate::fitting_editor::i18n::tr_ui("Save current, then open"),
+                    "templates.save-open",
+                    true,
+                ) {
                     action = Some(Action::SaveAndOpen);
                 }
                 if button(
                     ui,
                     if dirty {
-                        "Discard changes and open"
+                        crate::fitting_editor::i18n::tr_ui("Discard changes and open")
                     } else {
-                        "Open template"
+                        crate::fitting_editor::i18n::tr_ui("Open template")
                     },
                     "templates.confirm",
                     true,
@@ -122,9 +140,9 @@ impl Browser {
             .max_height(content_height)
             .min_scrolled_height(content_height)
             .show(ui, |ui| {
-                ui.small(
+                ui.small(crate::fitting_editor::i18n::tr_ui(
                     "Original examples · metres · uncalibrated fabrics · not production patterns",
-                );
+                ));
                 ui.horizontal_wrapped(|ui| {
                     for entry in ENTRIES {
                         if button(
@@ -139,34 +157,53 @@ impl Browser {
                 });
                 if let Some(selection) = &self.selection {
                     ui.separator();
-                    ui.strong(&selection.title);
-                    ui.label(&selection.description);
-                    ui.label(format!(
+                    ui.strong(crate::fitting_editor::i18n::tr_ui(&selection.title));
+                    ui.label(crate::fitting_editor::i18n::tr_ui(&selection.description));
+                    ui.label(crate::fitting_editor::i18n::trf!(
                         "{} panels · {} seams · units: metres",
-                        selection.panel_count, selection.seam_count
+                        selection.panel_count,
+                        selection.seam_count
                     ));
-                    ui.small(format!("Source: {}", selection.source));
-                    ui.small(format!("License: {}", selection.license));
+                    ui.small(crate::fitting_editor::i18n::trf!(
+                        "Source: {}",
+                        selection.source
+                    ));
+                    ui.small(crate::fitting_editor::i18n::trf!(
+                        "License: {}",
+                        selection.license
+                    ));
                     for warning in &selection.warnings {
-                        ui.small(warning);
+                        ui.small(crate::fitting_editor::i18n::tr_ui(warning));
                     }
                     preview(ui, selection);
                 } else {
-                    ui.label("Choose an example or import a native template JSON file.");
+                    ui.label(crate::fitting_editor::i18n::tr_ui(
+                        "Choose an example or import a native template JSON file.",
+                    ));
                 }
             });
         ui.separator();
         let mut action = None;
         ui.horizontal_wrapped(|ui| {
-            if button(ui, "Close", "templates.close", true) {
+            if button(
+                ui,
+                crate::fitting_editor::i18n::tr_ui("Close"),
+                "templates.close",
+                true,
+            ) {
                 action = Some(Action::Cancel);
             }
-            if button(ui, "Import template JSON…", "templates.import", true) {
+            if button(
+                ui,
+                crate::fitting_editor::i18n::tr_ui("Import template JSON…"),
+                "templates.import",
+                true,
+            ) {
                 action = Some(Action::Import);
             }
             if button(
                 ui,
-                "Use this template…",
+                crate::fitting_editor::i18n::tr_ui("Use this template…"),
                 "templates.prepare",
                 self.selection.is_some(),
             ) {

@@ -1,6 +1,14 @@
 //! Interface language for the menu bar, the view tool rows and their own labels. English is
-//! the source text; other languages look it up and fall back to English.
+//! the source text; other languages look it up and fall back to English. The Spanish is in
+//! this file and in the modules whose text are their own (grading, home); the Chinese, which
+//! needs a font of its own, in [`super::chinese`].
+//!
+//! Text drawn where a `Language` value is at hand takes it: [`tr`], [`tr_any`], [`status`].
+//! Text drawn where none is, as in a window of its own, asks for the language the interface
+//! is shown in: [`tr_ui`] for a text, [`trf!`] for one with values.
+use super::chinese;
 use serde::{Deserialize, Serialize};
+use std::cell::Cell;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -10,24 +18,48 @@ pub(super) enum Language {
     English,
     #[serde(alias = "Spanish", alias = "español", alias = "Español")]
     Spanish,
+    #[serde(alias = "Chinese", alias = "中文", alias = "简体中文", alias = "汉语")]
+    Chinese,
+}
+
+thread_local! {
+    /// The language the interface is shown in on this thread; [`Language::show`] sets it.
+    static SHOWN: Cell<Language> = const { Cell::new(Language::English) };
 }
 
 impl Language {
-    pub(super) const ALL: [Self; 2] = [Self::English, Self::Spanish];
+    pub(super) const ALL: [Self; 3] = [Self::English, Self::Spanish, Self::Chinese];
     /// The language's own name.
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::English => "English",
             Self::Spanish => "Español",
+            Self::Chinese => "中文",
         }
+    }
+
+    /// The language the interface is shown in on this thread; English until [`Self::show`].
+    pub(super) fn current() -> Self {
+        SHOWN.with(Cell::get)
+    }
+
+    /// Show the interface in this language on this thread from now on.
+    pub(super) fn show(self) {
+        SHOWN.with(|shown| shown.set(self));
     }
 }
 
 /// `text` in `language`; English text when there is no translation.
 pub(super) fn tr(language: Language, text: &'static str) -> &'static str {
+    translated(language, text).unwrap_or(text)
+}
+
+/// `text` in the language's own table; none in English, or for text it has no name for.
+fn translated(language: Language, text: &str) -> Option<&'static str> {
     match language {
-        Language::English => text,
-        Language::Spanish => spanish(text).unwrap_or(text),
+        Language::English => None,
+        Language::Spanish => spanish(text),
+        Language::Chinese => chinese::chinese(text),
     }
 }
 
@@ -48,10 +80,7 @@ pub(super) fn copy_name(language: Language, name: &str) -> Option<String> {
 /// `text` in `language` for text known only at run time, such as an edit's name; English
 /// text when there is no translation.
 pub(super) fn tr_any(language: Language, text: &str) -> &str {
-    match language {
-        Language::English => text,
-        Language::Spanish => spanish(text).unwrap_or(text),
-    }
+    translated(language, text).unwrap_or(text)
 }
 
 /// Status messages that carry data, as templates: each `{}` stands for a value, kept as it
@@ -248,18 +277,26 @@ pub(super) fn status(language: Language, text: &str) -> std::borrow::Cow<'_, str
     if language == Language::English {
         return text.into();
     }
-    if let Some(t) = spanish(text) {
+    if let Some(t) = translated(language, text) {
         return t.into();
     }
-    for (template, translation) in STATUS_TEMPLATES {
-        if let Some(values) = fill_in(template, text) {
-            let mut out = String::new();
-            for (k, piece) in translation.split("{}").enumerate() {
-                if k > 0 {
-                    out.push_str(&counted_nouns(values[k - 1]));
-                }
-                out.push_str(piece);
+    if language == Language::Chinese {
+        // Its templates, the Spanish ones and its own, the most particular first: the one
+        // with the most words of its own, so that "Exported {} with the take" wins "Exported {}".
+        let mut templates: Vec<&(&str, &str)> = chinese::TEMPLATES
+            .iter()
+            .chain(chinese::STATUS_TEMPLATES)
+            .collect();
+        templates.sort_by_key(|(template, _)| std::cmp::Reverse(own_words(template)));
+        for (template, translation) in templates {
+            if let Some(out) = weave(template, translation, text, &chinese::template_value) {
+                return out.into();
             }
+        }
+        return text.into();
+    }
+    for (template, translation) in STATUS_TEMPLATES {
+        if let Some(out) = weave(template, translation, text, &counted_nouns) {
             return out.into();
         }
     }
@@ -286,6 +323,115 @@ fn counted_nouns(value: &str) -> String {
         _ => value.to_string(),
     }
 }
+
+/// `text` in the language the interface is shown in ([`Language::current`]), for text drawn
+/// where no `Language` value is at hand; English text when there is no translation.
+pub(super) fn tr_ui(text: &str) -> &str {
+    translated(Language::current(), text).unwrap_or(text)
+}
+
+/// A message with values in the language the interface is shown in: `text` as the English
+/// `template` reads with its values in, said again from `template`'s translation with the same
+/// values, a counted one in Chinese ("3 pieces"); `text` itself when the language has no
+/// translation of `template`. [`trf!`] is the way to it.
+pub(super) fn message(template: &str, text: &str) -> String {
+    from_template(Language::current(), template, text, &chinese::counted_value)
+        .unwrap_or_else(|| text.to_owned())
+}
+
+/// `text`, the English `template` with its values in, as `language` says it, each value as
+/// `value` says it; none in English, or when the language has no translation of `template`, or
+/// `text` does not fit it.
+fn from_template(
+    language: Language,
+    template: &str,
+    text: &str,
+    value: &dyn Fn(&str) -> String,
+) -> Option<String> {
+    if language == Language::English {
+        return None;
+    }
+    weave(template, translated(language, template)?, text, value)
+}
+
+/// `text`, the English `template` with its values in, said again from its `translation`, each
+/// value as `value` says it; none when `text` does not fit `template`, or a value is empty,
+/// or `translation` has not a place for every value.
+fn weave(
+    template: &str,
+    translation: &str,
+    text: &str,
+    value: &dyn Fn(&str) -> String,
+) -> Option<String> {
+    let values = fill_in(&blank(template), text)?;
+    let translation = blank(translation);
+    let mut out = String::new();
+    for (k, piece) in translation.split("{}").enumerate() {
+        if k > 0 {
+            out.push_str(&value(values.get(k - 1)?));
+        }
+        out.push_str(piece);
+    }
+    Some(out)
+}
+
+/// How many characters a template has of its own, past its placeholders: the most particular
+/// template of a language is tried first.
+fn own_words(template: &str) -> usize {
+    blank(template)
+        .chars()
+        .filter(|c| *c != '{' && *c != '}')
+        .count()
+}
+
+/// `template` as [`fill_in`] matches it: every placeholder, whatever its format, as `{}`, and
+/// a brace `format!` escapes, single.
+fn blank(template: &str) -> String {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template.chars().peekable();
+    while let Some(c) = rest.next() {
+        match (c, rest.peek()) {
+            ('{', Some('{')) | ('}', Some('}')) => {
+                rest.next();
+                out.push(c);
+            }
+            ('{', _) => {
+                // Past the brace that closes the placeholder, and any a width or precision opens.
+                let mut depth = 1;
+                for c in rest.by_ref() {
+                    match c {
+                        '{' => depth += 1,
+                        '}' => depth -= 1,
+                        _ => {}
+                    }
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                out.push_str("{}");
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// A message with values in the language the interface is shown in, for text drawn where no
+/// `Language` value is at hand: as `format!` writes it in English, then again from the
+/// translation of the same format string, which keeps a `{}` for every value, in the same
+/// order. A text without a value is [`tr_ui`]. A value is written as `format!` takes it, a
+/// name in braces included.
+///
+/// ```text
+/// ui.label(i18n::trf!("{} panels · {} seams", panels, seams));
+/// ui.label(i18n::trf!("Final sample failed: {error}"));
+/// ```
+macro_rules! trf {
+    ($template:literal $($arg:tt)*) => {
+        $crate::fitting_editor::i18n::message($template, &format!($template $($arg)*))
+    };
+}
+pub(crate) use trf;
 
 fn spanish(text: &str) -> Option<&'static str> {
     if let Some(es) = super::grading_ui::spanish(text) {
@@ -3950,6 +4096,9 @@ pub(super) fn coverage_line(language: Language, done: usize, all: usize) -> Stri
         Language::Spanish => {
             format!("Cobertura del menú: funcionan {done} de {all} elementos ({percent} %)")
         }
+        Language::Chinese => {
+            format!("菜单覆盖率：{done}/{all} 项可用（{percent}%）")
+        }
     }
 }
 
@@ -3968,6 +4117,14 @@ mod tests {
         );
         assert_eq!(copy_name(Language::English, "Manga mirror"), None);
         assert_eq!(copy_name(Language::Spanish, "Espejo"), None);
+        assert_eq!(
+            copy_name(Language::Chinese, "Manga mirror").as_deref(),
+            Some("Manga 镜像")
+        );
+        assert_eq!(
+            copy_name(Language::Chinese, "Delantero copy").as_deref(),
+            Some("Delantero 副本")
+        );
     }
 
     #[test]
@@ -4001,6 +4158,43 @@ mod tests {
             "El gráfico logo queda fuera del contorno nuevo; muévelo antes"
         );
         assert_eq!(status(Language::Spanish, "Something new"), "Something new");
+        // In Chinese, a value is translated too when it is a word of the table.
+        assert_eq!(
+            status(Language::Chinese, "Capturing the take… frame 3 of 40"),
+            "正在捕获录制… 第 3 帧，共 40 帧"
+        );
+        assert_eq!(
+            status(
+                Language::Chinese,
+                "144 pins added · the points stay where they are"
+            ),
+            "已添加 144 个固定针 · 各点保持原位"
+        );
+        assert_eq!(
+            status(
+                Language::Chinese,
+                "3 pieces back on the arrangement · the rest keeps its drape"
+            ),
+            "3 个裁片已回到排布位置 · 其余裁片保持原有垂坠"
+        );
+        assert_eq!(
+            status(
+                Language::Chinese,
+                "3 panels selected · subtract · through · moved pieces keep their drape"
+            ),
+            "已选中 3 个裁片 · 减选 · 穿透选择 · 移动的裁片保持原有垂坠"
+        );
+        assert_eq!(status(Language::Chinese, "Pressure"), "压力");
+        // The most particular template wins: a message with the take is not "Exported {}" alone.
+        assert_eq!(status(Language::Chinese, "Exported a.glb"), "已导出 a.glb");
+        assert_eq!(
+            status(
+                Language::Chinese,
+                "Exported a.glb with the take as an animation"
+            ),
+            "已导出 a.glb（含录制的动画）"
+        );
+        assert_eq!(status(Language::Chinese, "Something new"), "Something new");
         assert_eq!(
             status(Language::English, "Capturing the take… frame 3 of 40"),
             "Capturing the take… frame 3 of 40"
@@ -4013,6 +4207,17 @@ mod tests {
                 "{template}"
             );
             assert!(!template.contains("{}{}"), "{template}");
+        }
+        for ((template, _), (chinese_template, chinese_translation)) in super::STATUS_TEMPLATES
+            .iter()
+            .zip(super::chinese::STATUS_TEMPLATES)
+        {
+            assert_eq!(template, chinese_template);
+            assert_eq!(
+                template.matches("{}").count(),
+                chinese_translation.matches("{}").count(),
+                "{template}"
+            );
         }
     }
 
@@ -4044,5 +4249,61 @@ mod tests {
         assert_eq!(tr(Language::Spanish, "Freeze"), "Congelar");
         assert_eq!(tr(Language::English, "Freeze"), "Freeze");
         assert_eq!(tr(Language::Spanish, "Something new"), "Something new");
+    }
+
+    /// The status templates and the menu labels have Chinese names: a template in the
+    /// template table, a label in the word table.
+    #[test]
+    fn status_templates_and_menu_labels_have_chinese_names() {
+        let mut missing: Vec<&str> = STATUS_TEMPLATES
+            .iter()
+            .map(|(template, _)| *template)
+            .filter(|template| {
+                !chinese::STATUS_TEMPLATES
+                    .iter()
+                    .any(|(en, zh)| en == template && zh != template)
+            })
+            .collect();
+        let mut all = vec![];
+        for (title, items) in MENUS {
+            all.push(*title);
+            labels(items, &mut all);
+        }
+        missing.extend(all.into_iter().filter(|l| chinese::chinese(l).is_none()));
+        assert!(missing.is_empty(), "no Chinese for {missing:?}");
+        assert_eq!(tr(Language::Chinese, "Freeze"), "冻结");
+        assert_eq!(tr(Language::Chinese, "Something new"), "Something new");
+    }
+
+    /// Text drawn where no `Language` value is at hand follows the language shown on its
+    /// thread, which is English until the preferences say otherwise.
+    #[test]
+    fn text_without_a_language_at_hand_follows_the_shown_language() {
+        Language::show(Language::English);
+        assert_eq!(tr_ui("Freeze"), "Freeze");
+        Language::show(Language::Chinese);
+        assert_eq!(tr_ui("Freeze"), "冻结");
+        assert_eq!(tr_ui("Something new"), "Something new");
+        Language::show(Language::Spanish);
+        assert_eq!(tr_ui("Freeze"), "Congelar");
+        Language::show(Language::English);
+        assert_eq!(tr_ui("Freeze"), "Freeze");
+    }
+
+    /// `trf!` writes its message as `format!` does, whatever its values.
+    #[test]
+    fn a_message_is_written_as_format_writes_it() {
+        let pair = (3, 4);
+        assert_eq!(trf!("{} and {}", pair.0, pair.1), "3 and 4");
+        assert_eq!(trf!("{:.2} mm of {}", 1.5, "cloth"), "1.50 mm of cloth");
+        assert_eq!(trf!("No value"), "No value");
+        // A name in braces is the value, as in `format!`.
+        let error = "E";
+        assert_eq!(
+            trf!("Final sample failed: {error}"),
+            "Final sample failed: E"
+        );
+        let width = 2;
+        assert_eq!(trf!("{width:.0} mm"), "2 mm");
     }
 }

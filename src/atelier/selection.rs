@@ -862,7 +862,7 @@ impl Atelier {
             self.authoring.board.point_groups = groups;
             self.authoring.selection.panels.clear();
             self.status = format!(
-                "{} contour points selected across {} panels � drag a selected point or use arrow keys",
+                "{} contour points selected across {} panels · drag a selected point or use arrow keys",
                 self.authoring.board.point_count(),
                 self.authoring.board.point_groups.len()
             );

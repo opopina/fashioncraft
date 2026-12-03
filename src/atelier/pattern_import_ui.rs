@@ -174,22 +174,22 @@ impl ImportUi {
     }
     fn controls(&mut self, ui: &mut egui::Ui, template: &GarmentTemplate) -> Option<Action> {
         ui.set_width((ui.ctx().content_rect().width() - 64.).clamp(180., 620.));
-        ui.heading("Import DXF patterns");
+        ui.heading(crate::fitting_editor::i18n::tr_ui("Import DXF patterns"));
         let mut action = None;
         let height = (ui.ctx().content_rect().height() - 150.).clamp(100., 650.);
         egui::ScrollArea::vertical().id_salt("dxf-import-details").auto_shrink([false, false]).max_height(height).min_scrolled_height(height).show(ui,|ui| {
-            if button(ui,"dxf.choose","Choose DXF…",true) { action=Some(Action::Choose); }
+            if button(ui,"dxf.choose",crate::fitting_editor::i18n::tr_ui("Choose DXF…"),true) { action=Some(Action::Choose); }
             if let Some(source)=&self.source { ui.label(source.path.display().to_string()); }
-            ui.small("Generic planar DXF · no AAMA/ASTM, automatic holes or sewing inference");
-            field(ui,"dxf.scale","mm per DXF unit (blank = file units)",&mut self.scale_mm);
-            field(ui,"dxf.tolerance","Curve chord error (mm)",&mut self.tolerance_mm);
-            if button(ui,"dxf.refresh","Update preview",self.source.is_some()) { self.refresh(); }
-            if self.drawing.is_some() && !self.current() { ui.colored_label(egui::Color32::YELLOW,"Scale changed — update preview and review again"); }
+            ui.small(crate::fitting_editor::i18n::tr_ui("Generic planar DXF · no AAMA/ASTM, automatic holes or sewing inference"));
+            field(ui,"dxf.scale",crate::fitting_editor::i18n::tr_ui("mm per DXF unit (blank = file units)"),&mut self.scale_mm);
+            field(ui,"dxf.tolerance",crate::fitting_editor::i18n::tr_ui("Curve chord error (mm)"),&mut self.tolerance_mm);
+            if button(ui,"dxf.refresh",crate::fitting_editor::i18n::tr_ui("Update preview"),self.source.is_some()) { self.refresh(); }
+            if self.drawing.is_some() && !self.current() { ui.colored_label(egui::Color32::YELLOW,crate::fitting_editor::i18n::tr_ui("Scale changed — update preview and review again")); }
             if let Some(error)=&self.error { ui.colored_label(egui::Color32::LIGHT_RED,error); }
             if let Some(d)=&self.drawing {
-                ui.label(format!("{} paths · {} unsupported entities · {:.6} mm/unit{}",d.paths.len(),d.issues.len(),d.metres_per_unit*1000.,if d.scale_overridden {" (override)"} else {" (file units)"}));
+                ui.label(crate::fitting_editor::i18n::trf!("{} paths · {} unsupported entities · {:.6} mm/unit{}",d.paths.len(),d.issues.len(),d.metres_per_unit*1000.,if d.scale_overridden {crate::fitting_editor::i18n::tr_ui(" (override)")} else {crate::fitting_editor::i18n::tr_ui(" (file units)")}));
                 preview(ui,d,&self.selected);
-                ui.small("Preview shows up to 128 paths with display-only sampling. Select closed outlines below.");
+                ui.small(crate::fitting_editor::i18n::tr_ui("Preview shows up to 128 paths with display-only sampling. Select closed outlines below."));
                 egui::ScrollArea::vertical().id_salt("dxf-paths").max_height(140.).show_rows(ui,22.,d.paths.len(),|ui,rows| {
                     // Virtual rows require single-line labels even for long source metadata.
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
@@ -197,35 +197,40 @@ impl ImportUi {
                         let p=&d.paths[i]; let reason=pattern_import::contour_issue(p);
                         let mut checked=self.selected.contains(&i);
                         let r=ui.push_id(i,|ui|ui.add_enabled(reason.is_none(),egui::Checkbox::new(&mut checked,format!("{} · {} · {}{}",i+1,p.layer,p.entity,reason.map(|r|format!(" — {r}")).unwrap_or_default())))).inner;
-                        let r = r.on_hover_text(format!("Layer: {}\nEntity: {}\n{}", p.layer, p.entity, reason.unwrap_or("Closed panel outline")));
+                        let r = r.on_hover_text(crate::fitting_editor::i18n::trf!("Layer: {}\nEntity: {}\n{}", p.layer, p.entity, reason.unwrap_or(crate::fitting_editor::i18n::tr_ui("Closed panel outline"))));
                         named(ui,&r,&format!("dxf.path.{i}"));
                         if r.changed() { if checked {self.selected.insert(i);} else {self.selected.remove(&i);} self.acknowledged=false; }
                     }
                 });
-                egui::CollapsingHeader::new(super::workspace::section(format!("Unsupported entities ({})",d.issues.len()))).show(ui,|ui| {
+                egui::CollapsingHeader::new(super::workspace::section(crate::fitting_editor::i18n::trf!("Unsupported entities ({})",d.issues.len()))).show(ui,|ui| {
                     egui::ScrollArea::vertical().id_salt("dxf-issues").max_height(120.).show_rows(ui,22.,d.issues.len(),|ui,rows| {
                         for i in rows { let e=&d.issues[i]; let text=format!("{} · {}: {}",e.layer,e.entity,e.reason); ui.add(egui::Label::new(&text).truncate()).on_hover_text(text); }
                     });
                 });
             }
-            field(ui,"dxf.mesh","Mesh spacing (mm, 3–500)",&mut self.mesh_mm);
-            egui::ComboBox::from_id_salt("dxf-fabric").selected_text(template.fabrics.iter().find(|f|f.id==self.fabric).map(|f|f.name.as_str()).unwrap_or("Choose fabric")).show_ui(ui,|ui| {
+            field(ui,"dxf.mesh",crate::fitting_editor::i18n::tr_ui("Mesh spacing (mm, 3–500)"),&mut self.mesh_mm);
+            egui::ComboBox::from_id_salt("dxf-fabric").selected_text(template.fabrics.iter().find(|f|f.id==self.fabric).map(|f|f.name.as_str()).unwrap_or(crate::fitting_editor::i18n::tr_ui("Choose fabric"))).show_ui(ui,|ui| {
                 for f in &template.fabrics { ui.selectable_value(&mut self.fabric,f.id.clone(),&f.name); }
             });
-            ui.small("Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild.");
-            let r=ui.checkbox(&mut self.acknowledged,"Import only selected outlines; ignore all remaining paths and unsupported entities");
+            ui.small(crate::fitting_editor::i18n::tr_ui("Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild."));
+            let r=ui.checkbox(&mut self.acknowledged,crate::fitting_editor::i18n::tr_ui("Import only selected outlines; ignore all remaining paths and unsupported entities"));
             named(ui,&r,"dxf.acknowledge");
         });
         ui.separator();
         ui.horizontal(|ui| {
-            if button(ui, "dxf.cancel", "Cancel", true) {
+            if button(
+                ui,
+                "dxf.cancel",
+                crate::fitting_editor::i18n::tr_ui("Cancel"),
+                true,
+            ) {
                 action = Some(Action::Cancel);
             }
             let mesh_ok = millimetres(&self.mesh_mm).is_ok_and(|n| (0.003..=0.5).contains(&n));
             if button(
                 ui,
                 "dxf.confirm",
-                &format!("Add {} panel(s)", self.selected.len()),
+                &crate::fitting_editor::i18n::trf!("Add {} panel(s)", self.selected.len()),
                 self.current() && self.acknowledged && !self.selected.is_empty() && mesh_ok,
             ) {
                 action = Some(Action::Confirm);

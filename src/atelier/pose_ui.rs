@@ -328,7 +328,7 @@ impl Atelier {
                 ui.separator();
                 let moving = state.transition.as_ref().map(|t| t.step * 100 / t.steps);
                 if let Some(percent) = moving {
-                    ui.label(format!("Moving into the pose… {percent} %"));
+                    ui.label(i18n::trf!("Moving into the pose… {}", percent));
                 }
                 ui.add_enabled_ui(moving.is_none(), |ui| {
                     ui.horizontal(|ui| {

@@ -12,7 +12,7 @@ const MAX_SWATCHES: usize = 48;
 /// the current colour.
 pub(super) fn palette_row(ui: &mut egui::Ui, palette: &mut Vec<[u8; 3]>, color: &mut [u8; 3]) {
     ui.horizontal_wrapped(|ui| {
-        ui.label("Palette");
+        ui.label(i18n::tr_ui("Palette"));
         let mut remove = None;
         for (k, swatch) in palette.iter().enumerate() {
             let [r, g, b] = *swatch;
@@ -28,6 +28,8 @@ pub(super) fn palette_row(ui: &mut egui::Ui, palette: &mut Vec<[u8; 3]>, color: 
                     egui::StrokeKind::Outside,
                 );
             }
+            // Three adjacent placeholders: the template matcher cannot fill them, so the
+            // colour hint stays as format! wrote it.
             let response = response.on_hover_text(format!(
                 "#{r:02X}{g:02X}{b:02X} · click to use, right click to remove"
             ));
@@ -46,7 +48,9 @@ pub(super) fn palette_row(ui: &mut egui::Ui, palette: &mut Vec<[u8; 3]>, color: 
                 palette.len() < MAX_SWATCHES && !palette.contains(color),
                 egui::Button::new("+").small(),
             )
-            .on_hover_text("Save the current colour in the project palette")
+            .on_hover_text(i18n::tr_ui(
+                "Save the current colour in the project palette",
+            ))
             .clicked()
         {
             palette.push(*color);

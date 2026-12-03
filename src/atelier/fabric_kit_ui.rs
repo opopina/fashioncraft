@@ -162,9 +162,15 @@ fn direction_text(lang: i18n::Language, d: Direction) -> &'static str {
 
 /// A note in the interface language.
 pub(super) fn note_text(lang: i18n::Language, note: &Note) -> String {
-    if lang == i18n::Language::English {
-        return note.english();
+    match lang {
+        i18n::Language::English => note.english(),
+        i18n::Language::Spanish => spanish_note(note),
+        i18n::Language::Chinese => chinese_note(note),
     }
+}
+
+/// The note in Spanish.
+fn spanish_note(note: &Note) -> String {
     let dir = |d: &Direction| match d {
         Direction::Warp => "la urdimbre",
         Direction::Weft => "la trama",
@@ -188,11 +194,11 @@ pub(super) fn note_text(lang: i18n::Language, note: &Note) -> String {
         Note::BendingDefault => "Sin voladizo: la flexión queda en el valor por defecto".into(),
         Note::CoarseReading { direction, percent } => format!(
             "{}: un paso de la regla cambia la rigidez un {percent:.0} %; usa más peso o una distancia entre marcas mayor",
-            i18n::tr(lang, direction.label())
+            i18n::tr(i18n::Language::Spanish, direction.label())
         ),
         Note::CurveMismatch { direction, percent } => format!(
             "{}: una sola rigidez no sigue la curva medida; la peor extensión se desvía un {percent:.0} %",
-            i18n::tr(lang, direction.label())
+            i18n::tr(i18n::Language::Spanish, direction.label())
         ),
         Note::AtLimit { parameter } => format!(
             "{} llegó a su límite: el modelo no puede reproducir esa lectura",
@@ -202,6 +208,43 @@ pub(super) fn note_text(lang: i18n::Language, note: &Note) -> String {
                 Parameter::Shear => "La cizalla",
                 Parameter::BendWarp => "La flexión de urdimbre",
                 Parameter::BendWeft => "La flexión de trama",
+            }
+        ),
+    }
+}
+
+/// The note in Chinese.
+fn chinese_note(note: &Note) -> String {
+    let dir = |d: &Direction| match d {
+        Direction::Warp => "经向",
+        Direction::Weft => "纬向",
+        Direction::Bias => "斜向",
+    };
+    match note {
+        Note::StretchCopied { direction, from } => {
+            format!("没有{}条带：拉伸性能按{}处理", dir(direction), dir(from))
+        }
+        Note::ShearEstimated => "没有斜向条带：剪切按经纬向刚度的 4% 估算".into(),
+        Note::BendingCopied { direction, from } => {
+            format!("没有{}悬臂：弯曲性能按{}处理", dir(direction), dir(from))
+        }
+        Note::BendingDefault => "没有悬臂：弯曲保持默认值".into(),
+        Note::CoarseReading { direction, percent } => format!(
+            "{}：标尺每移动一格，刚度就变化 {percent:.0}%；请加大载荷或加长标距",
+            dir(direction)
+        ),
+        Note::CurveMismatch { direction, percent } => format!(
+            "{}：单一刚度无法贴合测得的曲线；最大伸长偏差 {percent:.0}%",
+            dir(direction)
+        ),
+        Note::AtLimit { parameter } => format!(
+            "{}已达到极限：模型无法复现该读数",
+            match parameter {
+                Parameter::Warp => "经向刚度",
+                Parameter::Weft => "纬向刚度",
+                Parameter::Shear => "剪切",
+                Parameter::BendWarp => "经向弯曲",
+                Parameter::BendWeft => "纬向弯曲",
             }
         ),
     }

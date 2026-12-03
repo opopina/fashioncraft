@@ -648,7 +648,7 @@ impl Atelier {
             (
                 100.,
                 "Fabric limit · tension ÷ limit tension",
-                " % of limit",
+                i18n::tr_ui(" % of limit"),
             )
         } else {
             (display.strain_max_percent, "Strain |stretch − 1|", " %")
@@ -679,7 +679,7 @@ impl Atelier {
         painter.text(
             origin + egui::vec2(0., -16.),
             egui::Align2::LEFT_BOTTOM,
-            title,
+            i18n::tr_ui(title),
             egui::FontId::proportional(11.),
             text,
         );
@@ -794,13 +794,18 @@ pub(super) fn strain_readout(
         render::StrainMode::Global => ("Warp", 0),
     };
     let elongation = (stretch[index] - 1.) * 100.;
+    let name = i18n::tr_ui(name);
     match mode {
-        render::StrainMode::Fabric { reference_n_per_m } => format!(
+        render::StrainMode::Fabric { reference_n_per_m } => i18n::trf!(
             "{name} · stretch {elongation:+.1} % · {:.0} % of limit",
             tension[index] / reference_n_per_m.max(1e-9) * 100.
         ),
-        render::StrainMode::Global => format!("{name} · stretch {elongation:+.1} %"),
-        render::StrainMode::Pressure { .. } => format!(
+        render::StrainMode::Global => i18n::trf!(
+            "{name} · stretch {elongation:+.1} %",
+            name = name,
+            elongation = elongation
+        ),
+        render::StrainMode::Pressure { .. } => i18n::trf!(
             "{name} · stretch {elongation:+.1} % · tension {:.0} N/m",
             tension[index]
         ),

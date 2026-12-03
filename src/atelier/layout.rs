@@ -118,7 +118,7 @@ pub(super) fn arrange(ui: &mut egui::Ui, area: Rect, layout: &mut WorkspaceLayou
         let response = ui
             .interact(rect, ui.id().with(name), egui::Sense::click_and_drag())
             .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
-            .on_hover_text("Drag to resize · double-click to reset");
+            .on_hover_text(super::i18n::tr_ui("Drag to resize · double-click to reset"));
         if response.double_clicked() {
             if name == "workspace-split" {
                 layout.split = DEFAULT_SPLIT;

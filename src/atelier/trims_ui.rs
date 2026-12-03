@@ -133,8 +133,8 @@ impl Atelier {
     /// the next click on a piece, on the board or on the cloth, fixes there.
     pub(super) fn open_trim(&mut self) {
         let Some(path) = rfd::FileDialog::new()
-            .set_title("Open trim")
-            .add_filter("Mesh", TRIM_FILES)
+            .set_title(i18n::tr_ui("Open trim"))
+            .add_filter(i18n::tr_ui("Mesh"), TRIM_FILES)
             .pick_file()
         else {
             return;

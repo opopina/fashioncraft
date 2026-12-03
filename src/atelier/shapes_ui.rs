@@ -47,7 +47,7 @@ fn mm_value(
     let mut mm = *metres * 1000.;
     let changed = ui
         .horizontal(|ui| {
-            ui.label(label);
+            ui.label(i18n::tr_ui(label));
             ui.add(
                 egui::DragValue::new(&mut mm)
                     .range(range)
@@ -87,7 +87,7 @@ impl Atelier {
         let spiral = *s;
         match spiral.outer_length() {
             Ok(outer) => {
-                ui.small(format!(
+                ui.small(i18n::trf!(
                     "Outer edge {:.1} mm · {:.2} turns",
                     outer * 1000.,
                     spiral.end_angle().unwrap_or_default() / std::f64::consts::TAU
@@ -372,7 +372,11 @@ impl Atelier {
                 ui.separator();
                 for (index, hole) in poly.holes.iter().enumerate() {
                     ui.horizontal(|ui| {
-                        ui.small(format!("Hole {} · {} points", index + 1, hole.points.len()));
+                        ui.small(i18n::trf!(
+                            "Hole {} · {} points",
+                            index + 1,
+                            hole.points.len()
+                        ));
                         if ui
                             .small_button(i18n::tr(ui_lang, "Fill"))
                             .on_hover_text(i18n::tr(

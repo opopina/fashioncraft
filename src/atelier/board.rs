@@ -142,15 +142,15 @@ impl Snap {
     /// The label shown beside the cursor, before the click.
     pub(super) fn label(&self, grid_mm: f64) -> String {
         match self.kind {
-            SnapKind::Free if self.suspended => "Free · snap off".into(),
-            SnapKind::Free => "Free".into(),
-            SnapKind::Point => "Point".into(),
-            SnapKind::Midpoint => "Midpoint".into(),
-            SnapKind::OnEdge => format!("On edge · {:.1} mm", self.along_m * 1000.),
-            SnapKind::Angle => format!("Angle {:.1}°", self.angle_degrees),
-            SnapKind::Grid => format!("Grid {:.1} mm", grid_mm),
-            SnapKind::Guide => "Guide".into(),
-            SnapKind::Align => "Aligned".into(),
+            SnapKind::Free if self.suspended => i18n::tr_ui("Free · snap off").into(),
+            SnapKind::Free => i18n::tr_ui("Free").into(),
+            SnapKind::Point => i18n::tr_ui("Point").into(),
+            SnapKind::Midpoint => i18n::tr_ui("Midpoint").into(),
+            SnapKind::OnEdge => i18n::trf!("On edge · {:.1} mm", self.along_m * 1000.),
+            SnapKind::Angle => i18n::trf!("Angle {:.1}°", self.angle_degrees),
+            SnapKind::Grid => i18n::trf!("Grid {:.1} mm", grid_mm),
+            SnapKind::Guide => i18n::tr_ui("Guide").into(),
+            SnapKind::Align => i18n::tr_ui("Aligned").into(),
         }
     }
 }
@@ -1255,7 +1255,7 @@ impl Atelier {
             painter.text(
                 rect.left_top() + Vec2::splat(12.),
                 egui::Align2::LEFT_TOP,
-                error,
+                i18n::tr_ui(error),
                 egui::FontId::proportional(13.),
                 colors.error,
             );
@@ -1737,10 +1737,14 @@ impl Atelier {
         } else {
             i18n::tr(ui_lang, "portrait")
         };
-        let pages = if ui_lang == i18n::Language::Spanish {
-            format!("{used_pages} de {} páginas", grid.rows * grid.columns)
-        } else {
-            format!("{used_pages} of {} pages", grid.rows * grid.columns)
+        let pages = match ui_lang {
+            i18n::Language::Spanish => {
+                format!("{used_pages} de {} páginas", grid.rows * grid.columns)
+            }
+            i18n::Language::Chinese => format!("{used_pages}/{} 页", grid.rows * grid.columns),
+            i18n::Language::English => {
+                format!("{used_pages} of {} pages", grid.rows * grid.columns)
+            }
         };
         paint_pill(
             painter,
@@ -2137,14 +2141,14 @@ impl Atelier {
         else {
             return;
         };
-        ui.label(format!("Boundary: {}", poly.edges[k]));
+        ui.label(i18n::trf!("Boundary: {}", poly.edges[k]));
         let length = poly
             .edge_points(k)
             .unwrap_or_default()
             .windows(2)
             .map(|p| p[0].distance(p[1]))
             .sum::<f64>();
-        ui.small(format!(
+        ui.small(i18n::trf!(
             "{:.1} mm · same selection in 2D / 3D",
             length * 1000.
         ));
@@ -2254,7 +2258,7 @@ impl Atelier {
                 .min_scrolled_height(room)
                 .show(ui, |ui| {
             ui.strong(i18n::tr(ui_lang, "PATTERN DISPLAY"));
-            let snap_label = format!("Snap to {} mm", self.authoring.board.snap_grid_mm());
+            let snap_label = i18n::trf!("Snap to {} mm", self.authoring.board.snap_grid_mm());
             ui.checkbox(&mut self.authoring.board.snap, snap_label);
             ui.checkbox(&mut self.authoring.board.smart_guides, i18n::tr(ui_lang, "Smart guides"))
                 .on_hover_text(i18n::tr(ui_lang, "Line dragged points and pieces up with the points around them · Ctrl: off while held"));
@@ -2334,9 +2338,10 @@ impl Atelier {
                     .drafting
                     .line_panel
                     .as_deref()
-                    .unwrap_or("Click a panel or boundary");
-                ui.small(format!(
-                    "Internal line → {target} · Enter: finish · Esc: cancel"
+                    .unwrap_or(i18n::tr_ui("Click a panel or boundary"));
+                ui.small(i18n::trf!(
+                    "Internal line → {target} · Enter: finish · Esc: cancel",
+                    target = target
                 ));
             }
             if self.authoring.tool == Tool::Measure {
@@ -2547,7 +2552,9 @@ impl Atelier {
                     .find(|p| p.id == panel)
                     .and_then(|p| p.polygon.as_ref())
                     .and_then(|poly| poly.target_length(&name));
-                ui.label(egui::RichText::new(format!("Boundary {name}")).small());
+                ui.label(
+                    egui::RichText::new(i18n::trf!("Boundary {name}", name = name)).small(),
+                );
                 if let Some(measured_mm) = measured {
                     if self.authoring.target_edge.as_ref() != Some(&(panel.clone(), name.clone())) {
                         self.authoring.target_edge = Some((panel.clone(), name.clone()));
@@ -2563,9 +2570,17 @@ impl Atelier {
                     let deviation =
                         authoring::deviation_mm(authoring::mm_to_m(measured_mm), target_m);
                     ui.small(if stored.is_some() {
-                        format!("measured {measured_mm:.1} mm · {deviation:+.1} mm from the stored target")
+                        i18n::trf!(
+                            "measured {measured_mm:.1} mm · {deviation:+.1} mm from the stored target",
+                            measured_mm = measured_mm,
+                            deviation = deviation
+                        )
                     } else {
-                        format!("measured {measured_mm:.1} mm · {deviation:+.1} mm from the typed target")
+                        i18n::trf!(
+                            "measured {measured_mm:.1} mm · {deviation:+.1} mm from the typed target",
+                            measured_mm = measured_mm,
+                            deviation = deviation
+                        )
                     });
                     // Mirror the command's validation instead of offering a click
                     // it would reject: a target must be positive and finite.
@@ -2641,9 +2656,12 @@ impl Atelier {
             if let Some(first) = diagnostics.first() {
                 ui.colored_label(
                     ui.visuals().warn_fg_color,
-                    format!("{} stored target(s) ignored", diagnostics.len()),
+                    i18n::trf!("{} stored target(s) ignored", diagnostics.len()),
                 )
-                .on_hover_text(format!("{first}\nStored targets are ignored until corrected."));
+                .on_hover_text(i18n::trf!(
+                    "{first}\nStored targets are ignored until corrected.",
+                    first = first
+                ));
             }
         });
     }
@@ -2672,28 +2690,36 @@ impl Atelier {
             .find(|p| p.id == panel)
             .and_then(|p| p.polygon.as_ref())
         else {
-            return Some("This panel has no editable points".into());
+            return Some(i18n::tr_ui("This panel has no editable points").into());
         };
         let count = poly.points.len();
         if k >= count {
-            return Some("That point no longer exists".into());
+            return Some(i18n::tr_ui("That point no longer exists").into());
         }
         if count <= 3 {
-            return Some("A contour needs at least three points".into());
+            return Some(i18n::tr_ui("A contour needs at least three points").into());
         }
         let previous = (k + count - 1) % count;
         let incidents: [&str; 2] = [&poly.edges[k], &poly.edges[previous]];
         // A seam is a join, a target is a specification; both block the rejoin,
         // and neither has identifier migration yet.
         if self.seam_uses(panel, &incidents) {
-            return Some("A seam uses this point's boundaries; delete the seam first".into());
+            return Some(
+                i18n::tr_ui("A seam uses this point's boundaries; delete the seam first").into(),
+            );
         }
         for edge in incidents {
             if poly.target_lengths.contains_key(edge) {
-                return Some(format!("{edge} has a stored target; clear it first"));
+                return Some(i18n::trf!(
+                    "{edge} has a stored target; clear it first",
+                    edge = edge
+                ));
             }
             if poly.curves.contains_key(edge) {
-                return Some(format!("{edge} is curved; make the corner sharp first"));
+                return Some(i18n::trf!(
+                    "{edge} is curved; make the corner sharp first",
+                    edge = edge
+                ));
             }
         }
         None
@@ -4886,7 +4912,7 @@ impl Atelier {
             painter.text(
                 rect.left_top() + Vec2::new(12., 12.),
                 egui::Align2::LEFT_TOP,
-                format!(
+                i18n::trf!(
                     "Perimeter {:.1} mm · {} corners",
                     closed_perimeter(draft) * 1000.,
                     draft.len()
@@ -5030,7 +5056,7 @@ impl Atelier {
             chip(
                 painter,
                 at,
-                &format!(
+                &i18n::trf!(
                     "Insert point on {} · {:.1} mm",
                     hint.edge,
                     hint.at_m * 1000.
@@ -5065,7 +5091,7 @@ impl Atelier {
                 at,
                 egui::Align2::CENTER_CENTER,
                 if (true_m - chord).abs() * 1000. > CHORD_DISPLAY_MM {
-                    format!(
+                    i18n::trf!(
                         "{name} · {:.1} mm true · {:.1} mm chord",
                         true_m * 1000.,
                         chord * 1000.

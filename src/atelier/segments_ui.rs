@@ -164,7 +164,7 @@ impl Atelier {
             .default_open(true)
             .show(ui, |ui| {
                 let n = polygon.points.len();
-                ui.small(format!(
+                ui.small(i18n::trf!(
                     "From point {} to point {} · {:.1} mm",
                     k + 1,
                     (k + 1) % n + 1,
@@ -181,7 +181,7 @@ impl Atelier {
                 });
                 super::workspace::prop_row(ui, i18n::tr(ui_lang, "Moves"), |ui| {
                     for end in SegmentEnd::ALL {
-                        ui.selectable_value(&mut state.moving, end, end_label(end))
+                        ui.selectable_value(&mut state.moving, end, i18n::tr(ui_lang, end_label(end)))
                             .on_hover_text(match end {
                                 SegmentEnd::Start => i18n::tr(ui_lang, "The start point moves; the end stays"),
                                 SegmentEnd::Center => i18n::tr(ui_lang, "Both ends move by the same amount"),
@@ -484,7 +484,11 @@ impl Atelier {
         ui.horizontal(|ui| {
             match &group {
                 Some(name) => {
-                    ui.small(format!("Group {name} · {members} lines"));
+                    ui.small(i18n::trf!(
+                        "Group {name} · {members} lines",
+                        name = name,
+                        members = members
+                    ));
                     if ui.small_button(i18n::tr(ui_lang, "Ungroup")).clicked() {
                         command = Some(Command::UngroupLines {
                             panel: panel.into(),

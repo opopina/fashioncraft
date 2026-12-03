@@ -33,43 +33,41 @@ fn individual_pin_controls(
         return None;
     }
     let mut action = None;
-    let section =
-        egui::CollapsingHeader::new(super::workspace::section("Individual authored pins"))
-            .id_salt(("individual-pins", panel))
-            .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt(("individual-pin-scroll", panel))
-                    .max_height(144.)
-                    .show_rows(ui, 24., points.len(), |ui, rows| {
-                        for index in rows {
-                            let uv = points[index];
-                            ui.push_id((uv.x.to_bits(), uv.y.to_bits()), |ui| {
-                                ui.horizontal(|ui| {
-                                    let release = ui.add_enabled(
-                                        available && !frozen,
-                                        egui::Button::new("Release"),
-                                    );
-                                    #[cfg(test)]
-                                    super::authoring_smoke::widget_harness::named(
-                                        ui,
-                                        &release,
-                                        format!("pins.release_one.{index}"),
-                                    );
-                                    if release.clicked() {
-                                        action = Some(Action::ReleaseOne(uv));
-                                    }
-                                    let coordinates = format!(
-                                        "X {:.2} mm · Y {:.2} mm",
-                                        uv.x * 1000.,
-                                        uv.y * 1000.
-                                    );
-                                    ui.add(egui::Label::new(&coordinates).truncate())
-                                        .on_hover_text(coordinates);
-                                });
-                            });
-                        }
+    let section = egui::CollapsingHeader::new(super::workspace::section(i18n::tr_ui(
+        "Individual authored pins",
+    )))
+    .id_salt(("individual-pins", panel))
+    .show(ui, |ui| {
+        egui::ScrollArea::vertical()
+            .id_salt(("individual-pin-scroll", panel))
+            .max_height(144.)
+            .show_rows(ui, 24., points.len(), |ui, rows| {
+                for index in rows {
+                    let uv = points[index];
+                    ui.push_id((uv.x.to_bits(), uv.y.to_bits()), |ui| {
+                        ui.horizontal(|ui| {
+                            let release = ui.add_enabled(
+                                available && !frozen,
+                                egui::Button::new(i18n::tr_ui("Release")),
+                            );
+                            #[cfg(test)]
+                            super::authoring_smoke::widget_harness::named(
+                                ui,
+                                &release,
+                                format!("pins.release_one.{index}"),
+                            );
+                            if release.clicked() {
+                                action = Some(Action::ReleaseOne(uv));
+                            }
+                            let coordinates =
+                                format!("X {:.2} mm · Y {:.2} mm", uv.x * 1000., uv.y * 1000.);
+                            ui.add(egui::Label::new(&coordinates).truncate())
+                                .on_hover_text(coordinates);
+                        });
                     });
+                }
             });
+    });
     #[cfg(test)]
     super::authoring_smoke::widget_harness::named(ui, &section.header_response, "pins.individual");
     #[cfg(not(test))]
@@ -87,18 +85,24 @@ fn controls(
     selected_panels: (usize, usize, usize),
 ) -> Option<Action> {
     ui.separator();
-    ui.strong("Pins and freeze");
-    ui.small(format!(
+    ui.strong(i18n::tr_ui("Pins and freeze"));
+    ui.small(i18n::trf!(
         "Selection: {points} contour points | Active panel: {pins} authored pins"
     ));
     if !available {
-        ui.small("Pause simulation and finish placement before editing holds.");
+        ui.small(i18n::tr_ui(
+            "Pause simulation and finish placement before editing holds.",
+        ));
     }
     if selection_frozen {
-        ui.small("Unfreeze selected panels before editing their individual pins.");
+        ui.small(i18n::tr_ui(
+            "Unfreeze selected panels before editing their individual pins.",
+        ));
     }
     if selected_panels.0 > 1 && selected_panels.1 > 0 && selected_panels.2 > 0 {
-        ui.small("Unfreeze all selected panels before releasing their pins together.");
+        ui.small(i18n::tr_ui(
+            "Unfreeze all selected panels before releasing their pins together.",
+        ));
     }
     let mut action = None;
     ui.horizontal_wrapped(|ui| {
@@ -150,7 +154,8 @@ fn controls(
             {
                 continue;
             }
-            let response = ui.add_enabled(available && enabled, egui::Button::new(label));
+            let response =
+                ui.add_enabled(available && enabled, egui::Button::new(i18n::tr_ui(label)));
             #[cfg(test)]
             super::authoring_smoke::widget_harness::named(ui, &response, name);
             #[cfg(not(test))]
@@ -160,7 +165,9 @@ fn controls(
             }
         }
     });
-    ui.small("Unfreeze keeps individual pins. Legacy template pins are unchanged.");
+    ui.small(i18n::tr_ui(
+        "Unfreeze keeps individual pins. Legacy template pins are unchanged.",
+    ));
     action
 }
 

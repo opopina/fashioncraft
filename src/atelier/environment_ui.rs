@@ -40,10 +40,12 @@ impl Atelier {
                 let current =
                     (self.settings.dt - dt).abs() < 1e-12 && self.settings.iterations == iterations;
                 if ui
-                    .selectable_label(current, name)
-                    .on_hover_text(format!(
-                        "{hint} · step {:.1} ms · {iterations} iterations",
-                        dt * 1000.
+                    .selectable_label(current, i18n::tr(ui_lang, name))
+                    .on_hover_text(i18n::trf!(
+                        "{} · step {:.1} ms · {} iterations",
+                        i18n::tr(ui_lang, hint),
+                        dt * 1000.,
+                        iterations
                     ))
                     .clicked()
                 {
@@ -53,7 +55,7 @@ impl Atelier {
             }
         });
         prop_row(ui, "", |ui| {
-            ui.small(format!(
+            ui.small(i18n::trf!(
                 "Step {:.1} ms · {} iterations",
                 self.settings.dt * 1000.,
                 self.settings.iterations
@@ -73,7 +75,7 @@ impl Atelier {
                  on the floor. 0 lets cloth slide freely. A fabric can set its own in the Fabric tab",
             ));
             for (label, value) in [("None", 0.0), ("Cotton", DEFAULT_FRICTION), ("Grippy", 0.6)] {
-                let button = ui.small_button(label);
+                let button = ui.small_button(i18n::tr(ui_lang, label));
                 super::demo::mark(ui.ctx(), format_args!("friction.{label}"), button.rect);
                 if button.clicked() {
                     self.settings.friction = value;

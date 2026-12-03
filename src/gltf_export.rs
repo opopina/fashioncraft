@@ -52,6 +52,13 @@ pub struct GltfOptions<'a> {
     pub retopology: Option<f64>,
     /// Rig whose skeleton is emitted as a glTF `skin` and whose skin weights are transferred onto
     /// the garment (and attached directly to the avatar when its vertex count matches).
+    ///
+    /// **Bind-pose contract:** joint `translation`/`rotation` and `inverseBindMatrices` come from
+    /// [`Rig::bind_transforms`], which places every bone at `rig.bones[i].head`. Therefore `rig`
+    /// must be in the **same pose** as the exported garment (`state` or `take` frame 0) and
+    /// `avatar` surface—either export in rest pose, or pass `&rig.in_pose(&pose)` for a posed
+    /// fitting. Using `weld: true` alongside `skin` is recommended so seam sides share identical
+    /// smoothed weights.
     pub skin: Option<&'a Rig>,
 }
 
@@ -225,6 +232,15 @@ impl Builder {
             if sum > 0.0 {
                 for x in wf.iter_mut().take(max_slots) {
                     *x /= sum;
+                }
+                if let Some((best, _)) = wf[..max_slots]
+                    .iter()
+                    .copied()
+                    .enumerate()
+                    .max_by(|a, b| a.1.total_cmp(&b.1))
+                {
+                    let exact_sum: f32 = wf[..max_slots].iter().sum();
+                    wf[best] = (wf[best] + (1.0 - exact_sum)).max(0.0);
                 }
             } else {
                 jf[0] = 0;

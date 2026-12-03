@@ -21,12 +21,12 @@
 use crate::{
     avatar::SurfaceMesh,
     avatar_animation::Take,
-    avatar_rig::{BoneBindTransform, Rig, euler_degrees},
+    avatar_rig::{BoneBindTransform, Rig},
     garment::{CompiledGarment, GarmentTemplate},
     gltf_export::{front_triangles, texture_coordinates},
     model::State,
 };
-use glam::{DMat4, DVec3};
+use glam::{DMat4, DQuat, DVec3, EulerRot};
 use std::{
     collections::{BTreeMap, HashMap},
     path::{Path, PathBuf},
@@ -205,6 +205,13 @@ pub struct FbxOptions<'a> {
     /// [`crate::retopology`]).
     pub retopology: Option<f64>,
     /// Rig whose skeleton, bind pose, and skin/cluster deformers are exported in centimetres.
+    ///
+    /// **Bind-pose contract:** `LimbNode`s, `BindPose`, and `Cluster` `Transform`/`TransformLink`
+    /// matrices come from [`Rig::bind_transforms`], which places every bone at `rig.bones[i].head`.
+    /// Therefore `rig` must be in the **same pose** as the exported garment (`state` or `take`
+    /// frame 0) and `avatar` surface—either export in rest pose, or pass `&rig.in_pose(&pose)` for
+    /// a posed fitting. Using `weld: true` alongside `skin` is recommended so seam sides share
+    /// identical smoothed weights.
     pub skin: Option<&'a Rig>,
 }
 
@@ -721,6 +728,13 @@ fn material(id: i64, name: &str, color: [f64; 3]) -> Node {
     )
 }
 
+/// Decompose `q` into FBX `Lcl Rotation` Euler angles `[rx, ry, rz]` in degrees matching FBX's
+/// default extrinsic XYZ (= intrinsic `Rz · Ry · Rx`, `EulerRot::ZYX`) convention.
+fn fbx_euler_degrees(q: DQuat) -> [f64; 3] {
+    let (z, y, x) = q.to_euler(EulerRot::ZYX);
+    [x.to_degrees(), y.to_degrees(), z.to_degrees()]
+}
+
 fn connection(child: i64, parent: i64) -> Node {
     node("C", vec![s("OO"), Prop::I64(child), Prop::I64(parent)])
 }
@@ -801,7 +815,7 @@ pub fn fbx_with_options(
                 bone_id,
                 &bone.name,
                 bt.local_translation * 100.,
-                euler_degrees(bt.local_rotation),
+                fbx_euler_degrees(bt.local_rotation),
             ));
             connections.push(connection(attr_id, bone_id));
             let parent_id = bone.parent.map_or(0, |p| bone_models[p]);

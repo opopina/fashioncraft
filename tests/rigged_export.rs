@@ -1218,3 +1218,116 @@ fn fbx_rigged_quads_retopology_and_weld_structural_validation() {
     }
     assert!(fbx_import::fbx(&w_bytes).is_ok());
 }
+
+#[test]
+fn in_pose_rig_degenerate_triangle_resilience_and_exact_f32_weight_sums() {
+    let (avatar, _, rig) = mannequin_rig();
+    let project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin_path());
+    let scene = project.compile().unwrap();
+    let faces: Vec<Vec<usize>> = front_triangles(&project.template, &scene.garment)
+        .into_iter()
+        .map(|t| t.to_vec())
+        .collect();
+
+    // 1. Posed bind contract: `Rig::in_pose(&pose)` shifts bone endpoints to match
+    //    `rig.posed(&avatar, &pose)` so bind transforms and joint nodes sit at the posed pivots.
+    let pose = Pose(
+        [
+            ("upper_arm.L".into(), [0., 0., 45.]),
+            ("forearm.L".into(), [0., 25., 0.]),
+            ("thigh.R".into(), [20., 0., 0.]),
+        ]
+        .into(),
+    );
+    let posed_avatar = rig.posed(&avatar, &pose);
+    let posed_rig = rig.in_pose(&pose);
+    assert_eq!(posed_rig.bones.len(), rig.bones.len());
+    assert_eq!(posed_rig.weights, rig.weights);
+    let expected_bones = rig.posed_bones(&pose);
+    for (i, (bone, (eh, et))) in posed_rig.bones.iter().zip(expected_bones).enumerate() {
+        assert!(bone.head.distance(eh) < 1e-12, "bone {i} head mismatch");
+        assert!(bone.tail.distance(et) < 1e-12, "bone {i} tail mismatch");
+    }
+    let hand_idx = posed_rig.bone("hand.L").unwrap();
+    assert!(
+        posed_rig.bones[hand_idx]
+            .head
+            .distance(rig.bones[hand_idx].head)
+            > 0.05,
+        "expected hand.L head to move significantly under 45-deg shoulder rotation"
+    );
+    let posed_bind = posed_rig.bind_transforms();
+    for (i, (bone, bt)) in posed_rig.bones.iter().zip(&posed_bind).enumerate() {
+        assert!(bt.global_matrix.w_axis.truncate().distance(bone.head) < 1e-12);
+        assert_mat4_near_identity(
+            bt.global_matrix * bt.inverse_bind_matrix,
+            1e-12,
+            &format!("posed bind {i}"),
+        );
+    }
+
+    // 2. Resilient surface projection: injecting a zero-area triangle falls back cleanly to a
+    //    filtered collider without dropping back to nearest-bone weights or shifting indices.
+    let mut degraded_avatar = avatar.clone();
+    degraded_avatar.triangles.push([0, 0, 1]);
+    assert!(degraded_avatar.validate().is_err());
+    let clean_w = rig.transfer_weights_to_garment(&avatar, &scene.state.x, &faces);
+    let filtered_w = rig.transfer_weights_to_garment(&degraded_avatar, &scene.state.x, &faces);
+    assert_eq!(filtered_w, clean_w);
+
+    // 3. Exported glTF joints match `posed_rig` and `WEIGHTS_0`/`WEIGHTS_1` sum to `1.0f32`
+    //    within single-precision machine epsilon.
+    let posed_export = GltfScene {
+        template: &project.template,
+        garment: &scene.garment,
+        state: &scene.state,
+        images: &[],
+        avatar: Some(&posed_avatar),
+        take: None,
+    };
+    let (json, bin) = glb_chunks(
+        &gltf_export::glb_with_options(
+            &posed_export,
+            &GltfOptions {
+                skin: Some(&posed_rig),
+                ..Default::default()
+            },
+        )
+        .unwrap(),
+    );
+    let nodes = json["nodes"].as_array().unwrap();
+    let joints = json["skins"][0]["joints"].as_array().unwrap();
+    let hand_node = &nodes[joints[hand_idx].as_u64().unwrap() as usize];
+    let hand_t = hand_node["translation"].as_array().unwrap();
+    let exported_hand_local = DVec3::new(
+        hand_t[0].as_f64().unwrap(),
+        hand_t[1].as_f64().unwrap(),
+        hand_t[2].as_f64().unwrap(),
+    );
+    assert!(
+        exported_hand_local.distance(posed_bind[hand_idx].local_translation) < 1e-6,
+        "exported posed joint translation mismatch"
+    );
+
+    for (mesh_idx, expected_verts) in [(0, scene.state.x.len()), (1, posed_avatar.vertices.len())] {
+        let attrs = &json["meshes"][mesh_idx]["primitives"][0]["attributes"];
+        let w0 = read_f32s(accessor_slice(
+            &json,
+            &bin,
+            attrs["WEIGHTS_0"].as_u64().unwrap() as usize,
+        ));
+        let w1 = attrs
+            .get("WEIGHTS_1")
+            .map(|v| read_f32s(accessor_slice(&json, &bin, v.as_u64().unwrap() as usize)));
+        for v in 0..expected_verts {
+            let mut sum = w0[4 * v..4 * v + 4].iter().copied().sum::<f32>();
+            if let Some(w1) = &w1 {
+                sum += w1[4 * v..4 * v + 4].iter().copied().sum::<f32>();
+            }
+            assert!(
+                (sum - 1.0).abs() <= f32::EPSILON,
+                "mesh {mesh_idx} vertex {v} f32 weight sum {sum} exceeds f32::EPSILON"
+            );
+        }
+    }
+}

@@ -1254,9 +1254,15 @@ impl Rig {
     /// given by `cloth_positions` (metres) and `cloth_faces` (triangles, quads, or general
     /// polygons).
     ///
+    /// Both `self` (its bone endpoints `head`/`tail`) and `avatar_surface` must be in the **same
+    /// pose** as `cloth_positions`—either rest pose, or posed via [`Rig::in_pose`] when
+    /// transferring onto a posed fitting—because nearest-bone fallback measures distances against
+    /// `bone.head..bone.tail`.
+    ///
     /// Each garment vertex is projected onto the nearest avatar triangle via [`MeshCollider`] and
     /// receives barycentrically interpolated weights from `self.weights` (falling back to nearest
-    /// bone segment when `avatar_surface` is absent or does not match `self.weights`).
+    /// bone segment when `avatar_surface` is absent, all triangles are degenerate, or
+    /// `avatar_surface.vertices.len() != self.weights.len()`).
     /// Distance-adaptive damped Laplacian smoothing over the `cloth_faces` adjacency graph keeps
     /// fitted cuffs, collars and waistbands crisp near the skin while smoothing looser hems and
     /// drapes to avoid tearing under joint rotation. Finally, each vertex is clamped to
@@ -1281,7 +1287,34 @@ impl Rig {
             && !avatar_surface.vertices.is_empty()
             && !avatar_surface.triangles.is_empty()
         {
-            MeshCollider::new(Arc::new(avatar_surface.clone()), 1.0).ok()
+            MeshCollider::new(Arc::new(avatar_surface.clone()), 1.0)
+                .ok()
+                .or_else(|| {
+                    // Imported meshes can include a stray zero-area triangle that makes
+                    // `MeshCollider::validate` reject the whole surface; keep all vertices
+                    // (preserving `self.weights` indices) and drop only degenerate triangles.
+                    let n_verts = avatar_surface.vertices.len();
+                    let triangles: Vec<[usize; 3]> = avatar_surface
+                        .triangles
+                        .iter()
+                        .copied()
+                        .filter(|t| {
+                            if t.iter().any(|&i| i >= n_verts) {
+                                return false;
+                            }
+                            let [a, b, c] = t.map(|i| avatar_surface.vertices[i]);
+                            (b - a).cross(c - a).length_squared() >= 1e-24
+                        })
+                        .collect();
+                    MeshCollider::new(
+                        Arc::new(SurfaceMesh {
+                            vertices: avatar_surface.vertices.clone(),
+                            triangles,
+                        }),
+                        1.0,
+                    )
+                    .ok()
+                })
         } else {
             None
         };
@@ -1308,11 +1341,11 @@ impl Rig {
             for (i, &p) in cloth_positions.iter().enumerate() {
                 let (q, tri_idx, _) = collider.nearest_point(p);
                 dist[i] = p.distance(q);
-                let tri = avatar_surface.triangles[tri_idx];
+                let tri = collider.surface.triangles[tri_idx];
                 let bary = barycentric_3d(
-                    avatar_surface.vertices[tri[0]],
-                    avatar_surface.vertices[tri[1]],
-                    avatar_surface.vertices[tri[2]],
+                    collider.surface.vertices[tri[0]],
+                    collider.surface.vertices[tri[1]],
+                    collider.surface.vertices[tri[2]],
                     q,
                 );
                 for (&v_idx, &bw) in tri.iter().zip(&bary) {
@@ -1484,6 +1517,31 @@ impl Rig {
             .zip(&t)
             .map(|(b, m)| (m.transform_point3(b.head), m.transform_point3(b.tail)))
             .collect()
+    }
+
+    /// A copy of this rig with every bone's `head` and `tail` placed in `pose`, keeping bone names,
+    /// hierarchy, and vertex skin weights unchanged.
+    ///
+    /// Pass `&rig.in_pose(&pose)` when exporting a garment draped on `rig.posed(surface, &pose)`
+    /// so [`Rig::bind_transforms`] places joint pivots and nearest-bone fallback uses the posed
+    /// skeleton rather than rest-pose bone endpoints.
+    pub fn in_pose(&self, pose: &Pose) -> Self {
+        let posed = self.posed_bones(pose);
+        let bones = self
+            .bones
+            .iter()
+            .zip(posed)
+            .map(|(b, (head, tail))| Bone {
+                name: b.name.clone(),
+                parent: b.parent,
+                head,
+                tail,
+            })
+            .collect();
+        Self {
+            bones,
+            weights: self.weights.clone(),
+        }
     }
 
     /// Index of bone `name`, resolving legacy 19-bone names to their primary Anny bone when this

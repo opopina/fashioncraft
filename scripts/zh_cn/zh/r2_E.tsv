@@ -1,0 +1,43 @@
+# Round two, group E: the pattern board (board.rs, board_guides.rs, radial.rs).
+# Text drawn on the board canvas and in its tool strips that had no translation call yet.
+extra Free · snap off	自由 · 吸附关闭
+extra Free	自由
+extra Midpoint	中点
+extra On edge · {:.1} mm	沿边 · {} mm
+extra Angle {:.1}°	角度 {}°
+extra Grid {:.1} mm	网格 {} mm
+extra Guide	参考线
+extra Aligned	对齐
+extra Stroke exceeds 4096 samples. Draw a shorter outline.	笔迹超过 4096 个采样点。请绘制更短的轮廓。
+extra Boundary: {}	边界：{}
+extra {:.1} mm · same selection in 2D / 3D	{} mm · 2D / 3D 中为同一选区
+extra Snap to {} mm	吸附到 {} mm
+extra Click a panel or boundary	单击裁片或边界
+extra Internal line → {target} · Enter: finish · Esc: cancel	内部线 → {} · Enter：结束 · Esc：取消
+extra measured {measured_mm:.1} mm · {deviation:+.1} mm from the stored target	实测 {} mm · 与已存目标相差 {} mm
+extra measured {measured_mm:.1} mm · {deviation:+.1} mm from the typed target	实测 {} mm · 与输入目标相差 {} mm
+extra {} stored target(s) ignored	已忽略 {} 个已存目标
+extra {first}\nStored targets are ignored until corrected.	{}\n已存目标在修正前将被忽略。
+extra This panel has no editable points	此裁片没有可编辑的点
+extra That point no longer exists	该点已不存在
+extra A contour needs at least three points	轮廓至少需要三个点
+extra A seam uses this point's boundaries; delete the seam first	此点的边界已被缝线使用；请先删除缝线
+extra {edge} has a stored target; clear it first	{} 有已存目标；请先清除
+extra {edge} is curved; make the corner sharp first	{} 为曲线；请先变尖此角
+extra Perimeter {:.1} mm · {} corners	周长 {} mm · {} 个角
+extra Insert point on {} · {:.1} mm	在 {} 上插入点 · {} mm
+extra {name} · {:.1} mm true · {:.1} mm chord	{} · 实际 {} mm · 弦长 {} mm
+extra {} guide · {}	{}参考线 · {}
+extra Horizontal	水平
+extra Vertical	垂直
+extra TOOLS	工具
+extra Esc · cancel	Esc · 取消
+extra Choose a tool · click or press 1–8	选择工具 · 单击或按 1–8
+extra Select pieces, points and handles	选择裁片、点和手柄
+extra Click corners · drag to draw curves	单击角点 · 拖动绘制曲线
+extra Drag opposite corners to create cloth	在两个对角之间拖动以创建布料
+extra Connect named edges in 2D or 3D	在 2D 或 3D 中连接指定的边
+extra Arrange the active panel · G	排布当前裁片 · G
+extra Rotate the active panel · R	旋转当前裁片 · R
+extra Pull the simulated cloth	拉动模拟中的布料
+extra Click a panel boundary, then draw inside	单击裁片边界，然后在其内部绘制

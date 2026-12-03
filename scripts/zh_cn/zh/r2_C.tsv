@@ -1,0 +1,65 @@
+# Round two, group C: import, export and materials (svg/pattern/dxf-aama import, avatar
+# diagnostics, captures and video, pose progress). English is the key; \n is a line break.
+extra Import SVG patterns	导入 SVG 纸样
+extra Choose SVG…	选择 SVG…
+extra Physical units required · +Y down · no automatic holes or sewing	需要物理单位 · +Y 向下 · 不自动生成孔洞或推断缝合
+extra Curve chord error (mm)	曲线弦误差（mm）
+extra Update preview	更新预览
+extra Update preview and review the outlines again	更新预览并再次检查轮廓
+extra {} closed outlines · dimensions in millimetres	{} 条闭合轮廓 · 尺寸单位为毫米
+extra Display-only sampling; full geometry is used on Apply.	仅用于显示的采样；应用时使用完整几何。
+extra Conversion losses	转换损失
+extra Choose fabric	选择面料
+extra New pieces are arranged to the right of the avatar and cloth. Existing panels keep their drape; caches rebuild. No seams are inferred.	新裁片排布在人台和布料的右侧。现有裁片保持其垂坠；缓存会重建。不推断缝线。
+extra Accept these losses and import only the selected outlines	接受这些损失，仅导入所选轮廓
+extra Add {} panel(s)	添加 {} 个裁片
+extra Import DXF patterns	导入 DXF 纸样
+extra Generic planar DXF · no AAMA/ASTM, automatic holes or sewing inference	通用平面 DXF · 无 AAMA/ASTM，不自动生成孔洞或推断缝合
+extra mm per DXF unit (blank = file units)	每 DXF 单位的毫米数（留空 = 文件单位）
+extra Scale changed — update preview and review again	比例已更改 — 请更新预览并再次检查
+extra {} paths · {} unsupported entities · {:.6} mm/unit{}	{} 条路径 · {} 个不支持的实体 · {} mm/单位{}
+extra  (override)	（覆盖）
+extra  (file units)	（文件单位）
+extra Preview shows up to 128 paths with display-only sampling. Select closed outlines below.	预览最多显示 128 条路径，仅为显示用采样。请在下方选择闭合轮廓。
+extra Closed panel outline	闭合的裁片轮廓
+extra Layer: {}\nEntity: {}\n{}	图层：{}\n实体：{}\n{}
+extra Unsupported entities ({})	不支持的实体（{}）
+extra Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild.	布纹：90°。新裁片排布在人台和布料的右侧。未更改的现有裁片保持其垂坠；模拟缓存会重建。
+extra Import only selected outlines; ignore all remaining paths and unsupported entities	仅导入所选轮廓；忽略其余所有路径和不支持的实体
+extra Export DXF-AAMA / ASTM patterns	导出 DXF-AAMA / ASTM 纸样
+extra Import a point cache	导入点缓存
+extra Folder for the OBJ sequence	OBJ 序列的目标文件夹
+extra Exported {} with the take as an animation	已导出 {}（含录制的动画）
+extra The video encoder stopped unexpectedly	视频编码器意外停止
+extra Capture stopped: the 3D view is not on screen	捕获已停止：3D 视图未显示在屏幕上
+extra Capture could not be saved: {}	无法保存捕获：{}
+extra 3D view saved as {} ({} × {} px)	3D 视图已保存为 {}（{} × {} px）
+extra Encoding the video…	正在编码视频…
+extra Frames saved in {}; install ffmpeg to have them encoded as a video	帧已保存在 {}；安装 ffmpeg 后可将它们编码为视频
+extra Moving into the pose… {}	正在过渡到该姿势… {}
+extra Inspect collision mesh	检查碰撞网格
+extra Check current initialization	检查当前初始化
+extra Static triangle surface used by collisions. Cosmetic visibility does not remove collision geometry.	供碰撞使用的静态三角形曲面。仅为美观而隐藏并不会移除碰撞几何。
+extra Pause simulation before checking initialization.	检查初始化前请先暂停模拟。
+extra VBD / OGC contact radius: {:.3} mm	VBD / OGC 接触半径：{} mm
+extra Reference penalty collider only: clearance {:.3} mm · stiffness {:.3e} N/m	仅作参考的惩罚碰撞体：间隙 {} mm · 刚度 {} N/m
+extra Inspecting a captured snapshot on CPU…	正在 CPU 上检查捕获的快照…
+extra Current snapshot	当前快照
+extra Stale snapshot — inspect again after editing or simulation	快照已过期 — 编辑或模拟后请重新检查
+extra Generation {} · captured at {:.6} s · CPU {:.2} ms	第 {} 代 · 捕获于 {} s · CPU {} ms
+extra {} vertices ({} referenced) · {} triangles	{} 个顶点（{} 个被引用）· {} 个三角形
+extra Size: {:.3} × {:.3} × {:.3} m	尺寸：{} × {} × {} m
+extra Min: {:.3}, {:.3}, {:.3} m	最小值：{}, {}, {} m
+extra Max: {:.3}, {:.3}, {:.3} m	最大值：{}, {}, {} m
+extra Open edges: {} · nonmanifold edges: {}	开放边：{} · 非流形边：{}
+extra Inconsistent two-face edges: {} · duplicate faces: {}	两面不一致的边：{} · 重复面：{}
+extra Order-sensitive geometry fingerprint, not a security hash or collision certificate.	顺序敏感的几何指纹，不是安全哈希或碰撞证书。
+extra Cloth initialization: not checked.	布料初始化：未检查。
+extra Captured state passed the existing VBD initialization checks.	捕获的状态已通过现有的 VBD 初始化检查。
+extra The old captured state passed; the current state has not been checked.	旧捕获的状态已通过；当前状态尚未检查。
+extra Captured initialization failed: {}	捕获状态的初始化失败：{}
+extra No inspection yet. Analysis runs only when requested.	尚未检查。仅在请求时才运行分析。
+extra Indexed topology only; no welding or avatar self-intersection test. Start checks use production sewing exclusions and do not certify global inside/outside containment. No repairs or solver changes.	仅限索引拓扑；无焊接或人台自相交测试。启动检查使用生产环境的缝合排除项，不证明全局的内/外包含关系。不做修复，也不更改求解器。
+extra Could not start inspection: {}	无法开始检查：{}
+extra Video saved as {}	视频已保存为 {}
+extra ffmpeg could not encode the video: {}	ffmpeg 无法编码视频：{}

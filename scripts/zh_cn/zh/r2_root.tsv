@@ -1,0 +1,12 @@
+# Round two: the root module (atelier.rs), the toolbar.
+extra Early alpha · built on ClothCraft by erythrofr and contributors	早期测试版 · 基于 ClothCraft，由 erythrofr 和贡献者打造
+extra Actual physical time advanced per wall-clock second. Independent of render FPS.	每经过一秒实际时间所推进的物理时间，与渲染帧率无关。
+extra {:.0} steps/s · {:.2}×	{} 步/秒 · {}×
+# Words a status message carries as a value: the status bar says them in Chinese.
+extra over	之上
+extra under	之下
+extra rectangle	矩形
+extra ellipse	椭圆
+extra Topstitching	明线
+extra Picked #{} · Apply appearance to use it	已选取 #{} · 应用外观后生效
+extra Saves the JSON project, the patterns, the OBJ garment and the previews into the session folder.	将 JSON 项目、纸样、OBJ 服装和预览图保存到会话文件夹。

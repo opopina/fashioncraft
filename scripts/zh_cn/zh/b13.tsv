@@ -1,0 +1,184 @@
+i18n 2359	裁剪
+i18n 2360	按原图
+i18n 2361	镜像
+i18n 2362	缺失
+i18n 2363	类别
+i18n 2364	给裁剪工的备注
+i18n 2365	对折裁剪，沿
+i18n 2366	返回裁片的裁剪信息
+i18n 2367	按原图裁剪的数量，以及镜像裁剪的数量（左右对的另一半）
+i18n 2368	裁片对折时所在的直边；DXF 导出会把它写成镜像线。裁片仍按一半绘制。
+i18n 2369	裁片在裁剪车间用什么裁剪：大身、里布、衬布…
+i18n 2370	裁剪信息不会改变垂坠。DXF-AAMA/ASTM 导出和 1:1 打印会用到它。
+i18n 2371	按图裁剪，另加镜像（文件中为 Quantity: R,L）。每个裁片以其裁剪信息为准；此处的更改仅用于这次导出。
+i18n 2372	每个裁片都是一个块，包含裁剪线、缝合线、剪口、布纹线、对折线、纽扣（作为钻孔）、名称、尺码、数量、类别和备注。曲线按 0.25 mm 以内的精度写成点。放码后的服装以基础码输出，放码规则放在 DXF 旁边的 .rul 文件中。
+i18n 2373	根据你自己的工坊测试拟合一种面料
+i18n 2374	2D 板面
+i18n 2375	3D 视图
+i18n 2376	命令面板
+i18n 2377	快捷操作
+i18n 2378	旋转 2D 视图 -15°
+i18n 2379	旋转 2D 视图 +15°
+i18n 2380	重置 2D 视图
+i18n 2381	将所选点微移 1 mm
+i18n 2382	将所选点微移 10 mm
+i18n 2383	撤销上一个多边形顶点
+i18n 2384	闭合多边形或完成内部线
+i18n 2385	翻转缝纫方向
+i18n 2386	切换缝线归拔
+i18n 2387	创建缝线
+i18n 2388	应用链式缝线
+i18n 2389	切换到 3D 移动
+i18n 2390	切换到 3D 旋转
+i18n 2391	缩小 3D 选择画笔
+i18n 2392	放大 3D 选择画笔
+grading 0	放码
+grading 1	尺码与放码规则…
+grading 2	测量点（POM）…
+grading 3	测量点
+grading 4	放码点：开 / 关
+grading 5	在板面上检查所有尺码
+grading 6	下一个尺码
+grading 7	上一个尺码
+grading 8	放码：尺码与放码规则…
+grading 9	测量点（POM）：每个尺码的尺寸…
+grading 10	放码点：把所选点设为放码点或比例点
+grading 11	放码检查：所有尺码叠加显示在板面的基础码上
+grading 12	在 3D 中显示下一个尺码
+grading 13	在 3D 中显示上一个尺码
+grading 14	尺码
+grading 15	尺码
+grading 16	基础码
+grading 17	基础码
+grading 18	显示
+grading 19	在 3D 中
+grading 20	尺码组
+grading 21	名称
+grading 22	重命名
+grading 23	新建组
+grading 24	移除组
+grading 25	移除
+grading 26	在后面插入
+grading 27	新尺码
+grading 28	添加更大尺码
+grading 29	添加更小尺码
+grading 30	裁片
+grading 31	创建尺码
+grading 32	移除放码
+grading 33	放码规则
+grading 34	点
+grading 35	放码量
+grading 36	等差
+grading 37	曲线
+grading 38	档差
+grading 39	剪口
+grading 40	边界
+grading 41	位置
+grading 42	跟随
+grading 43	图案
+grading 44	图案
+grading 45	比例
+grading 46	距起点固定
+grading 47	距终点固定距离
+grading 48	尺寸
+grading 49	公差 ±
+grading 50	名称
+grading 51	添加距离
+grading 52	已保存
+grading 53	所有尺码
+grading 54	新建测量点
+grading 55	每个尺码的缝线
+grading 56	把表格保存为 CSV…
+grading 57	所选边界的长度
+grading 58	两点之间的距离，属于
+grading 59	mm；括号内为与基础码的差值。
+grading 60	服装按单一尺码绘制。列出它的尺码（从小到大），并选择基础码：即裁片绘制时所用的尺码。
+grading 61	基础码必须是所列尺码之一
+grading 62	一个使用相同尺码的新组；在下方把裁片指定给它
+grading 63	裁片绘制时所用的尺码
+grading 64	在此尺码与下一个尺码之间的尺码，其放码量取两者中间值
+grading 65	在此组中对所选裁片放码
+grading 66	每条缝线的两侧在每个尺码中都保持相同长度。
+grading 67	两侧长度不等的缝线在该尺码模拟时会做归拔。
+grading 68	回到单一尺码；撤销可找回尺码和规则
+grading 69	选择一个裁片以查看它的放码规则。
+grading 70	此裁片没有可放码的可编辑轮廓。
+grading 71	所选裁片在另一个尺码组中放码。
+grading 72	相对基础码的放码量，单位 mm：X 为板面横向，Y 为板面纵向。板面上的方块是放码点；圆环跟随其周围的放码点。输入框可接受 10+2 这样的和式。
+grading 73	在 3D 中显示的尺码里移动所选点
+grading 74	选择一个点并显示非基础码的尺码，才能使用箭头。
+grading 75	放码点按自己的规则放码；比例点跟随其周围的放码点
+grading 76	等差：每个尺码相对前一个尺码的放码量，都等于基础码上一档的放码量
+grading 77	每个剪口如何跟随其边界；额外距离使它远离其所保持的端点（比例点保持起点）。
+grading 78	图案跟随裁片。可按尺码添加偏移（mm）或大小（基础的百分比，比例锁定）。
+grading 79	测量点会在每个尺码中读取：请先创建尺码（2D 纸样 › 放码 › 尺码与放码规则）。
+grading 80	还没有测量点。请在下方从选区添加一个。
+grading 81	选择一个裁片（和一个点）可测距离；选择一条或多条边界可测长度。
+grading 82	请先创建尺码：2D 纸样 › 放码 › 尺码与放码规则
+grading 83	请先在板面上选择一个轮廓点
+grading 84	放码点：按自己的规则放码
+grading 85	比例点：跟随其周围的放码点
+grading 86	在 3D 中显示和模拟的尺码；板面编辑的是基础码
+grading 87	在 3D 中显示此尺码
+grading 88	把所有显示的尺码叠加在板面的基础码上
+grading 89	板面和编辑保持在基础码
+grading 90	导出放码规则
+grading 91	放码规则：
+grading 92	条规则
+grading 93	裁片带有放码规则编号，但 DXF 旁边没有 .rul 文件：它们按未放码导入。
+grading 94	导入放码规则
+grading 95	规则表
+grading 96	每个裁片都是一个块，包含裁剪线、缝合线、剪口、布纹线、名称、尺码和数量。曲线按 0.25 mm 以内的精度写成点。放码后的服装以基础码输出，放码规则放在 DXF 旁边的 .rul 文件中。
+grading 97	边界
+grading 98	添加所选边界
+grading 99	清空
+grading 100	添加长度
+grading 101	沿边界累加的长度；裁片之间的空隙不计入
+grading 102	放码：2D 纸样 › 放码 › 尺码与放码规则
+grading 103	尺码 S M L XL，基础码 M
+grading 104	以和式输入放码量：例如 L 码下摆角点横向 10+2 mm
+grading 105	尺码之间等差
+grading 106	从 2D 工具栏在 3D 中显示 XL
+grading 107	垂坠 XL
+grading 108	所有尺码叠加在基础码上
+grading 109	撤销会撤回规则；显示的尺码保持不变
+grading 110	每个尺码的测量点
+grading 111	放码规则
+grading 112	放码点
+grading 113	重命名尺码
+grading 114	重命名尺码组
+grading 115	新建尺码组
+grading 116	移除尺码组
+grading 117	显示尺码
+grading 118	隐藏尺码
+grading 119	插入尺码
+grading 120	添加尺码
+grading 121	移除尺码
+grading 122	指定尺码组
+grading 123	剪口放码
+grading 124	图案放码
+grading 125	添加测量值
+grading 126	重命名测量值
+grading 127	测量值公差
+grading 128	移除测量值
+home 0	主页
+home 1	主页面
+home 2	在 3D 中设计、缝纫并垂坠服装
+home 3	开始
+home 4	新建空项目
+home 5	只有人台 · 绘制或导入你的第一个裁片
+home 6	从模板开始
+home 7	裙子
+home 8	裤子
+home 9	两片式示例，已放在人台上
+home 10	根据人台尺寸打版
+home 11	更多模板…
+home 12	浏览所有内置模板
+home 13	最近的项目
+home 14	还没有最近的项目
+home 15	打开…
+home 16	启动时不显示
+home 17	“窗口 › 主页”可再次显示
+home 18	还没有可模拟的内容 · 绘制裁片或选择一个模板
+home 19	新项目 · 绘制裁片或选择一个模板
+home 20	还没有可导出的内容：项目没有裁片

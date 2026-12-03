@@ -1,0 +1,130 @@
+# Round two, group D: drawing tools and inspectors (authoring/sewing/pins/drafting/segments/shapes/trims/seams UI),
+# text drawn where no Language value used to reach. Status-bar assignments stay raw by design.
+extra Cut-and-sewn dart…	剪开并缝合省道…
+extra Preview on the 2D board. Apply cuts away the triangle and sews its legs; the full contour is validated on Apply.	在 2D 板面上预览。应用时剪除三角形并缝合其两条边；完整轮廓在应用时校验。
+extra Apply dart	应用省道
+extra Cancel dart	取消省道
+extra Allowance must be in (0, {} mm]	缝份必须在 (0, {} mm] 范围内
+extra Apply allowance	应用缝份
+extra Offset this boundary outward to make the cutting line	将此边界向外偏移，形成裁剪线
+extra Clear allowance	清除缝份
+extra Cutting line: {} points	裁剪线：{} 个点
+extra Marks the sewing line; the cut edge is drawn unmarked.	标出缝合线位置；裁剪边绘制时不带标记。
+extra At	位置
+extra Slit	直线
+extra Boundary has no measurable length	边界没有可测量的长度
+extra Add notch	添加剪口
+extra Slit: 1 mm from each end; V: its full span stays inside	直线剪口：距两端各 1 mm；V 形：整个长度都在边界内
+extra #{} at {:.1} mm · {:.1} mm · {}	#{} · 位置 {} mm · 长度 {} mm · {}
+extra slit	直线
+extra No notches on this boundary.	此边界上没有剪口。
+extra → Reference A	→ 参考线 A
+extra → Reference	→ 参考线
+extra → Reference B	→ 参考线 B
+extra ○ Current	○ 当前
+extra ● Proposed	● 拟定
+extra Auto-scaled board view · Apply still validates the contour and seams.	自动缩放的板面视图 · 应用时仍会校验轮廓与缝线。
+extra Choose a straight edge	选择一条直边
+extra Reference A · start → end	参考线 A · 起点 → 终点
+extra Reference B · start → end	参考线 B · 起点 → 终点
+extra Project onto the infinite line; endpoints do not clamp it.	投影到无限延长线上；端点不限制范围。
+extra Signed distance from the reference start toward its end.	从参考线起点沿其方向的带符号距离。
+extra Intersection of two infinite straight lines; not clamped to edge endpoints.	两条无限延长直线的交点；不受边端点限制。
+extra Offset from the projection; + follows a 90° turn in board coordinates.	从投影点偏移；+ 沿板面坐标的 90° 转向。
+extra Local result: X {:.2} mm · Y {:.2} mm	局部结果：X {} mm · Y {} mm
+extra Apply construction	应用构造点
+extra Boundary {name}	边界 {}
+extra Measured {:.1} mm · deviation from target {:+.2} mm	实测 {} mm · 与目标相差 {} mm
+extra Rest area {:.3} m² · {} triangles	静置面积 {} m² · {} 个三角形
+extra Point {} (mm)	点 {}（mm）
+extra Point {} · Construction	点 {} · 构造
+extra Refresh audit	刷新检查
+extra Run audit	运行检查
+extra Material rest lengths · not draped gaps or simulation stress.	材料静置长度 · 非垂坠间隙或模拟应力。
+extra Check authored sewing without changing the garment.	检查已设置的缝合，不更改服装。
+extra Out of date — refresh before inspecting seams.	已过期 — 检查缝线前请先刷新。
+extra Audit unavailable: {error}	缝线检查不可用：{}
+extra {} seams · {} shared material endpoints	{} 条缝线 · {} 个共用材料端点
+extra Snapshot: no authored-sewing errors	快照：没有缝合设置错误
+extra Snapshot: authored-sewing errors	快照：存在缝合设置错误
+extra Positive B − A means extra material on side B. Easing may be intentional.	B − A 为正表示 B 侧的面料富余。归拔可能是有意为之。
+extra unresolved	未解析
+extra Easing: {}	归拔：{}
+extra allowed	允许
+extra not allowed	不允许
+extra B direction: {}	B 侧方向：{}
+extra reversed	反向
+extra forward	正向
+extra unresolved boundary	未解析的边界
+extra Interval {}: A {:.2} / B {:.2} mm · B − A {:+.2} mm{}	区间 {}：A {} / B {} mm · B − A {}{}
+extra Interval {}: A {:.2} / B {:.2} mm · B − A {:+.2} mm	区间 {}：A {} / B {} mm · B − A {}
+extra  · easing required	 · 需要归拔
+extra Inspect seam	检查此缝线
+extra Open the existing sewing draft. The document changes only on Apply.	打开现有的缝合草稿。文档只有在应用时才会更改。
+extra boundary	边界
+extra Difference {:.1} mm	长度差 {} mm
+extra Editing {id} · apply to commit	正在编辑 {} · 应用以提交
+extra edge	边
+extra These edges have different lengths. Click Sew with easing to gather the longer side, or adjust the ranges.	这两条边长度不同。点击“以归拔缝合”收拢较长的一侧，或调整范围。
+extra Individual authored pins	手动添加的固定针
+extra Pins and freeze	固定针与冻结
+extra Selection: {points} contour points | Active panel: {pins} authored pins	选择：{} 个轮廓点 | 当前裁片：{} 个手动添加的固定针
+extra Pause simulation and finish placement before editing holds.	编辑固定之前，请先暂停模拟并完成摆放。
+extra Unfreeze selected panels before editing their individual pins.	编辑单个固定针之前，请先解冻所选裁片。
+extra Unfreeze all selected panels before releasing their pins together.	一起释放固定针之前，请先解冻所有所选裁片。
+extra Unfreeze keeps individual pins. Legacy template pins are unchanged.	解冻会保留单个固定针。模板自带的固定针保持不变。
+extra Linked mirror {:?} · {partner}	联动镜像 {} · {}
+extra Choose B	选择 B
+extra Select a panel before using Internal line	使用内部线工具前，请先选择裁片
+extra The target panel no longer exists; select a piece and activate Internal line again	目标裁片已不存在；请选择一个裁片并重新启用内部线工具
+extra Internal line · {name}	内部线 · {}
+extra {:.1} mm · sew in 2D / 3D · draggable points and tangents	{} mm · 可在 2D / 3D 缝合 · 点和手柄可拖动
+extra From point {} to point {} · {:.1} mm	从点 {} 到点 {} · {} mm
+extra Group {name} · {members} lines	组 {} · {} 条线
+extra Outer edge {:.1} mm · {:.2} turns	外边长 {} mm · {} 圈
+extra Hole {} · {} points	洞 {} · {} 个点
+extra Open trim	打开辅料
+extra Move 3D	3D 移动
+extra Rotate 3D	3D 旋转
+extra Mark issue	标记问题
+extra Select, points and Bézier handles · 2D rotation with the round handle	选择、点和贝塞尔手柄 · 用圆形手柄在 2D 中旋转
+extra Click for a corner, click and drag for a curve	单击创建角点，单击并拖动创建曲线
+extra Drag between two corners to create fabric	在两个角点之间拖动以创建面料
+extra Choose two boundaries in the 2D or 3D views	在 2D 或 3D 视图中选择两条边界
+extra Click a boundary to choose its panel, then draw inside; Enter to finish	单击边界以选择其裁片，然后在内部绘制；按 Enter 结束
+extra Click two points on the 2D board · Esc: clear	在 2D 板面上单击两个点 · Esc：清除
+extra Drag a graphic to move it, its corners to scale, its top handle to turn	拖动图案移动它，拖动角点缩放，拖动顶部手柄旋转
+extra Move the selected panel's flat arrangement · G and R switch move and turn	移动所选裁片的平面排布 · G 和 R 切换移动和旋转
+extra X/Y/Z rings · Shift for 15°	X/Y/Z 圆环 · Shift 为 15°
+extra Drag the simulated cloth with the mouse	用鼠标拖动模拟中的布料
+extra Pause and paint problem faces; export a diagnostic report	暂停模拟并涂抹问题面；导出诊断报告
+extra Center from edge start	距边起点的中心位置
+extra Intake width	省量宽度
+extra Inward depth	向内深度
+extra Project	投影
+extra Perpendicular	垂直
+extra Intersection	交点
+extra Nudge X	微调 X
+extra Nudge Y	微调 Y
+extra Pin selected	固定所选
+extra Unpin selected	取消固定所选
+extra Release panel pins	释放裁片固定针
+extra Freeze panel	冻结裁片
+extra Unfreeze panel	解冻裁片
+extra Freeze selected panels	冻结所选裁片
+extra Release selected panel pins	释放所选裁片的固定针
+extra Unfreeze selected panels	解冻所选裁片
+extra Sew these edges	缝合这些边
+extra Sew with easing	以归拔缝合
+extra Apply seam changes	应用缝线更改
+extra Apply with easing	以归拔应用
+extra End	终点
+extra Click the segment to match lengths with · Esc cancels	单击要匹配长度的线段 · Esc 取消
+extra Click a segment of the piece to bring here · Esc cancels	单击要移到此处的裁片线段 · Esc 取消
+extra Click the internal line to group with · Esc cancels	单击要编组的内部线 · Esc 取消
+extra Mirror X	镜像 X
+extra Mirror Y	镜像 Y
+extra Inner length	内长
+extra Inner width	内宽
+extra Outer width	外宽
+extra Offset per turn	每圈偏移

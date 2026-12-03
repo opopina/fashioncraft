@@ -1,0 +1,59 @@
+# Round two, group B: dialogs and the library — text drawn where no Language value used to reach (tr_ui / trf!).
+extra Add a garment	添加服装
+extra Back to none	恢复默认
+extra Cancel change	取消更改
+extra Choose an example or import a native template JSON file.	选择一个示例或导入原生模板 JSON 文件。
+extra Confirm	确认
+extra Cubic boundary example for editing and sewing experiments.	三次曲线边界示例，用于编辑和缝合实验。
+extra Curved panels	弯曲裁片
+extra Discard changes and open	放弃更改并打开
+extra Double-click: {}	双击：{}
+extra Duplicate selected	创建所选副本
+extra Garment templates	服装模板
+# Import SVG/DXF patterns are also defined in r2_C.tsv (same key, same value); keep one.
+extra Import native garment template	导入原生服装模板
+extra Import template JSON…	导入模板 JSON…
+extra Layout, viewport, tool rail and overlay visibility. Garment and simulation settings stay unchanged.	布局、视口、工具栏和叠加显示。服装和模拟设置保持不变。
+extra License: {}	许可证：{}
+extra Local easing	局部归拔
+extra Locate missing avatar OBJ	找到缺失的人台 OBJ
+extra Name for new or renamed profile	新配置或重命名所用名称
+extra No saved profiles yet	还没有已保存的配置
+extra Nonuniform seam correspondence example with explicit easing.	带显式归拔的非均匀缝线对应示例。
+extra Open a pose	打开姿势
+extra Open a recovery-*.json snapshot	打开 recovery-*.json 恢复快照
+extra Open template	打开模板
+extra Open template as a new project?	将模板打开为新项目？
+extra Original examples · metres · uncalibrated fabrics · not production patterns	原创示例 · 单位为米 · 面料未经校准 · 非生产用纸样
+extra Partial and chained seams	部分缝线与链式缝线
+extra Put the {} layered pieces back on 0	将 {} 个已分层裁片恢复为 0
+extra Reload saved profiles	重新加载已保存的配置
+extra Remove saved profile ‘{name}’?	移除已保存的配置“{}”？
+extra Remove…	移除…
+extra Rename selected	重命名所选
+extra Replace saved profile ‘{name}’ with the current presentation?	将已保存的配置“{}”替换为当前演示？
+extra Retry loading	重试加载
+extra Save committed changes before continuing?	继续之前保存已提交的更改？
+extra Unfinished drawing/sewing drafts are not saved.	未完成的绘制/缝合打版不会保存。
+extra Yes: save · No: discard · Cancel: stay here.	是：保存 · 否：放弃 · 取消：留在此处。
+extra Save current as new	将当前保存为新配置
+extra Save current, then open	保存当前，然后打开
+extra Save the avatar	保存人台
+extra Save the garment	保存服装
+extra Save the pose	保存姿势
+extra Saving keeps committed geometry and placement. Unfinished drawing and sewing drafts are not saved.	保存时保留已提交的几何体和摆放。未完成的绘制和缝合打版不会保存。
+extra Simple nonmatching seam example. Panels may be pinned; inspect before simulating.	简单的不等长缝线示例。裁片可加固定针；模拟前请先检查。
+extra Simulate the selected pieces {}× stiffer so they hold their shape while the garment settles; click again to return them to normal	模拟时将所选裁片的刚度提高 {} 倍，使其在服装贴合时保持形状；再次点击可恢复正常
+extra Small fixture illustrating partial boundaries and ordered seam chains.	展示部分边界和有序缝线链的小示例。
+extra The current document has unsaved changes or unfinished edits.	当前文档有未保存的更改或未完成的编辑。
+extra The current garment will be replaced. Your avatar and simulation settings will be kept.	当前服装将被替换。人台和模拟设置将保留。
+extra The existing file is preserved. Fix it or move it aside, then retry.	现有文件保持不变。请修复它或将其移开，然后重试。
+extra The new project has no saved path. Its first save will ask for a filename.	新项目没有保存路径。首次保存时会询问文件名。
+extra Two rectangles	两个矩形
+extra Two-panel dress fixture for the 1.75 m MakeHuman mannequin. Check placement on other avatars.	面向 1.75 m MakeHuman 人台的双裁片连衣裙示例。请检查在其他人台上的摆放。
+extra Two-panel engineering fixture for the 1.75 m MakeHuman mannequin. Not a graded sewing pattern.	面向 1.75 m MakeHuman 人台的双裁片工程示例。不是放码的缝纫纸样。
+extra Unsaved garment	未保存的服装
+extra Use this template…	使用此模板…
+extra Workspace profiles	工作区配置
+extra {} faces marked	已标记 {} 个面
+extra {} panels · {} seams · units: metres	{} 个裁片 · {} 条缝线 · 单位：米

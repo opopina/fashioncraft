@@ -1,0 +1,16 @@
+# Round two: the Preferences window (settings.rs), text drawn where no Language value used to reach.
+extra Preferences	首选项
+extra Appearance	外观
+extra Theme	主题
+extra Light	浅色
+extra Dark	深色
+extra Viewport appearance: use the gear above the 3D view. Pane sizes: drag a divider; double-click to reset.	视口外观：使用 3D 视图上方的齿轮按钮。窗格大小：拖动分隔条，双击可重置。
+extra Language of the menus and the tool rows of the views	菜单和各视图工具行所用的语言
+extra Compatible: the single keys garment designers know (S rectangle, H polygon, Cmd+K freeze…). FashionCraft classic: this editor's earlier keys (G, R, M, K, D)	兼容：服装设计师熟悉的单键（S 矩形、H 多边形、Cmd+K 冻结…）。FashionCraft 经典：本编辑器早期的按键（G、R、M、K、D）
+extra Snap step (mm)	吸附步长（mm）
+extra Seam links enabled at startup	启动时显示缝线连接
+extra Wireframe enabled at startup	启动时显示线框
+extra Simulation defaults for next launch	下次启动时的模拟默认值
+extra Time step (s)	时间步长（s）
+extra Restore defaults	恢复默认值
+extra Stored as {FILE_NAME} in the session folder	以 {} 为名保存在会话文件夹中

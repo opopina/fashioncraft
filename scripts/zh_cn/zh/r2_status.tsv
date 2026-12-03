@@ -1,0 +1,84 @@
+# Round two, group G: status-bar messages that had no Chinese yet.
+# Format: extra <English key>	<Chinese>; a counted value (3 pieces, 2 seams…) and a word of the tables are filled in Chinese by the app itself.
+extra Strengthened · simulated stiffer until released	已加强 · 模拟时更硬，直到解除
+extra Back to the fabric's own stiffness	已恢复面料自身的刚度
+extra {what} solidified · they keep this shape	{}已加厚 · 它们保持此形状
+extra {what} deactivated · other cloth passes through	{}已停用 · 其他布料会穿过
+extra {what} deactivated with their seams	{}已连同缝线一起停用
+extra {what} active again	{}已重新启用
+extra {what} laid {} the pieces they are sewn to · simulate to settle	{}已放在与它们缝合的裁片 {} · 模拟使其贴合
+extra Not folded: the cloth would start intersecting ({error})	未对折：布料会开始相互穿插（{}）
+extra Folded at {angle:.0}° · simulate to settle	已在 {}° 处对折 · 模拟使其贴合
+extra Not laid out: the cloth would start intersecting ({error})	未排布：布料会开始相互穿插（{}）
+extra Point cache loaded: {frames} frames at {fps} fps · play it from the timeline	点缓存已加载：{} 帧，{} fps · 可从时间轴播放
+extra {} selected · switch them off, on or delete them under Existing seams	已选中 {} · 可在“现有缝线”下停用、启用或删除它们
+extra Garment remeshed at {:.0} mm: {} vertices · the drape starts again from the arrangement	服装已按 {} mm 重新划分网格：{} 个顶点 · 垂坠从排布位置重新开始
+extra Diamond dart (30 × 150 mm) added at the middle of the piece and sewn	已在裁片中部添加菱形省（30 × 150 mm）并缝合
+extra Simulation paused · paint problem faces, then Export report	模拟已暂停 · 涂抹问题面，然后“导出报告”
+extra Move mode · simulation paused · moved pieces keep their drape	移动模式 · 模拟已暂停 · 移动的裁片保持原有垂坠
+extra Edit mode · simulation paused	编辑模式 · 模拟已暂停
+extra Boundary fixed at {target_mm:.1} mm	边界已固定在 {} mm
+extra Target length cleared	目标长度已清除
+extra Internal line: click inside a panel, or click its boundary to select it	内部线：单击裁片内部，或单击其边界以选中它
+extra Finish or cancel the current internal line before choosing another panel	请先完成或取消当前内部线，再选择其他裁片
+extra {} locked in 2D · Unlock all pieces to edit them on the board again	{}已在 2D 中锁定 · 点击“解锁所有裁片”可重新在板面上编辑
+extra All pieces unlocked in 2D	所有裁片已在 2D 中解锁
+extra Internal lines locked in 2D: clicks and boxes now select only pieces	内部线已在 2D 中锁定：单击和框选现在只会选中裁片
+extra Internal lines unlocked in 2D	内部线已在 2D 中解锁
+extra Board saved as {} ({} × {} px)	板面已保存为 {}（{} × {} px）
+extra Board capture could not be saved: {error}	无法保存板面捕获：{}
+extra Template opened as a new project · Save As to keep it	模板已作为新项目打开 · “另存为”可保留它
+extra Saved {}	已保存 {}
+extra Saved {} · unfinished drawing/sewing is not included	已保存 {} · 未包含未完成的绘制/缝纫
+extra Recovery opened · Save As to keep it	恢复快照已打开 · “另存为”可保留它
+extra Project opened	项目已打开
+extra Internal line created · Sew to a boundary or add a ruffle in the inspector	内部线已创建 · 可在属性面板中把它缝合到边界，或添加荷叶边
+extra Ruffle created with ease · adjust its 3D placement before simulation	已创建带余量的荷叶边 · 模拟前请调整其 3D 摆放
+extra Line prolonged to {edge}, with a new point there	线已延长到 {}，并在该处添加了一个新点
+extra {count} pieces saved in {}, grade rules in {}	已将 {} 个裁片保存到 {}，放码规则保存到 {}
+extra {count} pieces saved in {}	已将 {} 个裁片保存到 {}
+extra Eyedropper: click a piece in the 3D view	吸管：在 3D 视图中单击一个裁片
+extra Cannot open {}: {e}	无法打开 {}：{}
+extra Cannot read {}: {e}	无法读取 {}：{}
+extra Isolating an empty selection: the 3D view stays empty until Shift+I	隔离空所选：3D 视图会保持为空，直到按 Shift+I
+extra Isolated {} in 3D · Shift+I shows every piece again	已在 3D 中隔离 {} · 按 Shift+I 可重新显示所有裁片
+extra Garment saved: {} in {} · open it from the garment templates or add it to another project	服装已保存：{}，位于 {} · 可从“服装模板”打开它，或将其添加到其他项目
+extra Garment added: {} with their seams, to the right on the board · arrange them in 3D before simulating	已添加服装：{}及其缝线，放在板面右侧 · 模拟前请在 3D 中排布它们
+extra Garment added: {} with their seams, to the right on the board (its pins stay behind) · arrange them in 3D before simulating	已添加服装：{}及其缝线，放在板面右侧（其固定针留在原处） · 模拟前请在 3D 中排布它们
+extra Avatar saved: {} vertices, {} triangles in {}	人台已保存：{} 个顶点，{} 个三角形，位于 {}
+extra Pose saved: {} rotated bones in {}	姿势已保存：{} 个已旋转的骨骼，位于 {}
+extra Library folder created	库文件夹已创建
+extra Cannot create the library folder: {e}	无法创建库文件夹：{}
+extra Select cloth first: 3D Garment › Select mesh (brush, box or lasso)	请先选择布料：3D 服装 › 选择网格（画笔、框选或套索）
+extra Subdivided the selection on {} · {} more triangles there; the rest is unchanged	已在 {} 上细分所选区域 · 该处新增 {} 个三角形；其余保持不变
+extra Buttons fastened to their buttonholes	纽扣已扣到扣眼上
+extra Buttons unfastened	纽扣已解开
+extra Frozen pieces are held already; unfreeze them to pin single points	冻结的裁片已被固定；解冻后才能固定单个点
+extra Those points are pinned already	这些点已被固定
+extra No pins there	该处没有固定针
+extra Seam {} torn from 40 to 60 % · change it under Tears · simulate to see it open	已将缝线 {} 的撕裂设为 40% 到 60% · 可在“撕裂”下更改 · 模拟可看到它裂开
+extra Tears of seam {} are under Tears in the inspector	缝线 {} 的撕裂设置在属性面板的“撕裂”下
+extra Click another internal line of this piece · Esc cancels	单击此裁片的另一条内部线 · Esc 取消
+extra Click a segment of a piece outline · Esc cancels	单击裁片轮廓的一段线段 · Esc 取消
+extra Lengths matched	长度已匹配
+extra Piece matched up	裁片已对齐
+extra Lines grouped · they move together	线已编组 · 它们会一起移动
+extra Removed {}	已移除 {}
+extra {} contour points selected across {} panels · drag a selected point or use arrow keys	已选中 {} 个轮廓点，分布在 {} 个裁片中 · 拖动所选的点或使用方向键
+extra All {total} seams match within 1 mm	全部 {} 条缝线都在 1 mm 内匹配
+extra {b} of {total} seams could not be measured · see the audit	有 {} 条缝线（共 {} 条）无法测量 · 请查看缝线检查
+extra {n} of {total} seams differ by more than 1 mm: {}	有 {} 条缝线（共 {} 条）相差超过 1 mm：{}
+extra Seam preview ready · click Sew beside the cursor or press Enter	缝线预览已就绪 · 单击光标旁的“缝合”或按 Enter
+extra First edge selected · click the second edge in either view	已选中第一条边 · 请在任一视图中单击第二条边
+extra Auto sewing: {} added ({}) · openings the body passes through stay open	自动缝合：已添加 {}（{}） · 身体会穿过的开口保持敞开
+extra Internal {} ({:.0} × {:.0} mm) added at the middle of the piece · select it to cut it out as a hole	已在裁片中部添加内部形状 {}（{} × {} mm） · 选中它可将其剪出为孔
+extra Point added at the middle of the segment ({:.1} mm from each end)	已在线段中点添加一个点（距两端各 {} mm）
+extra {} rounded into a smooth curve	{}已圆整为平滑曲线
+extra {} along {} of seam {}	{}已沿 {} 添加到缝线 {} 上
+extra {} along {} of seam {} · parts of segments were left out	{}已沿 {} 添加到缝线 {} 上 · 部分线段被跳过
+extra Piping along {} · it changes the look, not the drape	已沿 {} 添加滚边 · 它改变外观，不改变垂坠
+extra Frayed {} · loose threads drawn in 3D; change their length under Trims	已对 {} 做出毛边 · 散出的线头以 3D 绘制；可在“辅料”下更改其长度
+extra Puckering along {} of {} · simulate to see it	已沿 {} 设置起皱（{}） · 模拟可看到起皱效果
+extra Puckering along {} of {} · simulate to see it · parts of segments were left out	已沿 {} 设置起皱（{}） · 模拟可看到起皱效果 · 部分线段被跳过
+extra Tape along {line}: it no longer stretches	已沿 {} 添加牵条：它不再拉伸
+extra Topstitching along {name}	已沿 {} 添加明线

@@ -1,0 +1,31 @@
+# Round two, group F: the Assistant window's person-facing text and the garment display.
+extra Palette	调色板
+extra Save the current colour in the project palette	将当前颜色保存到项目调色板
+extra Preview A ↔ B	预览 A ↔ B
+extra point	个点
+extra {} of the focused point	所选点对齐到焦点点的{}
+extra {} of the selected points	{}对齐所选点
+extra Middle	中部
+extra To X	到 X
+extra To Y	到 Y
+extra Center	中心
+extra To point X	横坐标
+extra To point Y	纵坐标
+extra the active piece	活动裁片
+extra Line pieces up with {name}	使各裁片与{}对齐
+extra {} edge or centre of {name}	{}（{} 的边缘或中心）
+extra Across	横向
+extra Down	纵向
+extra Anchors not loaded: {e}	锚点未加载：{}
+extra  % of limit	 %（占极限）
+extra Fabric limit · tension ÷ limit tension	面料极限 · 张力 ÷ 极限张力
+extra Strain |stretch − 1|	应变 |拉伸 − 1|
+extra {name} · stretch {elongation:+.1} % · {:.0} % of limit	{} · 拉伸 {}% · 极限的 {}%
+extra {name} · stretch {elongation:+.1} %	{} · 拉伸 {}%
+extra {name} · stretch {elongation:+.1} % · tension {:.0} N/m	{} · 拉伸 {}% · 张力 {} N/m
+extra A new conversation with {}.	正在以 {} 开始新的对话。
+extra Could not save the key: {e}	无法保存密钥：{}
+extra Could not remove the key: {e}	无法移除密钥：{}
+extra The clipboard could not be read: {e}	无法读取剪贴板：{}
+extra The picture on the clipboard could not be read: {e}	无法读取剪贴板中的图片：{}
+extra Building from a description	按描述搭建

@@ -1,0 +1,104 @@
+# Round two, group A: window chrome and views (chrome, view_controls, stage_settings, graphics_ui,
+# environment_ui, layout, quick_actions, native_menu, gizmo, scene_ui, render_ui, measure;
+# plus wrapped draw sites of measure3d_ui and home that had no Chinese yet).
+# chrome.rs — appearance popup
+extra VIEWPORT DISPLAY	视口显示
+extra Anti-aliasing	抗锯齿
+extra Off	关
+extra Smooth silhouette edges; uses more graphics memory	平滑轮廓边缘；占用更多显存
+extra 4× MSAA is unavailable on this adapter.	此显卡不支持 4× MSAA。
+extra Background	背景
+extra Neutral	中性
+extra Top color	顶部颜色
+extra Background color	背景颜色
+extra Bottom color	底部颜色
+extra Ground plane	地面
+extra Ground color	地面颜色
+extra Ground grid	地面网格
+extra Soft contact-style preview under the model. Does not affect simulation.	模型下方的柔和接触式预览。不影响模拟。
+extra Reset display	重置显示
+# chrome.rs — diagnostics and final-state sampling
+extra Step {:.2} ms · detection {:.2} ms · seam gap {:.2} mm	步长 {} ms · 检测 {} ms · 缝线间距 {} mm
+extra Extension: 95% of rest area ≤ {:.1}% · max {:.1}%	拉伸：95% 的静止面积 ≤ {}% · 最大 {}%
+extra High-pass RMS {:.3} mm · max {:.3} mm	高通 RMS {} mm · 最大 {} mm
+extra {} vertices with persistent oscillation	{} 个顶点持续振荡
+extra Sample final state	采样最终状态
+extra Run a one-shot CPU audit after the next accepted step. If paused, this advances one step. It does not change contact coverage, the predictor or the rejection policy.	在下一个被接受的步之后运行一次性 CPU 审计。若已暂停，则前进一步。不改变接触覆盖率、预测器或拒绝策略。
+extra Sampling after the next accepted step…	将在下一个被接受的步之后采样…
+extra Final sample failed: {error}	最终采样失败：{}
+extra Sampling is opt-in; no final-state sample has been accepted yet.	采样为可选操作；尚未接受过最终状态采样。
+extra No final-state sample yet. Sampling is opt-in and runs after the next accepted step.	还没有最终状态采样。采样为可选操作，会在下一个被接受的步之后运行。
+# view_controls.rs — 3D view bar
+extra View	视图
+extra Iso	等轴
+extra 3/4 left	四分之三（左）
+extra 3/4 right	四分之三（右）
+extra Look at the model from the {} direction	从{}方向查看模型
+extra Frame the garment and the mannequin	聚焦服装和人台
+extra Frame the selected piece	聚焦所选裁片
+extra Swap back to the view from before the last preset or frame	回到最近一次预设或聚焦之前的视图
+extra Switch between the matched perspective and orthographic projections	在配套的透视与正交投影之间切换
+extra distance {:.2} m	距离 {} m
+# view_controls.rs — 2D board bar
+extra Board view	板面视图
+extra Rotate -90°	旋转 -90°
+extra Turn the board a quarter turn anticlockwise	将板面逆时针旋转四分之一圈
+extra Rotate +90°	旋转 +90°
+extra Turn the board a quarter turn clockwise	将板面顺时针旋转四分之一圈
+extra Board view angle in degrees	板面视图角度（度）
+extra Fit all	全部适配
+extra Fit every piece in the window	在窗口内显示所有裁片
+extra Reset view	重置视图
+extra Reset the rotation and fit the pieces again	重置旋转并重新适配裁片
+# stage_settings.rs — presentation
+extra Presentation saved to {}	演示已保存到 {}
+extra Presentation restored · camera, lighting, background and floor	已恢复演示 · 相机、光照、背景和地面
+extra World-space lighting · presentation only	世界空间光照 · 仅用于演示
+extra Ambient	环境光
+extra Reset lighting	重置光照
+extra Save presentation	保存演示
+extra Restore presentation	恢复演示
+extra Save replaces presentation.json in this session folder. Restore leaves the garment and simulation unchanged.	保存会把 presentation.json 写入此会话文件夹。恢复不会改变服装和模拟。
+# graphics_ui.rs — graphic placement fields
+extra Width of the image on the piece	图案在裁片上的宽度
+extra Height of the image on the piece	图案在裁片上的高度
+extra Centre across the piece	在裁片横向上的中心位置
+extra Centre along the piece	在裁片纵向上的中心位置
+# environment_ui.rs — quality presets and friction buttons
+extra Fast	快速
+extra Accurate	精确
+extra Quick previews; may need a final Accurate pass	快速预览；最后可能需要一次精确预览
+extra The default balance of speed and accuracy	速度与精度的默认平衡
+extra Smaller steps and more iterations: slower, for fitting	更小的步长和更多次迭代：较慢，用于试穿
+extra {} · step {:.1} ms · {} iterations	{} · 步长 {} ms · {} 次迭代
+extra Step {:.1} ms · {} iterations	步长 {} ms · {} 次迭代
+extra Cotton	棉
+extra Grippy	防滑
+# layout.rs — split handle
+extra Drag to resize · double-click to reset	拖动调整大小 · 双击重置
+# quick_actions.rs — tool and boolean buttons
+extra Pen	钢笔
+extra Arc	弧线
+extra Measure	测量
+extra Flip X	翻转 X
+extra Flip Y	翻转 Y
+extra Union	并集
+extra Intersect	交集
+# native_menu.rs — FreeSewing links
+extra Teagan · T-shirt	Teagan · T 恤
+extra Titan · trouser block	Titan · 长裤原型
+extra Jett · bomber	Jett · 飞行员夹克
+# gizmo.rs — selection gesture HUD
+extra Subtract	减选
+extra visible	可见
+extra lasso	套索
+extra box	框选
+extra  · too complex	 · 过于复杂
+# scene_ui.rs — file dialog title
+extra Add avatar	添加人台
+# render_ui.rs — size presets with words
+extra Portrait 1080 × 1350	纵向 1080 × 1350
+extra Vertical 1080 × 1920	竖屏 1080 × 1920
+extra Square 2048 × 2048	正方形 2048 × 2048
+# measure.rs — board tape hint
+extra Click the first point · then click the second point	单击第一个点 · 再单击第二个点

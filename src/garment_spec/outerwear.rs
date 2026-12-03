@@ -11,6 +11,16 @@
 //! crown. A zipped front is sewn shut for draping and a zipper drawn along each half; an open
 //! front is left unsewn. Patch and cargo pockets are stitched on through add_detail's engine.
 //!
+//! A tailored jacket or coat (`collar: lapel` with a `single_breasted` or `double_breasted`
+//! front) extends both fronts past the centre line, the over front (the wearer's left) a layer
+//! out, and cuts each front's lapel on above the top button: the lapel is drafted in the
+//! coordinates of its roll line (from the break point to the stand's height beyond the neck
+//! point) and folded back along it by an internal line with a fold. An upper collar is sewn to
+//! the back neckline and to each front's gorge, both drawn in straight lines so the seam's
+//! lengths agree exactly; buttons and buttonholes are fastened by tacks below the break point.
+//! Welt pockets are narrow welts stitched on the lower fronts along internal lines, and a belt
+//! starts as a ring round the coat at the waist, closed at the front and tacked to the back.
+//!
 //! A cape is a jacket shell without sleeves or armholes whose shoulder line runs on down the
 //! arm to the hem: front and back are sewn along it, the front left open.
 //!
@@ -20,11 +30,16 @@
 //! avatar's vertices when given), sleeves and cuffs wrapped round the arms or, for raglan
 //! sleeves, flat beside them.
 use super::{
-    BACK_Z, Block, Body, Collar, Cuffs, Draft, FRONT_Z, FrontOpening, GarmentSpec, HemBand, Kind,
-    Length, Neckline, Piece, Pocket, Pockets, Seg, SleeveStyle, Straps, WRIST_GAP, add_sleeves,
-    curved, lengthen_top, mirror_path, seg, style, symmetric, top_right,
+    BACK_Z, Block, Body, Collar, Cuffs, Draft, DraftTrim, FRONT_Z, FrontOpening, GarmentSpec,
+    HemBand, Kind, LAYER_GAP, LapelStyle, Length, Neckline, Piece, Pocket, Pockets, Seg,
+    SleeveStyle, Straps, WRIST_GAP, add_sleeves, curved, lengthen_top, mirror_path, seg, style,
+    symmetric, top_right,
 };
-use crate::garment::template::{PanelWrap, Placement};
+use crate::garment::{
+    domain::InternalLine,
+    template::{FASTEN_PREFIX, LineFold, PanelWrap, Placement},
+    trims::TrimKind,
+};
 use glam::{DVec2, DVec3};
 
 /// Ribbed bands: how much shorter than their edge, and how deep (on a 1.75 m body). A rib
@@ -80,16 +95,19 @@ impl Options {
                  tests. Leave it out, or choose a value the tool lists"
             ))
         };
+        let jacket = spec.kind == Kind::Jacket;
         let sleeve_style = spec.sleeve_style.unwrap_or_default();
         if matches!(sleeve_style, SleeveStyle::TwoPiece | SleeveStyle::Kimono) {
             return reserved("sleeve_style two_piece or kimono");
         }
         let collar = spec.collar.unwrap_or_default();
-        if collar == Collar::Lapel {
-            return reserved("collar lapel");
+        if collar == Collar::Lapel && !jacket {
+            return reserved(&format!("collar lapel on a {}", spec.kind.word()));
         }
-        if matches!(collar, Collar::ShirtCollar | Collar::PoloRib)
-            && sleeve_style == SleeveStyle::Raglan
+        if matches!(
+            collar,
+            Collar::ShirtCollar | Collar::PoloRib | Collar::Lapel
+        ) && sleeve_style == SleeveStyle::Raglan
         {
             return Err(
                 "A shirt or polo collar is sewn to a neckline between set-in sleeves: leave \
@@ -106,22 +124,45 @@ impl Options {
         } else {
             FrontOpening::Closed
         });
-        if opening == FrontOpening::DoubleBreasted {
-            return reserved("front_opening double_breasted");
-        }
-        if matches!(
+        let tailored = matches!(
             opening,
-            FrontOpening::SingleBreasted | FrontOpening::Placket
-        ) {
+            FrontOpening::SingleBreasted | FrontOpening::DoubleBreasted
+        );
+        if opening == FrontOpening::Placket || (tailored && !jacket) {
             return Err(format!(
                 "A {}'s front is closed, zip or open; a placket and a front buttoned to the \
-                 hem (single_breasted) are built on polos and shirts (kind polo or shirt)",
+                 hem (single_breasted) are built on polos and shirts (kind polo or shirt), and \
+                 single_breasted and double_breasted fronts with lapels on jackets and coats",
                 spec.kind.word()
             ));
         }
+        if collar == Collar::Lapel && !tailored {
+            return reserved(&format!(
+                "collar lapel on a {} front (lapels roll back from a buttoned front: give \
+                 front_opening single_breasted or double_breasted)",
+                match opening {
+                    FrontOpening::Zip => "zipped",
+                    FrontOpening::Open => "open",
+                    _ => "closed",
+                }
+            ));
+        }
+        if tailored && collar != Collar::Lapel {
+            return reserved(
+                "a buttoned jacket front without lapels (single_breasted and double_breasted \
+                 fronts are built with collar lapel)",
+            );
+        }
+        if tailored && spec.hem_band.is_some_and(|h| h != HemBand::None) {
+            return Err(
+                "A tailored (single or double breasted) front ends in a plain hem: leave \
+                 hem_band out (belt: true belts the coat at the waist)"
+                    .into(),
+            );
+        }
         let pockets = spec.pockets.unwrap_or_default();
-        if pockets == Pockets::Welt {
-            return reserved("pockets welt");
+        if pockets == Pockets::Welt && !jacket {
+            return reserved(&format!("pockets welt on a {}", spec.kind.word()));
         }
         Ok(Self {
             sleeve_style,
@@ -1048,7 +1089,8 @@ pub(super) fn finish_upper(
             let chain = super::polo::neck_chain(d, false);
             super::polo::collar(d, body, o.collar, chain, vertices, &[])?;
         }
-        Collar::Lapel => unreachable!("refused in Options::of"),
+        // Drafted with the tailored fronts (see `tailor_fronts` and `lapel_collar`).
+        Collar::Lapel => {}
     }
     if let Some((ratio, depth)) = hem_band {
         let hem_fr = named(d, fr, "hem");
@@ -1715,6 +1757,11 @@ fn jacket(
         body.shoulder_y - finished - 0.05,
         body.shoulder_y + 0.05,
     );
+    let tailored = matches!(
+        o.opening,
+        FrontOpening::SingleBreasted | FrontOpening::DoubleBreasted
+    );
+    let torso = wrap.clone();
     let sh = ShellSpec {
         top: &top,
         e,
@@ -1726,7 +1773,33 @@ fn jacket(
         origin_y: body.shoulder_y,
         cape: false,
     };
-    let rag = shell(d, &b, &sh, o.opening)?;
+    // A tailored front is drafted open and then cut over (see `tailor_fronts`).
+    let rag = shell(
+        d,
+        &b,
+        &sh,
+        if tailored {
+            FrontOpening::Open
+        } else {
+            o.opening
+        },
+    )?;
+    let tailoring = if tailored {
+        Some(tailor_fronts(
+            d,
+            body,
+            &b,
+            o.opening == FrontOpening::DoubleBreasted,
+            spec.lapel.unwrap_or_default(),
+            &torso,
+        )?)
+    } else {
+        if spec.lapel.is_some() {
+            d.notes
+                .push("lapel shapes a lapel collar (collar lapel): it was left out".into());
+        }
+        None
+    };
     d.built.push(format!(
         "{} jacket, {:.0} cm from the shoulder, {}",
         match length {
@@ -1740,6 +1813,8 @@ fn jacket(
         match o.opening {
             FrontOpening::Zip => "zipped at the front (sewn shut, the zipper drawn)",
             FrontOpening::Open => "open at the front",
+            FrontOpening::SingleBreasted => "single-breasted",
+            FrontOpening::DoubleBreasted => "double-breasted",
             _ => "closed at the front",
         }
     ));
@@ -1753,7 +1828,17 @@ fn jacket(
         vertices,
         &top,
         band,
-    )
+    )?;
+    if let Some(t) = &tailoring {
+        lapel_collar(d, body, vertices, t)?;
+    }
+    if o.pockets == Pockets::Welt {
+        welt_pockets(d, body, tailoring.as_ref());
+    }
+    if spec.belt == Some(true) {
+        belt(d, body, &b, vertices, &torso, tailoring.as_ref());
+    }
+    Ok(())
 }
 
 /// The cape: front halves and a back hanging from a shoulder line raised over the avatar's,
@@ -1858,4 +1943,869 @@ fn cape(
         knit: o.knit,
     };
     finish_upper(d, body, &b, &cape_o, None, None, vertices, &top, None)
+}
+
+// Tailoring: lapels, buttoned overlaps, an upper collar, welt pockets and a belt.
+
+/// How far a single-breasted front extends past the centre line, metres (on a 1.75 m body).
+const SB_EXTENSION: f64 = 0.02;
+/// How far a double-breasted front extends past it (a peacoat's or trench coat's 6.5 to 7.5).
+const DB_EXTENSION: f64 = 0.07;
+/// How far beyond the neck point the roll line crosses the shoulder line: the upper collar's
+/// stand, which the lapel rolls round.
+const ROLL_STAND: f64 = 0.025;
+/// How far below that crossing the gorge (the collar's seam) meets the roll line.
+const GORGE_DROP: f64 = 0.03;
+/// The lapel's fold along its roll line: turned out over the chest, 30° from flat against it,
+/// as a polo's collar is turned down (above 180° a crease folds away from the side the faces'
+/// normal points to, which on a front wrapped round the body is its inside).
+const LAPEL_FOLD_ANGLE: f64 = super::polo::ROLL_FOLD_ANGLE;
+/// The lapel's crease, times the fabric's bending stiffness. At 15 the CPU solver rejected a
+/// step of the trench coat (zero separation) within 0.45 s; at 8 its lapel turned out over the
+/// chest to 12–85° from it (180 flat) in that time.
+const LAPEL_FOLD_STRENGTH: f64 = 8.;
+/// The upper collar's stand and fall, how far its ends run on past the gorge, and its crease.
+const TAILORED_STAND: f64 = 0.03;
+const TAILORED_FALL: f64 = 0.04;
+const COLLAR_TAB: f64 = 0.03;
+const COLLAR_FOLD_STRENGTH: f64 = 5.;
+/// How far the upper collar starts from the avatar, metres (a polo collar's).
+const COLLAR_CLEAR: f64 = 0.012;
+/// A coat's buttons and buttonholes, metres.
+const COAT_BUTTON: f64 = 0.022;
+const COAT_BUTTONHOLE: f64 = 0.003;
+/// How far from a button's centre the tacks round its rim hold the layers, metres.
+const BUTTON_RIM: f64 = 0.008;
+/// How far apart a tailored front's rows of buttons are (on a 1.75 m body).
+const BUTTON_ROWS: f64 = 0.10;
+/// A welt, across and deep (on a 1.75 m body), and how far outside its front it starts.
+const WELT: (f64, f64) = (0.14, 0.022);
+const WELT_OFFSET: f64 = 0.008;
+/// A belt's width (on a 1.75 m body), and how far it starts from the avatar and from every
+/// piece round it.
+const BELT_WIDTH: f64 = 0.048;
+const BELT_CLEAR: f64 = 0.015;
+
+/// What cutting a tailored front decided, for the pieces drafted on it.
+pub(super) struct Tailoring {
+    /// How far each front runs on past the centre line.
+    ext: f64,
+    /// How far from the centre line the buttons reach.
+    button_reach: f64,
+}
+
+/// Whether a closed ring of points crosses itself.
+fn simple(ring: &[DVec2]) -> bool {
+    let n = ring.len();
+    let crosses = |a: DVec2, b: DVec2, c: DVec2, e: DVec2| {
+        let d1 = (b - a).perp_dot(c - a);
+        let d2 = (b - a).perp_dot(e - a);
+        let d3 = (e - c).perp_dot(a - c);
+        let d4 = (e - c).perp_dot(b - c);
+        d1 * d2 < 0. && d3 * d4 < 0.
+    };
+    (0..n).all(|i| {
+        (i + 2..n).all(|j| {
+            (i == 0 && j == n - 1)
+                || !crosses(ring[i], ring[(i + 1) % n], ring[j], ring[(j + 1) % n])
+        })
+    })
+}
+
+/// Points of a drafted piece in the world, where it starts: its outline every `step` and a
+/// grid over its inside, bent by its wrap and placed by its placement.
+fn world_points(d: &Draft, id: &str, step: f64) -> Vec<DVec3> {
+    let p = d.piece(id);
+    let ring = style::ring(&p.outline);
+    let n = ring.len();
+    let mut pts: Vec<DVec2> = Vec::new();
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + 1) % n]);
+        let k = (a.distance(b) / step).ceil().max(1.) as usize;
+        pts.extend((0..k).map(|j| a.lerp(b, j as f64 / k as f64)));
+    }
+    let (lo, hi) = ring.iter().fold(
+        (DVec2::splat(f64::INFINITY), DVec2::splat(f64::NEG_INFINITY)),
+        |(l, h), q| (l.min(*q), h.max(*q)),
+    );
+    for i in 0..=((hi.x - lo.x) / step).ceil() as usize {
+        for j in 0..=((hi.y - lo.y) / step).ceil() as usize {
+            let q = lo + DVec2::new(i as f64 * step, j as f64 * step);
+            if inside(&ring, q) {
+                pts.push(q);
+            }
+        }
+    }
+    let placed = d.sleeves.iter().find(|(s, ..)| s == id);
+    let wrap = d.wraps.iter().find(|(s, _)| s == id).map(|w| w.1);
+    pts.into_iter()
+        .map(|q| {
+            let local = DVec3::new(q.x, -q.y, 0.);
+            match placed {
+                Some((_, pl, w)) => pl.transform(w.map_or(local, |w| w.bend(local))),
+                None => p.origin + wrap.map_or(local, |w| w.bend(local)),
+            }
+        })
+        .collect()
+}
+
+/// Cuts the shell's open fronts over for a tailored front: each runs on `ext` past the centre
+/// line to a straight front edge up to the break point (the top button), and above it its
+/// lapel is cut on, drafted along the roll line from the break point to the stand's height
+/// beyond the neck point: the lapel's edge to its point, its top to the notch, and the gorge
+/// back to the roll line. The rest of the gorge runs on from there to the neck point, where
+/// the upper collar is sewn. The roll line is an internal line folded outward
+/// ([`LAPEL_FOLD_ANGLE`]). The over front (`bodice-front-right`, the wearer's left, lapped as a
+/// man's coat) starts a layer ([`LAYER_GAP`]) outside the under front, on the same wrap made
+/// that much larger, and on a simulation layer above it. Buttons are sewn below the break
+/// point and fastened to buttonholes by tacks (at the centre and round the rim of each
+/// button): one column on the centre line, or two (the
+/// over front's buttonholes to the under front's buttons on the wearer's right, the over
+/// front's buttons to buttonholes in the under front's extension on the wearer's left).
+fn tailor_fronts(
+    d: &mut Draft,
+    body: &Body,
+    b: &Block,
+    double: bool,
+    lapel: LapelStyle,
+    torso: &TorsoWrap,
+) -> Result<Tailoring, String> {
+    let s = body.scale();
+    let ext = if double { DB_EXTENSION } else { SB_EXTENSION } * s;
+    let (fr, fl) = ("bodice-front-right", "bodice-front-left");
+    let front = d.piece(fr).clone();
+    let o = &front.outline;
+    let find = |name: &str| {
+        o.iter()
+            .position(|sg| sg.name == name)
+            .ok_or_else(|| format!("A tailored front is cut from a shell with a {name}"))
+    };
+    let (i_sh, i_hem) = (find("shoulder-right")?, find("hem-right")?);
+    if i_hem < i_sh + 3 {
+        return Err("A tailored front is cut from a shoulder, an armhole and a side".into());
+    }
+    let neck = o[i_sh].at;
+    let shoulder = o[i_sh + 1].at;
+    let e = o[i_hem].at.y;
+    // The break point: the top button, midway between bust and waist on a double-breasted
+    // front, just over the waist on a single-breasted one.
+    let wanted = if double {
+        0.5 * (b.bust_y + b.waist_y)
+    } else {
+        b.waist_y - 0.02 * s
+    };
+    let (lo, hi) = (neck.y + 0.15 * s, e - 0.22 * s);
+    if lo > hi {
+        return Err(
+            "This jacket is too short for lapels above a buttoned front: give a longer length"
+                .into(),
+        );
+    }
+    let yb = wanted.clamp(lo, hi);
+    let bp = DVec2::new(-ext, yb);
+    let along = (shoulder - neck).normalize_or(DVec2::X);
+    let roll_top = neck - along * ROLL_STAND * s;
+    let dir = (roll_top - bp).normalize();
+    // The lapel's side of the roll line: toward the front's edge (−x) and up.
+    let n = DVec2::new(dir.y, -dir.x);
+    let l = bp.distance(roll_top) - GORGE_DROP * s;
+    let at = |a: f64, c: f64| bp + dir * a + n * c;
+    let gorge = at(l, 0.);
+    let width = (match lapel {
+        LapelStyle::Notched => 0.08,
+        LapelStyle::Peaked => 0.09,
+    } + if double { 0.01 } else { 0. })
+        * s;
+    // The lapel's point and the notch, along the roll line and out from it.
+    let ((ap, cp), (aq, cq)) = match lapel {
+        LapelStyle::Notched => ((l - 0.045 * s, width), (l - 0.01 * s, width - 0.04 * s)),
+        LapelStyle::Peaked => (
+            (l + 0.005 * s, width + 0.01 * s),
+            (l - 0.02 * s, width - 0.035 * s),
+        ),
+    };
+    let (p, q) = (at(ap, cp), at(aq, cq));
+    let belly = 0.006 * s;
+    let mut right: Vec<Seg> = o[i_sh..=i_hem].to_vec();
+    right.push(seg(-ext, e, "front-edge-right"));
+    right.push(curved(
+        bp,
+        "lapel-edge-right",
+        at(ap / 3., cp / 3. + belly),
+        at(2. * ap / 3., 2. * cp / 3. + belly),
+    ));
+    right.push(seg(p.x, p.y, "lapel-top-right"));
+    right.push(seg(q.x, q.y, "lapel-gorge-right"));
+    right.push(seg(gorge.x, gorge.y, "gorge-right"));
+    if !simple(&style::ring(&right)) {
+        return Err("This avatar's proportions leave no room for lapels on this front".into());
+    }
+    let left = mirror_path(&right, right[0].at);
+    let roll = [bp + dir * 0.01 * s, bp + dir * (l - 0.01 * s)];
+    for (id, points) in [(fr, roll), (fl, roll.map(super::flip))] {
+        d.lines.push((
+            id.into(),
+            InternalLine {
+                id: "roll-line".into(),
+                points: points.to_vec(),
+                tangents: vec![DVec2::ZERO; 2],
+                closed: false,
+                group: None,
+            },
+        ));
+        d.line_folds.push(LineFold {
+            panel: id.into(),
+            line: "roll-line".into(),
+            angle: LAPEL_FOLD_ANGLE,
+            strength: LAPEL_FOLD_STRENGTH,
+        });
+    }
+    // Both fronts on the torso's wrap from the centre line, as deep as the one that needs it
+    // most; the over front a layer further out all round.
+    let origin = DVec3::new(0., front.origin.y, 0.);
+    let (wr, zr) = torso.of(true, &right, origin);
+    let (wl, zl) = torso.of(true, &left, origin);
+    let (under, z_under) = if zr >= zl { (wr, zr) } else { (wl, zl) };
+    let over = PanelWrap {
+        radius_m: under.radius_m + LAYER_GAP,
+        half_width_m: under.half_width_m.map(|a| a + LAYER_GAP),
+        ..under
+    };
+    d.wraps.retain(|(id, _)| id != fr && id != fl);
+    d.wraps.push((fr.into(), over));
+    d.wraps.push((fl.into(), under));
+    for piece in &mut d.pieces {
+        if piece.id == fr {
+            piece.outline = right.clone();
+            piece.origin = DVec3::new(0., front.origin.y, z_under + LAYER_GAP);
+            piece.layer = 1;
+        } else if piece.id == fl {
+            piece.outline = left.clone();
+            piece.origin = DVec3::new(0., front.origin.y, z_under);
+        }
+    }
+    // Buttons, below the break point.
+    let rows: Vec<f64> = (0..if double { 3 } else { 2 })
+        .map(|k| yb + 0.015 * s + BUTTON_ROWS * s * f64::from(k))
+        .filter(|y| *y <= e - 0.08 * s)
+        .collect();
+    if rows.is_empty() {
+        return Err("This jacket is too short for buttons below its lapels".into());
+    }
+    let c = (ext - 0.025 * s).max(0.);
+    // (x, the button's piece, the buttonhole's).
+    let columns: Vec<(f64, &str, &str)> = if double {
+        vec![(-c, fl, fr), (c, fr, fl)]
+    } else {
+        vec![(0., fl, fr)]
+    };
+    let half = COAT_BUTTON / 2. + 0.0015;
+    for (j, (x, on, hole_in)) in columns.iter().enumerate() {
+        for (k, y) in rows.iter().enumerate() {
+            let centre = DVec2::new(*x, *y);
+            let button = format!("front-button-{}-{}", j + 1, k + 1);
+            let hole = format!("front-buttonhole-{}-{}", j + 1, k + 1);
+            d.trims.push(DraftTrim {
+                id: button.clone(),
+                piece: (*on).into(),
+                kind: TrimKind::Button {
+                    center_m: centre,
+                    diameter_m: COAT_BUTTON,
+                },
+            });
+            d.trims.push(DraftTrim {
+                id: hole.clone(),
+                piece: (*hole_in).into(),
+                kind: TrimKind::Buttonhole {
+                    start_m: centre - DVec2::new(half, 0.),
+                    end_m: centre + DVec2::new(half, 0.),
+                    width_m: COAT_BUTTONHOLE,
+                },
+            });
+            d.named_tacks.push((
+                format!("{FASTEN_PREFIX}{button}:{hole}"),
+                ((*on).into(), centre),
+                ((*hole_in).into(), centre),
+            ));
+            // The button holds the layers over its face: four more tacks round its rim, named
+            // as its fastening so unfastening takes them off with it. With the centre's tack
+            // alone (500 N/m) the double-breasted overlap of a knee-length cotton trench coat
+            // opened from 12.7 to 14–22 mm in 0.45 s on the CPU; with the rim's, it closed to
+            // 0.2–1.6 mm.
+            for (m, off) in [DVec2::X, DVec2::NEG_X, DVec2::Y, DVec2::NEG_Y]
+                .into_iter()
+                .enumerate()
+            {
+                let q = centre + off * BUTTON_RIM;
+                d.named_tacks.push((
+                    format!("{FASTEN_PREFIX}{button}:{hole}:rim-{}", m + 1),
+                    ((*on).into(), q),
+                    ((*hole_in).into(), q),
+                ));
+            }
+        }
+    }
+    d.built.push(format!(
+        "the fronts lapped {:.1} cm past the centre, {} button{} in {} below {} lapels rolling \
+         from the top button {:.0} cm under the shoulder line",
+        ext * 100.,
+        rows.len() * columns.len(),
+        if rows.len() * columns.len() == 1 {
+            ""
+        } else {
+            "s"
+        },
+        if double { "two columns" } else { "one column" },
+        match lapel {
+            LapelStyle::Notched => "notched",
+            LapelStyle::Peaked => "peaked",
+        },
+        yb * 100.
+    ));
+    Ok(Tailoring {
+        ext,
+        button_reach: if double { c + COAT_BUTTON / 2. } else { ext },
+    })
+}
+
+/// Redraws the back's neckline as straight lines: each half three chords of its curve, so
+/// the upper collar's seam measures exactly as long on both sides.
+fn straighten_back_neck(d: &mut Draft, back: &str) -> Result<(), String> {
+    let piece = d
+        .pieces
+        .iter_mut()
+        .find(|p| p.id == back)
+        .ok_or("the shell has a back")?;
+    let o = &mut piece.outline;
+    for (name, names) in [
+        ("neck-left", ["neck-end-left", "neck-mid-left", "neck-left"]),
+        (
+            "neck-right",
+            ["neck-right", "neck-mid-right", "neck-end-right"],
+        ),
+    ] {
+        let i = o
+            .iter()
+            .position(|sg| sg.name == name)
+            .ok_or("the back has a neckline")?;
+        let (a, z) = (o[i].at, o[(i + 1) % o.len()].at);
+        let point = |t: f64| match o[i].bend {
+            Some([c1, c2]) => style::cubic(a, c1, c2, z, t),
+            None => a.lerp(z, t),
+        };
+        let (p1, p2) = (point(1. / 3.), point(2. / 3.));
+        o.splice(
+            i..=i,
+            [
+                seg(a.x, a.y, names[0]),
+                seg(p1.x, p1.y, names[1]),
+                seg(p2.x, p2.y, names[2]),
+            ],
+        );
+    }
+    Ok(())
+}
+
+/// A ring round the neck for the upper collar (`length` long, `height` tall), as a polo's
+/// collar starts: its frame faces out at the back, its middle at the centre back, its ends
+/// brought round to the front by an elliptical wrap, where they stop apart. Of the rings above
+/// `top` (the highest point of the shell), the least lifted, then the narrowest, then the least
+/// moved forward or back that keeps it [`COLLAR_CLEAR`] from the avatar's vertices and from
+/// `others`. Returns its placement (for its top at the returned height) and wrap.
+fn collar_ring(
+    body: &Body,
+    vertices: Option<&[DVec3]>,
+    others: &[DVec3],
+    length: f64,
+    height: f64,
+    top: f64,
+) -> (Placement, PanelWrap) {
+    let s = body.scale();
+    let make = |a: f64, b: f64, zc: f64, top: f64| {
+        (
+            Placement {
+                translation: DVec3::new(length / 2., top, zc - b),
+                rotation_degrees: DVec3::new(0., 180., 0.),
+            },
+            PanelWrap {
+                axis_x_m: length / 2.,
+                radius_m: b,
+                max_angle_degrees: 180.,
+                half_width_m: Some(a),
+                taper_per_m: None,
+            },
+        )
+    };
+    let base = body.shoulder_y;
+    let neck: Vec<DVec3> = vertices
+        .unwrap_or_default()
+        .iter()
+        .filter(|v| v.y > base && v.y < base + 0.12 * s && v.x.abs() < 0.09 * s)
+        .copied()
+        .collect();
+    let (ax, front, back) = if neck.is_empty() {
+        let zc = (body.torso_z[0] + body.torso_z[1]) / 2.;
+        let zc = if zc.is_finite() { zc } else { 0. };
+        (0.06 * s, zc + 0.06 * s, zc - 0.06 * s)
+    } else {
+        neck.iter()
+            .fold((0f64, f64::NEG_INFINITY, f64::INFINITY), |(x, f, k), v| {
+                (x.max(v.x.abs()), f.max(v.z), k.min(v.z))
+            })
+    };
+    let perimeter = |a: f64, b: f64| {
+        let h = ((a - b) / (a + b)).powi(2);
+        std::f64::consts::PI * (a + b) * (1. + 3. * h / (10. + (4. - 3. * h).sqrt()))
+    };
+    let near: Vec<DVec3> = vertices
+        .unwrap_or_default()
+        .iter()
+        .chain(others)
+        .filter(|v| v.y > base - 0.06 && v.y < top + height + 0.15 && v.x.abs() < 0.35)
+        .copied()
+        .collect();
+    let samples: Vec<DVec2> = {
+        let (nx, ny) = (
+            (length / 0.015).ceil() as usize,
+            (height / 0.012).ceil().max(1.) as usize,
+        );
+        (0..=nx)
+            .flat_map(|i| {
+                (0..=ny).map(move |j| {
+                    DVec2::new(length * i as f64 / nx as f64, height * j as f64 / ny as f64)
+                })
+            })
+            .collect()
+    };
+    let clear = |(placement, wrap): &(Placement, PanelWrap)| {
+        let least = COLLAR_CLEAR * COLLAR_CLEAR;
+        samples.iter().all(|p| {
+            let w = placement.transform(wrap.bend(DVec3::new(p.x, -p.y, 0.)));
+            near.iter().all(|v| v.distance_squared(w) >= least)
+        })
+    };
+    let a0 = ax + COLLAR_CLEAR + 0.005;
+    let b0 = (front - back) / 2. + COLLAR_CLEAR + 0.005;
+    let zc0 = (front + back) / 2.;
+    for lift in [0.008, 0.018, 0.03, 0.045, 0.06] {
+        for grow in 0..20 {
+            let g = 0.006 * f64::from(grow);
+            let (mut a, mut b) = (a0 + g, b0 + g);
+            while perimeter(a, b) < length + 0.015 {
+                a += 0.002;
+                b += 0.002;
+            }
+            for forward in [0, 1, -1, 2, -2, 3, 4] {
+                let candidate = make(a, b, zc0 + 0.008 * f64::from(forward), top + lift + height);
+                if clear(&candidate) {
+                    return candidate;
+                }
+            }
+        }
+    }
+    make(a0 + 0.03, b0 + 0.03, zc0, top + 0.08 + height)
+}
+
+/// The upper collar of a tailored jacket: one piece, a stand next to its seam and a fall over
+/// it with a roll line between them folded down ([`LAPEL_FOLD_ANGLE`]), sewn along the gorge of
+/// the under front, the back's neckline (redrawn straight) and the over front's gorge with no
+/// ease: every segment of the seam is straight, so its two sides are exactly as long. Its ends
+/// run [`COLLAR_TAB`] on past the gorge, unsewn: the lapel's top and the collar's end make the
+/// notch. It starts as an upright ring round the neck above the shell (see [`collar_ring`]);
+/// the lapels and the collar are folded by the simulation.
+fn lapel_collar(
+    d: &mut Draft,
+    body: &Body,
+    vertices: Option<&[DVec3]>,
+    _t: &Tailoring,
+) -> Result<(), String> {
+    let s = body.scale();
+    let (fr, fl, bk) = ("bodice-front-right", "bodice-front-left", "bodice-back");
+    straighten_back_neck(d, bk)?;
+    let mut chain = vec![r(fl, "gorge-left")];
+    for edge in [
+        "neck-end-left",
+        "neck-mid-left",
+        "neck-left",
+        "neck-right",
+        "neck-mid-right",
+        "neck-end-right",
+    ] {
+        chain.push(r(bk, edge));
+    }
+    chain.push(r(fr, "gorge-right"));
+    d.reversed.insert(r(fl, "gorge-left"));
+    d.reversed.insert(r(fr, "gorge-right"));
+    let length = chain_length(d, &chain);
+    let (stand, fall, tab) = (TAILORED_STAND * s, TAILORED_FALL * s, COLLAR_TAB * s);
+    let depth = stand + fall;
+    let flare = 0.05 * (length + 2. * tab);
+    let width = length + 2. * (tab + flare);
+    let top = [fr, fl, bk]
+        .iter()
+        .map(|id| {
+            let p = d.piece(id);
+            p.origin.y - top_of(p)
+        })
+        .fold(f64::NEG_INFINITY, f64::max);
+    let others: Vec<DVec3> = d
+        .sleeves
+        .iter()
+        .map(|(id, ..)| id.clone())
+        .collect::<Vec<_>>()
+        .iter()
+        .flat_map(|id| world_points(d, id, 0.015))
+        .collect();
+    let (placement, wrap) = collar_ring(body, vertices, &others, width, depth, top);
+    let id = "collar-upper";
+    d.pieces.push(Piece::new(
+        id,
+        "upper collar",
+        vec![
+            seg(0., 0., "free"),
+            seg(width, 0., "end-b"),
+            seg(width - flare, depth, "tab-b"),
+            seg(width - flare - tab, depth, "attach"),
+            seg(flare + tab, depth, "tab-a"),
+            seg(flare, depth, "end-a"),
+        ],
+        DVec3::ZERO,
+    ));
+    d.sleeves.push((id.into(), placement, Some(wrap)));
+    // Its attach edge runs from its +x end, which the ring brings round to the pattern's left
+    // (−x), as the chain does.
+    d.sew(
+        &format!("{id}-attach"),
+        chain,
+        vec![r(id, "attach")],
+        false,
+        false,
+    );
+    let inset = flare * fall / depth + 0.002;
+    d.lines.push((
+        id.into(),
+        InternalLine {
+            id: "roll-line".into(),
+            points: vec![DVec2::new(inset, fall), DVec2::new(width - inset, fall)],
+            tangents: vec![DVec2::ZERO; 2],
+            closed: false,
+            group: None,
+        },
+    ));
+    d.line_folds.push(LineFold {
+        panel: id.into(),
+        line: "roll-line".into(),
+        angle: LAPEL_FOLD_ANGLE,
+        strength: COLLAR_FOLD_STRENGTH,
+    });
+    d.meshing_edge.insert(id.into(), 0.012);
+    for seam in [
+        format!("{id}-attach"),
+        "shoulder-right".into(),
+        "shoulder-left".into(),
+    ] {
+        d.held.insert(seam);
+    }
+    d.built.push(format!(
+        "an upper collar {:.0} cm along its seam, a {:.1} cm stand and a {:.1} cm fall folded \
+         down at its roll line, sewn to the gorges and the back neckline",
+        length * 100.,
+        stand * 100.,
+        fall * 100.
+    ));
+    Ok(())
+}
+
+/// Welt pockets on the lower fronts, a little above the hip: each welt ([`WELT`]) is cut in
+/// the front's frame where it lies, starts [`WELT_OFFSET`] outside it on its wrap made that
+/// much larger and on the simulation layer above it, and is stitched along its ends and bottom
+/// to an internal line on the front (exactly as long), its top tacked down at three points.
+/// Clear of the buttons and the over front's edge, and 3 cm in from the side seam; a front
+/// with no room is left without one, with a note.
+fn welt_pockets(d: &mut Draft, body: &Body, t: Option<&Tailoring>) {
+    let s = body.scale();
+    let (ww, wh) = (WELT.0 * s, WELT.1 * s);
+    // On the under front, the over front's edge lies `ext` past the centre: a welt within a
+    // couple of centimetres of it held the edge (and the buttons near it) off the under front.
+    let inner = t.map_or(0.02 * s, |t| t.button_reach.max(t.ext) + 0.04 * s);
+    let mut made = 0;
+    for (host, side, sign) in [
+        ("bodice-front-right", "right", 1.),
+        ("bodice-front-left", "left", -1.),
+    ] {
+        let p = d.piece(host).clone();
+        let wrap = d.wraps.iter().find(|(id, _)| id == host).map(|w| w.1);
+        let side_seg = p
+            .outline
+            .iter()
+            .position(|q| q.name == format!("side-{side}"));
+        let (Some(wrap), Some(i)) = (wrap, side_seg) else {
+            continue;
+        };
+        let (a, z) = (p.outline[i].at, p.outline[(i + 1) % p.outline.len()].at);
+        let side_x = |y: f64| {
+            let u = ((y - a.y) / (z.y - a.y)).clamp(0., 1.);
+            (a.x + (z.x - a.x) * u).abs()
+        };
+        let e = a.y.max(z.y);
+        let yc = (body.shoulder_y - body.hip_y - 0.02 * s).min(e - 0.07 * s);
+        let (y0, y1) = (yc - wh / 2., yc + wh / 2.);
+        let outer = side_x(y0).min(side_x(y1)) - 0.03 * s;
+        if outer - inner < ww {
+            d.notes.push(format!(
+                "There is no room for a welt pocket on the {} front: left out",
+                if sign > 0. { "left" } else { "right" }
+            ));
+            continue;
+        }
+        let xc = (0.55 * side_x(yc)).clamp(inner + ww / 2., outer - ww / 2.);
+        let (x0, x1) = if sign > 0. {
+            (xc - ww / 2., xc + ww / 2.)
+        } else {
+            (-xc - ww / 2., -xc + ww / 2.)
+        };
+        let id = format!("welt-{side}");
+        let mut welt = Piece::new(
+            &id,
+            &format!("welt {side}"),
+            vec![
+                seg(x0, y0, "top"),
+                seg(x1, y0, "end-b"),
+                seg(x1, y1, "bottom"),
+                seg(x0, y1, "end-a"),
+            ],
+            p.origin + DVec3::Z * WELT_OFFSET,
+        );
+        welt.layer = p.layer + 1;
+        welt.grain = p.grain;
+        d.pieces.push(welt);
+        d.wraps.push((
+            id.clone(),
+            PanelWrap {
+                radius_m: wrap.radius_m + WELT_OFFSET,
+                half_width_m: wrap.half_width_m.map(|a| a + WELT_OFFSET),
+                ..wrap
+            },
+        ));
+        // The stitching on the front: the welt's right end, bottom and left end.
+        let line = format!("{id}-line");
+        d.lines.push((
+            host.into(),
+            InternalLine {
+                id: line.clone(),
+                points: vec![
+                    DVec2::new(x1, y0),
+                    DVec2::new(x1, y1),
+                    DVec2::new(x0, y1),
+                    DVec2::new(x0, y0),
+                ],
+                tangents: vec![DVec2::ZERO; 4],
+                closed: false,
+                group: None,
+            },
+        ));
+        d.sew(
+            &format!("{id}-stitch"),
+            vec![r(&id, "end-b"), r(&id, "bottom"), r(&id, "end-a")],
+            vec![r(host, &line)],
+            false,
+            false,
+        );
+        for k in 1..=3 {
+            let q = DVec2::new(x0 + ww * f64::from(k) / 4., y0 + 0.002);
+            d.named_tacks
+                .push((format!("{id}-top-{k}"), (id.clone(), q), (host.into(), q)));
+        }
+        d.meshing_edge.insert(id, 0.007);
+        made += 1;
+    }
+    if made > 0 {
+        d.built.push(format!(
+            "{} welt pocket{} {:.0} × {:.1} cm on the lower fronts",
+            made,
+            if made == 1 { "" } else { "s" },
+            ww * 100.,
+            wh * 100.
+        ));
+    }
+}
+
+/// A belt round the coat at the waist: as long as the waist with the ease the layers under it
+/// take (`2π` times how far the shell starts off the body and two layers' gaps), [`BELT_WIDTH`]
+/// wide and interfaced. It starts as an upright elliptical ring round the coat (its middle at
+/// the centre back, its ends stopping apart at the front, where they are sewn to each other),
+/// grown from round the outermost front and the back until it is [`BELT_CLEAR`] from the
+/// avatar and from every piece drafted (sleeves and cuffs too), on the simulation layer above
+/// the fronts, and tacked to the back at its centre and near its sides (belt loops). Where the
+/// arms leave no room for it, it is left out with a note.
+fn belt(
+    d: &mut Draft,
+    body: &Body,
+    b: &Block,
+    vertices: Option<&[DVec3]>,
+    torso: &TorsoWrap,
+    t: Option<&Tailoring>,
+) {
+    let s = body.scale();
+    let w = BELT_WIDTH * s;
+    let length = body.waist + std::f64::consts::TAU * (SIDE_CLEARANCE + 2. * LAYER_GAP);
+    let top = body.waist_y + w / 2.;
+    let (lo, hi) = (top - w - BELT_CLEAR - 0.01, top + BELT_CLEAR + 0.01);
+    let front_z = d.piece("bodice-front-right").origin.z;
+    let back_z = d.piece("bodice-back").origin.z;
+    let a0 = torso.a + if t.is_some() { LAYER_GAP } else { 0. } + BELT_CLEAR;
+    let zm = (front_z + back_z) / 2.;
+    let b0 = (front_z - back_z) / 2. + BELT_CLEAR;
+    // What it starts clear of, near its height, leaving out what lies deep inside the ring it
+    // starts from (the torso under the shell).
+    let deep = |v: &DVec3| (v.x / a0).powi(2) + ((v.z - zm) / b0).powi(2) < 0.64;
+    let ids: Vec<String> = d.pieces.iter().map(|p| p.id.clone()).collect();
+    let near: Vec<DVec3> = vertices
+        .unwrap_or_default()
+        .iter()
+        .copied()
+        .chain(ids.iter().flat_map(|id| world_points(d, id, 0.01)))
+        .filter(|v| v.y > lo && v.y < hi && !deep(v))
+        .collect();
+    let perimeter = |a: f64, b: f64| {
+        let h = ((a - b) / (a + b)).powi(2);
+        std::f64::consts::PI * (a + b) * (1. + 3. * h / (10. + (4. - 3. * h).sqrt()))
+    };
+    const N: usize = 720;
+    // The nearest point too close to the ring (a, bz), and whether it lies inside it.
+    let fails = |a: f64, bz: f64| -> Option<bool> {
+        let ring: Vec<DVec2> = (0..N)
+            .map(|k| {
+                let th = std::f64::consts::TAU * k as f64 / N as f64;
+                DVec2::new(a * th.sin(), zm + bz * th.cos())
+            })
+            .collect();
+        near.iter().find_map(|v| {
+            let th = (v.x / a)
+                .atan2((v.z - zm) / bz)
+                .rem_euclid(std::f64::consts::TAU);
+            let k0 = (th / std::f64::consts::TAU * N as f64).round() as i64;
+            let p = DVec2::new(v.x, v.z);
+            let close = (-30..=30).any(|dk| {
+                let k = (k0 + dk).rem_euclid(N as i64) as usize;
+                ring[k].distance_squared(p) < BELT_CLEAR * BELT_CLEAR
+            });
+            close.then(|| (v.x / a).powi(2) + ((v.z - zm) / bz).powi(2) < 1.)
+        })
+    };
+    let (mut a, mut bz) = (a0, b0);
+    let mut placed = false;
+    for _ in 0..200 {
+        while perimeter(a, bz) < length + 0.02 {
+            a += 0.003;
+            bz += 0.003;
+        }
+        match fails(a, bz) {
+            None => {
+                placed = true;
+                break;
+            }
+            // Something inside it too close (the shell): grow it.
+            Some(true) => {
+                a += 0.003;
+                bz += 0.003;
+            }
+            // Something outside it (an arm): there is no room.
+            Some(false) => break,
+        }
+    }
+    if !placed {
+        d.notes.push(
+            "There is no room between the arms and the coat for a belt to start clear of both: \
+             the belt was left out"
+                .into(),
+        );
+        return;
+    }
+    let placement = Placement {
+        translation: DVec3::new(length / 2., top, zm - bz),
+        rotation_degrees: DVec3::new(0., 180., 0.),
+    };
+    let wrap = PanelWrap {
+        axis_x_m: length / 2.,
+        radius_m: bz,
+        max_angle_degrees: 180.,
+        half_width_m: Some(a),
+        taper_per_m: None,
+    };
+    let id = "belt";
+    let mut piece = Piece::new(
+        id,
+        "belt",
+        vec![
+            seg(0., 0., "top"),
+            seg(length, 0., "end-b"),
+            seg(length, w, "bottom"),
+            seg(0., w, "end-a"),
+        ],
+        DVec3::ZERO,
+    );
+    piece.layer = d.piece("bodice-front-right").layer + 1;
+    d.pieces.push(piece);
+    d.sleeves.push((id.into(), placement.clone(), Some(wrap)));
+    d.meshing_edge.insert(id.into(), 0.012);
+    d.sew(
+        "belt-closing",
+        vec![r(id, "end-b")],
+        vec![r(id, "end-a")],
+        true,
+        false,
+    );
+    // Belt loops: tacked to the back at its centre and near its side seams, at the belt's
+    // middle line.
+    let back = d.piece("bodice-back").clone();
+    let bwrap = d
+        .wraps
+        .iter()
+        .find(|(p, _)| p == "bodice-back")
+        .map(|w| w.1);
+    let yf = body.shoulder_y - (top - w / 2.);
+    let xs = back
+        .outline
+        .iter()
+        .position(|q| q.name == "side-right")
+        .map_or(b.chest, |i| {
+            let (p, q) = (
+                back.outline[i].at,
+                back.outline[(i + 1) % back.outline.len()].at,
+            );
+            let u = ((yf - p.y) / (q.y - p.y)).clamp(0., 1.);
+            (p.x + (q.x - p.x) * u).abs()
+        });
+    for (name, x) in [
+        ("belt-loop-back", 0.),
+        ("belt-loop-right", 0.8 * xs),
+        ("belt-loop-left", -0.8 * xs),
+    ] {
+        let local = DVec3::new(x, -yf, 0.);
+        let target = back.origin + bwrap.map_or(local, |w| w.bend(local));
+        let n = 400;
+        let u = (0..=n)
+            .map(|k| length * k as f64 / n as f64)
+            .min_by(|u, v| {
+                let at = |x: f64| {
+                    placement
+                        .transform(wrap.bend(DVec3::new(x, -w / 2., 0.)))
+                        .distance_squared(target)
+                };
+                at(*u).total_cmp(&at(*v))
+            })
+            .unwrap_or(length / 2.);
+        d.named_tacks.push((
+            name.into(),
+            (id.into(), DVec2::new(u, w / 2.)),
+            ("bodice-back".into(), DVec2::new(x, yf)),
+        ));
+    }
+    d.built.push(format!(
+        "a belt {:.0} cm long and {:.1} cm wide round the waist, closed at the front and held by \
+         three belt loops",
+        length * 100.,
+        w * 100.
+    ));
 }

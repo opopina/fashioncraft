@@ -50,6 +50,11 @@ licence beside it: Inter (`OFL-Inter.txt`, The Inter Project Authors), Archivo
 (`OFL-Archivo.txt`, The Archivo Project Authors) and Geist Mono (`OFL-GeistMono.txt`, The Geist
 Project Authors). They are embedded in the studio binary unchanged.
 
+Noto Sans SC Regular (`NotoSansSC-Regular.otf`), the simplified Chinese face behind them for the
+Chinese interface, is Noto Sans CJK from [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk)
+(`Sans/SubsetOTF/SC`, version 2.004): Copyright 2014-2021 Adobe, under the SIL Open Font License
+1.1, kept beside it as `OFL-NotoSansSC.txt`. It is embedded unchanged too.
+
 ## App icon
 
 The FashionCraft icon's drawing (`assets/branding/source/vicuna-chatgpt.webp`) was generated with

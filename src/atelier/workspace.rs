@@ -600,8 +600,9 @@ type Face<'a> = (
 );
 
 /// ArtCraft's typefaces: Inter for text, Archivo for display type and Geist Mono for
-/// monospaced text, each at the weight (and width) ArtCraft's apps use. egui's own faces stay
-/// behind them, for the symbols and emoji these lack.
+/// monospaced text, each at the weight (and width) ArtCraft's apps use. Noto Sans SC stands
+/// behind each of them for the Chinese interface text, then egui's own faces, for the symbols
+/// and emoji these lack.
 fn install_fonts(ctx: &egui::Context) {
     use egui::{FontData, FontFamily, FontTweak, epaint::text::VariationCoords};
     use std::sync::Arc;
@@ -617,12 +618,25 @@ fn install_fonts(ctx: &egui::Context) {
         env!("CARGO_MANIFEST_DIR"),
         "/assets/fonts/GeistMono-Variable.ttf"
     ));
+    const NOTO_SANS_SC: &[u8] = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/assets/fonts/NotoSansSC-Regular.otf"
+    ));
     let mut fonts = egui::FontDefinitions::default();
     let fallback = fonts
         .families
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
+    // It draws a character only where the face before it has none: Latin text keeps its
+    // typeface, and a line's height stays the face's own.
+    fonts.font_data.insert(
+        "NotoSansSC".to_owned(),
+        Arc::new(FontData::from_static(NOTO_SANS_SC).tweak(FontTweak {
+            subpixel_binning: Some(false),
+            ..Default::default()
+        })),
+    );
     let faces: [Face<'_>; 3] = [
         (
             "Inter",
@@ -654,7 +668,7 @@ fn install_fonts(ctx: &egui::Context) {
             name.to_owned(),
             Arc::new(FontData::from_static(bytes).tweak(tweak)),
         );
-        let mut stack = vec![name.to_owned()];
+        let mut stack = vec![name.to_owned(), "NotoSansSC".to_owned()];
         stack.extend(fallback.iter().cloned());
         fonts.families.insert(family, stack);
     }

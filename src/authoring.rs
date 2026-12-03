@@ -5098,6 +5098,35 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
             edge_b,
             notch_b,
         } => {
+            let mut both_duplicate = true;
+            for (panel_id, edge_name, notch) in
+                [(&panel_a, &edge_a, &notch_a), (&panel_b, &edge_b, &notch_b)]
+            {
+                let p = template
+                    .panels
+                    .iter()
+                    .find(|p| &p.id == panel_id)
+                    .ok_or("Panel not found")?;
+                let polygon = p
+                    .polygon
+                    .as_ref()
+                    .ok_or("This panel has no editable contour")?;
+                let points = polygon
+                    .closed_boundary(edge_name)
+                    .ok_or("A notch needs a named outer or hole boundary")?;
+                let total_len_m = markings::polyline_length(&points);
+                markings::validate_notch(notch, total_len_m)?;
+                let has_dup = polygon.notches.get(edge_name).is_some_and(|list| {
+                    list.iter().any(|existing| {
+                        existing.kind == notch.kind
+                            && (existing.at - notch.at).abs() * total_len_m <= 0.0005
+                    })
+                });
+                both_duplicate &= has_dup;
+            }
+            if both_duplicate {
+                return Err("A matched notch pair is already at this seam position".into());
+            }
             for (panel_id, edge_name, notch) in
                 [(&panel_a, &edge_a, &notch_a), (&panel_b, &edge_b, &notch_b)]
             {
@@ -5110,10 +5139,6 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                     .polygon
                     .as_mut()
                     .ok_or("This panel has no editable contour")?;
-                let points = polygon
-                    .closed_boundary(edge_name)
-                    .ok_or("A notch needs a named outer or hole boundary")?;
-                markings::validate_notch(notch, markings::polyline_length(&points))?;
                 polygon
                     .notches
                     .entry(edge_name.clone())

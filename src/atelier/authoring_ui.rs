@@ -433,6 +433,25 @@ fn markings_mm_field(
     response.changed()
 }
 
+/// The following closed boundary edge on the same outer or hole loop as `name`.
+fn next_closed_edge<'a>(polygon: &'a PolygonPattern, name: &str) -> Option<&'a str> {
+    if let Some(i) = polygon.edges.iter().position(|e| e == name) {
+        return polygon
+            .edges
+            .get((i + 1) % polygon.edges.len())
+            .map(String::as_str);
+    }
+    for hole in &polygon.holes {
+        if let Some(i) = hole.edges.iter().position(|e| e == name) {
+            return hole
+                .edges
+                .get((i + 1) % hole.edges.len())
+                .map(String::as_str);
+        }
+    }
+    None
+}
+
 /// Seam-allowance and notch inspector for one selected outer boundary. Draft
 /// edits are local until Apply/Add/Clear/Remove returns a command; Cancel
 /// restores the stored values. Keeping this independent of `Atelier` lets the
@@ -500,19 +519,43 @@ pub(super) fn marking_controls(
             ui.colored_label(ui.visuals().error_fg_color, error);
         }
     }
-    let current_corner = polygon.corner_treatment_of(name);
-    let mut selected_corner = current_corner;
+    let current_start = polygon.corner_treatment_of(name);
+    let mut selected_start = current_start;
     ui.horizontal(|ui| {
-        ui.label(i18n::tr_ui("Corner"));
+        ui.label(i18n::tr_ui("Start corner"));
         let combo = egui::ComboBox::from_id_salt(("markings-corner", panel, name))
-            .selected_text(i18n::tr_ui(current_corner.label()))
+            .selected_text(i18n::tr_ui(current_start.label()))
             .show_ui(ui, |ui| {
-                for option in CornerTreatment::ALL {
-                    ui.selectable_value(&mut selected_corner, option, i18n::tr_ui(option.label()));
+                for option in CornerTreatment::START_OPTIONS {
+                    ui.selectable_value(&mut selected_start, option, i18n::tr_ui(option.label()));
                 }
             });
         markings_mark(ui, &combo.response, "markings.corner", targets);
     });
+    let next_edge = next_closed_edge(polygon, name).map(str::to_owned);
+    let mut end_corner_change: Option<(String, CornerTreatment)> = None;
+    if let Some(next) = &next_edge {
+        let current_end = polygon.corner_treatment_of(next);
+        let mut selected_end = current_end;
+        ui.horizontal(|ui| {
+            ui.label(i18n::tr_ui("End corner"));
+            let combo = egui::ComboBox::from_id_salt(("markings-corner-end", panel, next))
+                .selected_text(i18n::tr_ui(current_end.end_label()))
+                .show_ui(ui, |ui| {
+                    for option in CornerTreatment::END_OPTIONS {
+                        ui.selectable_value(
+                            &mut selected_end,
+                            option,
+                            i18n::tr_ui(option.end_label()),
+                        );
+                    }
+                });
+            markings_mark(ui, &combo.response, "markings.corner_end", targets);
+        });
+        if selected_end != current_end {
+            end_corner_change = Some((next.clone(), selected_end));
+        }
+    }
 
     ui.strong(t("Notches"));
     ui.small(t("Marks the sewing line; the cut edge is drawn unmarked."));
@@ -561,11 +604,17 @@ pub(super) fn marking_controls(
             edge: name.to_string(),
             width_m: 0.,
         });
-    } else if selected_corner != current_corner {
+    } else if selected_start != current_start {
         command = Some(Command::SetCornerTreatment {
             panel: panel.to_string(),
             edge: name.to_string(),
-            treatment: selected_corner,
+            treatment: selected_start,
+        });
+    } else if let Some((edge, treatment)) = end_corner_change {
+        command = Some(Command::SetCornerTreatment {
+            panel: panel.to_string(),
+            edge,
+            treatment,
         });
     } else if add.clicked() {
         command = Some(Command::SetNotch {

@@ -1219,7 +1219,7 @@ pub(super) fn unfold(
             let prev_edge = &polygon.edges[(j + n - 1) % n];
             whole
                 .corner_treatments
-                .insert(mirror_name[prev_edge].clone(), treatment);
+                .insert(mirror_name[prev_edge].clone(), treatment.reversed());
         }
     }
     for hole in &polygon.holes {
@@ -1229,7 +1229,7 @@ pub(super) fn unfold(
                 let prev_edge = &hole.edges[(j + m - 1) % m];
                 whole
                     .corner_treatments
-                    .insert(mirror_name[prev_edge].clone(), treatment);
+                    .insert(mirror_name[prev_edge].clone(), treatment.reversed());
             }
         }
     }

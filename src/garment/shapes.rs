@@ -123,14 +123,14 @@ pub fn mirror(poly: &mut PolygonPattern, axis: MirrorAxis, size: DVec2) {
         let mut remapped = BTreeMap::new();
         for (k, edge) in old_edges.iter().enumerate() {
             if let Some(&treatment) = poly.corner_treatments.get(edge) {
-                remapped.insert(old_edges[(k + n - 1) % n].clone(), treatment);
+                remapped.insert(old_edges[(k + n - 1) % n].clone(), treatment.reversed());
             }
         }
         for h in &poly.holes {
             let m = h.edges.len();
             for (k, edge) in h.edges.iter().enumerate() {
                 if let Some(&treatment) = poly.corner_treatments.get(edge) {
-                    remapped.insert(h.edges[(k + m - 1) % m].clone(), treatment);
+                    remapped.insert(h.edges[(k + m - 1) % m].clone(), treatment.reversed());
                 }
             }
         }

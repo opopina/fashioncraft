@@ -54,7 +54,8 @@
   included in glTF, USD, OBJ and FBX, plus a photoreal GPU render.
 - **An Assistant that uses the AI you already have.** Claude Code, Codex (ChatGPT), Gemini CLI or
   Antigravity with your own login, an API key, or a local model. Every step it takes can be undone.
-- **Free and open.** MIT-licensed, on Windows, macOS and Linux, in English and Spanish.
+- **Free and open.** MIT-licensed, on Windows, macOS and Linux, in English, Spanish and Simplified
+  Chinese.
 
 ## See it in action
 
@@ -154,7 +155,8 @@ Materials, Avatar, Animation, Render, Display, Settings and Window.
   the 3D view.
 - **Workspace:** a dark desktop-studio interface: each view has a header and a tool band, display
   menus and the current tool's controls float over the view, and property rows carry info tips.
-  English and Spanish, a command palette, Python scripting and project recovery.
+  English, Spanish and Simplified Chinese, a command palette, Python scripting and project
+  recovery.
 
 ![The avatar library](docs/screenshots/avatar-library.png)
 

@@ -1,5 +1,17 @@
 # Repository handoff
 
+## Avatar hair and cut-out rendering — 3 December 2026
+
+Hair, eyebrows and eyelashes showed one-pixel holes, dark fringes and thinning at a distance on a
+1× Linux Vulkan display (`src/cloth.wgsl`, `src/render.rs`, `src/render/fabric_maps.rs`,
+`src/render/graphics.rs`; [fabric maps](fabric-maps-and-photoreal-render.md)). The opaque
+viewport pipeline now uses alpha to coverage when multisampled, with a pixel-wide coverage ramp
+and colour-only writes; avatar cut-out images are `LayerKind::Cutout` layers with alpha-weighted
+colour bleeding and coverage-preserving mipmaps; cut-out parts are lifted 0.8 mm toward the
+camera against depth fighting with the skin. Unit tests cover the bleeding, the alpha-weighted
+mips and the coverage of the bundled `bob02`, `ponytail01` and `short02` hair across mip levels
+1–5. Visual confirmation on a 1× Vulkan display and under Direct3D 12 is pending.
+
 ## Simplified Chinese interface — 3 December 2026
 
 `Language::Chinese` (`"chinese"` in `preferences.json`, also read as `"中文"`, `"简体中文"`,

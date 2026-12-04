@@ -43,14 +43,26 @@ fn vs_main(@location(0) clip: vec4<f32>, @location(1) normal: vec3<f32>,
     out.back = back;
     out.uv = uv;
     out.weave = weave;
-    out.position = view.projection * clip;
-    out.world = clip.xyz;
+    // A cut-out part (hair, eyebrows, eyelashes) lies on or within a millimetre of the skin:
+    // lift it 0.8 mm toward the camera so the skin never shows through it by depth fighting.
+    // The eye is a point in perspective (w = 1) and a direction in orthographic views (w = 0).
+    var world_pos = clip.xyz;
+    if map.w < 0.0 {
+        let to_eye = view.eye.xyz - clip.xyz * view.eye.w;
+        let dir = to_eye / max(length(to_eye), 0.000001);
+        world_pos = clip.xyz + dir * CUTOUT_LIFT;
+    }
+    out.position = view.projection * vec4f(world_pos, clip.w);
+    out.world = world_pos;
     out.roughness = roughness;
     out.normal = normal;
     out.color = color;
     out.barycentric = bary;
     return out;
 }
+
+// Lift of cut-out avatar parts toward the camera, in metres.
+const CUTOUT_LIFT: f32 = 0.0008;
 
 // Explicit custom optics use a bounded dielectric GGX highlight. This is a
 // presentation model, not a measured textile BRDF. Legacy/diagnostic colors
@@ -174,12 +186,23 @@ fn shade(in: VertexOut, front: bool) -> vec4<f32> {
     let metal_texel = textureSampleGrad(fabric_maps, fabric_sampler, uv, i32(max(in.extra.x, 0.0)), dmap_dx, dmap_dy).r;
     let opacity_texel = textureSampleGrad(fabric_maps, fabric_sampler, uv, i32(max(in.extra.y, 0.0)), dmap_dx, dmap_dy);
     let occlusion_texel = textureSampleGrad(fabric_maps, fabric_sampler, uv, i32(max(in.extra.w, 0.0)), dmap_dx, dmap_dy).r;
+    // Cut-outs as a coverage sharpened to about a pixel's width around the cut-off, which the
+    // pipeline turns into the samples covered (alpha to coverage): smooth edges instead of a
+    // stipple. The derivatives run in uniform control flow, before any discard.
+    let cut_alpha = image_rgba.a;
+    let cut_width = max(fwidth(cut_alpha), 0.0001);
+    let opacity = opacity_texel.r * opacity_texel.a;
+    let opacity_width = max(fwidth(opacity), 0.0001);
+    var coverage = 1.0;
     // A negative relief marks a cut-out image (hair, eyelashes): clear texels are not drawn.
-    if has_map && in.map.w < 0.0 && image_rgba.a < 0.4 {
-        discard;
+    if has_map && in.map.w < 0.0 {
+        coverage = clamp((cut_alpha - 0.4) / cut_width + 0.5, 0.0, 1.0);
     }
     // Lace and mesh: the opacity map cuts the cloth away where it is under one half.
-    if has_map && in.extra.y > -0.5 && opacity_texel.r * opacity_texel.a < 0.5 {
+    if has_map && in.extra.y > -0.5 {
+        coverage = min(coverage, clamp((opacity - 0.5) / opacity_width + 0.5, 0.0, 1.0));
+    }
+    if coverage <= 0.0 {
         discard;
     }
     if in.weave.x > 0.5 {
@@ -222,7 +245,7 @@ fn shade(in: VertexOut, front: bool) -> vec4<f32> {
     }
     let lighting = 0.35 * view.ambient.x + 0.65 * view.light.w * abs(dot(n, normalize(view.light.xyz)));
     if in.roughness < 0.0 {
-        return vec4f(base * lighting * wire_factor, 1.0);
+        return vec4f(base * lighting * wire_factor, coverage);
     }
     let l = normalize(view.light.xyz);
     let h = (l + v) / max(length(l + v), 0.000001);
@@ -248,5 +271,5 @@ fn shade(in: VertexOut, front: bool) -> vec4<f32> {
     let surroundings = f0 * metal * 0.45 * view.ambient.x * occlusion;
     let rgb = (diffuse * (0.25 * view.ambient.x * occlusion + 0.7 * view.light.w * nl * (vec3f(1.0) - fresnel))
         + view.light.w * mix(0.2, 1.0, metal) * specular + surroundings) * wire_factor;
-    return vec4f(encode_srgb(rgb), 1.0);
+    return vec4f(encode_srgb(rgb), coverage);
 }

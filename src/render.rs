@@ -1384,7 +1384,14 @@ impl Viewport {
                 targets: &[Some(wgpu::ColorTargetState {
                     format: wgpu::TextureFormat::Rgba8Unorm,
                     blend: translucent.then_some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
+                    // Opaque draws output a coverage in alpha (alpha to coverage); the target
+                    // keeps the opaque alpha of its clear and backdrop, so the viewport image
+                    // and captures stay opaque.
+                    write_mask: if translucent {
+                        wgpu::ColorWrites::ALL
+                    } else {
+                        wgpu::ColorWrites::COLOR
+                    },
                 })],
             }),
             primitive: wgpu::PrimitiveState {
@@ -1398,8 +1405,11 @@ impl Viewport {
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
+            // Cut-out edges (hair, lace) resolve to partial coverage across the samples
+            // instead of a one-pixel stipple; WebGPU allows it only when multisampling.
             multisample: wgpu::MultisampleState {
                 count: samples,
+                alpha_to_coverage_enabled: !translucent && samples > 1,
                 ..Default::default()
             },
             multiview_mask: None,
@@ -1688,15 +1698,24 @@ impl Viewport {
                 })
             })
             .collect();
+        // Cut-out parts (hair, eyebrows, eyelashes) keep their coverage in the mipmaps.
         let look_images: Vec<[Option<(&GraphicImage, LayerKind)>; 7]> = avatar_look
             .iter()
             .flat_map(|look| {
-                std::iter::once(look.skin.map(|(image, _)| image))
-                    .chain(look.parts.iter().map(|p| Some(p.image)))
+                std::iter::once(look.skin.map(|(image, _)| (image, LayerKind::Color))).chain(
+                    look.parts.iter().map(|p| {
+                        let kind = if p.cutout {
+                            LayerKind::Cutout
+                        } else {
+                            LayerKind::Color
+                        };
+                        Some((p.image, kind))
+                    }),
+                )
             })
             .map(|image| {
                 let mut all = [None; 7];
-                all[0] = image.map(|i| (i, LayerKind::Color));
+                all[0] = image;
                 all
             })
             .collect();

@@ -4,11 +4,17 @@
 //! opacity, displacement, occlusion) are data, not colours: their layers are stored
 //! sRGB-encoded so that sampling returns their values, a DirectX normal map with its green
 //! flipped and a glossiness map inverted, so the shader reads every map one way.
-use super::graphics::{GraphicImage, mip_chain};
+use super::graphics::{GraphicImage, bleed_transparent_rgb, mip_chain, mip_chain_cutout};
 use super::*;
 
 /// Side of every layer; images are resized to it, as each repeat spans the whole layer.
 const LAYER_SIDE: u32 = 1024;
+
+/// Alpha at or above which a cut-out texel is drawn: the cloth shader's 0.4 cut-off.
+const CUTOUT_THRESHOLD: u8 = 102;
+
+/// Passes of colour bleeding into a cut-out's clear texels, in texels from the edge.
+const CUTOUT_BLEED_PASSES: usize = 3;
 
 /// How an image is stored in its layer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -22,6 +28,9 @@ pub enum LayerKind {
     FlipGreen,
     /// A glossiness map, inverted to read as roughness.
     Invert,
+    /// Colours of a cut-out image (hair, eyebrows, eyelashes), drawn only where opaque: clear
+    /// texels take their neighbours' colour and the mipmaps keep the opaque fraction.
+    Cutout,
 }
 
 pub(super) struct FabricMaps {
@@ -47,7 +56,12 @@ fn srgb_encoded(value: u8) -> u8 {
 
 pub(super) fn layer_pixels(image: &GraphicImage, kind: LayerKind) -> Option<GraphicImage> {
     let [w, h] = image.size;
-    let buffer = image::RgbaImage::from_raw(w, h, image.rgba.clone())?;
+    let mut source = image.rgba.clone();
+    if kind == LayerKind::Cutout && [w, h] != [LAYER_SIDE; 2] {
+        // Before resizing, so the filter mixes no black into the edges.
+        bleed_transparent_rgb(&mut source, [w, h], CUTOUT_BLEED_PASSES);
+    }
+    let buffer = image::RgbaImage::from_raw(w, h, source)?;
     let resized = if [w, h] == [LAYER_SIDE; 2] {
         buffer
     } else {
@@ -59,7 +73,9 @@ pub(super) fn layer_pixels(image: &GraphicImage, kind: LayerKind) -> Option<Grap
         )
     };
     let mut rgba = resized.into_raw();
-    if kind != LayerKind::Color {
+    if kind == LayerKind::Cutout {
+        bleed_transparent_rgb(&mut rgba, [LAYER_SIDE; 2], CUTOUT_BLEED_PASSES);
+    } else if kind != LayerKind::Color {
         for (k, byte) in rgba.iter_mut().enumerate() {
             let value = match (kind, k % 4) {
                 (_, 3) => continue,
@@ -98,20 +114,36 @@ fn bind_group(
     })
 }
 
-/// A texture array with one layer per image (a white pixel when there are none).
-fn array(device: &wgpu::Device, queue: &wgpu::Queue, layers: &[GraphicImage]) -> wgpu::TextureView {
+/// The mip chain of a layer, as its kind is stored.
+fn layer_mips(image: &GraphicImage, kind: LayerKind) -> Vec<([u32; 2], Vec<u8>)> {
+    match kind {
+        LayerKind::Cutout => mip_chain_cutout(image, CUTOUT_THRESHOLD),
+        _ => mip_chain(image),
+    }
+}
+
+/// A texture array with one layer per image, each stored as its kind (a white pixel when
+/// there are none).
+fn array(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    layers: &[(GraphicImage, LayerKind)],
+) -> wgpu::TextureView {
     let white = GraphicImage {
         key: 0,
         size: [1, 1],
         rgba: vec![255; 4],
     };
-    let layers: Vec<&GraphicImage> = if layers.is_empty() {
-        vec![&white]
+    let layers: Vec<(&GraphicImage, LayerKind)> = if layers.is_empty() {
+        vec![(&white, LayerKind::Color)]
     } else {
-        layers.iter().collect()
+        layers.iter().map(|(image, kind)| (image, *kind)).collect()
     };
-    let chains: Vec<_> = layers.iter().map(|l| mip_chain(l)).collect();
-    let size = layers[0].size;
+    let chains: Vec<_> = layers
+        .iter()
+        .map(|(l, kind)| layer_mips(l, *kind))
+        .collect();
+    let size = layers[0].0.size;
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("fabric maps"),
         size: wgpu::Extent3d {
@@ -227,15 +259,18 @@ impl FabricMaps {
             .collect();
         let keys: Vec<(u64, LayerKind)> = distinct.iter().map(|(d, kind)| (d.key, *kind)).collect();
         if keys != self.keys {
-            let pixels: Vec<GraphicImage> = distinct
+            let pixels: Vec<(GraphicImage, LayerKind)> = distinct
                 .iter()
-                .filter_map(|(d, kind)| layer_pixels(d, *kind))
+                .filter_map(|(d, kind)| Some((layer_pixels(d, *kind)?, *kind)))
                 .collect();
             if pixels.len() == distinct.len() {
                 self.view = array(device, queue, &pixels);
                 self.bind = bind_group(device, layout, &self.view, &self.sampler);
                 self.keys = keys;
-                self.layers = pixels.into_iter().map(std::sync::Arc::new).collect();
+                self.layers = pixels
+                    .into_iter()
+                    .map(|(image, _)| std::sync::Arc::new(image))
+                    .collect();
             } else {
                 return vec![[None; N]; images.len()];
             }
@@ -246,5 +281,66 @@ impl FabricMaps {
     /// The pixels of every layer, in order, as the shader reads them.
     pub fn layers(&self) -> &[std::sync::Arc<GraphicImage>] {
         &self.layers
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bundled_hair(name: &str) -> GraphicImage {
+        let path = format!(
+            "{}/assets/avatars/parts/hair/{name}/image.png",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let decoded = image::open(&path).unwrap().into_rgba8();
+        GraphicImage {
+            key: 1,
+            size: [decoded.width(), decoded.height()],
+            rgba: decoded.into_raw(),
+        }
+    }
+
+    fn coverage(rgba: &[u8]) -> f64 {
+        let covered = rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[3] >= CUTOUT_THRESHOLD)
+            .count();
+        covered as f64 / (rgba.len() / 4) as f64
+    }
+
+    #[test]
+    fn cutout_layers_keep_alpha_and_hair_coverage_across_mips() {
+        for name in ["bob02", "ponytail01", "short02"] {
+            let source = bundled_hair(name);
+            let stored = layer_pixels(&source, LayerKind::Cutout).unwrap();
+            // Alpha is untouched; clear texels next to strands take a strand's colour.
+            if source.size == [LAYER_SIDE; 2] {
+                assert!(
+                    source
+                        .rgba
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .zip(stored.rgba.as_chunks::<4>().0.iter())
+                        .all(|(a, b)| a[3] == b[3])
+                );
+            }
+            let levels = mip_chain_cutout(&stored, CUTOUT_THRESHOLD);
+            let plain = mip_chain(&stored);
+            let base = coverage(&levels[0].1);
+            assert!(base > 0.01 && base < 0.99, "{name}: coverage {base}");
+            for level in 1..=5 {
+                let kept = coverage(&levels[level].1);
+                let unscaled = coverage(&plain[level].1);
+                assert!(
+                    (kept - base).abs() <= 0.02,
+                    "{name} mip {level}: coverage {kept} against {base} (plain {unscaled})"
+                );
+                assert!((kept - base).abs() <= (unscaled - base).abs() + 1e-9);
+            }
+        }
     }
 }

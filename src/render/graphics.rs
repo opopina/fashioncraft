@@ -66,6 +66,149 @@ pub(super) fn mip_chain(image: &GraphicImage) -> Vec<([u32; 2], Vec<u8>)> {
     levels
 }
 
+/// Fill the colour of fully clear texels from their partly or fully opaque neighbours,
+/// weighted by alpha, without changing any alpha. Clear texels in straight-alpha images are
+/// often black; bilinear filtering and mipmaps would otherwise mix that black into the edges
+/// of what is drawn. Each pass grows the filled border by one texel; texels filled by an
+/// earlier pass count with a small weight, so original colours dominate.
+pub(super) fn bleed_transparent_rgb(rgba: &mut [u8], size: [u32; 2], passes: usize) {
+    let [w, h] = size.map(|v| v as usize);
+    if rgba.len() != w * h * 4 {
+        return;
+    }
+    // Weight of each texel as a colour source: its alpha, 1 once filled, 0 while unknown.
+    let mut weight: Vec<u32> = rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|p| u32::from(p[3]))
+        .collect();
+    for _ in 0..passes {
+        let before = weight.clone();
+        let mut filled = false;
+        for y in 0..h {
+            for x in 0..w {
+                let i = y * w + x;
+                if before[i] > 0 {
+                    continue;
+                }
+                let (mut sum, mut total) = ([0u32; 3], 0u32);
+                for (dx, dy) in [
+                    (-1, -1),
+                    (0, -1),
+                    (1, -1),
+                    (-1, 0),
+                    (1, 0),
+                    (-1, 1),
+                    (0, 1),
+                    (1, 1),
+                ] {
+                    let (nx, ny) = (x as isize + dx, y as isize + dy);
+                    if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
+                        continue;
+                    }
+                    let j = ny as usize * w + nx as usize;
+                    let k = before[j];
+                    if k == 0 {
+                        continue;
+                    }
+                    for c in 0..3 {
+                        sum[c] += k * u32::from(rgba[j * 4 + c]);
+                    }
+                    total += k;
+                }
+                if total == 0 {
+                    continue;
+                }
+                for c in 0..3 {
+                    rgba[i * 4 + c] = ((sum[c] + total / 2) / total) as u8;
+                }
+                weight[i] = 1;
+                filled = true;
+            }
+        }
+        if !filled {
+            break;
+        }
+    }
+}
+
+/// Fraction of texels whose alpha, scaled by `scale`, reaches `threshold`.
+fn alpha_coverage(rgba: &[u8], scale: f32, threshold: u8) -> f64 {
+    let texels = rgba.len() / 4;
+    if texels == 0 {
+        return 0.;
+    }
+    let covered = rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .filter(|p| (f32::from(p[3]) * scale).round().clamp(0., 255.) >= f32::from(threshold))
+        .count();
+    covered as f64 / texels as f64
+}
+
+/// Mip chain of a cut-out image (hair, eyelashes), drawn only where its alpha reaches
+/// `threshold`. Colours are averaged weighted by alpha, so clear texels never darken the
+/// strands; each level's alpha is then scaled so that the fraction of texels at or above the
+/// threshold matches the full-size image's (coverage-preserving mipmaps), instead of thin
+/// strands fading below the cut-off at a distance.
+pub(super) fn mip_chain_cutout(image: &GraphicImage, threshold: u8) -> Vec<([u32; 2], Vec<u8>)> {
+    let target = alpha_coverage(&image.rgba, 1., threshold);
+    let mut levels = vec![(image.size, image.rgba.clone())];
+    // Each level is filtered from the previous unscaled one, so scaling never compounds.
+    let mut source = (image.size, image.rgba.clone());
+    while let ([w, h], ref pixels) = source
+        && (w > 1 || h > 1)
+    {
+        let (nw, nh) = ((w / 2).max(1), (h / 2).max(1));
+        let mut next = vec![0u8; (nw * nh * 4) as usize];
+        for y in 0..nh {
+            for x in 0..nw {
+                let (mut rgb, mut plain, mut alpha) = ([0u32; 3], [0u32; 3], 0u32);
+                for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                    let sx = (2 * x + dx).min(w - 1);
+                    let sy = (2 * y + dy).min(h - 1);
+                    let at = ((sy * w + sx) * 4) as usize;
+                    let a = u32::from(pixels[at + 3]);
+                    for c in 0..3 {
+                        rgb[c] += a * u32::from(pixels[at + c]);
+                        plain[c] += u32::from(pixels[at + c]);
+                    }
+                    alpha += a;
+                }
+                let out = ((y * nw + x) * 4) as usize;
+                for c in 0..3 {
+                    next[out + c] = (rgb[c] + alpha / 2)
+                        .checked_div(alpha)
+                        .unwrap_or((plain[c] + 2) / 4) as u8;
+                }
+                next[out + 3] = ((alpha + 2) / 4) as u8;
+            }
+        }
+        let mut scaled = next.clone();
+        if target > 0. && target < 1. {
+            let (mut lo, mut hi) = (0.5_f32, 4.0_f32);
+            for _ in 0..16 {
+                let mid = 0.5 * (lo + hi);
+                if alpha_coverage(&next, mid, threshold) < target {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            let error = |s: f32| (alpha_coverage(&next, s, threshold) - target).abs();
+            let scale = if error(lo) < error(hi) { lo } else { hi };
+            for p in scaled.as_chunks_mut::<4>().0.iter_mut() {
+                p[3] = (f32::from(p[3]) * scale).round().clamp(0., 255.) as u8;
+            }
+        }
+        levels.push(([nw, nh], scaled));
+        source = ([nw, nh], next);
+    }
+    levels
+}
+
 impl GraphicLayer {
     pub fn new(device: &wgpu::Device, samples: u32, view_uniform: &wgpu::Buffer) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -162,7 +305,10 @@ impl GraphicLayer {
         queue: &wgpu::Queue,
         image: &GraphicImage,
     ) -> wgpu::BindGroup {
-        let levels = mip_chain(image);
+        // Clear texels take their neighbours' colour, so a print's edge has no dark fringe.
+        let mut bled = image.clone();
+        bleed_transparent_rgb(&mut bled.rgba, bled.size, 3);
+        let levels = mip_chain(&bled);
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("graphic image"),
             size: wgpu::Extent3d {
@@ -326,5 +472,43 @@ mod tests {
         // Each 2×2 block mixes one black and one light column: the mean is 100.
         assert!(levels[1].1.iter().all(|&c| c == 100));
         assert!(levels[2].1.iter().all(|&c| c == 100));
+    }
+
+    #[test]
+    fn bleed_fills_clear_neighbours_with_opaque_colour_and_keeps_alpha() {
+        // A 4×1 strip: one opaque red texel, then three clear black ones.
+        let mut rgba = vec![200, 40, 10, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        bleed_transparent_rgb(&mut rgba, [4, 1], 3);
+        for texel in rgba.as_chunks::<4>().0.iter() {
+            assert_eq!(&texel[..3], &[200, 40, 10]);
+        }
+        let alphas: Vec<u8> = rgba.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
+        assert_eq!(alphas, vec![255, 0, 0, 0]);
+        // One pass reaches only the direct neighbour.
+        let mut rgba = vec![200, 40, 10, 255, 0, 0, 0, 0, 0, 0, 0, 0];
+        bleed_transparent_rgb(&mut rgba, [3, 1], 1);
+        assert_eq!(&rgba[4..8], &[200, 40, 10, 0]);
+        assert_eq!(&rgba[8..12], &[0, 0, 0, 0]);
+        // Partly opaque neighbours weigh by alpha.
+        let mut rgba = vec![255, 255, 255, 51, 0, 0, 0, 0, 0, 0, 0, 204];
+        bleed_transparent_rgb(&mut rgba, [3, 1], 1);
+        assert_eq!(&rgba[4..8], &[51, 51, 51, 0]);
+    }
+
+    #[test]
+    fn cutout_mips_weight_colour_by_alpha() {
+        // Half the texels opaque light, half clear black: the colour stays light.
+        let image = GraphicImage {
+            key: 1,
+            size: [2, 2],
+            rgba: vec![
+                200, 180, 160, 255, 0, 0, 0, 0, 0, 0, 0, 0, 200, 180, 160, 255,
+            ],
+        };
+        let levels = mip_chain_cutout(&image, 102);
+        assert_eq!(levels.len(), 2);
+        assert_eq!(&levels[1].1[..3], &[200, 180, 160]);
+        // Plain averaging would darken it to half.
+        assert_eq!(&mip_chain(&image)[1].1[..3], &[100, 90, 80]);
     }
 }

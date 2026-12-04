@@ -64,6 +64,10 @@ impl Atelier {
                 self.assistant_new_conversation();
                 match before {
                     Ok(before) => {
+                        // The case's files go with the request, as a person attaches them.
+                        for path in &case.attachments {
+                            self.assistant_attach(fashioncraft::attachments::from_path(path));
+                        }
                         self.assistant_ask(ctx, &case.prompt);
                         run.current = Some(Running {
                             case,
@@ -154,10 +158,23 @@ impl Atelier {
                     .collect()
             })
             .unwrap_or_default();
+        // Attached files are named relative to the cases file.
+        let folder = std::path::Path::new(path)
+            .parent()
+            .map(std::path::Path::to_path_buf)
+            .unwrap_or_default();
         let cases: Vec<Case> = suite
             .cases
             .into_iter()
             .filter(|c| only.is_empty() || only.iter().any(|w| c.id.contains(w.as_str())))
+            .map(|mut c| {
+                for a in &mut c.attachments {
+                    if a.is_relative() {
+                        *a = folder.join(&*a);
+                    }
+                }
+                c
+            })
             .collect();
         if cases.is_empty() {
             return Err("no case to run".into());

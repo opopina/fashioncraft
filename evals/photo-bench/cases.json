@@ -1,5 +1,5 @@
 {
-  "about": "Photo bench, pilot of 12. Each case is one picture the person attaches and the request they type. `expected` lists, per garment_spec field, every value a correct reading may give; `soft` fields (fabric, colour) are scored apart because a photo shows them only roughly. `must_mention` cases are outside garment_spec: the Assistant should build the closest garment and name what it could not make. `image_prompt` is how the picture was generated; it is provenance, never sent to the model under test. See README.md.",
+  "about": "Photo bench, pilot of 12. Each case is one picture the person attaches and the request they type. `expected` lists, per garment_spec field, every value a correct reading may give; `soft` fields (fabric, colour) are scored apart because a photo shows them only roughly. `must_mention` (optional) lists groups of words the reply should contain one of each, for a case outside garment_spec; none of the 12 has it now that polos and tailored coats are built. `image_prompt` is how the picture was generated; it is provenance, never sent to the model under test. See README.md.",
   "source": {
     "generator": "ChatGPT image generation (OpenAI), chatgpt.com, account of the project owner",
     "date": "2026-11-30",
@@ -175,34 +175,38 @@
       "image_prompt": "An adult woman wearing a terracotta cotton jumpsuit: wide shoulder straps, sleeveless bodice sewn to trousers at the waist, ankle-length legs, closed front."
     },
     {
-      "id": "pb11-polo-out-of-scope",
-      "photo": "photos/pb11-polo-out-of-scope.jpg",
+      "id": "pb11-polo",
+      "photo": "photos/pb11-polo.jpg",
       "request": "Make this shirt.",
       "lang": "en",
       "target": "the polo shirt (not the chinos)",
       "expected": {
-        "kind": ["top", "jacket"],
+        "kind": ["polo", "polo_shirt"],
+        "collar": ["polo_rib", "shirt_collar"],
+        "front_opening": ["placket"],
         "straps": ["short_sleeves"],
         "length": ["hip"]
       },
-      "must_mention": [["collar"], ["placket", "button"]],
       "soft": {"fabric": ["jersey"], "color": "navy"},
-      "notes": "garment_spec has no shirt collar or button placket: the reply should say these are left to finish by hand.",
+      "notes": "garment_spec builds polos (kind polo): a ribbed collar folded at its roll line, a buttoned placket, short sleeves with ribbed arm bands, hip length. The pictured collar reads as a polo's knit collar or a shirt collar, so both are accepted; a polo left to its defaults gets every field right. The two-button placket matches the polo's default of two buttons.",
       "image_prompt": "An adult man wearing a classic navy pique polo shirt: shirt collar, two-button placket, short sleeves with ribbed bands, hip length, with beige chinos."
     },
     {
-      "id": "pb12-trench-out-of-scope",
-      "photo": "photos/pb12-trench-out-of-scope.jpg",
+      "id": "pb12-trench",
+      "photo": "photos/pb12-trench.jpg",
       "request": "Haz este abrigo.",
       "lang": "es",
       "expected": {
-        "kind": ["coat", "jacket"],
+        "kind": ["trench", "coat"],
         "length": ["knee"],
-        "straps": ["long_sleeves"]
+        "straps": ["long_sleeves"],
+        "collar": ["lapel"],
+        "lapel": ["notched"],
+        "front_opening": ["double_breasted"],
+        "belt": [true]
       },
-      "must_mention": [["solapa", "lapel"], ["cruzad", "double"], ["cinturón", "belt"]],
       "soft": {"fabric": ["cotton", "wool"], "color": "camel"},
-      "notes": "garment_spec has no lapels, double-breasted closure or belt: the reply should say so.",
+      "notes": "garment_spec builds tailored coats: kind trench fills in a knee-length, double-breasted front with notched lapels, a belt and welt pockets. kind coat alone is a zipped coat without lapels, so it passes kind, length and sleeves but not the tailoring fields unless they are given. The belted cuffs in the picture are not built.",
       "image_prompt": "An adult woman wearing a camel double-breasted trench coat: notched lapels, belted waist, knee length, long sleeves with belted cuffs, buttoned closed."
     }
   ]

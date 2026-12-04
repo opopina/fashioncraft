@@ -20,6 +20,11 @@ pub struct Case {
     #[serde(default = "default_start")]
     pub start: String,
     pub prompt: String,
+    /// Files attached to the request, as a person attaches a photo in the Assistant: sent to
+    /// the model with `prompt` (pictures as images). Relative paths are resolved against the
+    /// cases file's folder by the runner. Absent in older case files.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<std::path::PathBuf>,
     pub checks: Vec<Check>,
 }
 fn default_start() -> String {
@@ -505,6 +510,7 @@ mod tests {
             id: "t".into(),
             start: "tshirt".into(),
             prompt: "Alarga la camiseta 5 cm".into(),
+            attachments: vec![],
             checks: serde_json::from_value(json!([
                 {"kind": "called", "tool": "set_segment_length", "with": {"piece": "front"}},
                 {"kind": "called_any", "tools": ["move_points", "set_segment_length"]},

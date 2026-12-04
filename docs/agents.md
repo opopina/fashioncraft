@@ -327,7 +327,7 @@ goes away.
 
 **Limits.**
 
-- The tools need the FashionCraft window open. There is no headless mode yet.
+- The tools need the FashionCraft window open, unless the CLI runs headless (below).
 - Pictures of the 3D view (`screenshot`, `camera` with `screenshot`, `check_garment` with a
   view) are drawn for the purpose, so they work while the window is covered or minimised, and
   without the marks drawn over the view. Each costs time and about 1-2k tokens, so the prompt
@@ -338,6 +338,31 @@ goes away.
   shown. The other tools also work while the window is covered or minimised.
 - A dialog open in the window blocks the tools. After 15 seconds, the agent gets "FashionCraft is
   busy", and nothing runs later.
+
+**Headless.** `fashioncraft-cli mcp --headless` serves the same tools with no window: the CLI
+holds the project (`--project <file.json>`, else an empty one on the mannequin or `--avatar`),
+its compiled scene and its undo history in memory and runs every tool on the CPU
+(`src/agent_headless.rs`, no egui, eframe or wgpu; it builds with `--no-default-features`). The
+answers have the window's shapes, because the tools reuse `agent_ops`, `agent_check`,
+`agent_build`, `agent_edit`, `agent_base`, `garment_spec` and `authoring`. What differs:
+
+- `simulate`, and `garment_spec`'s drape, run CPU VBD with OGC contact in the calling thread.
+  `seconds` are simulated seconds (the window's are wall-clock seconds), capped by
+  `--sim-seconds` (10 by default) and a 10-minute wall-clock cap. Seams open wider than 5 cm
+  start with the window's transient seam stiffness ramp (0.25 → 0.60 → 1.00); the rest check
+  waits for 1.00 and the scene's compiled garment always keeps 1.00. Answers carry
+  `simulated_seconds`, `wall_seconds` and `seam_ramp`. `scene_summary` adds the 9-zone comfort
+  once the garment is draped.
+- `screenshot`, `check_garment` with `view` and `camera` with `screenshot` come from a software
+  rasterizer (`agent_headless/raster.rs`): orthographic, flat-shaded, 640 × 960, no textures.
+- `command_list` and `command_run` cover undo, redo, `simulation.reset` and the `view.*` turns.
+- `open_attachment` opens a picture given with `--attach` as an image, and only those: like the
+  window, it never reads other files on the disk.
+- `save_project` and `export_garment` (`obj`, `glb`) write to `--documents` (Documents/FashionCraft
+  by default). Avatars from `set_avatar` and `avatar_maker` are made in a temporary folder, their
+  shape only (no skin or hair). `set_pose` and `pose_joints` pose at once, not gradually.
+- `render`, `render_settings`, `grab`, `style_line`, `trace_on_body`, `place_graphic` and
+  `attach_prop_3d` need the window and answer with an error that says so.
 
 ## The tools
 
@@ -503,6 +528,9 @@ the real fabric (`measure_fabric`) before manufacturing.
 | `src/agent_check.rs` | `check_garment`'s signals, 9-zone `BodyComfort` unification and problems |
 | `src/agent_guide.rs` | `guide`'s topics |
 | `src/agent_eval.rs` | The evaluation's checks and report |
+| `src/agent_headless.rs` | `HeadlessSession`: the tools without a window, on the CPU, and its software rasterizer (`agent_headless/raster.rs`) |
+| `src/photo_bench.rs` | The photo bench: cases, what the model is sent, the per-field scorer and its three runners |
+| `evals/photo-bench/` | Twelve garment pictures with their expected `garment_spec` fields |
 | `src/attachments.rs` | Reads attached files into what a model takes |
 | `evals/assistant/cases.json` | The evaluation's requests, in Spanish and English |
 | `src/bin/fashioncraft-cli.rs` | `fashioncraft-cli` |
@@ -537,6 +565,20 @@ as if typed in the Assistant, waits for the turn to end and scores it. `report.m
 and every failed check, `report.json` keeps the transcripts. `FASHIONCRAFT_ASSISTANT_EVAL_ONLY=dress,seam`
 runs only the cases whose ids contain those words. A run spends the provider's usage (about 20
 conversations), so run it in a copy with its own `HOME`, never in a window with unsaved work.
+
+Cases may carry `attachments`, files sent with the prompt as a person attaches them, relative to
+the cases file and inside its folder (no `..`, root or drive: `agent_eval::contained_path`); old
+case files without the field read as before.
+
+### The photo bench
+
+`fashioncraft-cli photo-bench` scores how a model reads `garment_spec` off the pictures in
+`evals/photo-bench` (twelve cases), per field: `--verify-cases` builds each case's expected
+values headless and must score 100 %; `--transcripts <dir>` scores saved runs; `--provider <id>`
+(or `FASHIONCRAFT_ASSISTANT_EVAL` in the environment) runs a model live with the picture attached
+and the tools in a headless session. The model gets the picture and the request only. See
+`evals/photo-bench/README.md` for the scoring rules and `tests/headless_cli_and_photo_bench.rs`
+for their tests.
 
 To see the Assistant at work without an API key, run `scripts/assistant-stand-in.py`, a local
 stand-in for both APIs; its header says how.

@@ -352,8 +352,14 @@ pub fn tools() -> Vec<Tool> {
              boxer_briefs (boxers, trunks) with a gusset, waistband and pouch contoured (a \
              pouch set in, standing out over the groin; default), full or flat (a centre-front \
              seam); briefs (panties, bikini_bottom) with leg_cut and an optional pouch; \
-             bralette (bra, bikini_top); bikini (underwear_set: bralette and briefs). Lapels, shirt collars, welt \
-             pockets, button fronts and two-piece sleeves are not built yet. FashionCraft \
+             bralette (bra, bikini_top); bikini (underwear_set: bralette and briefs). kind polo (a \
+             ribbed collar and a placket) and shirt (a shirt collar, buttoned to the hem); \
+             trench, blazer and peacoat are tailored (collar lapel, single_ or double_breasted; \
+             trench and blazer add welt pockets, the trench a belt, the peacoat neither); one \
+             asking for a zip, closed or open front, another collar, raglan sleeves or a hem \
+             band is an untailored coat instead (zipped unless another front is given; no \
+             lapels, welts or belt). Two-piece sleeves are not built yet. \
+             FashionCraft \
              drafts every piece from the avatar's measurements with real \
              pattern-making (darts, a cowl cut on the bias, straps, ruching, tiers, a slit left \
              open in a seam), sews and places them, simulates until the cloth settles and \

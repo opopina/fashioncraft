@@ -16,7 +16,7 @@ Every field is optional; a spec says only what it knows.
 
 | Field | Values | Default |
 |---|---|---|
-| `kind` | `dress`, `top`, `skirt`, `bodysuit` (also read: `leotard`, `swimsuit`, `one_piece`), `jacket` (`bomber`, `hoodie`, `coat`, `blazer`), `trousers` (`pants`, `cargo`, `shorts`), `jumpsuit` (`overalls`), `cape` (`cloak`), `underwear` (`boxer_briefs`, `boxers`, `trunks`, `briefs`, `panties`, `bikini_bottom`, `bralette`, `bra`, `bikini_top`, `bikini`, `underwear_set`), `polo` (`polo_shirt`, `shirt`, `button_up`) | `dress` |
+| `kind` | `dress`, `top`, `skirt`, `bodysuit` (also read: `leotard`, `swimsuit`, `one_piece`), `jacket` (`bomber`, `hoodie`, `coat`, `blazer`, `trench`, `peacoat`), `trousers` (`pants`, `cargo`, `shorts`), `jumpsuit` (`overalls`), `cape` (`cloak`), `underwear` (`boxer_briefs`, `boxers`, `trunks`, `briefs`, `panties`, `bikini_bottom`, `bralette`, `bra`, `bikini_top`, `bikini`, `underwear_set`), `polo` (`polo_shirt`, `shirt`, `button_up`) | `dress` |
 | `silhouette` | `fitted` (close, straight skirt), `a_line`, `fit_and_flare` (full skirt), `shift` (loose) | `a_line` |
 | `length` | tops: `crop`, `waist`, `hip`; dresses and skirts: `mini`, `knee`, `midi`, `ankle`, `floor` | `hip` for tops, `knee` otherwise |
 | `length_cm` | instead of `length`: the skirt from the waist down, or a top from the shoulder | |
@@ -35,13 +35,15 @@ Every field is optional; a spec says only what it knows.
 | `leg_cut` | a bodysuit's or briefs' leg openings at the side: `low`, `classic`, `high` | `classic` |
 | `style_cuts` | style lines and colour blocks, up to 8, applied in order (see below); dresses, tops, skirts and bodysuits only | none |
 | `sleeve_style` | jackets and jumpsuits: `set_in`, `raglan` | `set_in` |
-| `collar` | jackets, jumpsuits, capes: `none`, `band_rib`, `hood`, `stand`; jackets and jumpsuits with set-in sleeves and polos: `polo_rib`, `shirt_collar` | `none`; `polo_rib` for a polo |
+| `collar` | jackets, jumpsuits, capes: `none`, `band_rib`, `hood`, `stand`; jackets and jumpsuits with set-in sleeves and polos: `polo_rib`, `shirt_collar`; jackets with set-in sleeves and a `single_breasted` or `double_breasted` front: `lapel` (see Tailored coats) | `none`; `polo_rib` for a polo |
+| `lapel` | with `collar: lapel`: `notched`, `peaked` | `notched` |
+| `belt` | jackets: `true` belts the coat at the waist | none |
 | `cuffs` | jackets, jumpsuits and polos: `none`, `rib` | `none` |
 | `hem_band` | jackets: `none`, `rib`, `waistband`; trousers: `waistband` | `none` |
-| `front_opening` | jackets, jumpsuits, capes: `closed`, `zip`, `open`; polos: `placket`, `single_breasted`, `closed` | `closed`; `open` for a cape; `placket` for a polo |
+| `front_opening` | jackets, jumpsuits, capes: `closed`, `zip`, `open`; jackets with `collar: lapel`: `single_breasted`, `double_breasted`; polos: `placket`, `single_breasted`, `closed` | `closed`; `open` for a cape; `placket` for a polo |
 | `placket` | polos: `{depth_cm, width_cm, buttons}` | 13 cm (scaled), 3 cm, 2 buttons; buttoned to the hem: 3.5 cm, a button about every 9 cm |
 | `tipping_stripes` | polos: 1 to 3 `{color_rgb, width_mm, offset_mm}`, 8 to 15 mm wide, 0 to 30 mm in from the collar's and cuffs' outer edge; at the edge or 8 mm or more in from it, and 8 mm or more apart | none |
-| `pockets` | `none`, `patch`, `cargo` (see below) | `none` |
+| `pockets` | `none`, `patch`, `cargo` (see below); jackets: `welt` | `none` |
 | `underwear` | which underwear `kind: underwear` is: `boxer_briefs`, `briefs`, `bralette`, `bikini` (see below) | `briefs` |
 | `pouch` | boxer briefs and briefs: `flat`, `contoured`, `full` | `contoured` for boxer briefs, `flat` for briefs |
 
@@ -55,7 +57,11 @@ canonical kind with those fields:
 |---|---|
 | `bomber` | `jacket`, `length: crop`, `front_opening: zip`, `collar: band_rib`, `cuffs: rib`, `hem_band: rib`, `straps: long_sleeves` |
 | `hoodie` | `jacket`, `collar: hood`, `cuffs: rib`, `hem_band: rib`, `fabric: jersey`, `front_opening: closed`, `straps: long_sleeves` |
-| `coat`, `blazer` | `jacket`, `length: knee`, `front_opening: zip`, `straps: long_sleeves` |
+| `coat` | `jacket`, `length: knee`, `front_opening: zip`, `straps: long_sleeves` |
+| `blazer` | `jacket`, `length: knee` (as before tailoring was built; `length: hip` for a suit jacket), `front_opening: single_breasted`, `collar: lapel`, `lapel: notched`, `pockets: welt`, `fabric: wool`, `straps: long_sleeves` |
+| `trench` | `jacket`, `length: knee`, `front_opening: double_breasted`, `collar: lapel`, `lapel: notched`, `belt: true`, `pockets: welt`, `fabric: cotton`, `straps: long_sleeves` |
+| `peacoat` | `jacket`, `length: hip`, `front_opening: double_breasted`, `collar: lapel`, `lapel: notched`, `fabric: wool`, `straps: long_sleeves` |
+| `blazer`, `trench`, `peacoat` asking for a zipped, closed or open front, another collar, raglan sleeves or a hem band | `jacket`, their length and fabric, `front_opening: zip` and `collar: none` unless given, `straps: long_sleeves`; no lapels, welt pockets or belt |
 | `jacket` | `front_opening: zip`, `straps: long_sleeves` |
 | `shorts` | `trousers`, `length: mini` |
 | `cargo` | `trousers`, `pockets: cargo` |
@@ -71,12 +77,16 @@ canonical kind with those fields:
 | `shirt`, `button_up` | `polo`, `collar: shirt_collar`, `front_opening: single_breasted`, `fabric: cotton`, `straps: long_sleeves` |
 
 So `{"kind": "bomber", "front_opening": "open"}` is an open cropped bomber, and
-`{"kind": "bomber", "straps": "sleeveless"}` a sleeveless one. Values the schema reserves for
-later (`sleeve_style: two_piece` or `kimono`, `collar: lapel`, `cuffs: shirt_cuff`,
-`front_opening: double_breasted`, `pockets: welt`) are read and refused with an error that says
-they are not built yet; the tool's schema does not list them. `front_opening: placket` and
-`single_breasted` are built on polos only; on a jacket, jumpsuit or cape they are refused with an
-error that says so. The v3 fields on a dress, top, skirt or bodysuit are an error (`collar`,
+`{"kind": "bomber", "straps": "sleeveless"}` a sleeveless one; a tailored style's `belt` (the
+trench's) is filled in unless the spec says `false`. Values the schema reserves
+for later (`sleeve_style: two_piece` or `kimono`, `cuffs: shirt_cuff`) are read and refused with
+an error that says they are not built yet; the tool's schema does not list them. So are lapels
+on a zipped, closed or open front, a `single_breasted` or `double_breasted` jacket without
+`collar: lapel`, lapels on a jumpsuit or cape and welt pockets on anything but a jacket.
+`front_opening: placket` is built on polos only, and `single_breasted` on polos and on jackets
+with lapels; elsewhere they are refused with an error that says so, as are `lapel` and `belt: true` on
+anything but a jacket (`belt: false` is accepted anywhere), lapels with raglan sleeves and a
+`hem_band` under a tailored front. The v3 fields on a dress, top, skirt or bodysuit are an error (`collar`,
 `cuffs` and `front_opening` are a polo's too), as are `placket` and `tipping_stripes` on anything
 but a polo, the legacy `closure` on a v3 kind (it takes `front_opening`) and `style_cuts` on a v3
 kind or a polo.
@@ -495,9 +505,9 @@ pieces in a `GarmentTemplate` v2, as the other kinds do; no document format chan
   30 cm over the shoulder line. A `stand` or `band_rib` collar or a `hood` go on as on a
   jacket.
 
-What is not built yet: tailored two-piece sleeves, lapels and their roll, double-breasted
-fronts, button fronts on jackets (polos and shirts have them, see below), welt pockets, kimono
-sleeves and the corset the blueprint describes; cuffed shirt sleeves with plackets; trouser darts, a fly, belt loops
+What is not built yet: tailored two-piece sleeves, kimono sleeves and the corset the blueprint
+describes (lapels, single- and double-breasted fronts, welt pockets and a belt are, see Tailored
+coats); cuffed shirt sleeves with plackets; trouser darts, a fly, belt loops
 and a separate jumpsuit waistband; style cuts on the v3 kinds. Rib bands are the garment's fabric,
 not a calibrated rib knit. The hood's height and the raglan's width are proportions of the
 body's height, not head or arm measurements, which `Body` does not have. The starting wraps
@@ -643,6 +653,130 @@ What a polo does not have yet: a separate collar band facing, interfacing (`CutI
 its defaults), a placket folded double, women's right-over-left lapping, side vents, a shirt's
 cuffs with their own plackets, and a placket on jackets. The roll is folded by the simulation,
 not at the start.
+
+## Tailored coats: lapels, breasted fronts, welts and a belt (3 December 2026)
+
+`collar: lapel` with `front_opening: single_breasted` or `double_breasted` on a jacket (and the
+`blazer`, `trench` and `peacoat` styles) builds a tailored front on the jacket's shell
+(`src/garment_spec/outerwear.rs`, `tailor_fronts`); no document format changed. The proportions
+are textbook tailoring (a roll line from the break point through a point the collar's stand
+beyond the neck point, an 8–10 cm lapel, a 2 cm single-breasted and a 7 cm double-breasted
+extension); nothing was taken from any program's code or data.
+
+- **Fronts.** The shell is drafted open, then each front is cut over: from the hem it runs on past
+  the centre line by the extension (2.0 cm × the height scale single-breasted, 7.0 cm × the
+  height scale double-breasted) to a straight `front-edge-*` up to the break point, the top
+  button's height (just over the waist single-breasted, midway between bust and waist
+  double-breasted, at least 15 cm × the height scale under the neck point and 22 cm × the
+  height scale over the hem). Above it the front ends along the roll line (`roll-*`, from the
+  break point toward a point 2.5 cm beyond the neck point on the shoulder line) to where the
+  gorge meets it, 3 cm under that point, and along the gorge (`gorge-*`) to the neck point.
+- **Lapels** (`lapel-right`, `lapel-left`). Each is a piece of its own, drafted in the roll
+  line's coordinates as the lapel is cut (`lapel-edge-*`, slightly convex, to its point,
+  `lapel-top-*` to the notch, `lapel-gorge-*` back to the roll line, `lapel-roll-*`), then turned
+  over the roll line onto the chest, where it starts: reflected across the roll line, so it lies
+  as the lapel lies on a coat. It is sewn to its front along the roll line with no ease
+  (`lapel-*-roll`, equal to 1e-8), and the seam carries a fold (`SeamFold`, 330° and strength 8,
+  sewn eight times as stiff as a new seam) that holds it turned out, as a shirt collar's fall is
+  held on its stand. A notched lapel's point lies 4.5 cm (scaled) under the gorge along the roll
+  line and its notch 4 cm in from it; a peaked lapel's point rises 0.5 cm past the gorge along the
+  roll line and its top falls steeply to the notch: on the blazer the peaked point starts more
+  than 3 cm higher on the chest than the notched one. The first build cut the lapels on the fronts
+  and folded them from flat by an internal line: the under front's lapel then started under the
+  over front and could not turn out through it, and the over front's turned out to anywhere from
+  12° to 85° from the chest in 0.45 s.
+- **Layers.** From the body out, each on the under front's wrap made larger all round (so each
+  starts that far outside the one under it everywhere) and on a simulation layer above it: the
+  under front (`bodice-front-left`, layer 0), its lapel (6 mm out, layer 1), the over front
+  (`bodice-front-right`, the wearer's left, lapped as a man's coat, `LAYER_GAP` = 12 mm out,
+  over twice the 3 mm contact radius, layer 2) and its lapel (24 mm out, layer 3). The under
+  front's lapel cannot start outside the over front: its roll seam runs under the over front from
+  its break point (on the wearer's left, under the overlap) up to where the two roll lines cross,
+  so it starts between the two fronts, at least 4 mm from each as measured (6 mm nominally; the
+  mesh's chords take the rest), as its foot lies under the over front on a coat.
+- **Buttons.** 22 mm buttons are sewn below the break point every 10 cm (scaled), 2 rows
+  single-breasted, 3 double-breasted, those that fit 8 cm over the hem: one column on the centre
+  line (buttons on the under front, horizontal buttonholes in the over one), or two columns
+  2.5 cm in from the over front's edge (on the wearer's right the under front's buttons through
+  the over front's buttonholes, on the wearer's left the over front's buttons through
+  buttonholes in the under front's extension). Each is fastened by a tack at its centre
+  (`fasten:<button>:<hole>`) and four round its rim 8 mm out (`fasten:<button>:<hole>:rim-N`),
+  so unfastening takes them all off. Fastening again in the app (`prepare_fasten_edit`) makes
+  only the centre tack, as on any garment: a re-fastened double-breasted front is held by one
+  500 N/m tack a button, and with that alone the trench coat's overlap opened from 12.7 mm to
+  14–22 mm in 0.45 s on the CPU (the rim tacks closed it, see below).
+- **Upper collar** (`collar-upper`). One piece sewn with no ease (`collar-upper-attach`, its two
+  sides equal to 1e-8 in the sewing audit) along the under front's lapel's gorge, the under
+  front's gorge, the back's neckline, the over front's gorge and its lapel's gorge, from notch to
+  notch: the back's neckline is redrawn as three straight chords of each half's curve and the
+  gorges are straight, since a curve is measured on the mesh and a straight collar cannot match
+  it exactly. A 3 cm stand and a 4 cm fall (scaled) with a `roll-line` folded at 330° (strength
+  5), its free edge a tenth longer than its seam. It starts as an upright ring round the neck
+  above the highest point of the shell and the lapels, clear of the avatar and the sleeves by
+  12 mm, as a polo collar does, so its seam starts far open at the notches (388 mm on the
+  trench coat) and closes as it drapes.
+- **Welt pockets** (`pockets: welt`): `welt-right` and `welt-left`, 14 × 2.2 cm (scaled), cut in
+  their front's frame 2 cm over the hip (at least 7 cm over the hem), 3 cm in from the side seam
+  and 4 cm clear of the buttons and the over front's edge (a welt 6 mm from that edge held it,
+  and the buttons by it, off the under front). Each starts 8 mm outside its front on its wrap made
+  that much larger and a simulation layer above it, is stitched along its ends and bottom to an
+  internal line on the front (`welt-*-stitch`, exactly as long), and tacked down at three points
+  along its top.
+- **Belt** (`belt: true`): `belt`, 4.8 cm (scaled) wide and as long as the waist plus 2π × (the
+  shell's 2 cm off the body and two layers' gaps) of ease (the overlap and buckle are not
+  modelled: it is closed edge to edge, `belt-closing`), interfaced like a waistband, on the layer
+  above everything else. It starts as an upright elliptical ring round the coat at the waist
+  (its middle at the centre back, its ends apart at the front), grown from round the over front
+  and the back until every point of the shell's wrapped pieces and of the avatar's torso near its
+  height is inside it and every point of the sleeves, the cuffs and the rest of the avatar (the
+  arms) outside it, each 15 mm from it (sampled every centimetre, so at least 8 mm as the test
+  measures the meshes; the sleeves are sampled whether or not the avatar's vertices are given).
+  A ring that closed round a sleeve would trap the arm: where an arm leaves no room, the belt is
+  left out with a note. It is tacked to the back at the centre and near the side seams
+  (`belt-loop-*`).
+- `hem_band` is refused under a tailored front; patch and cargo pockets are drawn as on any
+  jacket. A `blazer`, `trench` or `peacoat` whose spec asks for a zipped, closed or open front,
+  another collar, raglan sleeves or a hem band is not tailored: it is the zipped coat a blazer
+  was before (zipped and without a collar unless the spec says otherwise), with neither welt
+  pockets nor a belt added. `belt: false` is accepted on any kind.
+
+`tests/garment_spec_tailoring.rs` compiles (a) a trench coat (double-breasted, notched, belt,
+welts), (b) a hip-length blazer (single-breasted, peaked, welts) and (c) a peacoat
+(double-breasted) on the 1.75 m mannequin and on the mannequin reshaped to 161 cm. Each passes the
+sewing audit (no length mismatch on a seam not allowed to ease; the lapels', the collar's, the
+welts' and the belt's seams exact), starts with no OGC intersection (`check_vbd_initialization`),
+its fronts at least 8 mm apart, the over front's lapel 8 mm outside it, the under front's lapel
+4 mm or more from both fronts, its welts 6 mm and its belt 8 mm or more outside the fronts and
+from the sleeves, and no cloth within 8 mm of the body. The default (knee-length) blazer and the
+peacoat load in a fitting project and pass the audit there; four blazers asked for a zip, a
+stand collar, raglan sleeves or a rib hem compile untailored and start clear. The trench coat is
+then draped on the CPU for 0.45 simulated seconds (VBD, the spec bench's scene and settings, dt
+1/120 s, 24 iterations). On this branch's run (debug test profile, two threads, 104 s; the same
+numbers on a second run):
+
+| Measured at 0.46 s | Start | End | The test asks |
+|---|---|---|---|
+| `lapel-right`'s opening from its chest about the roll seam | 20° | 57° | under 90° (180 is standing out flat, as cut) |
+| `lapel-left`'s | 27° | 35° | under 90° |
+| `lapel-right`'s point over its front | 11.8 mm | 45.2 mm | positive (turned out, not under) |
+| `lapel-left`'s point over its front | 6.0 mm | 21.3 mm | positive |
+| `lapel-right-roll` / `lapel-left-roll` open | 13.2 / 6.7 mm | 0.1 / 0.7 mm | under 10 mm |
+| `collar-upper-attach` open | 388.4 mm | 1.6 mm | under 10 mm |
+| button tacks open: the 6 centres, the 24 rims | 12.1–13.4 mm | at most 3.6, 8.4 mm | centres under 6 mm; each under 10 mm and a third closer |
+| the belt's nearest point to the body | 85.1 mm | 1.0 mm | 30 mm or more at the start; outside the body after |
+
+The rims that stay most open are the top row's, at the break point, where the lapels' roll pulls
+on the fronts. The belt is cut to the waist plus ease, shorter round than the coat, and pulls it
+in: its nearest point ended at the wearer's right side of the waist, the back piece's cloth
+5.5 mm from it there and 3.4 mm from the body. No cloth vertex was inside the body. Not measured
+yet: the release spec bench to rest, the GPU, the
+blazer's and the peacoat's drapes, and the check's strain report.
+
+What is not built yet: the lapels' and collar's undersides (facings, an under collar) and
+interfacing, a lapel's buttonhole, flap and breast pockets, a belt's buckle and overlap, belted
+cuffs, storm flaps, epaulettes, vents, two-piece sleeves and women's right-over-left lapping. The
+folds' angle and strength and the button's rim tacks are tuned on the CPU solver, not calibrated
+against real cloth.
 
 ## Underwear and swimwear
 

@@ -9,6 +9,47 @@ Implemented on `t3/updater-v027` from `main` (`c887aff`), see [`docs/updates.md`
 - **CLI & CI ([`src/bin/fashioncraft-cli.rs`](../src/bin/fashioncraft-cli.rs), [`.github/workflows/fashioncraft-release.yml`](../.github/workflows/fashioncraft-release.yml)):** `fashioncraft-cli update --check|--install [--json] [--url URL]` (`--install` handles writable Linux AppImages without relaunch); release workflow generates `update.json` beside `SHA256SUMS.txt` and runs `update-roundtrip` in an isolated loopback network namespace.
 - **Limitations:** SHA-256 over HTTPS checks transport/manifest integrity rather than an asymmetric detached signature; macOS `.dmg` mount and Windows helpers run OS-specific tools and are unit-tested on all platforms via helper/plist/script/zip tests and mocked fetchers rather than live Windows/macOS installer launches here.
 
+## Headless MCP CLI and the photo bench runner (`t3/headless-photo-bench-v027`) — 3 December 2026
+
+Front 5 of v0.2.7, on `c887aff` with the tailoring branch (`e3746b2`: trench, blazer, peacoat
+with lapels, overlap and belt) merged.
+
+- **`fashioncraft-cli mcp --headless`** (`src/agent_headless.rs`): `HeadlessSession` implements
+  `agent::AppLink` over a `FittingProject`, its `FittingScene` and an `authoring::History`, with
+  no egui, eframe or wgpu (it builds with `--no-default-features`). Edits go through
+  `authoring::apply` and the history as the window's editor installs them (drape kept where it
+  starts clear, otherwise the flat arrangement); changes that leave cloth inside cloth or the body
+  are separated (`sdf_arrange::separate_for_ogc`) or undone, as in the window. `garment_spec` and
+  `simulate` drape on the CPU (VBD + OGC) for simulated seconds, with the window's transient seam
+  stiffness ramp (0.25 → 0.60 → 1.00 when a seam is open wider than 5 cm); the solver gets the
+  scaled garment, the scene's compiled garment keeps 1.00, and the rest check waits for the last
+  stage. Pictures come from a software rasterizer (`agent_headless/raster.rs`). Window-only tools
+  (`render`, `render_settings`, `grab`, `style_line`, `trace_on_body`, `place_graphic`,
+  `attach_prop_3d`) answer with an explicit error. See [agents](agents.md#mcp-claude-desktop-claude-code-cursor-artcraft).
+- **Photo bench runner** (`src/photo_bench.rs`, `fashioncraft-cli photo-bench`): per-field
+  NGL-style scoring of the last `garment_spec` call, omitted fields read as `garment_spec`'s
+  effective value for the kind (style fill-ins from `resolve_style`, then the kind's defaults),
+  `slit.position`, `style_cuts.count_min`, soft fabric and colour apart, `must_mention` groups,
+  and the simulation health of what was built headless. Three modes: `--verify-cases`
+  (offline), `--transcripts <dir>` (offline) and live (`--provider`, or `FASHIONCRAFT_ASSISTANT_EVAL`;
+  HTTP providers, desktop build). The model is sent the picture and `request` only.
+- **Cases:** `pb11-polo` and `pb12-trench` are in scope now (renamed with their photos,
+  `must_mention` removed, labels for polo and tailored-trench fields). `agent_eval::Case` has
+  `attachments` (default empty; the window's evaluation attaches them).
+- **Tool description:** `garment_spec`'s description no longer says lapels, shirt collars, welt
+  pockets and button fronts are unbuilt (the polo and tailoring branches build them); it names
+  `polo`, `shirt`, `trench`, `blazer` and `peacoat`, and keeps two-piece sleeves as unbuilt.
+- **Checks:** `tests/headless_cli_and_photo_bench.rs` (MCP JSON-RPC on a session, the CLI as a
+  subprocess for `mcp --headless` and `photo-bench --verify-cases`, the scorer, all twelve cases
+  built and scored on the CPU).
+- **Limits:** headless `seconds` are simulated, not wall-clock; CPU drapes in a debug build are
+  slow (about 0.8 s per 1/60 s step), so run the bench in release. The verify test builds the
+  twelve cases without draping (the drape is tested on one garment). Headless pictures are
+  schematic (orthographic, flat-shaded, no textures). Avatars made headless carry their shape,
+  not their skin or hair; poses apply at once instead of gradually. Only the commands that need
+  no window run in `command_run`. The colour score is a heuristic (CIE76 ΔE ≤ 35 to a few
+  reference colours per name). No live model run was made for this change.
+
 ## Simplified Chinese interface — 3 December 2026
 
 `Language::Chinese` (`"chinese"` in `preferences.json`, also read as `"中文"`, `"简体中文"`,

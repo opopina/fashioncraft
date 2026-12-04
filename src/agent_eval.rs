@@ -20,8 +20,45 @@ pub struct Case {
     #[serde(default = "default_start")]
     pub start: String,
     pub prompt: String,
+    /// Files attached to the request, as a person attaches a photo in the Assistant: sent to
+    /// the model with `prompt` (pictures as images). Paths are relative to the cases file's
+    /// folder and stay inside it ([`Case::check_files`]). Absent in older case files.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<std::path::PathBuf>,
     pub checks: Vec<Check>,
 }
+impl Case {
+    /// Its attachments checked to stay inside the cases file's folder ([`contained_path`]).
+    pub fn check_files(&self) -> Result<(), String> {
+        for a in &self.attachments {
+            contained_path(a).map_err(|e| format!("case {}: attachment {e}", self.id))?;
+        }
+        Ok(())
+    }
+}
+
+/// A file a case names, checked to stay inside the cases file's folder: a relative path with
+/// no `..`, no root and no drive prefix, so a case file cannot point a run (or the model it
+/// attaches files for) at other files on the disk.
+pub fn contained_path(path: &std::path::Path) -> Result<(), String> {
+    use std::path::Component;
+    let escapes = path.as_os_str().is_empty()
+        || path.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        });
+    if escapes {
+        return Err(format!(
+            "'{}' must be a relative path inside the cases file's folder (no '..', no root, \
+             no drive)",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
 fn default_start() -> String {
     "tshirt".into()
 }
@@ -505,6 +542,7 @@ mod tests {
             id: "t".into(),
             start: "tshirt".into(),
             prompt: "Alarga la camiseta 5 cm".into(),
+            attachments: vec![],
             checks: serde_json::from_value(json!([
                 {"kind": "called", "tool": "set_segment_length", "with": {"piece": "front"}},
                 {"kind": "called_any", "tools": ["move_points", "set_segment_length"]},

@@ -10,9 +10,9 @@ words, so reading the picture is never tested.
 - `cases.json`: for each picture, the request the person types, the garment to make when the
   picture shows more than one (`target`), and `expected`, which lists every accepted value for
   each `garment_spec` field. `soft` holds fabric and colour, which a photo shows only roughly, so
-  they are scored apart. `must_mention` marks the two cases outside `garment_spec` (a polo shirt
-  and a trench coat): the Assistant should build the closest garment and name what it could not
-  make.
+  they are scored apart. `must_mention` (optional) lists groups of words the reply should contain
+  one of each, for a garment `garment_spec` cannot build; none of the twelve has it now that
+  polos (`pb11-polo`) and tailored trench coats (`pb12-trench`) are built.
 
 ## How the pictures were made
 
@@ -33,15 +33,66 @@ model under test.
   photos. The next batch should add these, and real photos with a known pattern.
 - **Small.** One or two pictures per garment kind. Treat a difference of one case as noise.
 
-## How to use it (until there is a runner)
+## Running it
 
-For each case, attach the photo in the Assistant, type `request`, and compare the
-`garment_spec` arguments in the conversation log (`assistant-logs/*.jsonl`) with `expected`.
-For a cheaper test of reading alone, ask the model only for the `garment_spec` JSON for the
-photo, without running it, and score that.
+`fashioncraft-cli photo-bench` reads `cases.json`, scores each case per field and prints a
+Markdown table (`--out report.json` also writes the JSON and a `.md` beside it). It runs one of
+three ways:
 
-Scoring proposal (per field, as in the NGL paper's per-parameter evaluation): a field is correct
-when the value given is in its list; a field not given counts as wrong unless `garment_spec`'s
-default is in the list. Report the share of correct fields per case and per field, the soft
-fields apart, and for `must_mention` cases whether the reply names each missing feature.
-`evals/assistant` does not yet support attachments; a runner needs that first.
+```sh
+# The labels themselves: each case's expected values as a spec, built, draped and checked
+# headless on the CPU, scored offline (no model, no network). Fails unless every case scores
+# 100 % and builds.
+cargo run --release --no-default-features --bin fashioncraft-cli -- \
+  photo-bench --verify-cases --out /tmp/pb/report.json
+
+# Saved runs, one <case id>.json per case (a transcript: calls, reply, failure), scored
+# offline; each run's last spec is built again here for its simulation health (--no-sim skips).
+fashioncraft-cli photo-bench --transcripts /tmp/pb/runs
+
+# A model, live: each picture attached and its request sent, the tools run in a headless
+# session. Spends the provider's usage (12 conversations). Needs the desktop build (HTTP).
+ANTHROPIC_API_KEY=... fashioncraft-cli photo-bench --provider anthropic \
+  --save-transcripts /tmp/pb/runs --out /tmp/pb/live.json
+```
+
+`FASHIONCRAFT_ASSISTANT_EVAL` set in the environment also starts a live run (the provider from
+`--provider`, else `FASHIONCRAFT_ASSISTANT_PROVIDER`, else the variable's value when it names
+one, else `anthropic`). `--case pb11` runs one case (a part of the id is enough, repeatable);
+`--sim-seconds` caps each drape in simulated seconds (10 by default); `--no-sim` builds without
+draping. HTTP providers only (`anthropic`, `openai`, `gemini`, `local`); the CLI providers run in
+the window.
+
+**What the model is sent:** the picture as an attachment and `request`, as a person would send
+them. Never `expected`, `soft`, `notes`, `target` or `image_prompt` (`photo_bench::model_input`).
+
+**Scoring** (per field, as in the NGL paper's per-parameter evaluation), in
+`src/photo_bench.rs`:
+
+- The run's last `garment_spec` call is read (directly or through `use_tool`; the last that did
+  not fail, when there is one).
+- A field given is correct when its value is in `expected[field]` (strings without case, spaces
+  and hyphens read as underscores). `kind` also passes when the kind `garment_spec` reads it as
+  is listed (`leotard` is a bodysuit).
+- A field left out takes `garment_spec`'s effective value for the chosen kind: first what a style
+  named as the kind fills in (`trench`: knee length, double-breasted, notched lapels, a belt;
+  `polo`: a ribbed collar, a placket, short sleeves), then the kind's own default (a top's or
+  polo's hip length, a dress's darted bodice). It is correct only when that value is listed.
+- `slit.position` reads the slit's position (or its `side`); `style_cuts.count_min` passes with
+  at least that many style cuts.
+- `soft` fields are scored apart: `fabric` like a field (as `garment_spec` cuts them: satin,
+  charmeuse, chiffon, crepe, georgette and organza are silk, a knit is jersey, Lycra, spandex
+  and elastane are stretch), `color` by `color_rgb` within CIE76 ΔE 35 of a reference for the colour named
+  (`photo_bench::COLOURS`; the garment's off-white when no colour is given).
+- `must_mention`: each group matches when the reply contains one of its words.
+- The report gives each case's share of correct fields, each field's accuracy over the cases,
+  the soft fields, the `must_mention` groups, and the simulation health of what was built
+  headless: the check's verdict, cloth inside the body and the worst 9-zone comfort zone.
+
+**Containment:** a case's `photo` (and an `evals/assistant` case's `attachments`) must be a
+relative path inside the cases file's folder, without `..`, a root or a drive; a case `id` must
+be a plain file name, since it names the case's transcript file. A cases file that breaks either
+rule is refused before anything is read or sent.
+
+`evals/assistant` cases may carry `attachments` too (files sent with the prompt); the window's
+evaluation attaches them as a person would.

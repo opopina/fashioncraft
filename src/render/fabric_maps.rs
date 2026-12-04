@@ -54,25 +54,71 @@ fn srgb_encoded(value: u8) -> u8 {
     (e * 255.).round().clamp(0., 255.) as u8
 }
 
+/// Resize a straight-alpha image to a layer in premultiplied alpha (16 bits a channel), so
+/// clear texels add no colour to the partly opaque ones around them; clear texels come back
+/// black, for [`bleed_transparent_rgb`] to fill.
+fn resize_premultiplied(rgba: &[u8], [w, h]: [u32; 2]) -> Option<Vec<u8>> {
+    let premultiplied: Vec<u16> = rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|p| {
+            let a = u32::from(p[3]);
+            // c·a scaled from 255² to 65535.
+            let m = |c: u8| ((u32::from(c) * a * 257 + 127) / 255) as u16;
+            [m(p[0]), m(p[1]), m(p[2]), u16::from(p[3]) * 257]
+        })
+        .collect();
+    let buffer = image::ImageBuffer::<image::Rgba<u16>, _>::from_raw(w, h, premultiplied)?;
+    let resized = image::imageops::resize(
+        &buffer,
+        LAYER_SIDE,
+        LAYER_SIDE,
+        image::imageops::FilterType::Triangle,
+    );
+    Some(
+        resized
+            .into_raw()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|p| {
+                let a = u32::from(p[3]);
+                let straight = |c: u16| {
+                    (u32::from(c) * 255 + a / 2)
+                        .checked_div(a)
+                        .map_or(0, |v| v.min(255) as u8)
+                };
+                [
+                    straight(p[0]),
+                    straight(p[1]),
+                    straight(p[2]),
+                    ((a + 128) / 257) as u8,
+                ]
+            })
+            .collect(),
+    )
+}
+
 pub(super) fn layer_pixels(image: &GraphicImage, kind: LayerKind) -> Option<GraphicImage> {
     let [w, h] = image.size;
-    let mut source = image.rgba.clone();
-    if kind == LayerKind::Cutout && [w, h] != [LAYER_SIDE; 2] {
-        // Before resizing, so the filter mixes no black into the edges.
-        bleed_transparent_rgb(&mut source, [w, h], CUTOUT_BLEED_PASSES);
+    if image.rgba.len() != (w as usize) * (h as usize) * 4 {
+        return None;
     }
-    let buffer = image::RgbaImage::from_raw(w, h, source)?;
-    let resized = if [w, h] == [LAYER_SIDE; 2] {
-        buffer
+    let mut rgba = if [w, h] == [LAYER_SIDE; 2] {
+        image.rgba.clone()
+    } else if kind == LayerKind::Cutout {
+        resize_premultiplied(&image.rgba, [w, h])?
     } else {
+        let buffer = image::RgbaImage::from_raw(w, h, image.rgba.clone())?;
         image::imageops::resize(
             &buffer,
             LAYER_SIDE,
             LAYER_SIDE,
             image::imageops::FilterType::Triangle,
         )
+        .into_raw()
     };
-    let mut rgba = resized.into_raw();
     if kind == LayerKind::Cutout {
         bleed_transparent_rgb(&mut rgba, [LAYER_SIDE; 2], CUTOUT_BLEED_PASSES);
     } else if kind != LayerKind::Color {
@@ -309,6 +355,62 @@ mod tests {
             .filter(|p| p[3] >= CUTOUT_THRESHOLD)
             .count();
         covered as f64 / (rgba.len() / 4) as f64
+    }
+
+    #[test]
+    fn large_cutouts_resize_without_a_dark_fringe() {
+        // 2304 px: a light opaque disc with a soft rim on clear black.
+        let side = 2304_u32;
+        let colour = [200_u8, 180, 160];
+        let mut rgba = vec![0u8; (side * side * 4) as usize];
+        let centre = side as f32 / 2.;
+        for y in 0..side {
+            for x in 0..side {
+                let r = ((x as f32 - centre).powi(2) + (y as f32 - centre).powi(2)).sqrt();
+                let a = ((700. - r) / 40.).clamp(0., 1.);
+                if a > 0. {
+                    let at = ((y * side + x) * 4) as usize;
+                    rgba[at..at + 3].copy_from_slice(&colour);
+                    rgba[at + 3] = (a * 255.).round() as u8;
+                }
+            }
+        }
+        let image = GraphicImage {
+            key: 1,
+            size: [side, side],
+            rgba,
+        };
+        let stored = layer_pixels(&image, LayerKind::Cutout).unwrap();
+        assert_eq!(stored.size, [LAYER_SIDE; 2]);
+        let mut rim = 0;
+        for p in stored.rgba.as_chunks::<4>().0 {
+            if p[3] > 0 {
+                rim += usize::from(p[3] < 255);
+                for c in 0..3 {
+                    assert!(
+                        p[c].abs_diff(colour[c]) <= 2,
+                        "texel {p:?} darkened against {colour:?}"
+                    );
+                }
+            }
+        }
+        assert!(
+            rim > 100,
+            "the soft rim must survive the resize: {rim} texels"
+        );
+        // A straight-alpha resize darkens the same rim.
+        let buffer = image::RgbaImage::from_raw(side, side, image.rgba.clone()).unwrap();
+        let plain = image::imageops::resize(
+            &buffer,
+            LAYER_SIDE,
+            LAYER_SIDE,
+            image::imageops::FilterType::Triangle,
+        );
+        assert!(
+            plain
+                .pixels()
+                .any(|p| p.0[3] > 0 && p.0[3] < 255 && p.0[0] < colour[0] - 10)
+        );
     }
 
     #[test]

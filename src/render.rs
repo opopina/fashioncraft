@@ -1356,6 +1356,10 @@ impl Viewport {
             source: wgpu::ShaderSource::Wgsl(include_str!("cloth.wgsl").into()),
         });
         let attrs = wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x3,2=>Float32x4,3=>Float32x3,4=>Float32,5=>Float32x3,6=>Float32x2,7=>Float32x3,8=>Float32x4,9=>Float32x2,10=>Float32x4,11=>Float32x4];
+        // Cut-out edges (hair, lace) resolve to partial coverage across the samples instead of
+        // a one-pixel stipple; WebGPU allows it only when multisampling. The shader keeps the
+        // exact cut-offs otherwise.
+        let alpha_to_coverage = !translucent && samples > 1;
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(if translucent {
                 "cloth-viewport-translucent"
@@ -1380,7 +1384,10 @@ impl Viewport {
                 } else {
                     "fs_main"
                 }),
-                compilation_options: Default::default(),
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &[("ALPHA_TO_COVERAGE", f64::from(u8::from(alpha_to_coverage)))],
+                    ..Default::default()
+                },
                 targets: &[Some(wgpu::ColorTargetState {
                     format: wgpu::TextureFormat::Rgba8Unorm,
                     blend: translucent.then_some(wgpu::BlendState::ALPHA_BLENDING),
@@ -1405,11 +1412,9 @@ impl Viewport {
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
-            // Cut-out edges (hair, lace) resolve to partial coverage across the samples
-            // instead of a one-pixel stipple; WebGPU allows it only when multisampling.
             multisample: wgpu::MultisampleState {
                 count: samples,
-                alpha_to_coverage_enabled: !translucent && samples > 1,
+                alpha_to_coverage_enabled: alpha_to_coverage,
                 ..Default::default()
             },
             multiview_mask: None,

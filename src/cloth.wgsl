@@ -64,6 +64,10 @@ fn vs_main(@location(0) clip: vec4<f32>, @location(1) normal: vec3<f32>,
 // Lift of cut-out avatar parts toward the camera, in metres.
 const CUTOUT_LIFT: f32 = 0.0008;
 
+// Set by the pipeline: true when it turns the fragment's alpha into covered samples (opaque and
+// multisampled). Otherwise cut-outs keep their exact 0.4 and 0.5 cut-offs.
+override ALPHA_TO_COVERAGE: bool = false;
+
 // Explicit custom optics use a bounded dielectric GGX highlight. This is a
 // presentation model, not a measured textile BRDF. Legacy/diagnostic colors
 // retain their existing lighting and encoded-output path.
@@ -186,24 +190,34 @@ fn shade(in: VertexOut, front: bool) -> vec4<f32> {
     let metal_texel = textureSampleGrad(fabric_maps, fabric_sampler, uv, i32(max(in.extra.x, 0.0)), dmap_dx, dmap_dy).r;
     let opacity_texel = textureSampleGrad(fabric_maps, fabric_sampler, uv, i32(max(in.extra.y, 0.0)), dmap_dx, dmap_dy);
     let occlusion_texel = textureSampleGrad(fabric_maps, fabric_sampler, uv, i32(max(in.extra.w, 0.0)), dmap_dx, dmap_dy).r;
-    // Cut-outs as a coverage sharpened to about a pixel's width around the cut-off, which the
-    // pipeline turns into the samples covered (alpha to coverage): smooth edges instead of a
+    // Cut-outs as a coverage sharpened to about a pixel's width around the cut-off, which an
+    // alpha-to-coverage pipeline turns into the samples covered: smooth edges instead of a
     // stipple. The derivatives run in uniform control flow, before any discard.
     let cut_alpha = image_rgba.a;
     let cut_width = max(fwidth(cut_alpha), 0.0001);
     let opacity = opacity_texel.r * opacity_texel.a;
     let opacity_width = max(fwidth(opacity), 0.0001);
-    var coverage = 1.0;
     // A negative relief marks a cut-out image (hair, eyelashes): clear texels are not drawn.
-    if has_map && in.map.w < 0.0 {
+    let is_cutout = has_map && in.map.w < 0.0;
+    // Lace and mesh: the opacity map cuts the cloth away where it is under one half.
+    let is_lace = has_map && in.extra.y > -0.5;
+    var coverage = 1.0;
+    if is_cutout {
         coverage = clamp((cut_alpha - 0.4) / cut_width + 0.5, 0.0, 1.0);
     }
-    // Lace and mesh: the opacity map cuts the cloth away where it is under one half.
-    if has_map && in.extra.y > -0.5 {
+    if is_lace {
         coverage = min(coverage, clamp((opacity - 0.5) / opacity_width + 0.5, 0.0, 1.0));
     }
-    if coverage <= 0.0 {
-        discard;
+    if ALPHA_TO_COVERAGE {
+        if coverage <= 0.0 {
+            discard;
+        }
+    } else {
+        // Single-sample and translucent drawing: the exact cut-offs, as the path tracer's.
+        if (is_cutout && cut_alpha < 0.4) || (is_lace && opacity < 0.5) {
+            discard;
+        }
+        coverage = 1.0;
     }
     if in.weave.x > 0.5 {
         let w = weave_height(threads, in.weave.x);

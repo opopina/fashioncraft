@@ -39,15 +39,19 @@ Drawing (`src/cloth.wgsl`, `src/render/fabric_maps.rs`):
 - Cut-outs (the opacity map, and avatar hair, eyebrows and eyelashes at alpha 0.4) output a
   coverage sharpened to about one pixel around the cut-off (`fwidth`, taken before any
   `discard`). With multisampling the opaque pipeline turns it into covered samples (alpha to
-  coverage) and writes colour only, so the target keeps its opaque alpha; without
-  multisampling only fragments with zero coverage are discarded.
-- Avatar cut-out parts are stored as `LayerKind::Cutout`: clear texels take their opaque
-  neighbours' colour (three texels of alpha-weighted bleeding, before and after the resize), and
+  coverage) and writes colour only, so the target keeps its opaque alpha. The pipeline sets the
+  shader's `ALPHA_TO_COVERAGE` override to match: single-sample drawing and the Translucent
+  garment style keep the exact 0.4 and 0.5 cut-offs, as the path tracer does.
+- Avatar cut-out parts are stored as `LayerKind::Cutout`: images not already 1024 px are resized
+  in premultiplied alpha (16 bits a channel), clear texels then take their opaque neighbours'
+  colour (three texels of alpha-weighted bleeding), and
   each mip level averages colour weighted by alpha and scales its alpha so that the fraction of
   texels at or above the cut-off matches the full-size image (coverage-preserving mipmaps).
   Prints get the same bleeding before their mip chain. The cloth vertex shader lifts cut-out
   parts 0.8 mm toward the camera so skin a fraction of a millimetre away cannot win the depth
   test. These are viewport presentation choices; the path tracer keeps its own 0.4 cut-off.
+- Limitation of the lift: cloth lying less than 0.8 mm in front of hair, brows or lashes (a
+  tight collar or hood) can lose the depth test to them, so the hair may show through it there.
 
 ## Texture sets
 

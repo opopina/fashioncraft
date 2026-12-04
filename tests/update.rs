@@ -1156,6 +1156,14 @@ fn a_file_is_replaced_atomically_and_rolled_back() {
     assert_eq!(std::fs::read(&target).unwrap(), b"old");
     assert!(!backup.exists());
 
+    // Overlapping swaps against the same target are refused before overwriting `.prev`.
+    let target_lock = up::try_lock_path(&up::with_suffix(&target, ".update.lock")).unwrap();
+    let busy = up::replace_file_atomically(&target, &new).unwrap_err();
+    assert!(busy.contains("already in progress"), "{busy}");
+    assert_eq!(std::fs::read(&target).unwrap(), b"old");
+    assert!(!backup.exists());
+    drop(target_lock);
+
     // A missing download leaves the target as it was and no staged file behind.
     let error = up::replace_file_atomically(&target, &dir.path().join("missing")).unwrap_err();
     assert!(error.contains("Could not replace"), "{error}");
@@ -1182,6 +1190,15 @@ fn a_bundle_is_swapped_keeping_one_previous_version() {
     assert_eq!(read(&app), "0.2.7");
     assert_eq!(read(&previous), "0.2.6");
     assert!(!staged.exists());
+    // An overlapping bundle swap cannot discard `.prev` while held by another updater.
+    write(&staged, "0.2.8");
+    let bundle_lock = up::try_lock_path(&up::with_suffix(&app, ".update.lock")).unwrap();
+    let busy = up::swap_bundle(&app, &staged).unwrap_err();
+    assert!(busy.contains("already in progress"), "{busy}");
+    assert_eq!(read(&app), "0.2.7");
+    assert_eq!(read(&previous), "0.2.6");
+    drop(bundle_lock);
+    let _ = std::fs::remove_dir_all(&staged);
     up::restore_bundle(&app, &previous).unwrap();
     assert_eq!(read(&app), "0.2.6");
     assert!(!previous.exists());
@@ -1237,6 +1254,55 @@ fn an_appimage_update_installs_and_rolls_back_when_the_new_version_fails_to_star
         std::fs::read(&appimage).unwrap(),
         b"#!/bin/sh\nexit 0\n#newer\n"
     );
+
+    // Concurrent install() attempts against either updates/install.lock or target.update.lock
+    // refuse immediately before touching the target or `.prev`.
+    let name = "fashioncraft-9.9.9-linux-x86_64.AppImage";
+    let locked_program = b"#!/bin/sh\nexit 0\n#blocked\n";
+    let mut lock_server = Server::default();
+    let locked_release = asset(name, locked_program, "linux", "x86_64", "appimage");
+    lock_server
+        .files
+        .insert(locked_release.url.clone(), locked_program.to_vec());
+    let mut locked_manifest = manifest("9.9.9");
+    locked_manifest.assets = vec![locked_release.clone()];
+    let _ = std::fs::remove_file(updates.join(name));
+    let locked_file = up::download_verified(&locked_release, &updates, &mut lock_server).unwrap();
+
+    let updates_lock = up::try_lock_path(&updates.join("install.lock")).unwrap();
+    let busy_updates = up::install(
+        &installation,
+        &locked_manifest,
+        &locked_file,
+        &updates,
+        false,
+    )
+    .unwrap_err();
+    assert!(
+        busy_updates.contains("already in progress"),
+        "{busy_updates}"
+    );
+    assert_eq!(
+        std::fs::read(&appimage).unwrap(),
+        b"#!/bin/sh\nexit 0\n#newer\n"
+    );
+    drop(updates_lock);
+
+    let target_lock = up::try_lock_path(&up::with_suffix(&appimage, ".update.lock")).unwrap();
+    let busy_target = up::install(
+        &installation,
+        &locked_manifest,
+        &locked_file,
+        &updates,
+        false,
+    )
+    .unwrap_err();
+    assert!(busy_target.contains("already in progress"), "{busy_target}");
+    assert_eq!(
+        std::fs::read(&appimage).unwrap(),
+        b"#!/bin/sh\nexit 0\n#newer\n"
+    );
+    drop(target_lock);
 
     // A notify-only install is never replaced.
     let manual = up::detect(
@@ -1342,6 +1408,7 @@ fn the_windows_helpers_wait_install_and_relaunch() {
     let install = msi.find("msiexec").unwrap();
     let relaunch = msi.rfind("Start-Process -FilePath 'C:").unwrap();
     assert!(wait < abort && abort < install && install < relaunch);
+    assert!(msi.contains("msi-helper.lock"));
 
     let portable = up::portable_helper_script(
         7,
@@ -1353,8 +1420,9 @@ fn the_windows_helpers_wait_install_and_relaunch() {
     assert!(portable.contains("Wait-Process -Id 7"));
     assert!(portable.contains("if (Get-Process -Id 7"));
     assert!(portable.contains("$backup = 'D:/Tools/FashionCraft/.prev'"));
+    assert!(portable.contains(".fashioncraft-update.lock"));
     // Each replaced item is backed up before the new one moves in, newly added items are tracked
-    // and removed on rollback, and staging/update-staging cleanup runs inside finally.
+    // and removed on rollback, and staging/outerStaging cleanup runs inside finally.
     let backup = portable.find("-Destination (Join-Path $backup").unwrap();
     let move_in = portable
         .find("Move-Item -LiteralPath $item.FullName")
@@ -1368,6 +1436,16 @@ fn the_windows_helpers_wait_install_and_relaunch() {
         backup < move_in && move_in < catch_at && catch_at < finally_at && finally_at < cleanup
     );
     assert!(portable.contains("$added += $item.Name"));
+
+    let wrapped_portable = up::portable_helper_script(
+        7,
+        Path::new("D:/Tools/FashionCraft"),
+        Path::new("D:/Tools/FashionCraft/.update-staging-abc/FashionCraft-0.2.7"),
+        Path::new("D:/Tools/FashionCraft/.prev"),
+    );
+    assert!(
+        wrapped_portable.contains("$outerStaging = 'D:/Tools/FashionCraft/.update-staging-abc'")
+    );
     assert!(portable.contains("foreach ($name in $added)"));
     assert!(portable.contains("Move-Item -LiteralPath $saved"));
     assert!(portable.trim_end().ends_with("'fashioncraft.exe')"));
@@ -1731,7 +1809,7 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     assert_eq!(reqs_c[0].if_none_match, None);
     assert_eq!(reqs_c[1].if_none_match, None);
 
-    // 5. Legacy cache file lacking `etag_url` with mixed-case scheme and `#fragment`:
+    // 5. Legacy cache file lacking `etag_url` with mixed-case scheme/authority and `#fragment`:
     // fresh automatic serves Cached without network, offline retains Cached manifest, and stale
     // online sends no If-None-Match and upgrades the cache with canonical `url` + `etag_url`.
     let (port_l, handle_l) = spawn_server(vec![HttpReply {
@@ -1764,14 +1842,16 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     assert_eq!(fresh.check_status, CheckStatus::Cached);
     assert!(fresh.update_available);
 
-    // Offline legacy check with non-canonical stored URL still preserves cached manifest.
+    // Offline legacy check with mixed-case authority + `#fragment` preserves cached manifest, and
+    // load/fresh canonicalize mixed-case authority on both `url` and `etag_url`.
     let closed_listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let closed_port = closed_listener.local_addr().unwrap().port();
     drop(closed_listener);
     let offline_cache = dir.path().join("legacy-offline-cache.json");
     let offline_legacy_json = serde_json::json!({
-        "url": format!("HTTP://127.0.0.1:{closed_port}/off.json#v1"),
+        "url": format!("HTTP://LOCALHOST:{closed_port}/off.json#v1"),
         "etag": "\"off-etag\"",
+        "etag_url": format!("HTTP://LOCALHOST:{closed_port}/cdn/off.json#v1"),
         "checked_at": 1000,
         "manifest": manifest(&newer()),
     });
@@ -1780,6 +1860,16 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
         serde_json::to_vec(&offline_legacy_json).unwrap(),
     )
     .unwrap();
+    let offline_loaded = UpdateCache::load(&offline_cache);
+    assert_eq!(
+        offline_loaded.url,
+        format!("http://localhost:{closed_port}/off.json")
+    );
+    assert_eq!(
+        offline_loaded.etag_url.as_deref(),
+        Some(format!("http://localhost:{closed_port}/cdn/off.json").as_str())
+    );
+    assert!(offline_loaded.fresh(&format!("HTTP://LOCALHOST:{closed_port}/off.json#v2"), 1060));
     let offline_stale = up::check(
         &format!("http://127.0.0.1:{closed_port}/off.json"),
         &offline_cache,
@@ -1789,7 +1879,17 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
         &mut up::Fetcher,
     );
     assert_eq!(offline_stale.check_status, CheckStatus::Offline);
-    assert!(offline_stale.update_available);
+    assert!(!offline_stale.update_available);
+    let offline_same_host = up::check(
+        &format!("http://localhost:{closed_port}/off.json"),
+        &offline_cache,
+        1000 + DAY,
+        CheckMode::Automatic,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(offline_same_host.check_status, CheckStatus::Offline);
+    assert!(offline_same_host.update_available);
 
     let refreshed = up::check(
         &legacy_url,
@@ -1812,4 +1912,43 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     assert_eq!(upgraded.url, legacy_url);
     assert_eq!(upgraded.etag.as_deref(), Some("\"l2\""));
     assert_eq!(upgraded.etag_url.as_deref(), Some(legacy_url.as_str()));
+
+    // 6. Legacy cache carrying mixed-case authority + `#fragment` in `etag_url` revalidates on 304.
+    let (port_m, handle_m) = spawn_server(vec![HttpReply {
+        status: "304 Not Modified",
+        headers: vec![],
+        body: Vec::new(),
+    }]);
+    let legacy_etag_cache = dir.path().join("legacy-etag-cache.json");
+    let legacy_etag_url = format!("http://127.0.0.1:{port_m}/v2/update.json");
+    let legacy_etag_json = serde_json::json!({
+        "url": format!("HTTP://127.0.0.1:{port_m}/v2/update.json#ui"),
+        "etag": "\"m1\"",
+        "etag_url": format!("HTTP://127.0.0.1:{port_m}/v2/update.json#etag"),
+        "checked_at": 1000,
+        "manifest": manifest(&newer()),
+    });
+    std::fs::write(
+        &legacy_etag_cache,
+        serde_json::to_vec(&legacy_etag_json).unwrap(),
+    )
+    .unwrap();
+    let loaded_m = UpdateCache::load(&legacy_etag_cache);
+    assert_eq!(loaded_m.etag_url.as_deref(), Some(legacy_etag_url.as_str()));
+    let revalidated_m = up::check(
+        &legacy_etag_url,
+        &legacy_etag_cache,
+        2000,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(
+        revalidated_m.check_status,
+        CheckStatus::NotModified,
+        "{:?}",
+        revalidated_m.error
+    );
+    let reqs_m = handle_m.join().unwrap();
+    assert_eq!(reqs_m[0].if_none_match.as_deref(), Some("\"m1\""));
 }

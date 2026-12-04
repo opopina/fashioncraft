@@ -1610,11 +1610,40 @@ pub fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     path.with_file_name(name)
 }
 
+/// Acquires a non-blocking exclusive OS file lock on `lock_path` so overlapping updates or
+/// atomic swaps cannot corrupt `.prev` backups or staged artifacts. The lock file itself is
+/// never unlinked so concurrent processes contend on the same inode.
+pub fn try_lock_path(lock_path: &Path) -> Result<std::fs::File, String> {
+    if let Some(parent) = lock_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+    }
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(lock_path)
+        .map_err(|e| format!("{}: {e}", lock_path.display()))?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => Err(format!(
+            "Another FashionCraft update is already in progress ({})",
+            lock_path.display()
+        )),
+        Err(std::fs::TryLockError::Error(e)) => Err(format!("{}: {e}", lock_path.display())),
+    }
+}
+
 /// Replaces the file `target` with a copy of `new_file`: the old one is copied to
 /// `<target>.prev`, the new one is staged privately beside the target, made executable and
 /// atomically renamed over it, so the target is always either the old or the new file.
-/// Returns the backup.
+/// Serialized per target so overlapping updates cannot clobber `.prev`.
 pub fn replace_file_atomically(target: &Path, new_file: &Path) -> Result<PathBuf, String> {
+    let _lock = try_lock_path(&with_suffix(target, ".update.lock"))?;
+    replace_file_atomically_unlocked(target, new_file)
+}
+
+fn replace_file_atomically_unlocked(target: &Path, new_file: &Path) -> Result<PathBuf, String> {
     let parent = target
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -1651,7 +1680,13 @@ pub fn rollback_file(target: &Path, backup: &Path) -> Result<(), String> {
 
 /// Moves the bundle `app` to `<app>.prev` (replacing an older one) and `staged` into its
 /// place; on failure the bundle is put back. Returns the previous bundle.
+/// Serialized per bundle so overlapping swaps cannot delete an active `.prev` backup.
 pub fn swap_bundle(app: &Path, staged: &Path) -> Result<PathBuf, String> {
+    let _lock = try_lock_path(&with_suffix(app, ".update.lock"))?;
+    swap_bundle_unlocked(app, staged)
+}
+
+fn swap_bundle_unlocked(app: &Path, staged: &Path) -> Result<PathBuf, String> {
     let previous = with_suffix(app, ".prev");
     if previous.exists() {
         std::fs::remove_dir_all(&previous)
@@ -1778,13 +1813,31 @@ pub fn msi_helper_script(pid: u32, msi: &Path, exe: &Path, log: &Path) -> String
          \x20 if ([System.IO.Path]::GetFileName($msi).StartsWith('.install-')) {{\r\n\
          \x20   Remove-Item -LiteralPath $msi -Force -ErrorAction SilentlyContinue\r\n\
          \x20 }}\r\n\
+         \x20 if ($PSCommandPath -and [System.IO.Path]::GetFileName($PSCommandPath).StartsWith('fashioncraft-update-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
+         \x20 exit 1\r\n\
+         }}\r\n\
+         $msiLockPath = Join-Path (Split-Path -Parent $log) 'msi-helper.lock'\r\n\
+         $msiLock = try {{ [System.IO.File]::Open($msiLockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None) }} catch {{ $null }}\r\n\
+         if ($null -eq $msiLock) {{\r\n\
+         \x20 if ([System.IO.Path]::GetFileName($msi).StartsWith('.install-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $msi -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
+         \x20 if ($PSCommandPath -and [System.IO.Path]::GetFileName($PSCommandPath).StartsWith('fashioncraft-update-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
          \x20 exit 1\r\n\
          }}\r\n\
          try {{\r\n\
          \x20 Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ('\"' + $msi + '\"'), '/qb', '/l*v', ('\"' + $log + '\"')) -Wait\r\n\
          }} finally {{\r\n\
+         \x20 if ($msiLock) {{ $msiLock.Dispose() }}\r\n\
          \x20 if ([System.IO.Path]::GetFileName($msi).StartsWith('.install-')) {{\r\n\
          \x20   Remove-Item -LiteralPath $msi -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
+         \x20 if ($PSCommandPath -and [System.IO.Path]::GetFileName($PSCommandPath).StartsWith('fashioncraft-update-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n\
          \x20 }}\r\n\
          }}\r\n\
          Start-Process -FilePath {exe}\r\n",
@@ -1796,21 +1849,39 @@ pub fn msi_helper_script(pid: u32, msi: &Path, exe: &Path, log: &Path) -> String
 
 /// The helper that swaps a portable folder's files for the staged ones once FashionCraft
 /// (`pid`) has exited: written with a UTF-8 BOM for Windows PowerShell 5.1; aborts before
-/// modifying files if `pid` is still alive after waiting. Each replaced entry moves to `backup`
-/// first, and on failure newly added entries are removed and moved ones restored, while both
-/// `staging` and `update-staging` are cleaned in `finally`.
+/// modifying files if `pid` is still alive or another helper holds `.fashioncraft-update.lock`.
+/// Each replaced entry moves to `backup` first, and on failure newly added entries are removed
+/// and moved ones restored, while `staging`, its outer staging folder, and the temporary `.ps1`
+/// helper are cleaned in `finally`.
 pub fn portable_helper_script(pid: u32, dir: &Path, staging: &Path, backup: &Path) -> String {
+    let outer_staging = match staging.parent() {
+        Some(parent) if parent != dir => parent,
+        _ => staging,
+    };
     format!(
         "\u{feff}# FashionCraft update: swap in the new files once FashionCraft has closed.\r\n\
          $ErrorActionPreference = 'Stop'\r\n\
          $dir = {dir}\r\n\
          $staging = {staging}\r\n\
          $backup = {backup}\r\n\
-         $outerStaging = Join-Path $dir 'update-staging'\r\n\
+         $outerStaging = {outer_staging}\r\n\
          try {{ Wait-Process -Id {pid} -Timeout 600 -ErrorAction SilentlyContinue }} catch {{}}\r\n\
          if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{\r\n\
          \x20 Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
          \x20 Remove-Item -LiteralPath $outerStaging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 if ($PSCommandPath -and [System.IO.Path]::GetFileName($PSCommandPath).StartsWith('fashioncraft-update-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
+         \x20 exit 1\r\n\
+         }}\r\n\
+         $lockPath = Join-Path $dir '.fashioncraft-update.lock'\r\n\
+         $lock = try {{ [System.IO.File]::Open($lockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None) }} catch {{ $null }}\r\n\
+         if ($null -eq $lock) {{\r\n\
+         \x20 Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 Remove-Item -LiteralPath $outerStaging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 if ($PSCommandPath -and [System.IO.Path]::GetFileName($PSCommandPath).StartsWith('fashioncraft-update-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
          \x20 exit 1\r\n\
          }}\r\n\
          Start-Sleep -Milliseconds 500\r\n\
@@ -1843,13 +1914,18 @@ pub fn portable_helper_script(pid: u32, dir: &Path, staging: &Path, backup: &Pat
          \x20   }}\r\n\
          \x20 }}\r\n\
          }} finally {{\r\n\
+         \x20 if ($lock) {{ $lock.Dispose() }}\r\n\
          \x20 Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
          \x20 Remove-Item -LiteralPath $outerStaging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 if ($PSCommandPath -and [System.IO.Path]::GetFileName($PSCommandPath).StartsWith('fashioncraft-update-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
          }}\r\n\
          Start-Process -FilePath (Join-Path $dir 'fashioncraft.exe')\r\n",
         dir = ps_quote(dir),
         staging = ps_quote(staging),
         backup = ps_quote(backup),
+        outer_staging = ps_quote(outer_staging),
     )
 }
 
@@ -2033,10 +2109,24 @@ pub fn install(
                 installation.os.as_str()
             )
         })?;
+    std::fs::create_dir_all(updates_dir).map_err(|e| format!("{}: {e}", updates_dir.display()))?;
+    let _updates_lock = try_lock_path(&updates_dir.join("install.lock"))?;
+    let _target_lock = match (installation.kind, target) {
+        (InstallKind::LinuxAppImage, Some(appimage)) => {
+            Some(try_lock_path(&with_suffix(appimage, ".update.lock"))?)
+        }
+        (InstallKind::MacOsAppBundle, Some(app)) => {
+            Some(try_lock_path(&with_suffix(app, ".update.lock"))?)
+        }
+        (InstallKind::WindowsPortableZip, Some(dir)) => {
+            Some(try_lock_path(&dir.join(".fashioncraft-update.lock"))?)
+        }
+        _ => None,
+    };
     let staged_download = stage_verified_for_install(file, asset, updates_dir)?;
     match (installation.kind, target) {
         (InstallKind::LinuxAppImage, Some(appimage)) => {
-            let backup = replace_file_atomically(appimage, staged_download.path())?;
+            let backup = replace_file_atomically_unlocked(appimage, staged_download.path())?;
             if relaunch
                 && let Err(error) =
                     launch_and_watch(appimage, &[], &["APPDIR", "APPIMAGE", "ARGV0", "OWD"])
@@ -2070,7 +2160,7 @@ pub fn install(
                 std::process::id(),
                 &private_msi,
                 &exe,
-                &updates_dir.join("msi-install.log"),
+                &updates_dir.join(format!("msi-install-{}.log", std::process::id())),
             );
             if let Err(error) = spawn_helper(updates_dir, &script) {
                 let _ = std::fs::remove_file(&private_msi);
@@ -2085,18 +2175,27 @@ pub fn install(
             })
         }
         (InstallKind::WindowsPortableZip, Some(dir)) => {
-            let staging = dir.join("update-staging");
-            if staging.exists() {
-                std::fs::remove_dir_all(&staging)
-                    .map_err(|e| format!("{}: {e}", staging.display()))?;
-            }
-            extract_zip(staged_download.path(), &staging)?;
-            let root = portable_root(&staging).ok_or_else(|| {
+            let staging_dir = tempfile::Builder::new()
+                .prefix(".update-staging-")
+                .tempdir_in(dir)
+                .map_err(|e| format!("{}: {e}", dir.display()))?;
+            let staging = staging_dir.keep();
+            if let Err(error) = extract_zip(staged_download.path(), &staging) {
                 let _ = std::fs::remove_dir_all(&staging);
-                format!("{}: no fashioncraft.exe in the archive", manifest.version)
-            })?;
+                return Err(error);
+            }
+            let Some(root) = portable_root(&staging) else {
+                let _ = std::fs::remove_dir_all(&staging);
+                return Err(format!(
+                    "{}: no fashioncraft.exe in the archive",
+                    manifest.version
+                ));
+            };
             let script = portable_helper_script(std::process::id(), dir, &root, &dir.join(".prev"));
-            spawn_helper(updates_dir, &script)?;
+            if let Err(error) = spawn_helper(updates_dir, &script) {
+                let _ = std::fs::remove_dir_all(&staging);
+                return Err(error);
+            }
             Ok(InstallOutcome {
                 message: format!(
                     "FashionCraft {} installs once this window closes",
@@ -2109,16 +2208,27 @@ pub fn install(
     }
 }
 
-/// Writes `script` into `dir` and starts it with PowerShell, detached from this process.
+/// Writes `script` into a private `.ps1` file in `dir` and starts it with PowerShell,
+/// detached from this process.
 #[cfg(windows)]
 fn spawn_helper(dir: &Path, script: &str) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     const DETACHED_PROCESS: u32 = 0x0000_0008;
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let path = dir.join("fashioncraft-update.ps1");
-    std::fs::write(&path, script).map_err(|e| format!("{}: {e}", path.display()))?;
-    std::process::Command::new("powershell.exe")
+    let mut temp = tempfile::Builder::new()
+        .prefix("fashioncraft-update-")
+        .suffix(".ps1")
+        .tempfile_in(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?;
+    temp.as_file_mut()
+        .write_all(script.as_bytes())
+        .and_then(|()| temp.as_file_mut().flush())
+        .map_err(|e| format!("{}: {e}", temp.path().display()))?;
+    let (_, path) = temp
+        .keep()
+        .map_err(|e| format!("{}: {}", e.file.path().display(), e.error))?;
+    match std::process::Command::new("powershell.exe")
         .args([
             "-NoProfile",
             "-ExecutionPolicy",
@@ -2130,8 +2240,13 @@ fn spawn_helper(dir: &Path, script: &str) -> Result<(), String> {
         .arg(&path)
         .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
         .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("The update helper did not start: {e}"))
+    {
+        Ok(_) => Ok(()),
+        Err(e) => {
+            let _ = std::fs::remove_file(&path);
+            Err(format!("The update helper did not start: {e}"))
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -2260,20 +2375,23 @@ fn install_macos_bundle(
             new_app.as_os_str(),
         ],
     )?;
-    let staged = with_suffix(app, ".new");
-    if staged.exists() {
-        std::fs::remove_dir_all(&staged).map_err(|e| format!("{}: {e}", staged.display()))?;
-    }
-    if let Err(error) = run_tool("ditto", &[new_app.as_os_str(), staged.as_os_str()]) {
-        let _ = std::fs::remove_dir_all(&staged);
-        return Err(error);
-    }
+    let app_parent = app
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let staged_dir = tempfile::Builder::new()
+        .prefix(".stage-")
+        .suffix(".app.new")
+        .tempdir_in(app_parent)
+        .map_err(|e| format!("{}: {e}", app_parent.display()))?;
+    let staged = staged_dir.path().join("FashionCraft.app");
+    run_tool("ditto", &[new_app.as_os_str(), staged.as_os_str()])?;
     let executable = plist_strings(&info, "CFBundleExecutable")
         .into_iter()
         .next()
         .unwrap_or_else(|| "FashionCraft".into());
     drop(mounted);
-    let previous = swap_bundle(app, &staged)?;
+    let previous = swap_bundle_unlocked(app, &staged)?;
     if relaunch
         && let Err(error) =
             launch_and_watch(&app.join("Contents/MacOS").join(&executable), &[], &[])

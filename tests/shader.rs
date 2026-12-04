@@ -76,7 +76,8 @@ fn graphic_shader_shares_the_view_uniform_and_validates_without_gpu() {
     .unwrap();
 }
 
-/// The see-through garment style has its own fragment entry next to the opaque one.
+/// The viewport shader validates with alpha to coverage off and on, the two values the
+/// pipeline passes for `ALPHA_TO_COVERAGE`.
 #[test]
 fn viewport_shader_validates_with_and_without_alpha_to_coverage() {
     let source = include_str!("../src/cloth.wgsl");
@@ -109,6 +110,7 @@ fn viewport_shader_validates_with_and_without_alpha_to_coverage() {
     }
 }
 
+/// The see-through garment style has its own fragment entry next to the opaque one.
 #[test]
 fn viewport_shader_has_a_translucent_entry() {
     let module = naga::front::wgsl::parse_str(include_str!("../src/cloth.wgsl")).unwrap();

@@ -4339,6 +4339,292 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         }
         "Tape along {line}: it no longer stretches" => "已沿 {} 添加牵条：它不再拉伸",
         "Topstitching along {name}" => "已沿 {} 添加明线",
+        "Laying a trim" => "正在铺设辅料",
+        "Placing a graphic" => "正在放置图案",
+        "Attaching a 3D prop" => "正在附加 3D 道具",
+        "Relaxed" => "放松",
+        "Body proportions" => "身体比例",
+        "Target measurements (cm)" => "目标尺寸（cm）",
+        "Match base" => "与基础一致",
+        "Set exact measurements in cm; the generated body is reshaped to match them." => {
+            "以 cm 设置精确尺寸；生成的人体会按这些尺寸重塑。"
+        }
+        "Reset target measurements to match the base body" => "将目标尺寸重置为与基础人体一致",
+        "Front contour" => "前部轮廓",
+        "Anatomical front projection for fitting men's underwear and trousers" => {
+            "符合解剖结构的前部凸起，用于男士内裤和长裤的试衣"
+        }
+        "Show avatar underwear" => "显示人台内衣",
+        "Show or hide painted underwear on adult avatars; avatars under 18 always wear it" => {
+            "显示或隐藏成人人台上绘制的内衣；未满 18 岁的人台始终穿着"
+        }
+        "Avatar underwear shown" => "人台内衣已显示",
+        "Avatar underwear hidden (adult avatars)" => "人台内衣已隐藏（成人人台）",
+        "Body comfort (X-ray)" => "身体舒适度（X 光）",
+        "Body comfort (X-ray): contact pressure on the avatar" => {
+            "身体舒适度（X 光）：人台所受的接触压力"
+        }
+        "Body comfort" => "身体舒适度",
+        "Body comfort (X-ray) · Alt+8" => "身体舒适度（X 光） · Alt+8",
+        "X-ray comfort" => "X 光舒适度",
+        "Body comfort view · pressure on the avatar as a thermal map, the garment as an X-ray wireframe · Alt+8" => {
+            "身体舒适度视图 · 以热力图显示人台所受压力，服装显示为 X 光线框 · Alt+8"
+        }
+        "Pressure the garment puts on the avatar, from the solver's contact forces, with the garment drawn as an X-ray wireframe" => {
+            "服装对人台施加的压力，取自求解器的接触力，服装以 X 光线框绘制"
+        }
+        "X-ray wireframe opacity" => "X 光线框不透明度",
+        "Construction lines" => "结构线",
+        "Seams, elastic and tape lines and free edges drawn over the X-ray garment" => {
+            "在 X 光服装上绘制的缝线、松紧带与牵条线以及自由边"
+        }
+        "Max scale" => "最大刻度",
+        "Pressure at the last colour of the map" => "色图最后一种颜色对应的压力",
+        "Zone weighting" => "分区加权",
+        "Hotspot ratios against each body zone's comfort limit instead of 2 kPa everywhere" => {
+            "热点比值按各身体分区的舒适上限计算，而不是处处取 2 kPa"
+        }
+        "Smoothing EMA α" => "平滑 EMA α",
+        "Share of each completed step in the shown pressure; 1 shows every step as it is" => {
+            "每个完成的步在所显示压力中所占的比例；1 表示按原样显示每一步"
+        }
+        "Pressure on the body (kPa)" => "身体所受压力（kPa）",
+        "Model estimate from the contact barrier, not a measured interface pressure; zone limits are design defaults." => {
+            "基于接触屏障的模型估算，而非实测的界面压力；分区上限为设计默认值。"
+        }
+        "Show the avatar and the garment to measure pressure on the body" => {
+            "显示人台和服装以测量身体所受压力"
+        }
+        "No pressure on the body" => "身体未受压力",
+        "No contact" => "无接触",
+        "Contact" => "接触",
+        "Hotspots" => "热点",
+        "Peak (95th percentile)" => "峰值（第 95 百分位）",
+        "Worst zone" => "最差分区",
+        "body contacts" => "个身体接触点",
+        "fabric membrane" => "面料膜面",
+        "seam, elastic and edge lines" => "缝线、松紧带和边缘线",
+        "limit" => "上限",
+        "over limit" => "超限",
+        "comfortable" => "舒适",
+        "tight" => "偏紧",
+        "pinching" => "勒紧",
+        "Neck & clavicle" => "颈部与锁骨",
+        "Axilla" => "腋下",
+        "Anterior groin & inseam" => "前腹股沟与内裆缝",
+        "Bust / chest" => "胸部 / 胸围",
+        "Waistline" => "腰线",
+        "Iliac crest / hip" => "髂嵴 / 胯部",
+        "Upper thigh" => "大腿上部",
+        "Glute" => "臀部",
+        "Other" => "其他",
+        "Elastic / line" => "松紧带 / 线",
+        "Trim / zipper" => "辅料 / 拉链",
+        "Strap / edge" => "肩带 / 边缘",
+        "Fabric membrane" => "面料膜面",
+        "No garment feature" => "无服装部件",
+        "Discomfort-weighted load Σ max(0, P − limit)·A" => {
+            "按不适加权的负荷 Σ max(0, P − limit)·A"
+        }
+        "Normal load Σ P·A (nothing over a limit)" => "法向负荷 Σ P·A（无超限）",
+        "Dock" => "停靠栏",
+        "Fold the dock to its icon rail when the 2D view gets narrow" => {
+            "2D 视图变窄时将停靠栏折叠为图标栏"
+        }
+        "Floating panel opacity" => "浮动面板不透明度",
+        "Stored in the session folder as" => "保存在会话文件夹中，文件名为",
+        "Pose" => "姿势",
+        "Close the flyout" => "关闭弹出面板",
+        "Minimize to pill" => "最小化为胶囊",
+        "Re-pin · drop on dock" => "重新固定 · 放到停靠栏上",
+        "Unpin · drag anywhere" => "取消固定 · 可拖到任意位置",
+        "Keep docked" => "保持停靠",
+        "Show the dock" => "显示停靠栏",
+        "Collapse the dock to the icon rail" => "将停靠栏折叠为图标栏",
+        "Drop to dock" => "放入停靠栏",
+        "Pinned" => "已固定",
+        "Floating" => "浮动",
+        "Re-pin" => "重新固定",
+        "Drag anywhere" => "可任意拖动",
+        "Icon rail" => "图标栏",
+        "Turn on the ground plane first" => "请先开启地面",
+        "vertices" => "个顶点",
+        "triangles" => "个三角形",
+        "Run the solver's heavy passes on the graphics card" => "在显卡上运行求解器的繁重计算",
+        "No pieces yet" => "还没有裁片",
+        "Bézier handle" => "贝塞尔手柄",
+        "Comfort hotspot" => "舒适度热点",
+        "Industrial patterns: DXF-AAMA / ASTM export · 1:1 PDF and SVG print tiles" => {
+            "工业纸样：DXF-AAMA / ASTM 导出 · 1:1 PDF 和 SVG 打印拼页"
+        }
+        "Paste a key first" => "请先粘贴密钥",
+        "Turn on pausing first" => "请先开启暂停",
+        "Only providers paid by API key have a spend cap" => {
+            "只有按 API 密钥计费的提供商才有消费上限"
+        }
+        "Write a message first" => "请先输入消息",
+        "Write a message or attach a file first" => "请先输入消息或附加文件",
+        "Nothing to undo" => "没有可撤销的操作",
+        "Nothing to redo" => "没有可重做的操作",
+        "✓ Settled" => "✓ 已稳定",
+        "▶ Simulate changes" => "▶ 模拟更改",
+        "At rest · the simulation carries on at the next change; click to pause" => {
+            "静止中 · 下一次更改时模拟会继续；单击暂停"
+        }
+        "The pattern changed since the last drape; simulate to update it" => {
+            "自上次垂坠以来纸样已更改；请模拟以更新"
+        }
+        "Add or draft at least one piece to simulate" => "请至少添加或打版一个裁片再模拟",
+        "No pieces" => "没有裁片",
+        "Pattern edited" => "纸样已编辑",
+        "Settling…" => "稳定中…",
+        "At rest" => "静止中",
+        "Paused" => "已暂停",
+        "Pattern edited · press Space to simulate" => "纸样已编辑 · 按空格键模拟",
+        "A UI estimate from the cloth's settling speed, not a convergence proof" => {
+            "根据布料稳定速度做出的界面估计，并非收敛证明"
+        }
+        "Open the avatar's pose and measurements" => "打开人台的姿势和尺寸",
+        "Open the scene's objects" => "打开场景对象",
+        "Choose or create avatar…" => "选择或创建人台…",
+        "Ready-made avatars, or a new one from measurements" => "现成的人台，或按尺寸新建",
+        "The dock folded itself to give the 2D view room; click to keep it open" => {
+            "停靠栏已自动折叠，为 2D 视图腾出空间；单击可保持展开"
+        }
+        "Select a saved profile first" => "请先选择已保存的配置",
+        "Type a new name (1–48 characters) first" => "请先输入新名称（1–48 个字符）",
+        "Type a new name first; at most 32 profiles are kept" => {
+            "请先输入新名称；最多保留 32 个配置"
+        }
+        "Replace this saved profile with the current presentation:" => {
+            "用当前演示替换此已保存的配置："
+        }
+        "Remove saved profile" => "移除已保存的配置",
+        "Make the base size one of the sizes first" => "请先将基础码设为尺码之一",
+        "Type a name first" => "请先输入名称",
+        "The base size is always shown" => "基础码始终显示",
+        "Show this size first" => "请先显示此尺码",
+        "The base size cannot be removed" => "基础码无法移除",
+        "Select a point on the board and show a size other than the base" => {
+            "在板面上选择一个点，并显示基础码以外的尺码"
+        }
+        "The last size has no next one to step from" => "最后一个尺码之后没有可递推的尺码",
+        "Select a boundary not yet in the measurement" => "请选择尚未包含在该测量中的边界",
+        "Name the measurement and add at least one boundary" => "为测量命名并至少添加一条边界",
+        "Name it and choose two different points" => "请命名并选择两个不同的点",
+        "Add a measurement first" => "请先添加测量",
+        "Select cloth points first" => "请先选择布料上的点",
+        "Move the playhead onto a key first" => "请先将播放头移到关键帧上",
+        "Stop recording first" => "请先停止录制",
+        "Turn on Retopology first" => "请先开启重拓扑",
+        "Retopology keeps pieces apart" => "重拓扑会使裁片保持分离",
+        "Welded pieces share vertices: they stay in one object" => {
+            "焊接的裁片共享顶点：它们保留在同一个对象中"
+        }
+        "Retopology already makes quads" => "重拓扑已生成四边形",
+        "Select points in two or more groups, or focus a point for this alignment" => {
+            "请在两个或更多组中选择点，或为此对齐聚焦一个点"
+        }
+        "Select at least two pieces" => "请至少选择两个裁片",
+        "Select exactly one piece" => "请只选择一个裁片",
+        "Select the pieces to align and a reference piece" => "请选择要对齐的裁片和一个参考裁片",
+        "Finish the current drag, text entry or dialog first" => {
+            "请先完成当前的拖动、文本输入或对话框"
+        }
+        "Draft base pattern" => "打版基础纸样",
+        "A T-shirt, skirt or trousers made to the avatar" => "按人台尺寸制作的 T 恤、半裙或长裤",
+        "Ask Vicu" => "询问 Vicu",
+        "Describe a garment or paste a photo" => "描述一件服装或粘贴照片",
+        "Import DXF / SVG" => "导入 DXF / SVG",
+        "Bring in pattern outlines at their real size" => "按实际尺寸导入纸样轮廓",
+        "Choose or create avatar" => "选择或创建人台",
+        "Ready-made bodies, or one from measurements" => "现成的人体，或按尺寸生成",
+        "Pick a start; everything can be undone." => "选择一个起点；一切都可以撤销。",
+        "Right-click for the skirt or the trousers" => "右键单击选择半裙或长裤",
+        "Or draw by hand:" => "或手动绘制：",
+        "SVG…" => "SVG 文件…",
+        "Import an SVG pattern" => "导入 SVG 纸样",
+        "Change" => "更改",
+        "stored target(s) ignored" => "个已存目标被忽略",
+        "Stored targets are ignored until corrected." => "已存目标在修正前会被忽略。",
+        "Type a length above zero and an angle" => "请输入大于零的长度和一个角度",
+        "Type a width and a height of at least 1 mm" => "请输入至少 1 mm 的宽度和高度",
+        "Tab locks and moves on · Enter places · Esc cancels" => {
+            "Tab 锁定并跳到下一项 · Enter 放置 · Esc 取消"
+        }
+        "Time, length and frame" => "时间、时长和帧",
+        "+ Key" => "+ 关键帧",
+        "A named marker at this time" => "在此时刻添加命名标记",
+        "Clear wind and gravity keys" => "清除风力和重力关键帧",
+        "Clear fabric keys" => "清除面料关键帧",
+        "Pose, wind, gravity and fabric keys, and markers" => {
+            "姿势、风力、重力和面料关键帧，以及标记"
+        }
+        "Audit unavailable" => "缝线检查不可用",
+        "shared material endpoints" => "个共享材料端点",
+        "Easing" => "归拔",
+        "B direction" => "B 方向",
+        "easing required" => "需要归拔",
+        "Several seams share this id: rename one first" => "多条缝线共用此 ID：请先重命名其中一条",
+        "Refresh the audit first" => "请先刷新缝线检查",
+        "Start corner" => "起始拐角",
+        "End corner" => "结束拐角",
+        "Corner treatment" => "拐角处理",
+        "Corner treatment needs a named outer or hole boundary" => {
+            "拐角处理需要一条已命名的外轮廓或孔洞边界"
+        }
+        "Miter" => "斜接",
+        "Mirrored hem" => "镜像折边",
+        "Mirrored hem (prev)" => "镜像折边（前一边）",
+        "Mirrored hem (next)" => "镜像折边（后一边）",
+        "Squared 90°" => "直角 90°",
+        "Squared 90° (prev)" => "直角 90°（前一边）",
+        "Squared 90° (next)" => "直角 90°（后一边）",
+        "Angled cut" => "斜切",
+        "Prolonged" => "延长",
+        "Walk seam" => "走缝",
+        "Walked" => "已走",
+        "Exit" => "退出",
+        "Add notch pair" => "添加对位剪口",
+        "Matched notches" => "对位剪口",
+        "Matched notches added" => "已添加对位剪口",
+        "Ctrl+Z to undo" => "Ctrl+Z 撤销",
+        "Move along the seam or use Left/Right arrows · Shift+Click adds notches · Esc exits" => {
+            "沿缝线移动或使用左右方向键 · Shift+点击添加剪口 · Esc 退出"
+        }
+        "Walk seam · click any sewn edge to roll side B along side A · Esc to exit" => {
+            "走缝 · 单击任意已缝合的边，让 B 侧沿 A 侧滚动 · Esc 退出"
+        }
+        "Shift+Click · place matched notches on both sides in one undo step" => {
+            "Shift+点击 · 在两侧放置对位剪口，一步即可撤销"
+        }
+        "Roll side B along stationary side A by arclength to check ease and notches" => {
+            "按弧长让 B 侧沿固定的 A 侧滚动，以检查余量和剪口"
+        }
+        "Roll side B along stationary side A on the 2D board to check ease and notches" => {
+            "在 2D 板面上让 B 侧沿固定的 A 侧滚动，以检查余量和剪口"
+        }
+        "A matched notch pair is already at this seam position" => "缝线的这个位置已有一对对位剪口",
+        "Side A needs a named polygon boundary for a notch" => {
+            "A 侧需要已命名的多边形边界才能放置剪口"
+        }
+        "Side B needs a named polygon boundary for a notch" => {
+            "B 侧需要已命名的多边形边界才能放置剪口"
+        }
+        "Notches require an editable polygon panel" => "剪口需要可编辑的多边形裁片",
+        "Notch boundary must be an outer edge or hole rim" => "剪口所在边界必须是外边或孔洞边缘",
+        "A notch needs a named outer or hole boundary" => "剪口需要一条已命名的外轮廓或孔洞边界",
+        "Export glTF" => "导出 glTF",
+        "Export FBX" => "导出 FBX",
+        "Rigged to the avatar skeleton" => "绑定到人台骨架",
+        "Needs an avatar in the scene" => "场景中需要有人台",
+        "The avatar's skeleton is exported with the garment, and each garment vertex takes its skin weights from the nearest point of the body, bound in the pose of the export's first frame. Weld seams so both sides of a seam share the same weights." => {
+            "人台骨架随服装一起导出，服装的每个顶点从人体上最近的点获取蒙皮权重，并在导出首帧的姿势中绑定。焊接缝线可让缝线两侧共享相同的权重。"
+        }
+        "A rigged export needs the avatar: add one to the scene, or turn off Rigged to the avatar skeleton" => {
+            "绑定骨架的导出需要人台：请在场景中添加人台，或关闭“绑定到人台骨架”"
+        }
+        "Source: {}" => "来源：{}",
         _ => return None,
     })
 }
@@ -4489,6 +4775,18 @@ pub(super) const STATUS_TEMPLATES: &[(&str, &str)] = &[
     (
         "{} added · the points stay where they are",
         "已添加 {} · 各点保持原位",
+    ),
+    (
+        "Exported {} rigged, with the take as an animation",
+        "已导出 {}（绑定骨架，含录制的动画）",
+    ),
+    (
+        "Exported {} rigged to the avatar skeleton",
+        "已导出 {}（绑定人台骨架）",
+    ),
+    (
+        "Exported {} with the take as an animation",
+        "已导出 {}（含录制的动画）",
     ),
 ];
 
@@ -4901,6 +5199,7 @@ pub(super) const TEMPLATES: &[(&str, &str)] = &[
     ("License: {}", "许可证：{}"),
     ("Easing: {}", "归拔：{}"),
     ("Removed {}", "已移除 {}"),
+    ("Source: {}", "来源：{}"),
     ("Saved {}", "已保存 {}"),
 ];
 

@@ -23,6 +23,17 @@ The [CPU solver laboratory](docs/solver-lab.md) now has opt-in XPBD and finite-s
 4. Keep editable panel/boundary IDs and material coordinates stable. Rebuild every dependent cache after topology changes. Never derive rest shape from a drape.
 5. Leave a small reproducible example, relevant checks, and a precise handoff. Report failures as well as improvements.
 
+## New in v0.2.7
+
+The unified v0.2.7 integration (`feature/v0.2.7-unified`) adds: the release manifest and updater
+([updates](docs/updates.md), `src/update.rs`); the 2D workshop's corner treatments, print grain
+lines and seam walking ([markings](docs/markings.md#corner-treatments), `src/atelier/seam_walk.rs`);
+rigged glTF/FBX export with option windows and the bind-pose contract
+([interoperability](docs/interoperability.md#rigged-gltf-20-and-binary-fbx-74-export)); the
+headless MCP CLI and photo-bench runner (`src/agent_headless.rs`, `src/photo_bench.rs`);
+trench, blazer and peacoat tailoring in `garment_spec`; and the avatar hair cut-out fix. See the
+[handoff](docs/handoff.md) for each front's checks and limits.
+
 ## Pick a door
 
 | Want to help with… | Start here | A useful next contribution |

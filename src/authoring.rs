@@ -5098,9 +5098,12 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
             edge_b,
             notch_b,
         } => {
-            let mut both_duplicate = true;
-            for (panel_id, edge_name, notch) in
+            // Whether each side already has this notch (same kind within 0.5 mm).
+            let mut duplicate = [false; 2];
+            for (side, (panel_id, edge_name, notch)) in
                 [(&panel_a, &edge_a, &notch_a), (&panel_b, &edge_b, &notch_b)]
+                    .into_iter()
+                    .enumerate()
             {
                 let p = template
                     .panels
@@ -5122,13 +5125,17 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                             && (existing.at - notch.at).abs() * total_len_m <= 0.0005
                     })
                 });
-                both_duplicate &= has_dup;
+                duplicate[side] = has_dup;
             }
-            if both_duplicate {
+            if duplicate == [true, true] {
                 return Err("A matched notch pair is already at this seam position".into());
             }
-            for (panel_id, edge_name, notch) in
+            // A side that already has the notch keeps it: only the missing side gets one.
+            for (_, (panel_id, edge_name, notch)) in
                 [(&panel_a, &edge_a, &notch_a), (&panel_b, &edge_b, &notch_b)]
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(side, _)| !duplicate[*side])
             {
                 let p = template
                     .panels

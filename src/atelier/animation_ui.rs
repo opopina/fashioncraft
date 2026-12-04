@@ -205,7 +205,7 @@ pub(super) fn timeline_header(
         let keys = ui
             .horizontal(|ui| {
                 ui.add_enabled_ui(!state.recording, |ui| {
-                    ui.menu_button(t("+ Key ▾"), |ui| {
+                    ui.menu_button(t("+ Key"), |ui| {
                         let mut item = |ui: &mut egui::Ui, label: &'static str, tip: &'static str, what| {
                             if ui.button(t(label)).on_hover_text(t(tip)).clicked() {
                                 click = Some(what);
@@ -280,7 +280,7 @@ pub(super) fn timeline_header(
         let recording = ui
             .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if let Some(frames) = state.take_frames {
-                    ui.menu_button(t("Take ▾"), |ui| {
+                    ui.menu_button(t("Take"), |ui| {
                         ui.label(format!("{} {}", frames, t("frames")));
                         if ui
                             .add_enabled(!state.recording, egui::Button::new(t("Clear take")))

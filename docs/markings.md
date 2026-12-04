@@ -98,6 +98,22 @@ copied from PR #1.
 A contour that cannot be represented is **refused**, not approximated. The command returns an
 error, the transaction is abandoned, and the document is untouched.
 
+### Corner treatments
+
+`PolygonPattern::corner_treatments` stores how the cutting contour finishes the corner at the
+**start** of a named boundary (`CornerTreatment`, default `miter`): `mirrored_hem` reflects the
+incoming cut line across the hem fold line so a turned-up hem lies flat inside the side seam;
+`squared90` cuts the allowance square to the outgoing edge; `angled_cut` chamfers the corner to
+reduce bulk; `prolonged` extends both offset lines to their intersection, with a 64× allowance
+safety bound. `mirrored_hem_prev` and `squared90_prev` are the same treatments for the corner
+where a hem **ends**, stored on the boundary after it. `Command::SetCornerTreatment` sets one
+corner in a transaction; mirror and unfold swap the directional pairs (`reversed()`) so a mirrored
+contour is the exact reflection of the original, and split, point removal and rename migrate or
+drop the key with the corner. In **Edit**, a selected boundary shows **Start corner** and **End
+corner** selectors. The end selector offers the `_prev` treatments as *Mirrored hem* and
+*Squared 90°*; an end corner holding the other direction (after a mirror, for instance) shows as
+*Mirrored hem (next)* or *Squared 90° (next)*, so the two directions are never confused.
+
 ## Notches
 
 `PolygonPattern::notch_marker(edge, notch)` returns the marker polyline in material
@@ -180,6 +196,19 @@ and, below the boundary tools, **Seam allowance** and **Notches**:
 
 The board draws the cutting contour and the sewing-line notches in every tool, so the drafter
 always sees both lines.
+
+**Walk seam** (a toolbar tool, and a button on a sewn seam) keeps side A of a sewn seam still
+on the board and rolls a read-only ghost of side B along it by arclength, aligning position,
+tangent and outward normal. Drag or use the arrow keys (Shift 20 mm, Alt 1 mm, else 5 mm) to
+walk; the readout gives the walked length, what remains of each side and their difference.
+**Add notch pair** (or Shift+click) places a 5 mm notch on both sides at the walked position as
+one undoable `Command::SetNotchPair`. A pair already present on both sides (same shape within 0.5 mm) is
+refused; when only one side has it, only the missing side gets a notch, so no side ever gets a
+duplicate. Walking never edits the document.
+
+Grain lines are printed on every piece of the 1:1 PDF (tiled pages, roll, sheet and projector)
+and the print SVG as a shaft with arrowheads at both ends along the panel's `grain_degrees`, and
+the PDF legend names them.
 
 ## Limits
 

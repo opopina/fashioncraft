@@ -213,6 +213,10 @@ pub struct FbxOptions<'a> {
     /// a posed fitting. Using `weld: true` alongside `skin` is recommended so seam sides share
     /// identical smoothed weights.
     pub skin: Option<&'a Rig>,
+    /// The avatar body surface the skin weights are transferred from, in the same pose as `skin`.
+    /// `None` uses `scene.avatar`; set it when the scene's avatar is left out of the export or has
+    /// scene objects merged into it, so the garment still takes its weights from the bare body.
+    pub skin_surface: Option<&'a SurfaceMesh>,
 }
 
 /// FBX time units per second.
@@ -921,7 +925,10 @@ pub fn fbx_with_options(
         vertices: Vec::new(),
         triangles: Vec::new(),
     };
-    let transfer_surface = scene.avatar.unwrap_or(&empty_surface);
+    let transfer_surface = options
+        .skin_surface
+        .or(scene.avatar)
+        .unwrap_or(&empty_surface);
 
     if let Some(size) = options.retopology {
         let all = vec![true; garment.panels.len()];

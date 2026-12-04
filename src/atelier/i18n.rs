@@ -173,6 +173,18 @@ const STATUS_TEMPLATES: &[(&str, &str)] = &[
         "Exported {}: {} vertices, {} faces, {} textures",
         "Exportado {}: {} vértices, {} caras, {} texturas",
     ),
+    (
+        "Exported {} rigged, with the take as an animation",
+        "Exportado {} con esqueleto y la toma como animación",
+    ),
+    (
+        "Exported {} rigged to the avatar skeleton",
+        "Exportado {} con el esqueleto del avatar",
+    ),
+    (
+        "Exported {} with the take as an animation",
+        "Exportado {} con la toma como animación",
+    ),
     ("Exported {}", "Exportado {}"),
     ("Guide at {}", "Guía en {}"),
     ("Guide moved to {}", "Guía movida a {}"),
@@ -4430,14 +4442,13 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
             "Tab fija y avanza · Enter coloca · Esc cancela"
         }
         "Time, length and frame" => "Tiempo, duración y fotograma",
-        "+ Key ▾" => "+ Clave ▾",
+        "+ Key" => "+ Clave",
         "A named marker at this time" => "Un marcador con nombre en este instante",
         "Clear wind and gravity keys" => "Borrar claves de viento y gravedad",
         "Clear fabric keys" => "Borrar claves de tela",
         "Pose, wind, gravity and fabric keys, and markers" => {
             "Claves de pose, viento, gravedad y tela, y marcadores"
         }
-        "Take ▾" => "Toma ▾",
         "Refresh audit" => "Actualizar auditoría",
         "Run audit" => "Ejecutar auditoría",
         "Material rest lengths · not draped gaps or simulation stress." => {
@@ -4533,6 +4544,74 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
             "update.json no indica ningún archivo para esta instalación"
         }
         "The update stopped unexpectedly" => "La actualización se detuvo inesperadamente",
+        // v0.2.7: corner treatments of the cutting contour.
+        "Start corner" => "Esquina inicial",
+        "End corner" => "Esquina final",
+        "Corner treatment" => "Tratamiento de esquina",
+        "Corner treatment needs a named outer or hole boundary" => {
+            "El tratamiento de esquina necesita un borde exterior o de hueco con nombre"
+        }
+        "Miter" => "Inglete",
+        "Mirrored hem" => "Dobladillo en espejo",
+        "Mirrored hem (prev)" => "Dobladillo en espejo (anterior)",
+        "Mirrored hem (next)" => "Dobladillo en espejo (siguiente)",
+        "Squared 90°" => "Escuadra a 90°",
+        "Squared 90° (prev)" => "Escuadra a 90° (anterior)",
+        "Squared 90° (next)" => "Escuadra a 90° (siguiente)",
+        "Angled cut" => "Corte en chaflán",
+        "Prolonged" => "Prolongada",
+        // v0.2.7: seam walking and matched notches.
+        "Walk seam" => "Recorrer costura",
+        "Walked" => "Recorrido",
+        "Exit" => "Salir",
+        "Add notch pair" => "Añadir par de piquetes",
+        "Matched notches" => "Piquetes emparejados",
+        "Matched notches added" => "Piquetes emparejados añadidos",
+        "Ctrl+Z to undo" => "Ctrl+Z para deshacer",
+        "Move along the seam or use Left/Right arrows · Shift+Click adds notches · Esc exits" => {
+            "Desplázate por la costura o usa las flechas izquierda/derecha · Mayús+clic añade piquetes · Esc sale"
+        }
+        "Walk seam · click any sewn edge to roll side B along side A · Esc to exit" => {
+            "Recorrer costura · haz clic en un borde cosido para rodar el lado B sobre el lado A · Esc para salir"
+        }
+        "Shift+Click · place matched notches on both sides in one undo step" => {
+            "Mayús+clic · coloca piquetes emparejados en ambos lados en un solo paso de deshacer"
+        }
+        "Roll side B along stationary side A by arclength to check ease and notches" => {
+            "Rueda el lado B sobre el lado A fijo, por longitud de arco, para comprobar el embebido y los piquetes"
+        }
+        "Roll side B along stationary side A on the 2D board to check ease and notches" => {
+            "Rueda el lado B sobre el lado A fijo en el tablero 2D para comprobar el embebido y los piquetes"
+        }
+        "A matched notch pair is already at this seam position" => {
+            "Ya hay un par de piquetes emparejados en esta posición de la costura"
+        }
+        "Side A needs a named polygon boundary for a notch" => {
+            "El lado A necesita un borde de polígono con nombre para un piquete"
+        }
+        "Side B needs a named polygon boundary for a notch" => {
+            "El lado B necesita un borde de polígono con nombre para un piquete"
+        }
+        "Notches require an editable polygon panel" => {
+            "Los piquetes necesitan una pieza poligonal editable"
+        }
+        "Notch boundary must be an outer edge or hole rim" => {
+            "El borde del piquete debe ser un borde exterior o el contorno de un hueco"
+        }
+        "A notch needs a named outer or hole boundary" => {
+            "Un piquete necesita un borde exterior o de hueco con nombre"
+        }
+        // v0.2.7: glTF and FBX export options.
+        "Export glTF" => "Exportar glTF",
+        "Export FBX" => "Exportar FBX",
+        "Rigged to the avatar skeleton" => "Con el esqueleto del avatar",
+        "Needs an avatar in the scene" => "Necesita un avatar en la escena",
+        "The avatar's skeleton is exported with the garment, and each garment vertex takes its skin weights from the nearest point of the body, bound in the pose of the export's first frame. Weld seams so both sides of a seam share the same weights." => {
+            "El esqueleto del avatar se exporta con la prenda, y cada vértice de la prenda toma sus pesos de piel del punto más cercano del cuerpo, enlazados en la pose del primer fotograma exportado. Suelda las costuras para que ambos lados de una costura compartan los mismos pesos."
+        }
+        "A rigged export needs the avatar: add one to the scene, or turn off Rigged to the avatar skeleton" => {
+            "Una exportación con esqueleto necesita el avatar: añade uno a la escena o desactiva Con el esqueleto del avatar"
+        }
         _ => return None,
     })
 }

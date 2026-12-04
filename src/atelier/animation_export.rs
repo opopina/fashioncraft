@@ -3,7 +3,12 @@
 //! captures of the 3D view: one PNG, or every frame of the take encoded as a video with
 //! ffmpeg when it is installed (otherwise the PNG frames stay).
 use super::*;
-use fashioncraft::avatar_animation;
+use fashioncraft::{
+    avatar::SurfaceMesh,
+    avatar_animation::{self, Take},
+};
+use glam::DVec3;
+use i18n::Language;
 use rfd::FileDialog;
 use std::{
     path::{Path, PathBuf},
@@ -36,7 +41,239 @@ pub(super) struct Media3d {
     capture: Option<Capture>,
     encoding: Option<std::thread::JoinHandle<Result<String, String>>>,
     obj: ObjDialog,
+    gltf: GltfDialog,
+    fbx: FbxDialog,
     print: PrintDialog,
+}
+
+/// The glTF export options, kept between exports.
+#[derive(Default)]
+struct GltfDialog {
+    open: bool,
+    /// Join each seam's two edges vertex to vertex.
+    weld: bool,
+    /// Remesh each piece into grain-aligned quads of this edge, in metres.
+    retopology: Option<f64>,
+    /// Export the avatar's skeleton and skin the garment to it.
+    skin: bool,
+    /// Include the avatar and scene objects; `None` until the dialog first opens, when the 3D
+    /// view's avatar display decides (as it does for an export without the dialog).
+    avatar: Option<bool>,
+}
+
+/// The FBX export options, kept between exports.
+#[derive(Default)]
+struct FbxDialog {
+    open: bool,
+    /// Join each seam's two edges vertex to vertex.
+    weld: bool,
+    /// Pair neighbouring triangles into native quads.
+    quads: bool,
+    /// Remesh each piece into grain-aligned quads of this edge, in metres.
+    retopology: Option<f64>,
+    /// Export the avatar's skeleton and skin the garment to it.
+    skin: bool,
+    /// Include the avatar and scene objects; as [`GltfDialog::avatar`].
+    avatar: Option<bool>,
+}
+
+/// The skeleton a rigged export binds to and the bare body surface its weights come from.
+struct ExportSkin {
+    rig: fashioncraft::avatar_rig::Rig,
+    body: SurfaceMesh,
+}
+
+/// What a glTF or FBX export reads from the window: the project, its compiled scene, the
+/// recorded take and whether the 3D view shows the avatar.
+struct ExportSource<'a> {
+    project: &'a FittingProject,
+    scene: &'a FittingScene,
+    take: Option<&'a Take>,
+    avatar_shown: bool,
+}
+
+/// The avatar's vertices at each frame of `take`, when the avatar is animated.
+fn take_bodies(
+    project: &FittingProject,
+    take: Option<&Take>,
+) -> Result<Option<Vec<Vec<DVec3>>>, String> {
+    Ok(match (take, &project.avatar_animation) {
+        (Some(take), Some(animation)) => Some(
+            avatar_animation::body_frames(project, animation, take.frames.len())?
+                .into_iter()
+                .map(|b| b.vertices)
+                .collect(),
+        ),
+        _ => None,
+    })
+}
+
+/// The bind pose of a rigged export: the avatar's skeleton and bare body (without scene
+/// objects) posed as the exported garment's first frame, the take's when there is one. Joint
+/// pivots and inverse bind matrices are written in this pose, so it must be the pose the garment
+/// is exported in.
+fn export_skin(project: &FittingProject, with_take: bool) -> Result<ExportSkin, String> {
+    if project.avatar_removed {
+        return Err(RIGGED_NEEDS_AVATAR.into());
+    }
+    let rest = SurfaceMesh::load_obj(&project.avatar_path)?;
+    let avatar_pose = super::pose_ui::project_pose(project)?;
+    let rest_rig = avatar_pose.rig(&rest)?;
+    let pose0 = match (with_take, &project.avatar_animation) {
+        (true, Some(animation)) => animation.pose_at(0.0),
+        _ => avatar_pose.pose.clone(),
+    };
+    Ok(if pose0.is_empty() {
+        ExportSkin {
+            rig: rest_rig,
+            body: rest,
+        }
+    } else {
+        ExportSkin {
+            body: rest_rig.posed(&rest, &pose0),
+            rig: rest_rig.in_pose(&pose0),
+        }
+    })
+}
+
+/// A rigged export of a scene without an avatar.
+const RIGGED_NEEDS_AVATAR: &str = "A rigged export needs the avatar: add one to the scene, or turn off Rigged to the avatar skeleton";
+
+/// The glTF or GLB export of `source` with `dialog`'s options to `path`; the status line.
+fn write_gltf(source: &ExportSource, dialog: &GltfDialog, path: &Path) -> Result<String, String> {
+    let take = source.take;
+    let skin = dialog
+        .skin
+        .then(|| export_skin(source.project, take.is_some()))
+        .transpose()?;
+    let bodies = take_bodies(source.project, take)?;
+    let images: Vec<(String, PathBuf)> = source
+        .project
+        .image_assets
+        .iter()
+        .map(|a| (a.id.clone(), a.path.clone()))
+        .collect();
+    // With a take, the avatar keeps these triangles and moves with the frames.
+    let scene = fashioncraft::gltf_export::GltfScene {
+        template: &source.project.template,
+        garment: &source.scene.garment,
+        state: &source.scene.state,
+        images: &images,
+        avatar: dialog
+            .avatar
+            .unwrap_or(source.avatar_shown)
+            .then_some(source.scene.collider.surface.as_ref()),
+        take: take.map(|t| (t, bodies)),
+    };
+    let options = fashioncraft::gltf_export::GltfOptions {
+        weld: dialog.weld,
+        retopology: dialog.retopology,
+        skin: skin.as_ref().map(|s| &s.rig),
+        skin_surface: skin.as_ref().map(|s| &s.body),
+    };
+    fashioncraft::gltf_export::write_with_options(&scene, &options, path)?;
+    Ok(exported(path, take.is_some(), skin.is_some()))
+}
+
+/// The binary FBX export of `source` with `dialog`'s options to `path`; the status line.
+fn write_fbx(source: &ExportSource, dialog: &FbxDialog, path: &Path) -> Result<String, String> {
+    let take = source.take;
+    let skin = dialog
+        .skin
+        .then(|| export_skin(source.project, take.is_some()))
+        .transpose()?;
+    let bodies = take_bodies(source.project, take)?;
+    let images: Vec<(String, PathBuf)> = source
+        .project
+        .image_assets
+        .iter()
+        .map(|a| (a.id.clone(), a.path.clone()))
+        .collect();
+    let scene = fashioncraft::fbx_export::FbxScene {
+        template: &source.project.template,
+        garment: &source.scene.garment,
+        state: &source.scene.state,
+        images: &images,
+        avatar: dialog
+            .avatar
+            .unwrap_or(source.avatar_shown)
+            .then_some(source.scene.collider.surface.as_ref()),
+        take: take.map(|t| (t, bodies)),
+    };
+    let options = fashioncraft::fbx_export::FbxOptions {
+        weld: dialog.weld,
+        quads: dialog.quads,
+        retopology: dialog.retopology,
+        skin: skin.as_ref().map(|s| &s.rig),
+        skin_surface: skin.as_ref().map(|s| &s.body),
+    };
+    fashioncraft::fbx_export::write_with_options(&scene, &options, path)?;
+    Ok(exported(path, take.is_some(), skin.is_some()))
+}
+
+/// The status line of a 3D export to `path`.
+fn exported(path: &Path, take: bool, rigged: bool) -> String {
+    match (take, rigged) {
+        (true, true) => format!(
+            "Exported {} rigged, with the take as an animation",
+            path.display()
+        ),
+        (true, false) => format!("Exported {} with the take as an animation", path.display()),
+        (false, true) => format!("Exported {} rigged to the avatar skeleton", path.display()),
+        (false, false) => format!("Exported {}", path.display()),
+    }
+}
+
+/// The retopology checkbox and its quad size, as the OBJ export shows them.
+fn retopology_row(ui: &mut egui::Ui, ui_lang: Language, retopology: &mut Option<f64>) {
+    ui.horizontal(|ui| {
+        let mut on = retopology.is_some();
+        ui.checkbox(&mut on, i18n::tr(ui_lang, "Retopology"))
+            .on_hover_text(i18n::tr(ui_lang, "Each piece remeshed as quads of this size along its grain, lying on the drape; pieces stay apart"));
+        let mut mm = retopology.unwrap_or(0.02) * 1000.;
+        ui.add_enabled(
+            on,
+            egui::DragValue::new(&mut mm)
+                .range(2.0..=500.0)
+                .speed(0.5)
+                .suffix(" mm"),
+        )
+        .on_disabled_hover_text(i18n::tr(ui_lang, "Turn on Retopology first"));
+        *retopology = on.then_some(mm / 1000.);
+    });
+}
+
+/// The weld checkbox, off while retopology keeps the pieces apart.
+fn weld_row(ui: &mut egui::Ui, ui_lang: Language, weld: &mut bool, remeshed: bool) {
+    ui.add_enabled(
+        !remeshed,
+        egui::Checkbox::new(weld, i18n::tr(ui_lang, "Weld seams")),
+    )
+    .on_disabled_hover_text(i18n::tr(ui_lang, "Retopology keeps pieces apart"))
+    .on_hover_text(i18n::tr(ui_lang, "Each seam's two edges joined vertex to vertex, so the pieces make one connected mesh; vertices are added where the two sides' meshes differ"));
+}
+
+/// The rigging and avatar checkboxes of the glTF and FBX exports.
+fn rig_rows(
+    ui: &mut egui::Ui,
+    ui_lang: Language,
+    skin: &mut bool,
+    avatar: &mut bool,
+    avatar_removed: bool,
+) {
+    if avatar_removed {
+        *skin = false;
+    }
+    ui.add_enabled(
+        !avatar_removed,
+        egui::Checkbox::new(skin, i18n::tr(ui_lang, "Rigged to the avatar skeleton")),
+    )
+    .on_disabled_hover_text(i18n::tr(ui_lang, "Needs an avatar in the scene"))
+    .on_hover_text(i18n::tr(ui_lang, "The avatar's skeleton is exported with the garment, and each garment vertex takes its skin weights from the nearest point of the body, bound in the pose of the export's first frame. Weld seams so both sides of a seam share the same weights."));
+    ui.checkbox(
+        avatar,
+        i18n::tr(ui_lang, "Include the avatar and scene objects"),
+    );
 }
 
 /// The 1:1 pattern print options, kept between saves.
@@ -167,7 +404,7 @@ impl Atelier {
     }
 
     /// The garment, the avatar and the take when there is one, as glTF or GLB.
-    pub(super) fn export_gltf(&mut self) -> Result<(), String> {
+    fn export_gltf(&mut self) -> Result<(), String> {
         let Some(path) = FileDialog::new()
             .add_filter("glTF binary", &["glb"])
             .add_filter("glTF", &["gltf"])
@@ -179,45 +416,70 @@ impl Atelier {
         self.export_gltf_to(&path)
     }
 
-    /// The glTF export to `path`, without a dialog (agents use it too).
+    /// Open the glTF export options.
+    pub(super) fn open_gltf_export(&mut self) {
+        let shown = self.prefs.garment_display.avatar;
+        let dialog = &mut self.authoring.media3d.gltf;
+        dialog.open = true;
+        dialog.avatar.get_or_insert(shown);
+    }
+
+    /// Open the FBX export options.
+    pub(super) fn open_fbx_export(&mut self) {
+        let shown = self.prefs.garment_display.avatar;
+        let dialog = &mut self.authoring.media3d.fbx;
+        dialog.open = true;
+        dialog.avatar.get_or_insert(shown);
+    }
+
+    /// What a glTF or FBX export reads from the window.
+    fn export_source(&self) -> ExportSource<'_> {
+        ExportSource {
+            project: &self.project,
+            scene: &self.scene,
+            take: self.current_take(),
+            avatar_shown: self.prefs.garment_display.avatar,
+        }
+    }
+
+    /// The glTF export to `path` with the export window's options, without a dialog (agents use
+    /// it too). Until the window first opens, the avatar goes with the garment when the 3D view
+    /// shows it.
     pub(super) fn export_gltf_to(&mut self, path: &std::path::Path) -> Result<(), String> {
-        let take = self.current_take();
-        let bodies = match (take, &self.project.avatar_animation) {
-            (Some(take), Some(animation)) => Some(
-                avatar_animation::body_frames(&self.project, animation, take.frames.len())?
-                    .into_iter()
-                    .map(|b| b.vertices)
-                    .collect(),
-            ),
-            _ => None,
-        };
-        // With a take, the avatar keeps these triangles and moves with the frames.
-        let avatar = self.scene.collider.surface.as_ref().clone();
-        let images: Vec<(String, PathBuf)> = self
-            .project
-            .image_assets
-            .iter()
-            .map(|a| (a.id.clone(), a.path.clone()))
-            .collect();
-        let scene = fashioncraft::gltf_export::GltfScene {
-            template: &self.project.template,
-            garment: &self.scene.garment,
-            state: &self.scene.state,
-            images: &images,
-            avatar: self.prefs.garment_display.avatar.then_some(&avatar),
-            take: take.map(|t| (t, bodies)),
-        };
-        fashioncraft::gltf_export::write(&scene, path)?;
-        self.status = format!(
-            "Exported {}{}",
-            path.display(),
-            if take.is_some() {
-                " with the take as an animation"
-            } else {
-                ""
-            }
-        );
+        self.status = write_gltf(&self.export_source(), &self.authoring.media3d.gltf, path)?;
         Ok(())
+    }
+
+    pub(super) fn gltf_export_window(&mut self, ctx: &egui::Context) {
+        let ui_lang = self.prefs.language;
+        if !self.authoring.media3d.gltf.open {
+            return;
+        }
+        let avatar_removed = self.project.avatar_removed;
+        let shown = self.prefs.garment_display.avatar;
+        let mut open = true;
+        let mut export = false;
+        let dialog = &mut self.authoring.media3d.gltf;
+        egui::Window::new(i18n::tr(ui_lang, "Export glTF"))
+            .open(&mut open)
+            .resizable(false)
+            .default_width(280.)
+            .show(ctx, |ui| {
+                retopology_row(ui, ui_lang, &mut dialog.retopology);
+                weld_row(ui, ui_lang, &mut dialog.weld, dialog.retopology.is_some());
+                let avatar = dialog.avatar.get_or_insert(shown);
+                rig_rows(ui, ui_lang, &mut dialog.skin, avatar, avatar_removed);
+                if ui.button(i18n::tr(ui_lang, "Export…")).clicked() {
+                    export = true;
+                }
+            });
+        self.authoring.media3d.gltf.open &= open;
+        if export {
+            match self.export_gltf() {
+                Ok(()) => self.authoring.media3d.gltf.open = false,
+                Err(e) => self.status = e,
+            }
+        }
     }
 
     /// The garment, the avatar when shown, and the take when there is one, as a USDZ package
@@ -271,7 +533,7 @@ impl Atelier {
 
     /// The garment, the avatar when shown, and the take when there is one (as blend shapes),
     /// as a binary FBX.
-    pub(super) fn export_fbx(&mut self) -> Result<(), String> {
+    fn export_fbx(&mut self) -> Result<(), String> {
         let Some(path) = FileDialog::new()
             .add_filter("FBX", &["fbx"])
             .set_file_name("garment.fbx")
@@ -279,45 +541,50 @@ impl Atelier {
         else {
             return Ok(());
         };
-        let take = self.current_take();
-        let bodies = match (take, &self.project.avatar_animation) {
-            (Some(take), Some(animation)) => Some(
-                avatar_animation::body_frames(&self.project, animation, take.frames.len())?
-                    .into_iter()
-                    .map(|b| b.vertices)
-                    .collect(),
-            ),
-            _ => None,
-        };
-        let images: Vec<(String, PathBuf)> = self
-            .project
-            .image_assets
-            .iter()
-            .map(|a| (a.id.clone(), a.path.clone()))
-            .collect();
-        let scene = fashioncraft::fbx_export::FbxScene {
-            template: &self.project.template,
-            garment: &self.scene.garment,
-            state: &self.scene.state,
-            images: &images,
-            avatar: self
-                .prefs
-                .garment_display
-                .avatar
-                .then_some(self.scene.collider.surface.as_ref()),
-            take: take.map(|t| (t, bodies)),
-        };
-        fashioncraft::fbx_export::write(&scene, &path)?;
-        self.status = format!(
-            "Exported {}{}",
-            path.display(),
-            if take.is_some() {
-                " with the take as an animation"
-            } else {
-                ""
-            }
-        );
+        self.export_fbx_to(&path)
+    }
+
+    /// The FBX export to `path` with the export window's options, without a dialog. Until the
+    /// window first opens, the avatar goes with the garment when the 3D view shows it.
+    pub(super) fn export_fbx_to(&mut self, path: &std::path::Path) -> Result<(), String> {
+        self.status = write_fbx(&self.export_source(), &self.authoring.media3d.fbx, path)?;
         Ok(())
+    }
+
+    pub(super) fn fbx_export_window(&mut self, ctx: &egui::Context) {
+        let ui_lang = self.prefs.language;
+        if !self.authoring.media3d.fbx.open {
+            return;
+        }
+        let avatar_removed = self.project.avatar_removed;
+        let shown = self.prefs.garment_display.avatar;
+        let mut open = true;
+        let mut export = false;
+        let dialog = &mut self.authoring.media3d.fbx;
+        egui::Window::new(i18n::tr(ui_lang, "Export FBX"))
+            .open(&mut open)
+            .resizable(false)
+            .default_width(280.)
+            .show(ctx, |ui| {
+                retopology_row(ui, ui_lang, &mut dialog.retopology);
+                let remeshed = dialog.retopology.is_some();
+                weld_row(ui, ui_lang, &mut dialog.weld, remeshed);
+                ui.add_enabled(!remeshed, egui::Checkbox::new(&mut dialog.quads, i18n::tr(ui_lang, "Quads")))
+                    .on_disabled_hover_text(i18n::tr(ui_lang, "Retopology already makes quads"))
+                    .on_hover_text(i18n::tr(ui_lang, "Neighbouring triangles joined into quads where they make a flat, convex, nearly rectangular one"));
+                let avatar = dialog.avatar.get_or_insert(shown);
+                rig_rows(ui, ui_lang, &mut dialog.skin, avatar, avatar_removed);
+                if ui.button(i18n::tr(ui_lang, "Export…")).clicked() {
+                    export = true;
+                }
+            });
+        self.authoring.media3d.fbx.open &= open;
+        if export {
+            match self.export_fbx() {
+                Ok(()) => self.authoring.media3d.fbx.open = false,
+                Err(e) => self.status = e,
+            }
+        }
     }
 
     /// Save the garment as Alembic: animated over the take when one is recorded, with the
@@ -946,5 +1213,307 @@ impl Atelier {
                 dir.display()
             )),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fashioncraft::{
+        avatar_animation::{AvatarAnimation, PoseKey},
+        avatar_rig::{Pose, Rig},
+        fitting::AvatarPose,
+        garment::presets::GarmentKind,
+    };
+
+    /// A t-shirt on the mannequin, posed with the left arm out and the right elbow bent.
+    fn posed_project() -> (FittingProject, FittingScene) {
+        let mannequin =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/makehuman/mannequin.obj");
+        let mut project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin);
+        let mut pose = AvatarPose::from_sidecar(&project.avatar_path).unwrap();
+        pose.pose = Pose(
+            [
+                ("upper_arm.L".into(), [0., 0., 12.]),
+                ("forearm.R".into(), [0., 20., 0.]),
+            ]
+            .into(),
+        );
+        project.avatar_pose = Some(pose);
+        let scene = project.compile().unwrap();
+        (project, scene)
+    }
+
+    /// The rig at rest and the same rig in `pose`.
+    fn rigs(project: &FittingProject, pose: &Pose) -> (Rig, Rig) {
+        let rest = SurfaceMesh::load_obj(&project.avatar_path).unwrap();
+        let rig = project.avatar_pose.as_ref().unwrap().rig(&rest).unwrap();
+        let posed = rig.in_pose(pose);
+        (rig, posed)
+    }
+
+    fn out_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "fashioncraft-rigged-export-{name}-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// The JSON and BIN chunks of a GLB file.
+    fn glb(path: &Path) -> (serde_json::Value, Vec<u8>) {
+        let bytes = std::fs::read(path).unwrap();
+        assert_eq!(&bytes[..4], b"glTF");
+        let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+        let json_len = word(12);
+        let json = serde_json::from_slice(&bytes[20..20 + json_len]).unwrap();
+        let at = 20 + json_len;
+        (json, bytes[at + 8..at + 8 + word(at)].to_vec())
+    }
+
+    /// The bytes of every JOINTS_n and WEIGHTS_n accessor of the garment mesh (mesh 0).
+    fn garment_skin(json: &serde_json::Value, bin: &[u8]) -> Vec<(String, Vec<u8>)> {
+        let mut out = vec![];
+        for (p, prim) in json["meshes"][0]["primitives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            for (name, idx) in prim["attributes"].as_object().unwrap() {
+                if !(name.starts_with("JOINTS_") || name.starts_with("WEIGHTS_")) {
+                    continue;
+                }
+                let acc = &json["accessors"][idx.as_u64().unwrap() as usize];
+                let view = &json["bufferViews"][acc["bufferView"].as_u64().unwrap() as usize];
+                let start = view["byteOffset"].as_u64().unwrap_or(0) as usize
+                    + acc["byteOffset"].as_u64().unwrap_or(0) as usize;
+                let len = view["byteLength"].as_u64().unwrap() as usize;
+                out.push((format!("{p}/{name}"), bin[start..start + len].to_vec()));
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// Joint `i`'s translation in the exported skin.
+    fn joint_translation(json: &serde_json::Value, i: usize) -> DVec3 {
+        let node = json["skins"][0]["joints"][i].as_u64().unwrap() as usize;
+        let t = json["nodes"][node]["translation"].as_array().unwrap();
+        DVec3::new(
+            t[0].as_f64().unwrap(),
+            t[1].as_f64().unwrap(),
+            t[2].as_f64().unwrap(),
+        )
+    }
+
+    /// How often `needle` occurs in `bytes`.
+    fn occurrences(bytes: &[u8], needle: &[u8]) -> usize {
+        bytes.windows(needle.len()).filter(|w| *w == needle).count()
+    }
+
+    /// Rigged and welded glTF and FBX exports of a posed fitting bind the skeleton in the pose
+    /// the garment is draped in, and the garment takes the same weights with or without the
+    /// avatar in the file.
+    #[test]
+    fn rigged_exports_of_a_posed_fitting_bind_in_its_pose() {
+        let (project, scene) = posed_project();
+        let pose = project.avatar_pose.as_ref().unwrap().pose.clone();
+        let (rest_rig, posed_rig) = rigs(&project, &pose);
+        let bind = posed_rig.bind_transforms();
+        let hand = posed_rig.bone("hand.L").unwrap();
+        assert!(
+            posed_rig.bones[hand]
+                .head
+                .distance(rest_rig.bones[hand].head)
+                > 0.02,
+            "the pose moves the left hand"
+        );
+        let source = ExportSource {
+            project: &project,
+            scene: &scene,
+            take: None,
+            avatar_shown: true,
+        };
+        let dir = out_dir("posed");
+        let mut skins = vec![];
+        for with_avatar in [true, false] {
+            let gltf = GltfDialog {
+                weld: true,
+                skin: true,
+                avatar: Some(with_avatar),
+                ..Default::default()
+            };
+            let path = dir.join(format!("garment-{with_avatar}.glb"));
+            let status = write_gltf(&source, &gltf, &path).unwrap();
+            assert!(
+                status.ends_with("rigged to the avatar skeleton"),
+                "{status}"
+            );
+            let (json, bin) = glb(&path);
+            assert_eq!(
+                json["meshes"].as_array().unwrap().len(),
+                if with_avatar { 2 } else { 1 }
+            );
+            assert_eq!(
+                json["skins"][0]["joints"].as_array().unwrap().len(),
+                posed_rig.bones.len()
+            );
+            for (i, b) in bind.iter().enumerate() {
+                assert!(
+                    joint_translation(&json, i).distance(b.local_translation) < 1e-5,
+                    "joint {i} is not at its posed pivot"
+                );
+            }
+            let skin = garment_skin(&json, &bin);
+            assert!(skin.iter().any(|(n, _)| n.ends_with("WEIGHTS_0")));
+            skins.push(skin);
+
+            let fbx = FbxDialog {
+                weld: true,
+                skin: true,
+                avatar: Some(with_avatar),
+                ..Default::default()
+            };
+            let path = dir.join(format!("garment-{with_avatar}.fbx"));
+            let status = write_fbx(&source, &fbx, &path).unwrap();
+            assert!(
+                status.ends_with("rigged to the avatar skeleton"),
+                "{status}"
+            );
+            let bytes = std::fs::read(&path).unwrap();
+            assert!(bytes.starts_with(b"Kaydara FBX Binary  \0"));
+            assert!(
+                occurrences(&bytes, b"BindPose") > 0,
+                "the FBX has a bind pose"
+            );
+            assert!(
+                occurrences(&bytes, b"\0\x01NodeAttribute") >= posed_rig.bones.len(),
+                "every bone has a LimbNode attribute"
+            );
+            assert_eq!(
+                occurrences(&bytes, b"avatar\0\x01Model"),
+                usize::from(with_avatar)
+            );
+        }
+        assert_eq!(
+            skins[0], skins[1],
+            "the avatar changes the garment's weights"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// With a take, the bind pose is the animation's first frame, not the stored pose.
+    #[test]
+    fn a_takes_rigged_export_binds_in_its_first_frame() {
+        let (mut project, scene) = posed_project();
+        let first = Pose([("upper_arm.R".into(), [0., 0., -15.])].into());
+        project.avatar_animation = Some(AvatarAnimation {
+            keys: vec![
+                PoseKey {
+                    time_s: 0.,
+                    pose: first.clone(),
+                },
+                PoseKey {
+                    time_s: 0.1,
+                    pose: Pose::default(),
+                },
+            ],
+            ..Default::default()
+        });
+        let frame: Vec<[f32; 3]> = scene
+            .state
+            .x
+            .iter()
+            .map(|p| p.as_vec3().to_array())
+            .collect();
+        let take = Take {
+            fps: 30.,
+            frames: vec![frame; 4],
+        };
+        let skin = export_skin(&project, true).unwrap();
+        let (_, expected) = rigs(&project, &first);
+        for (a, b) in skin.rig.bones.iter().zip(&expected.bones) {
+            assert!(a.head.distance(b.head) < 1e-12 && a.tail.distance(b.tail) < 1e-12);
+        }
+        let stored = &project.avatar_pose.as_ref().unwrap().pose;
+        let (_, stored_rig) = rigs(&project, stored);
+        let hand = expected.bone("hand.R").unwrap();
+        assert!(
+            skin.rig.bones[hand]
+                .head
+                .distance(stored_rig.bones[hand].head)
+                > 0.01
+        );
+
+        let source = ExportSource {
+            project: &project,
+            scene: &scene,
+            take: Some(&take),
+            avatar_shown: false,
+        };
+        let dir = out_dir("take");
+        let dialog = GltfDialog {
+            weld: true,
+            skin: true,
+            avatar: Some(true),
+            ..Default::default()
+        };
+        let path = dir.join("take.glb");
+        let status = write_gltf(&source, &dialog, &path).unwrap();
+        assert!(status.contains("rigged, with the take"), "{status}");
+        let (json, _) = glb(&path);
+        let bind = expected.bind_transforms();
+        for (i, b) in bind.iter().enumerate() {
+            assert!(joint_translation(&json, i).distance(b.local_translation) < 1e-5);
+        }
+        let fbx = FbxDialog {
+            weld: true,
+            skin: true,
+            avatar: Some(false),
+            ..Default::default()
+        };
+        write_fbx(&source, &fbx, &dir.join("take.fbx")).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Without an avatar a rigged export is refused; unrigged exports go on, and an export
+    /// before the window opens follows the 3D view's avatar display.
+    #[test]
+    fn a_rigged_export_needs_the_avatar() {
+        let (mut project, _) = posed_project();
+        project.avatar_removed = true;
+        project.avatar_pose = None;
+        let scene = project.compile().unwrap();
+        let source = ExportSource {
+            project: &project,
+            scene: &scene,
+            take: None,
+            avatar_shown: false,
+        };
+        let dir = out_dir("removed");
+        let rigged = GltfDialog {
+            skin: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            write_gltf(&source, &rigged, &dir.join("a.glb")),
+            Err(RIGGED_NEEDS_AVATAR.to_owned())
+        );
+        let rigged = FbxDialog {
+            skin: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            write_fbx(&source, &rigged, &dir.join("a.fbx")),
+            Err(RIGGED_NEEDS_AVATAR.to_owned())
+        );
+        let path = dir.join("plain.glb");
+        write_gltf(&source, &GltfDialog::default(), &path).unwrap();
+        let (json, _) = glb(&path);
+        assert_eq!(json["meshes"].as_array().unwrap().len(), 1);
+        assert!(json.get("skins").is_none());
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

@@ -71,6 +71,22 @@ equivalence and preservation of previous files on validation failure.
 - **Clamping and normalization:** each vertex retains at most `INFLUENCES` (8) bones with weights `>= 1e-6`, strictly renormalized so `Σ w = 1.0`.
 - **Bind transforms (`Rig::bind_transforms`):** bones use deterministic world-aligned joint frames at `bone.head` (`local_rotation = IDENTITY`, `local_translation = head - parent.head`), matching `Rig::transforms` without roll ambiguity.
 
+### Export options in the window
+
+**File › Export › glTF / GLB…** and **FBX…** open option windows (kept between exports) instead
+of the file dialog: **Retopology** with a quad size in mm (2–500, default 20), **Weld seams**
+(off with retopology), **Quads** (FBX only, off with retopology), **Rigged to the avatar
+skeleton** (off without an avatar in the scene), and **Include the avatar and scene objects**,
+which starts from the 3D view's avatar display. An export without the window (an agent's
+`export_garment`) uses the same options, or the defaults when the window was never opened.
+
+A rigged export keeps the bind-pose contract below: it loads the bare avatar, builds its rig from
+the project's pose, and poses both rig (`in_pose`) and body (`posed`) as the exported garment's
+first frame (the animation's pose at 0 s with a take, else the stored pose). The body goes in
+`GltfOptions::skin_surface` / `FbxOptions::skin_surface`, so the garment's weights come from the
+body alone even when the avatar is left out of the file or scene objects are merged into the
+exported avatar surface. `None` falls back to `scene.avatar`.
+
 ### Format units, topology options, and limits
 
 - **glTF 2.0 / GLB (`GltfOptions`):**

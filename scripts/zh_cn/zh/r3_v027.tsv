@@ -1,0 +1,218 @@
+# Round three (v0.2.7): the 2D workshop (corner treatments, seam walking, matched notches), the
+# glTF/FBX export options, and the entries the Spanish tables had gained without Chinese yet
+# (body comfort, the dock, simulation states, the welcome card, avatar maker, sewing audit).
+status	Exported {} rigged, with the take as an animation	已导出 {}（绑定骨架，含录制的动画）
+status	Exported {} rigged to the avatar skeleton	已导出 {}（绑定人台骨架）
+status	Exported {} with the take as an animation	已导出 {}（含录制的动画）
+key	Laying a trim	正在铺设辅料
+key	Placing a graphic	正在放置图案
+key	Attaching a 3D prop	正在附加 3D 道具
+key	Relaxed	放松
+key	Body proportions	身体比例
+key	Target measurements (cm)	目标尺寸（cm）
+key	Match base	与基础一致
+key	Set exact measurements in cm; the generated body is reshaped to match them.	以 cm 设置精确尺寸；生成的人体会按这些尺寸重塑。
+key	Reset target measurements to match the base body	将目标尺寸重置为与基础人体一致
+key	Front contour	前部轮廓
+key	Anatomical front projection for fitting men's underwear and trousers	符合解剖结构的前部凸起，用于男士内裤和长裤的试衣
+key	Show avatar underwear	显示人台内衣
+key	Show or hide painted underwear on adult avatars; avatars under 18 always wear it	显示或隐藏成人人台上绘制的内衣；未满 18 岁的人台始终穿着
+key	Avatar underwear shown	人台内衣已显示
+key	Avatar underwear hidden (adult avatars)	人台内衣已隐藏（成人人台）
+key	Body comfort (X-ray)	身体舒适度（X 光）
+key	Body comfort (X-ray): contact pressure on the avatar	身体舒适度（X 光）：人台所受的接触压力
+key	Body comfort	身体舒适度
+key	Body comfort (X-ray) · Alt+8	身体舒适度（X 光） · Alt+8
+key	X-ray comfort	X 光舒适度
+key	Body comfort view · pressure on the avatar as a thermal map, the garment as an X-ray wireframe · Alt+8	身体舒适度视图 · 以热力图显示人台所受压力，服装显示为 X 光线框 · Alt+8
+key	Pressure the garment puts on the avatar, from the solver's contact forces, with the garment drawn as an X-ray wireframe	服装对人台施加的压力，取自求解器的接触力，服装以 X 光线框绘制
+key	X-ray wireframe opacity	X 光线框不透明度
+key	Construction lines	结构线
+key	Seams, elastic and tape lines and free edges drawn over the X-ray garment	在 X 光服装上绘制的缝线、松紧带与牵条线以及自由边
+key	Max scale	最大刻度
+key	Pressure at the last colour of the map	色图最后一种颜色对应的压力
+key	Zone weighting	分区加权
+key	Hotspot ratios against each body zone's comfort limit instead of 2 kPa everywhere	热点比值按各身体分区的舒适上限计算，而不是处处取 2 kPa
+key	Smoothing EMA α	平滑 EMA α
+key	Share of each completed step in the shown pressure; 1 shows every step as it is	每个完成的步在所显示压力中所占的比例；1 表示按原样显示每一步
+key	Pressure on the body (kPa)	身体所受压力（kPa）
+key	Model estimate from the contact barrier, not a measured interface pressure; zone limits are design defaults.	基于接触屏障的模型估算，而非实测的界面压力；分区上限为设计默认值。
+key	Show the avatar and the garment to measure pressure on the body	显示人台和服装以测量身体所受压力
+key	No pressure on the body	身体未受压力
+key	No contact	无接触
+key	Contact	接触
+key	Hotspots	热点
+key	Peak (95th percentile)	峰值（第 95 百分位）
+key	Worst zone	最差分区
+key	body contacts	个身体接触点
+key	fabric membrane	面料膜面
+key	seam, elastic and edge lines	缝线、松紧带和边缘线
+key	limit	上限
+key	over limit	超限
+key	comfortable	舒适
+key	tight	偏紧
+key	pinching	勒紧
+key	Neck & clavicle	颈部与锁骨
+key	Axilla	腋下
+key	Anterior groin & inseam	前腹股沟与内裆缝
+key	Bust / chest	胸部 / 胸围
+key	Waistline	腰线
+key	Iliac crest / hip	髂嵴 / 胯部
+key	Upper thigh	大腿上部
+key	Glute	臀部
+key	Other	其他
+key	Elastic / line	松紧带 / 线
+key	Trim / zipper	辅料 / 拉链
+key	Strap / edge	肩带 / 边缘
+key	Fabric membrane	面料膜面
+key	No garment feature	无服装部件
+key	Discomfort-weighted load Σ max(0, P − limit)·A	按不适加权的负荷 Σ max(0, P − limit)·A
+key	Normal load Σ P·A (nothing over a limit)	法向负荷 Σ P·A（无超限）
+key	Dock	停靠栏
+key	Fold the dock to its icon rail when the 2D view gets narrow	2D 视图变窄时将停靠栏折叠为图标栏
+key	Floating panel opacity	浮动面板不透明度
+key	Stored in the session folder as	保存在会话文件夹中，文件名为
+key	Pose	姿势
+key	Close the flyout	关闭弹出面板
+key	Minimize to pill	最小化为胶囊
+key	Re-pin · drop on dock	重新固定 · 放到停靠栏上
+key	Unpin · drag anywhere	取消固定 · 可拖到任意位置
+key	Keep docked	保持停靠
+key	Show the dock	显示停靠栏
+key	Collapse the dock to the icon rail	将停靠栏折叠为图标栏
+key	Drop to dock	放入停靠栏
+key	Pinned	已固定
+key	Floating	浮动
+key	Re-pin	重新固定
+key	Drag anywhere	可任意拖动
+key	Icon rail	图标栏
+key	Turn on the ground plane first	请先开启地面
+key	vertices	个顶点
+key	triangles	个三角形
+key	Run the solver's heavy passes on the graphics card	在显卡上运行求解器的繁重计算
+key	No pieces yet	还没有裁片
+key	Bézier handle	贝塞尔手柄
+key	Comfort hotspot	舒适度热点
+key	Industrial patterns: DXF-AAMA / ASTM export · 1:1 PDF and SVG print tiles	工业纸样：DXF-AAMA / ASTM 导出 · 1:1 PDF 和 SVG 打印拼页
+key	Paste a key first	请先粘贴密钥
+key	Turn on pausing first	请先开启暂停
+key	Only providers paid by API key have a spend cap	只有按 API 密钥计费的提供商才有消费上限
+key	Write a message first	请先输入消息
+key	Write a message or attach a file first	请先输入消息或附加文件
+key	Nothing to undo	没有可撤销的操作
+key	Nothing to redo	没有可重做的操作
+key	✓ Settled	✓ 已稳定
+key	▶ Simulate changes	▶ 模拟更改
+key	At rest · the simulation carries on at the next change; click to pause	静止中 · 下一次更改时模拟会继续；单击暂停
+key	The pattern changed since the last drape; simulate to update it	自上次垂坠以来纸样已更改；请模拟以更新
+key	Add or draft at least one piece to simulate	请至少添加或打版一个裁片再模拟
+key	No pieces	没有裁片
+key	Pattern edited	纸样已编辑
+key	Settling…	稳定中…
+key	At rest	静止中
+key	Paused	已暂停
+key	Pattern edited · press Space to simulate	纸样已编辑 · 按空格键模拟
+key	A UI estimate from the cloth's settling speed, not a convergence proof	根据布料稳定速度做出的界面估计，并非收敛证明
+key	Open the avatar's pose and measurements	打开人台的姿势和尺寸
+key	Open the scene's objects	打开场景对象
+key	Choose or create avatar…	选择或创建人台…
+key	Ready-made avatars, or a new one from measurements	现成的人台，或按尺寸新建
+key	The dock folded itself to give the 2D view room; click to keep it open	停靠栏已自动折叠，为 2D 视图腾出空间；单击可保持展开
+key	Select a saved profile first	请先选择已保存的配置
+key	Type a new name (1–48 characters) first	请先输入新名称（1–48 个字符）
+key	Type a new name first; at most 32 profiles are kept	请先输入新名称；最多保留 32 个配置
+key	Replace this saved profile with the current presentation:	用当前演示替换此已保存的配置：
+key	Remove saved profile	移除已保存的配置
+key	Make the base size one of the sizes first	请先将基础码设为尺码之一
+key	Type a name first	请先输入名称
+key	The base size is always shown	基础码始终显示
+key	Show this size first	请先显示此尺码
+key	The base size cannot be removed	基础码无法移除
+key	Select a point on the board and show a size other than the base	在板面上选择一个点，并显示基础码以外的尺码
+key	The last size has no next one to step from	最后一个尺码之后没有可递推的尺码
+key	Select a boundary not yet in the measurement	请选择尚未包含在该测量中的边界
+key	Name the measurement and add at least one boundary	为测量命名并至少添加一条边界
+key	Name it and choose two different points	请命名并选择两个不同的点
+key	Add a measurement first	请先添加测量
+key	Select cloth points first	请先选择布料上的点
+key	Move the playhead onto a key first	请先将播放头移到关键帧上
+key	Stop recording first	请先停止录制
+key	Turn on Retopology first	请先开启重拓扑
+key	Retopology keeps pieces apart	重拓扑会使裁片保持分离
+key	Welded pieces share vertices: they stay in one object	焊接的裁片共享顶点：它们保留在同一个对象中
+key	Retopology already makes quads	重拓扑已生成四边形
+key	Select points in two or more groups, or focus a point for this alignment	请在两个或更多组中选择点，或为此对齐聚焦一个点
+key	Select at least two pieces	请至少选择两个裁片
+key	Select exactly one piece	请只选择一个裁片
+key	Select the pieces to align and a reference piece	请选择要对齐的裁片和一个参考裁片
+key	Finish the current drag, text entry or dialog first	请先完成当前的拖动、文本输入或对话框
+key	Draft base pattern	打版基础纸样
+key	A T-shirt, skirt or trousers made to the avatar	按人台尺寸制作的 T 恤、半裙或长裤
+key	Ask Vicu	询问 Vicu
+key	Describe a garment or paste a photo	描述一件服装或粘贴照片
+key	Import DXF / SVG	导入 DXF / SVG
+key	Bring in pattern outlines at their real size	按实际尺寸导入纸样轮廓
+key	Choose or create avatar	选择或创建人台
+key	Ready-made bodies, or one from measurements	现成的人体，或按尺寸生成
+key	Pick a start; everything can be undone.	选择一个起点；一切都可以撤销。
+key	Right-click for the skirt or the trousers	右键单击选择半裙或长裤
+key	Or draw by hand:	或手动绘制：
+key	SVG…	SVG 文件…
+key	Import an SVG pattern	导入 SVG 纸样
+key	Change	更改
+key	stored target(s) ignored	个已存目标被忽略
+key	Stored targets are ignored until corrected.	已存目标在修正前会被忽略。
+key	Type a length above zero and an angle	请输入大于零的长度和一个角度
+key	Type a width and a height of at least 1 mm	请输入至少 1 mm 的宽度和高度
+key	Tab locks and moves on · Enter places · Esc cancels	Tab 锁定并跳到下一项 · Enter 放置 · Esc 取消
+key	Time, length and frame	时间、时长和帧
+key	+ Key	+ 关键帧
+key	A named marker at this time	在此时刻添加命名标记
+key	Clear wind and gravity keys	清除风力和重力关键帧
+key	Clear fabric keys	清除面料关键帧
+key	Pose, wind, gravity and fabric keys, and markers	姿势、风力、重力和面料关键帧，以及标记
+key	Audit unavailable	缝线检查不可用
+key	shared material endpoints	个共享材料端点
+key	Easing	归拔
+key	B direction	B 方向
+key	easing required	需要归拔
+key	Several seams share this id: rename one first	多条缝线共用此 ID：请先重命名其中一条
+key	Refresh the audit first	请先刷新缝线检查
+key	Start corner	起始拐角
+key	End corner	结束拐角
+key	Corner treatment	拐角处理
+key	Corner treatment needs a named outer or hole boundary	拐角处理需要一条已命名的外轮廓或孔洞边界
+key	Miter	斜接
+key	Mirrored hem	镜像折边
+key	Mirrored hem (prev)	镜像折边（前一边）
+key	Mirrored hem (next)	镜像折边（后一边）
+key	Squared 90°	直角 90°
+key	Squared 90° (prev)	直角 90°（前一边）
+key	Squared 90° (next)	直角 90°（后一边）
+key	Angled cut	斜切
+key	Prolonged	延长
+key	Walk seam	走缝
+key	Walked	已走
+key	Exit	退出
+key	Add notch pair	添加对位剪口
+key	Matched notches	对位剪口
+key	Matched notches added	已添加对位剪口
+key	Ctrl+Z to undo	Ctrl+Z 撤销
+key	Move along the seam or use Left/Right arrows · Shift+Click adds notches · Esc exits	沿缝线移动或使用左右方向键 · Shift+点击添加剪口 · Esc 退出
+key	Walk seam · click any sewn edge to roll side B along side A · Esc to exit	走缝 · 单击任意已缝合的边，让 B 侧沿 A 侧滚动 · Esc 退出
+key	Shift+Click · place matched notches on both sides in one undo step	Shift+点击 · 在两侧放置对位剪口，一步即可撤销
+key	Roll side B along stationary side A by arclength to check ease and notches	按弧长让 B 侧沿固定的 A 侧滚动，以检查余量和剪口
+key	Roll side B along stationary side A on the 2D board to check ease and notches	在 2D 板面上让 B 侧沿固定的 A 侧滚动，以检查余量和剪口
+key	A matched notch pair is already at this seam position	缝线的这个位置已有一对对位剪口
+key	Side A needs a named polygon boundary for a notch	A 侧需要已命名的多边形边界才能放置剪口
+key	Side B needs a named polygon boundary for a notch	B 侧需要已命名的多边形边界才能放置剪口
+key	Notches require an editable polygon panel	剪口需要可编辑的多边形裁片
+key	Notch boundary must be an outer edge or hole rim	剪口所在边界必须是外边或孔洞边缘
+key	A notch needs a named outer or hole boundary	剪口需要一条已命名的外轮廓或孔洞边界
+key	Export glTF	导出 glTF
+key	Export FBX	导出 FBX
+key	Rigged to the avatar skeleton	绑定到人台骨架
+key	Needs an avatar in the scene	场景中需要有人台
+key	The avatar's skeleton is exported with the garment, and each garment vertex takes its skin weights from the nearest point of the body, bound in the pose of the export's first frame. Weld seams so both sides of a seam share the same weights.	人台骨架随服装一起导出，服装的每个顶点从人体上最近的点获取蒙皮权重，并在导出首帧的姿势中绑定。焊接缝线可让缝线两侧共享相同的权重。
+key	A rigged export needs the avatar: add one to the scene, or turn off Rigged to the avatar skeleton	绑定骨架的导出需要人台：请在场景中添加人台，或关闭“绑定到人台骨架”
+extra	Source: {}	来源：{}

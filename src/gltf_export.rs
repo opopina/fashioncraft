@@ -60,6 +60,10 @@ pub struct GltfOptions<'a> {
     /// fitting. Using `weld: true` alongside `skin` is recommended so seam sides share identical
     /// smoothed weights.
     pub skin: Option<&'a Rig>,
+    /// The avatar body surface the skin weights are transferred from, in the same pose as `skin`.
+    /// `None` uses `scene.avatar`; set it when the scene's avatar is left out of the export or has
+    /// scene objects merged into it, so the garment still takes its weights from the bare body.
+    pub skin_surface: Option<&'a SurfaceMesh>,
 }
 
 /// What to write.
@@ -424,7 +428,10 @@ fn build(scene: &GltfScene, options: &GltfOptions) -> Result<Builder, String> {
         vertices: Vec::new(),
         triangles: Vec::new(),
     };
-    let transfer_surface = scene.avatar.unwrap_or(&empty_surface);
+    let transfer_surface = options
+        .skin_surface
+        .or(scene.avatar)
+        .unwrap_or(&empty_surface);
 
     // Prepare vertex positions, normals, UVs, per-panel triangle lists, morph frames, and
     // optional transferred skin weights under the requested topology mode.

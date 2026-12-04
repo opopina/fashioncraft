@@ -119,6 +119,8 @@ impl CornerTreatment {
         match self {
             Self::MirroredHemPrev => "Mirrored hem",
             Self::Squared90Prev => "Squared 90°",
+            Self::MirroredHem => "Mirrored hem (next)",
+            Self::Squared90 => "Squared 90° (next)",
             other => other.label(),
         }
     }

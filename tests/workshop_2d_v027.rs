@@ -14,7 +14,7 @@ use fashioncraft::{
         GarmentTemplate,
         dxf_aama::template as dxf_template,
         export,
-        markings::{CornerTreatment, NotchKind},
+        markings::{CornerTreatment, Notch, NotchKind},
         meshing::MeshingSettings,
         polygon::PolygonPattern,
         presets::{self, GarmentKind},
@@ -516,7 +516,8 @@ fn mirror_unfold_split_delete_and_validation_preserve_corner_treatments() {
         assert!(err < 1e-6, "mirrored cut point mismatch: {err}");
     }
 
-    // 2. Command::Unfold across a center-front fold line mirrors MirroredHemPrev -> MirroredHem.
+    // 2. Command::Unfold across a center-front fold line keeps the half's MirroredHem start
+    //    corner and mirrors it as MirroredHemPrev onto the unfolded copy's matching corner.
     let mut half = tapered_sleeve_template();
     let hp = half.panels[0].polygon.as_mut().unwrap();
     hp.points = vec![
@@ -1109,4 +1110,49 @@ fn print_pdf_and_svg_include_grain_line_and_arrowheads_aligned_to_panel_grain_de
         .rem_euclid(180.0);
     assert!((svg_angle - 37.5).abs() <= 0.01);
     assert_double_arrowheads(svg_shaft, &subpaths[1..]);
+}
+
+/// A matched notch pair where one side already has its notch adds only the missing one, never a
+/// second notch at the same place; a pair present on both sides is rejected.
+#[test]
+fn matched_notch_pair_adds_only_the_side_that_lacks_it() {
+    let mut t = tapered_sleeve_template();
+    let near = |at: f64| Notch::new(at, 0.005, NotchKind::V);
+    // The right side seam already has a notch 0.3 mm from where the pair goes (within 0.5 mm).
+    let side_m = DVec2::new(0.40, 0.0).distance(DVec2::new(0.35, 0.50));
+    t.panels[0]
+        .polygon
+        .as_mut()
+        .unwrap()
+        .notches
+        .insert("side_right".into(), vec![near(0.4 + 0.0003 / side_m)]);
+    let pair = Command::SetNotchPair {
+        panel_a: "sleeve".into(),
+        edge_a: "side_right".into(),
+        notch_a: near(0.4),
+        panel_b: "sleeve".into(),
+        edge_b: "side_left".into(),
+        notch_b: near(0.6),
+    };
+    let edit = authoring::apply(&t, pair.clone()).unwrap();
+    let notches = &edit.template.panels[0].polygon.as_ref().unwrap().notches;
+    assert_eq!(notches["side_right"], vec![near(0.4 + 0.0003 / side_m)]);
+    assert_eq!(notches["side_left"], vec![near(0.6)]);
+    // Both sides have it now: the same pair again is refused.
+    let err = authoring::apply(&edit.template, pair.clone())
+        .err()
+        .expect("a pair present on both sides is rejected");
+    assert_eq!(err, "A matched notch pair is already at this seam position");
+    // The other way round: only the left side has it, so only the right side gets one.
+    let mut left_only = tapered_sleeve_template();
+    left_only.panels[0]
+        .polygon
+        .as_mut()
+        .unwrap()
+        .notches
+        .insert("side_left".into(), vec![near(0.6)]);
+    let edit = authoring::apply(&left_only, pair).unwrap();
+    let notches = &edit.template.panels[0].polygon.as_ref().unwrap().notches;
+    assert_eq!(notches["side_right"], vec![near(0.4)]);
+    assert_eq!(notches["side_left"], vec![near(0.6)]);
 }

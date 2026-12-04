@@ -1331,3 +1331,74 @@ fn in_pose_rig_degenerate_triangle_resilience_and_exact_f32_weight_sums() {
         }
     }
 }
+
+/// A garment-only rigged export (`avatar: None`) that names the body in `skin_surface` takes the
+/// same transferred weights as an export that includes that body as `scene.avatar`.
+#[test]
+fn skin_surface_transfers_the_same_weights_without_the_avatar_in_the_scene() {
+    let (avatar, _, rig) = mannequin_rig();
+    let project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin_path());
+    let scene = project.compile().unwrap();
+    let export = |avatar: Option<&SurfaceMesh>, skin_surface: Option<&SurfaceMesh>, weld: bool| {
+        let gltf = GltfScene {
+            template: &project.template,
+            garment: &scene.garment,
+            state: &scene.state,
+            images: &[],
+            avatar,
+            take: None,
+        };
+        glb_chunks(
+            &gltf_export::glb_with_options(
+                &gltf,
+                &GltfOptions {
+                    weld,
+                    skin: Some(&rig),
+                    skin_surface,
+                    ..Default::default()
+                },
+            )
+            .unwrap(),
+        )
+    };
+    // Every skinning attribute of the garment mesh (mesh 0), by primitive and attribute name.
+    let garment_skin = |json: &Value, bin: &[u8]| -> Vec<(String, Vec<u8>)> {
+        let mut out = vec![];
+        for (p, prim) in json["meshes"][0]["primitives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            let attrs = prim["attributes"].as_object().unwrap();
+            for (name, idx) in attrs {
+                if name.starts_with("JOINTS_") || name.starts_with("WEIGHTS_") {
+                    let bytes = accessor_slice(json, bin, idx.as_u64().unwrap() as usize);
+                    out.push((format!("{p}/{name}"), bytes.to_vec()));
+                }
+            }
+        }
+        out.sort();
+        out
+    };
+    for weld in [false, true] {
+        let (with_json, with_bin) = export(Some(&avatar), None, weld);
+        let (alone_json, alone_bin) = export(None, Some(&avatar), weld);
+        assert_eq!(with_json["meshes"].as_array().unwrap().len(), 2);
+        assert_eq!(alone_json["meshes"].as_array().unwrap().len(), 1);
+        assert_eq!(alone_json["skins"].as_array().unwrap().len(), 1);
+        let with = garment_skin(&with_json, &with_bin);
+        let alone = garment_skin(&alone_json, &alone_bin);
+        assert!(
+            with.iter().any(|(n, _)| n.ends_with("WEIGHTS_0")),
+            "the garment carries weights"
+        );
+        assert_eq!(
+            with, alone,
+            "garment weights differ without the avatar (weld {weld})"
+        );
+        // `skin_surface` takes precedence over the scene's avatar surface.
+        let (both_json, both_bin) = export(Some(&avatar), Some(&avatar), weld);
+        assert_eq!(garment_skin(&both_json, &both_bin), with);
+    }
+}

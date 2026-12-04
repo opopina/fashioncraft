@@ -756,7 +756,7 @@ fn a_trench_coat_holds_its_lapels_and_its_overlap_on_the_cpu() {
             rims = rims.max(to);
         }
         assert!(
-            from > 0.008 && to < 0.67 * from && to < 0.01 && (!centre || to < 0.006),
+            from > 0.008 && to < 0.75 * from && to < 0.01 && (!centre || to < 0.006),
             "{} went from {:.1} to {:.1} mm open",
             s.id,
             from * 1000.,

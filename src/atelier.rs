@@ -1185,14 +1185,14 @@ impl Atelier {
             Id::SnapshotPatterns => self.open_print(),
             Id::TracePen3d => self.open_trace_pen(),
             Id::CaptureVideo => self.capture_video()?,
-            Id::ExportGltf => self.export_gltf()?,
+            Id::ExportGltf => self.open_gltf_export(),
             Id::ExportDxfAama => self.open_dxf_aama_export(),
             Id::ExportObj => self.open_obj_export(false)?,
             Id::ExportObjSelected => self.open_obj_export(true)?,
             Id::ExportMdd => self.export_mdd(false)?,
             Id::ExportMddZUp => self.export_mdd(true)?,
             Id::ExportUsd => self.export_usd()?,
-            Id::ExportFbx => self.export_fbx()?,
+            Id::ExportFbx => self.open_fbx_export(),
             Id::ExportAlembic => self.export_alembic()?,
             Id::DraftTshirt => self.authoring.shirt_draft.open = !self.authoring.shirt_draft.open,
             Id::ToggleHistory => self.authoring.history_ui.open = !self.authoring.history_ui.open,
@@ -2451,6 +2451,8 @@ impl eframe::App for Atelier {
             settings::window(&ctx, &mut self.settings_open, &mut self.prefs, &mut changed);
             self.scene_window(&ctx);
             self.obj_export_window(&ctx);
+            self.gltf_export_window(&ctx);
+            self.fbx_export_window(&ctx);
             self.print_window(&ctx);
             self.shortcuts_window(&ctx);
             self.avatar_maker_window(&ctx);

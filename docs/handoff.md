@@ -1,5 +1,43 @@
 # Repository handoff
 
+## v0.2.7 unified integration (`feature/v0.2.7-unified`) — 3 December 2026
+
+From `c887aff`, merging in order `85ed854` (updater, fast-forward), `63461ec` (2D workshop),
+`56fd325` (rigged export core), `68f64d1` (headless MCP CLI and photo bench, with the tailoring
+branch `e3746b2`) and `873d1af` (avatar hair). Conflicts were `src/bin/fashioncraft-cli.rs` (the
+headless front's `Cli` parser keeps `mcp [--headless]` and `photo-bench`, and gains
+`Cli::Update`, which hands its options to the updater's `update`) and this file (every entry
+kept).
+
+- **2D workshop (`63461ec`):** `CornerTreatment` on each boundary start of the cutting contour
+  (`Command::SetCornerTreatment`, directional pairs swapped by mirror and unfold), grain lines with
+  double arrowheads in the 1:1 PDF and print SVG, and the read-only **Walk seam** tool
+  (`authoring::seam_walk`, `atelier/seam_walk.rs`) with matched notch pairs
+  (`Command::SetNotchPair`). See [markings](markings.md#corner-treatments).
+- **Rigged export core (`56fd325`):** skin-weight transfer onto the garment and skinned glTF/FBX
+  under the bind-pose contract; see [interoperability](interoperability.md#rigged-gltf-20-and-binary-fbx-74-export).
+- **Export options (this integration):** `GltfOptions::skin_surface` / `FbxOptions::skin_surface`
+  name the bare body the garment's weights come from (else `scene.avatar`). File › Export ›
+  glTF / FBX open option windows (`GltfDialog`, `FbxDialog` in `atelier/animation_export.rs`):
+  retopology, weld, quads (FBX), rigged and include-avatar; a rigged export loads the rest avatar,
+  builds its rig from the project pose and poses rig and body as the export's first frame (the
+  animation at 0 s with a take). `export_gltf_to` / `export_fbx_to` delegate to `write_gltf` /
+  `write_fbx`, which take the project, scene and take, so desktop unit tests exercise them without
+  a window or GPU (posed fitting, weld, with and without the avatar, a take, avatar removed).
+  `tests/rigged_export.rs` checks that `avatar: None` + `skin_surface` gives the same garment
+  weights as `avatar: Some(body)`.
+- **Polish:** `SetNotchPair` adds only the side that lacks the notch and refuses a pair present on
+  both sides; the end-corner selector names `MirroredHem` / `Squared90` with "(next)"; the
+  trench test's button fastening tacks must close to `to < 0.75 · from` (was 0.67); the seam-walk note is translated.
+- **Localization:** Spanish for every new v0.2.7 string; `scripts/zh_cn/zh/r3_v027.tsv` brings
+  the Chinese table to 2904 / 2904 entries (`check --strict-complete` exits 0), including the
+  176 entries `c887aff` still showed in English. The timeline's `+ Key ▾` and `Take ▾` menus
+  lose the `▾`, which no workspace font draws (`chinese::tests::every_character_is_in_the_fonts`). Version `0.2.7` in `Cargo.toml`, `Cargo.lock` and
+  the README download links.
+- **Limits:** the export windows were not opened in a live window here; the GPU smoke and visual
+  checks of the hair fix remain pending as their fronts recorded. The rigged export binds one pose;
+  skeletal keyframes are still not exported with takes.
+
 ## Release manifest and in-place updater — 3 December 2026
 
 Implemented on `t3/updater-v027` from `main` (`c887aff`), see [`docs/updates.md`](updates.md).

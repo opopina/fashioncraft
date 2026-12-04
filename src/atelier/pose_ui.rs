@@ -74,13 +74,18 @@ pub(super) struct Transition {
     steps: usize,
 }
 
+/// `project`'s avatar pose as stored, or its joints at rest when it has none yet.
+pub(super) fn project_pose(project: &FittingProject) -> Result<AvatarPose, String> {
+    match &project.avatar_pose {
+        Some(p) => Ok(p.clone()),
+        None => AvatarPose::from_sidecar(&project.avatar_path),
+    }
+}
+
 impl Atelier {
     /// The avatar's pose as stored, or its joints at rest when it has none yet.
     pub(super) fn current_pose(&self) -> Result<AvatarPose, String> {
-        match &self.project.avatar_pose {
-            Some(p) => Ok(p.clone()),
-            None => AvatarPose::from_sidecar(&self.project.avatar_path),
-        }
+        project_pose(&self.project)
     }
 
     /// Rebuild the avatar in `pose`; the drape restarts from the flat arrangement.

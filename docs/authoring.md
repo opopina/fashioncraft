@@ -173,6 +173,15 @@ The **Pieces** browser also selects a panel in both views. **Simulation** contai
 
 Reopen with `scripts/start-atelier.ps1 -ProjectPath output/atelier/fitting-project.json`. Save/Open use a file picker, portable adjacent avatar assets and separate recovery snapshots. Keep the JSON and its adjacent `.assets` directory together; see [documents and sewing](documents-and-sewing.md).
 
+### Corner treatments and seam walking
+
+`Command::SetCornerTreatment` stores a cutting-corner finish on one boundary start and
+`Command::SetNotchPair` adds a matched notch on both sides of a seam in one transaction; both only
+change markings (`only_appearance_changed`), so the drape is kept. `authoring::seam_walk::SeamWalk`
+computes the read-only walk of side B along side A (M:N chains included, chirality from rotation
+versus reflection) that `atelier/seam_walk.rs` draws as a ghost; see
+[markings](markings.md#corner-treatments).
+
 ## Implementation map
 
 | Module | Responsibility |

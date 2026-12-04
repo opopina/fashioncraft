@@ -449,7 +449,10 @@ impl Atelier {
                             }
                         });
                         if let Some(note) = &hud_note {
-                            ui.colored_label(ui.visuals().warn_fg_color, note);
+                            ui.colored_label(
+                                ui.visuals().warn_fg_color,
+                                i18n::status(ui_lang, note),
+                            );
                         }
                     });
             });

@@ -679,6 +679,14 @@ fn an_offline_check_fails_quietly() {
 fn a_tampered_download_is_refused_and_nothing_installed_changes() {
     let dir = tempfile::tempdir().unwrap();
     let updates = dir.path().join("updates");
+    let has_any_part = || {
+        std::fs::read_dir(&updates)
+            .ok()
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|e| e.file_name().to_string_lossy().ends_with(".part"))
+    };
     let installed = dir.path().join("FashionCraft.AppImage");
     std::fs::write(&installed, b"installed program").unwrap();
     let good = b"the real new program";
@@ -689,7 +697,6 @@ fn a_tampered_download_is_refused_and_nothing_installed_changes() {
         "x86_64",
         "appimage",
     );
-    let part = updates.join(format!("{}.part", release.name));
     let done = updates.join(&release.name);
 
     for (served, expect) in [
@@ -702,7 +709,7 @@ fn a_tampered_download_is_refused_and_nothing_installed_changes() {
         let error = up::download_verified(&release, &updates, &mut server).unwrap_err();
         assert!(error.contains(&release.name), "{error}");
         assert!(error.contains(expect), "{error}");
-        assert!(!part.exists(), "the .part file stays after: {error}");
+        assert!(!has_any_part(), "a .part file stayed after: {error}");
         assert!(!done.exists());
         assert_eq!(std::fs::read(&installed).unwrap(), b"installed program");
     }
@@ -713,7 +720,50 @@ fn a_tampered_download_is_refused_and_nothing_installed_changes() {
         ..Default::default()
     };
     assert!(up::download_verified(&release, &updates, &mut offline).is_err());
-    assert!(!part.exists());
+    assert!(!has_any_part());
+
+    // A concurrent download or writer interfering with `<name>.part` or `<name>` mid-flight
+    // cannot poison this attempt's private `.part` hash or persisted file.
+    struct ClobberMidFlight<'a> {
+        updates: &'a Path,
+        name: &'a str,
+        good: &'a [u8],
+    }
+    impl Fetch for ClobberMidFlight<'_> {
+        fn manifest(
+            &mut self,
+            _url: &str,
+            _validator: Option<Validator<'_>>,
+        ) -> Result<Fetched, String> {
+            Err("unused".into())
+        }
+        fn download(
+            &mut self,
+            _url: &str,
+            _limit: u64,
+            sink: &mut dyn Write,
+        ) -> Result<(), String> {
+            sink.write_all(&self.good[..8]).map_err(|e| e.to_string())?;
+            let _ = std::fs::write(
+                self.updates.join(format!("{}.part", self.name)),
+                b"evil-part",
+            );
+            let _ = std::fs::write(self.updates.join(self.name), b"evil-done-midflight");
+            sink.write_all(&self.good[8..]).map_err(|e| e.to_string())?;
+            Ok(())
+        }
+    }
+    let mut racer = ClobberMidFlight {
+        updates: &updates,
+        name: &release.name,
+        good,
+    };
+    let raced_path = up::download_verified(&release, &updates, &mut racer).unwrap();
+    assert_eq!(raced_path, done);
+    assert_eq!(std::fs::read(&raced_path).unwrap(), good);
+    assert!(up::verify_file(&raced_path, &release).is_ok());
+    let _ = std::fs::remove_file(updates.join(format!("{}.part", release.name)));
+    let _ = std::fs::remove_file(&done);
 
     // The genuine file is kept, verified, and not downloaded twice.
     let mut server = Server::default();
@@ -722,7 +772,7 @@ fn a_tampered_download_is_refused_and_nothing_installed_changes() {
     assert_eq!(path, done);
     assert_eq!(std::fs::read(&path).unwrap(), good);
     assert!(up::verify_file(&path, &release).is_ok());
-    assert!(!part.exists());
+    assert!(!has_any_part());
     up::download_verified(&release, &updates, &mut server).unwrap();
     assert_eq!(server.downloads, 1);
 
@@ -736,6 +786,21 @@ fn a_tampered_download_is_refused_and_nothing_installed_changes() {
     up::download_verified(&release, &updates, &mut server).unwrap();
     assert_eq!(server.downloads, 2);
     assert_eq!(std::fs::read(&path).unwrap(), good);
+
+    // install() also re-verifies into an isolated staging file, refusing files tampered on disk.
+    std::fs::write(&path, b"the evil new program").unwrap();
+    let app_install = linux_appimage(&installed);
+    let mut app_manifest = manifest("9.9.9");
+    app_manifest.assets = vec![release.clone()];
+    let install_err = up::install(&app_install, &app_manifest, &path, &updates, false).unwrap_err();
+    assert!(install_err.contains("SHA-256 mismatch"), "{install_err}");
+    assert_eq!(std::fs::read(&installed).unwrap(), b"installed program");
+    assert!(
+        !std::fs::read_dir(&updates)
+            .unwrap()
+            .flatten()
+            .any(|e| e.file_name().to_string_lossy().starts_with(".install-"))
+    );
 
     // A name that would leave the downloads folder is refused before anything is written.
     let mut evil = release.clone();
@@ -1666,23 +1731,27 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     assert_eq!(reqs_c[0].if_none_match, None);
     assert_eq!(reqs_c[1].if_none_match, None);
 
-    // 5. Legacy cache file lacking `etag_url`: fresh automatic serves Cached, stale sends no
-    // If-None-Match and upgrades the cache with `etag_url` once refreshed.
+    // 5. Legacy cache file lacking `etag_url` with mixed-case scheme and `#fragment`:
+    // fresh automatic serves Cached without network, offline retains Cached manifest, and stale
+    // online sends no If-None-Match and upgrades the cache with canonical `url` + `etag_url`.
     let (port_l, handle_l) = spawn_server(vec![HttpReply {
         status: "200 OK",
         headers: vec![("ETag", "\"l2\"".into())],
         body: body.clone(),
     }]);
     let legacy_url = format!("http://127.0.0.1:{port_l}/legacy.json");
+    let non_canonical_legacy_url = format!("HTTP://127.0.0.1:{port_l}/legacy.json#old-fragment");
     let legacy_cache = dir.path().join("legacy-cache.json");
     let legacy_json = serde_json::json!({
-        "url": legacy_url,
+        "url": non_canonical_legacy_url,
         "etag": "\"legacy-etag\"",
         "checked_at": 1000,
         "manifest": manifest(&newer()),
     });
     std::fs::write(&legacy_cache, serde_json::to_vec(&legacy_json).unwrap()).unwrap();
-    assert_eq!(UpdateCache::load(&legacy_cache).etag_url, None);
+    let loaded_legacy = UpdateCache::load(&legacy_cache);
+    assert_eq!(loaded_legacy.url, legacy_url);
+    assert_eq!(loaded_legacy.etag_url, None);
 
     let fresh = up::check(
         &legacy_url,
@@ -1694,6 +1763,33 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     );
     assert_eq!(fresh.check_status, CheckStatus::Cached);
     assert!(fresh.update_available);
+
+    // Offline legacy check with non-canonical stored URL still preserves cached manifest.
+    let closed_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let closed_port = closed_listener.local_addr().unwrap().port();
+    drop(closed_listener);
+    let offline_cache = dir.path().join("legacy-offline-cache.json");
+    let offline_legacy_json = serde_json::json!({
+        "url": format!("HTTP://127.0.0.1:{closed_port}/off.json#v1"),
+        "etag": "\"off-etag\"",
+        "checked_at": 1000,
+        "manifest": manifest(&newer()),
+    });
+    std::fs::write(
+        &offline_cache,
+        serde_json::to_vec(&offline_legacy_json).unwrap(),
+    )
+    .unwrap();
+    let offline_stale = up::check(
+        &format!("http://127.0.0.1:{closed_port}/off.json"),
+        &offline_cache,
+        1000 + DAY,
+        CheckMode::Automatic,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(offline_stale.check_status, CheckStatus::Offline);
+    assert!(offline_stale.update_available);
 
     let refreshed = up::check(
         &legacy_url,
@@ -1713,6 +1809,7 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     assert_eq!(reqs_l.len(), 1);
     assert_eq!(reqs_l[0].if_none_match, None);
     let upgraded = UpdateCache::load(&legacy_cache);
+    assert_eq!(upgraded.url, legacy_url);
     assert_eq!(upgraded.etag.as_deref(), Some("\"l2\""));
     assert_eq!(upgraded.etag_url.as_deref(), Some(legacy_url.as_str()));
 }

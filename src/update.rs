@@ -1210,12 +1210,22 @@ pub struct UpdateCache {
 }
 
 impl UpdateCache {
-    /// The cache at `path`; empty when missing or unreadable.
+    /// The cache at `path`; empty when missing or unreadable. Canonicalizes HTTP(S) URLs so
+    /// legacy caches with mixed-case origins or `#fragment` suffixes remain usable on upgrade.
     pub fn load(path: &Path) -> Self {
         std::fs::read_to_string(path)
             .ok()
             .and_then(|text| serde_json::from_str::<Self>(&text).ok())
             .filter(|cache| cache.manifest.as_ref().is_none_or(|m| m.validate().is_ok()))
+            .map(|mut cache| {
+                if let Some(canon) = canonicalize_http_url(&cache.url) {
+                    cache.url = canon;
+                }
+                if let Some(canon) = cache.etag_url.as_deref().and_then(canonicalize_http_url) {
+                    cache.etag_url = Some(canon);
+                }
+                cache
+            })
             .unwrap_or_default()
     }
 
@@ -1234,7 +1244,14 @@ impl UpdateCache {
 
     /// Whether the cache answers for `url` at `now` without asking the network.
     pub fn fresh(&self, url: &str, now: u64) -> bool {
-        self.url == url
+        let same_url = match (
+            canonicalize_http_url(&self.url).as_deref(),
+            canonicalize_http_url(url).as_deref(),
+        ) {
+            (Some(a), Some(b)) => a == b,
+            _ => self.url == url,
+        };
+        same_url
             && self.manifest.is_some()
             && now >= self.checked_at
             && now - self.checked_at < CACHE_MAX_AGE.as_secs()
@@ -1468,9 +1485,9 @@ pub fn verify_file(path: &Path, asset: &ReleaseAsset) -> Result<(), String> {
     Ok(())
 }
 
-/// Downloads `asset` into `dir` as `<name>.part`, then keeps it as `<name>` only when its size
-/// and SHA-256 match the manifest. On any mismatch or error the `.part` file is deleted and the
-/// error names the file. Nothing outside `dir` is touched.
+/// Downloads `asset` into a private temporary file in `dir`, then atomically persists it as
+/// `<name>` only when its size and SHA-256 match the manifest. On any mismatch or error the
+/// temporary file is deleted and the error names the file. Nothing outside `dir` is touched.
 pub fn download_verified(
     asset: &ReleaseAsset,
     dir: &Path,
@@ -1486,18 +1503,18 @@ pub fn download_verified(
     if verify_file(&done, asset).is_ok() {
         return Ok(done);
     }
-    let _ = std::fs::remove_file(&done);
-    let part = dir.join(format!("{name}.part"));
+    let mut temp = tempfile::Builder::new()
+        .prefix(&format!(".{name}."))
+        .suffix(".part")
+        .tempfile_in(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?;
     let fail = |message: String| {
-        let _ = std::fs::remove_file(&part);
-        Err(format!("{message}; the download {}.part was deleted", name))
-    };
-    let mut file = match std::fs::File::create(&part) {
-        Ok(file) => file,
-        Err(e) => return Err(format!("{}: {e}", part.display())),
+        Err(format!(
+            "{message}; the temporary download for {name} was deleted"
+        ))
     };
     let mut sink = Verifying {
-        file: &mut file,
+        file: temp.as_file_mut(),
         hash: Sha256::new(),
         written: 0,
         limit: asset.size,
@@ -1507,10 +1524,13 @@ pub fn download_verified(
     if let Err(error) = fetched {
         return fail(format!("{name}: {error}"));
     }
-    if let Err(error) = file.flush().and_then(|()| file.sync_all()) {
+    if let Err(error) = temp
+        .as_file_mut()
+        .flush()
+        .and_then(|()| temp.as_file_mut().sync_all())
+    {
         return fail(format!("{name}: {error}"));
     }
-    drop(file);
     if written != asset.size {
         return fail(format!(
             "{name}: received {written} bytes where update.json gives {}",
@@ -1524,10 +1544,60 @@ pub fn download_verified(
             asset.sha256
         ));
     }
-    if let Err(error) = std::fs::rename(&part, &done) {
-        return fail(format!("{name}: {error}"));
+    if let Err(error) = temp.persist(&done) {
+        return fail(format!("{name}: {}", error.error));
     }
     Ok(done)
+}
+
+/// Copies `source` into an isolated temporary file inside `updates_dir` while checking its exact
+/// size and SHA-256 against `asset`, keeping the verified bytes isolated from concurrent writes.
+fn stage_verified_for_install(
+    source: &Path,
+    asset: &ReleaseAsset,
+    updates_dir: &Path,
+) -> Result<tempfile::NamedTempFile, String> {
+    let name = &asset.name;
+    if !plain_file_name(name) {
+        return Err(format!("{name:?} is not a plain file name"));
+    }
+    std::fs::create_dir_all(updates_dir).map_err(|e| format!("{}: {e}", updates_dir.display()))?;
+    let mut input =
+        std::fs::File::open(source).map_err(|e| format!("{}: {e}", source.display()))?;
+    let mut temp = tempfile::Builder::new()
+        .prefix(".install-")
+        .suffix(&format!("-{name}"))
+        .tempfile_in(updates_dir)
+        .map_err(|e| format!("{}: {e}", updates_dir.display()))?;
+    let mut sink = Verifying {
+        file: temp.as_file_mut(),
+        hash: Sha256::new(),
+        written: 0,
+        limit: asset.size,
+    };
+    let mut limited = (&mut input).take(asset.size.saturating_add(1));
+    if let Err(error) = std::io::copy(&mut limited, &mut sink) {
+        return Err(format!("{name}: {error}"));
+    }
+    let (written, hash) = (sink.written, sink.hash.clone().finish());
+    temp.as_file_mut()
+        .flush()
+        .and_then(|()| temp.as_file_mut().sync_all())
+        .map_err(|e| format!("{name}: {e}"))?;
+    if written != asset.size {
+        return Err(format!(
+            "{name}: {written} bytes where update.json gives {}",
+            asset.size
+        ));
+    }
+    let actual = hex(&hash);
+    if actual != asset.sha256 {
+        return Err(format!(
+            "{name}: SHA-256 mismatch: update.json gives {}, the file is {actual}",
+            asset.sha256
+        ));
+    }
+    Ok(temp)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1541,26 +1611,33 @@ pub fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
 }
 
 /// Replaces the file `target` with a copy of `new_file`: the old one is copied to
-/// `<target>.prev`, the new one is written beside the target as `<target>.new`, made
-/// executable and renamed over it, so the target is always either the old or the new file.
+/// `<target>.prev`, the new one is staged privately beside the target, made executable and
+/// atomically renamed over it, so the target is always either the old or the new file.
 /// Returns the backup.
 pub fn replace_file_atomically(target: &Path, new_file: &Path) -> Result<PathBuf, String> {
+    let parent = target
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
     let backup = with_suffix(target, ".prev");
-    let staged = with_suffix(target, ".new");
     std::fs::copy(target, &backup)
         .map_err(|e| format!("Could not back up {}: {e}", target.display()))?;
     let result = (|| -> std::io::Result<()> {
-        std::fs::copy(new_file, &staged)?;
+        let mut staged = tempfile::Builder::new()
+            .prefix(".stage-")
+            .suffix(".new")
+            .tempfile_in(parent)?;
+        let mut src = std::fs::File::open(new_file)?;
+        std::io::copy(&mut src, staged.as_file_mut())?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755))?;
+            std::fs::set_permissions(staged.path(), std::fs::Permissions::from_mode(0o755))?;
         }
-        std::fs::File::open(&staged)?.sync_all()?;
-        std::fs::rename(&staged, target)
+        staged.as_file().sync_all()?;
+        staged.persist(target).map(|_| ()).map_err(|e| e.error)
     })();
     if let Err(error) = result {
-        let _ = std::fs::remove_file(&staged);
         return Err(format!("Could not replace {}: {error}", target.display()));
     }
     Ok(backup)
@@ -1694,11 +1771,22 @@ pub fn msi_helper_script(pid: u32, msi: &Path, exe: &Path, log: &Path) -> String
     format!(
         "\u{feff}# FashionCraft update: install the new version once FashionCraft has closed.\r\n\
          $ErrorActionPreference = 'Continue'\r\n\
-         try {{ Wait-Process -Id {pid} -Timeout 600 -ErrorAction SilentlyContinue }} catch {{}}\r\n\
-         if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ exit 1 }}\r\n\
          $msi = {msi}\r\n\
          $log = {log}\r\n\
-         Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ('\"' + $msi + '\"'), '/qb', '/l*v', ('\"' + $log + '\"')) -Wait\r\n\
+         try {{ Wait-Process -Id {pid} -Timeout 600 -ErrorAction SilentlyContinue }} catch {{}}\r\n\
+         if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{\r\n\
+         \x20 if ([System.IO.Path]::GetFileName($msi).StartsWith('.install-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $msi -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
+         \x20 exit 1\r\n\
+         }}\r\n\
+         try {{\r\n\
+         \x20 Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ('\"' + $msi + '\"'), '/qb', '/l*v', ('\"' + $log + '\"')) -Wait\r\n\
+         }} finally {{\r\n\
+         \x20 if ([System.IO.Path]::GetFileName($msi).StartsWith('.install-')) {{\r\n\
+         \x20   Remove-Item -LiteralPath $msi -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 }}\r\n\
+         }}\r\n\
          Start-Process -FilePath {exe}\r\n",
         msi = ps_quote(msi),
         log = ps_quote(log),
@@ -1916,9 +2004,39 @@ pub fn install(
     relaunch: bool,
 ) -> Result<InstallOutcome, String> {
     let target = installation.target.as_deref();
+    if !matches!(
+        (installation.kind, target),
+        (
+            InstallKind::LinuxAppImage
+                | InstallKind::MacOsAppBundle
+                | InstallKind::WindowsMsi
+                | InstallKind::WindowsPortableZip,
+            Some(_)
+        )
+    ) {
+        return Err(format!(
+            "FashionCraft does not update this install itself ({}): download it from {}",
+            installation.kind.as_str(),
+            if manifest.notes_url.is_empty() {
+                RELEASES_URL
+            } else {
+                &manifest.notes_url
+            }
+        ));
+    }
+    let asset = manifest
+        .asset_for(installation.kind, installation.os)
+        .ok_or_else(|| {
+            format!(
+                "update.json has no asset for {} on {}",
+                installation.kind.as_str(),
+                installation.os.as_str()
+            )
+        })?;
+    let staged_download = stage_verified_for_install(file, asset, updates_dir)?;
     match (installation.kind, target) {
         (InstallKind::LinuxAppImage, Some(appimage)) => {
-            let backup = replace_file_atomically(appimage, file)?;
+            let backup = replace_file_atomically(appimage, staged_download.path())?;
             if relaunch
                 && let Err(error) =
                     launch_and_watch(appimage, &[], &["APPDIR", "APPIMAGE", "ARGV0", "OWD"])
@@ -1938,20 +2056,26 @@ pub fn install(
             })
         }
         (InstallKind::MacOsAppBundle, Some(app)) => {
-            install_macos_bundle(app, file, &manifest.version, relaunch)
+            install_macos_bundle(app, staged_download.path(), &manifest.version, relaunch)
         }
         (InstallKind::WindowsMsi, Some(_)) => {
             let exe = installation
                 .exe
                 .clone()
                 .ok_or("The running program is unknown")?;
+            let (_, private_msi) = staged_download
+                .keep()
+                .map_err(|e| format!("{}: {}", e.file.path().display(), e.error))?;
             let script = msi_helper_script(
                 std::process::id(),
-                file,
+                &private_msi,
                 &exe,
                 &updates_dir.join("msi-install.log"),
             );
-            spawn_helper(updates_dir, &script)?;
+            if let Err(error) = spawn_helper(updates_dir, &script) {
+                let _ = std::fs::remove_file(&private_msi);
+                return Err(error);
+            }
             Ok(InstallOutcome {
                 message: format!(
                     "FashionCraft {} installs once this window closes",
@@ -1966,7 +2090,7 @@ pub fn install(
                 std::fs::remove_dir_all(&staging)
                     .map_err(|e| format!("{}: {e}", staging.display()))?;
             }
-            extract_zip(file, &staging)?;
+            extract_zip(staged_download.path(), &staging)?;
             let root = portable_root(&staging).ok_or_else(|| {
                 let _ = std::fs::remove_dir_all(&staging);
                 format!("{}: no fashioncraft.exe in the archive", manifest.version)
@@ -1981,15 +2105,7 @@ pub fn install(
                 quit: true,
             })
         }
-        (kind, _) => Err(format!(
-            "FashionCraft does not update this install itself ({}): download it from {}",
-            kind.as_str(),
-            if manifest.notes_url.is_empty() {
-                RELEASES_URL
-            } else {
-                &manifest.notes_url
-            }
-        )),
+        _ => unreachable!(),
     }
 }
 

@@ -24,6 +24,7 @@
 use crate::{
     avatar::SurfaceMesh,
     avatar_animation::Take,
+    avatar_rig::Rig,
     garment::appearance::MapSlot,
     garment::{CompiledGarment, GarmentTemplate},
     model::State,
@@ -34,8 +35,32 @@ use std::path::{Path, PathBuf};
 
 const ARRAY_BUFFER: u32 = 34962;
 const ELEMENT_ARRAY_BUFFER: u32 = 34963;
-const FLOAT: u32 = 5126;
+const UNSIGNED_SHORT: u32 = 5123;
 const UNSIGNED_INT: u32 = 5125;
+const FLOAT: u32 = 5126;
+
+/// Export options for glTF 2.0 / GLB.
+#[derive(Clone, Debug, Default)]
+pub struct GltfOptions<'a> {
+    /// Weld each seam's two edges vertex-to-vertex (see [`crate::weld`]), sharing 3D positions,
+    /// normals, and transferred skin weights along seams while keeping per-piece UVs. Ignored when
+    /// `retopology` is set.
+    pub weld: bool,
+    /// Remesh each piece into grain-aligned quads of this edge size in metres (see
+    /// [`crate::retopology`]), splitting each quad into two front-wound triangles for glTF
+    /// `mode: 4`.
+    pub retopology: Option<f64>,
+    /// Rig whose skeleton is emitted as a glTF `skin` and whose skin weights are transferred onto
+    /// the garment (and attached directly to the avatar when its vertex count matches).
+    ///
+    /// **Bind-pose contract:** joint `translation`/`rotation` and `inverseBindMatrices` come from
+    /// [`Rig::bind_transforms`], which places every bone at `rig.bones[i].head`. Therefore `rig`
+    /// must be in the **same pose** as the exported garment (`state` or `take` frame 0) and
+    /// `avatar` surface—either export in rest pose, or pass `&rig.in_pose(&pose)` for a posed
+    /// fitting. Using `weld: true` alongside `skin` is recommended so seam sides share identical
+    /// smoothed weights.
+    pub skin: Option<&'a Rig>,
+}
 
 /// What to write.
 pub struct GltfScene<'a> {
@@ -140,6 +165,98 @@ impl Builder {
             "accessors",
             json!({"bufferView": view, "componentType": UNSIGNED_INT, "count": data.len(), "type": "SCALAR"}),
         )
+    }
+
+    /// Joint index attribute (`JOINTS_0` / `JOINTS_1`): `UNSIGNED_SHORT` `VEC4`.
+    fn joints_u16(&mut self, data: &[u16]) -> usize {
+        let bytes: Vec<u8> = data.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let view = self.view(&bytes, Some(ARRAY_BUFFER));
+        self.push(
+            "accessors",
+            json!({
+                "bufferView": view,
+                "componentType": UNSIGNED_SHORT,
+                "count": data.len() / 4,
+                "type": "VEC4",
+            }),
+        )
+    }
+
+    /// Column-major 4×4 matrices (e.g. `inverseBindMatrices`), with no `bufferView.target`.
+    fn mat4s(&mut self, data: &[f32]) -> usize {
+        let bytes: Vec<u8> = data.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let view = self.view(&bytes, None);
+        self.push(
+            "accessors",
+            json!({
+                "bufferView": view,
+                "componentType": FLOAT,
+                "count": data.len() / 16,
+                "type": "MAT4",
+            }),
+        )
+    }
+
+    /// Pack per-vertex `(bone, weight)` lists into glTF `JOINTS_0`/`WEIGHTS_0` and, whenever any
+    /// vertex carries 5–8 influences, `JOINTS_1`/`WEIGHTS_1`, renormalized to sum to `1.0f32`.
+    fn skin_attributes(
+        &mut self,
+        weights: &[Vec<(usize, f64)>],
+    ) -> (usize, usize, Option<(usize, usize)>) {
+        let has_second = weights.iter().any(|w| w.len() > 4);
+        let max_slots = if has_second { 8 } else { 4 };
+        let mut j0 = Vec::with_capacity(weights.len() * 4);
+        let mut w0 = Vec::with_capacity(weights.len() * 4);
+        let mut j1 = if has_second {
+            Vec::with_capacity(weights.len() * 4)
+        } else {
+            Vec::new()
+        };
+        let mut w1 = if has_second {
+            Vec::with_capacity(weights.len() * 4)
+        } else {
+            Vec::new()
+        };
+        for row in weights {
+            let mut jf = [0u16; 8];
+            let mut wf = [0.0f32; 8];
+            let mut sum = 0.0f32;
+            for (slot, &(bone, weight)) in row.iter().take(max_slots).enumerate() {
+                let val = (weight as f32).max(0.0);
+                if val > 0.0 {
+                    jf[slot] = bone as u16;
+                    wf[slot] = val;
+                    sum += val;
+                }
+            }
+            if sum > 0.0 {
+                for x in wf.iter_mut().take(max_slots) {
+                    *x /= sum;
+                }
+                if let Some((best, _)) = wf[..max_slots]
+                    .iter()
+                    .copied()
+                    .enumerate()
+                    .max_by(|a, b| a.1.total_cmp(&b.1))
+                {
+                    let exact_sum: f32 = wf[..max_slots].iter().sum();
+                    wf[best] = (wf[best] + (1.0 - exact_sum)).max(0.0);
+                }
+            } else {
+                jf[0] = 0;
+                wf[0] = 1.0;
+            }
+            j0.extend_from_slice(&jf[0..4]);
+            w0.extend_from_slice(&wf[0..4]);
+            if has_second {
+                j1.extend_from_slice(&jf[4..8]);
+                w1.extend_from_slice(&wf[4..8]);
+            }
+        }
+        let j0_acc = self.joints_u16(&j0);
+        let w0_acc = self.floats(&w0, 4, false);
+        let second = has_second.then(|| (self.joints_u16(&j1), self.floats(&w1, 4, false)));
+        (j0_acc, w0_acc, second)
     }
 
     /// Morph targets, one per frame after the first, displacing the base positions.
@@ -257,11 +374,19 @@ fn embed(
     Ok(k)
 }
 
-fn build(scene: &GltfScene) -> Result<Builder, String> {
+fn build(scene: &GltfScene, options: &GltfOptions) -> Result<Builder, String> {
     let garment = scene.garment;
     let n = garment.mesh.uv.len();
     if scene.state.x.len() != n {
         return Err("The cloth does not match the garment".into());
+    }
+    if let Some(rig) = options.skin {
+        if rig.bones.is_empty() {
+            return Err("The rig has no bones".into());
+        }
+        if rig.bones.len() > u16::MAX as usize {
+            return Err("The rig exceeds the 16-bit glTF joint index limit".into());
+        }
     }
     let take = scene
         .take
@@ -278,9 +403,9 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
             return Err("The avatar's frames do not match the take".into());
         }
     }
-    let cloth_frames: Option<Vec<Vec<DVec3>>> =
+    let raw_frames: Option<Vec<Vec<DVec3>>> =
         take.map(|(t, _)| (0..t.frames.len()).map(|k| t.positions(k)).collect());
-    let base: Vec<DVec3> = cloth_frames
+    let raw_base: Vec<DVec3> = raw_frames
         .as_ref()
         .map_or_else(|| scene.state.x.clone(), |f| f[0].clone());
     let appearances = crate::garment::appearance::bind(scene.template, garment);
@@ -291,24 +416,161 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
             fabric_of[panel.material] = Some(source.fabric.clone());
         }
     }
+
+    let raw_triangles = front_triangles(scene.template, garment);
+    let raw_uv = texture_coordinates(scene.template, garment);
+    let raw_layout = crate::garment::uv_layout::coordinates(scene.template, garment);
+    let empty_surface = SurfaceMesh {
+        vertices: Vec::new(),
+        triangles: Vec::new(),
+    };
+    let transfer_surface = scene.avatar.unwrap_or(&empty_surface);
+
+    // Prepare vertex positions, normals, UVs, per-panel triangle lists, morph frames, and
+    // optional transferred skin weights under the requested topology mode.
+    let (base, normal_data, uv_coords, layout_coords, panel_tris, cloth_frames, garment_weights) =
+        if let Some(size) = options.retopology {
+            let all = vec![true; garment.panels.len()];
+            let retopo = crate::retopology::retopologize(garment, &raw_triangles, size, &all)?;
+            let base = retopo.sample(&raw_base);
+            let uv_coords = retopo.sample(&raw_uv);
+            let layout_coords = retopo.sample(&raw_layout);
+            let cloth_frames = raw_frames
+                .as_ref()
+                .map(|frames| frames.iter().map(|f| retopo.sample(f)).collect());
+            let panel_tris: Vec<Vec<[u32; 3]>> = retopo
+                .pieces
+                .iter()
+                .map(|piece| {
+                    piece
+                        .faces
+                        .iter()
+                        .flat_map(|f| {
+                            (1..f.len().saturating_sub(1))
+                                .map(move |i| [f[0] as u32, f[i] as u32, f[i + 1] as u32])
+                        })
+                        .collect()
+                })
+                .collect();
+            let all_tris: Vec<[u32; 3]> = panel_tris.iter().flatten().copied().collect();
+            let normal_data = normals(&base, &all_tris);
+            let garment_weights = options.skin.map(|rig| {
+                let faces: Vec<Vec<usize>> = retopo
+                    .pieces
+                    .iter()
+                    .flat_map(|p| p.faces.iter().cloned())
+                    .collect();
+                rig.transfer_weights_to_garment(transfer_surface, &base, &faces)
+            });
+            (
+                base,
+                normal_data,
+                uv_coords,
+                layout_coords,
+                panel_tris,
+                cloth_frames,
+                garment_weights,
+            )
+        } else if options.weld {
+            let all = vec![true; garment.panels.len()];
+            let welded = crate::weld::weld(garment, &raw_triangles, &all);
+            let group_pos = welded.positions(&welded.extend(&raw_base, |a, b, t| a.lerp(b, t)));
+            let base: Vec<DVec3> = welded.group.iter().map(|&g| group_pos[g]).collect();
+            let uv_coords = welded.extend(&raw_uv, |a, b, t| a.lerp(b, t));
+            let layout_coords = welded.extend(&raw_layout, |a, b, t| a.lerp(b, t));
+            let cloth_frames = raw_frames.as_ref().map(|frames| {
+                frames
+                    .iter()
+                    .map(|f| {
+                        let fg = welded.positions(&welded.extend(f, |a, b, t| a.lerp(b, t)));
+                        welded.group.iter().map(|&g| fg[g]).collect()
+                    })
+                    .collect()
+            });
+            let panel_tris: Vec<Vec<[u32; 3]>> = welded
+                .triangles
+                .iter()
+                .map(|ts| ts.iter().map(|t| t.map(|i| i as u32)).collect())
+                .collect();
+            let group_tris: Vec<[u32; 3]> = welded
+                .triangles
+                .iter()
+                .flatten()
+                .map(|t| t.map(|i| welded.group[i] as u32))
+                .collect();
+            let group_normals = normals(&group_pos, &group_tris);
+            let normal_data: Vec<f32> = welded
+                .group
+                .iter()
+                .flat_map(|&g| {
+                    [
+                        group_normals[3 * g],
+                        group_normals[3 * g + 1],
+                        group_normals[3 * g + 2],
+                    ]
+                })
+                .collect();
+            let garment_weights = options.skin.map(|rig| {
+                let group_faces: Vec<Vec<usize>> = welded
+                    .triangles
+                    .iter()
+                    .flatten()
+                    .map(|t| vec![welded.group[t[0]], welded.group[t[1]], welded.group[t[2]]])
+                    .collect();
+                let group_w =
+                    rig.transfer_weights_to_garment(transfer_surface, &group_pos, &group_faces);
+                welded.group.iter().map(|&g| group_w[g].clone()).collect()
+            });
+            (
+                base,
+                normal_data,
+                uv_coords,
+                layout_coords,
+                panel_tris,
+                cloth_frames,
+                garment_weights,
+            )
+        } else {
+            let panel_tris: Vec<Vec<[u32; 3]>> = garment
+                .panels
+                .iter()
+                .map(|p| {
+                    raw_triangles[p.triangles.clone()]
+                        .iter()
+                        .map(|t| t.map(|i| i as u32))
+                        .collect()
+                })
+                .collect();
+            let all_tris: Vec<[u32; 3]> =
+                raw_triangles.iter().map(|t| t.map(|i| i as u32)).collect();
+            let normal_data = normals(&raw_base, &all_tris);
+            let garment_weights = options.skin.map(|rig| {
+                let faces: Vec<Vec<usize>> = raw_triangles.iter().map(|t| t.to_vec()).collect();
+                rig.transfer_weights_to_garment(transfer_surface, &raw_base, &faces)
+            });
+            (
+                raw_base,
+                normal_data,
+                raw_uv,
+                raw_layout,
+                panel_tris,
+                raw_frames,
+                garment_weights,
+            )
+        };
+
     let mut b = Builder::new();
-    let uv: Vec<[f32; 2]> = texture_coordinates(scene.template, garment)
-        .iter()
-        .map(|p| p.as_vec2().to_array())
-        .collect();
-    let triangles: Vec<[u32; 3]> = front_triangles(scene.template, garment)
-        .into_iter()
-        .map(|t| t.map(|i| i as u32))
-        .collect();
+    let uv: Vec<[f32; 2]> = uv_coords.iter().map(|p| p.as_vec2().to_array()).collect();
     let positions: Vec<f32> = base.iter().flat_map(|p| p.as_vec3().to_array()).collect();
     let position = b.floats(&positions, 3, true);
-    let normal = b.floats(&normals(&base, &triangles), 3, false);
+    let normal = b.floats(&normal_data, 3, false);
     let texcoord = b.floats(&uv.concat(), 2, false);
-    let layout_uv: Vec<f32> = crate::garment::uv_layout::coordinates(scene.template, garment)
+    let layout_uv: Vec<f32> = layout_coords
         .iter()
         .flat_map(|p| p.as_vec2().to_array())
         .collect();
     let layout = b.floats(&layout_uv, 2, false);
+    let garment_skin_attrs = garment_weights.as_deref().map(|w| b.skin_attributes(w));
     let targets = cloth_frames
         .as_ref()
         .map(|frames| b.targets(&base, frames))
@@ -318,12 +580,11 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
     let mut primitives = Vec::new();
     for (slot, fabric) in fabric_of.iter().enumerate() {
         let indices: Vec<u32> = garment
-            .mesh
-            .triangles
+            .panels
             .iter()
-            .zip(&triangles)
-            .filter(|(t, _)| t.material == slot)
-            .flat_map(|(_, w)| *w)
+            .zip(&panel_tris)
+            .filter(|(p, _)| p.material == slot)
+            .flat_map(|(_, ts)| ts.iter().flat_map(|t| *t))
             .collect();
         if indices.is_empty() {
             continue;
@@ -391,11 +652,22 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
         material["pbrMetallicRoughness"] = pbr;
         let material = b.push("materials", material);
         let indices = b.indices(&indices);
+        let mut attributes = json!({
+            "POSITION": position,
+            "NORMAL": normal,
+            "TEXCOORD_0": texcoord,
+            "TEXCOORD_1": layout,
+        });
+        if let Some((j0, w0, second)) = garment_skin_attrs {
+            attributes["JOINTS_0"] = json!(j0);
+            attributes["WEIGHTS_0"] = json!(w0);
+            if let Some((j1, w1)) = second {
+                attributes["JOINTS_1"] = json!(j1);
+                attributes["WEIGHTS_1"] = json!(w1);
+            }
+        }
         let mut primitive = json!({
-            "attributes": {
-                "POSITION": position, "NORMAL": normal, "TEXCOORD_0": texcoord,
-                "TEXCOORD_1": layout,
-            },
+            "attributes": attributes,
             "indices": indices,
             "material": material,
             "mode": 4,
@@ -410,7 +682,11 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
         garment_mesh["weights"] = json!(vec![0.0; targets.len()]);
     }
     let mesh = b.push("meshes", garment_mesh);
-    let node = b.push("nodes", json!({"name": "garment", "mesh": mesh}));
+    let mut garment_node = json!({"name": "garment", "mesh": mesh});
+    if options.skin.is_some() {
+        garment_node["skin"] = json!(0);
+    }
+    let node = b.push("nodes", garment_node);
     b.json["scenes"][0]["nodes"]
         .as_array_mut()
         .unwrap()
@@ -436,9 +712,24 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
             }),
         );
         let indices = b.indices(&triangles.concat());
+        let mut attributes = json!({"POSITION": position, "NORMAL": normal});
+        let avatar_skinned = options
+            .skin
+            .filter(|rig| rig.weights.len() == avatar.vertices.len());
+        if let Some(rig) = avatar_skinned {
+            let (j0, w0, second) = b.skin_attributes(&rig.weights);
+            attributes["JOINTS_0"] = json!(j0);
+            attributes["WEIGHTS_0"] = json!(w0);
+            if let Some((j1, w1)) = second {
+                attributes["JOINTS_1"] = json!(j1);
+                attributes["WEIGHTS_1"] = json!(w1);
+            }
+        }
         let mut primitive = json!({
-            "attributes": {"POSITION": position, "NORMAL": normal},
-            "indices": indices, "material": material, "mode": 4,
+            "attributes": attributes,
+            "indices": indices,
+            "material": material,
+            "mode": 4,
         });
         let mut mesh = json!({"name": "avatar"});
         if !targets.is_empty() {
@@ -447,7 +738,11 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
         }
         mesh["primitives"] = json!([primitive]);
         let mesh = b.push("meshes", mesh);
-        let node = b.push("nodes", json!({"name": "avatar", "mesh": mesh}));
+        let mut avatar_node = json!({"name": "avatar", "mesh": mesh});
+        if avatar_skinned.is_some() {
+            avatar_node["skin"] = json!(0);
+        }
+        let node = b.push("nodes", avatar_node);
         b.json["scenes"][0]["nodes"]
             .as_array_mut()
             .unwrap()
@@ -455,6 +750,58 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
         if frames.is_some() {
             animated.push((node, targets.len()));
         }
+    }
+    if let Some(rig) = options.skin {
+        let bind = rig.bind_transforms();
+        let joint_base = b.json["nodes"].as_array().unwrap().len();
+        let mut children_of: Vec<Vec<usize>> = vec![Vec::new(); rig.bones.len()];
+        for (i, bone) in rig.bones.iter().enumerate() {
+            if let Some(p) = bone.parent {
+                children_of[p].push(joint_base + i);
+            }
+        }
+        let mut joints = Vec::with_capacity(rig.bones.len());
+        for (i, (bone, bt)) in rig.bones.iter().zip(&bind).enumerate() {
+            let mut jnode = json!({
+                "name": bone.name,
+                "translation": [
+                    bt.local_translation.x as f32,
+                    bt.local_translation.y as f32,
+                    bt.local_translation.z as f32,
+                ],
+                "rotation": [
+                    bt.local_rotation.x as f32,
+                    bt.local_rotation.y as f32,
+                    bt.local_rotation.z as f32,
+                    bt.local_rotation.w as f32,
+                ],
+            });
+            if !children_of[i].is_empty() {
+                jnode["children"] = json!(children_of[i]);
+            }
+            let idx = b.push("nodes", jnode);
+            joints.push(idx);
+            if bone.parent.is_none() {
+                b.json["scenes"][0]["nodes"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!(idx));
+            }
+        }
+        let ibm_data: Vec<f32> = bind
+            .iter()
+            .flat_map(|bt| bt.inverse_bind_matrix.as_mat4().to_cols_array())
+            .collect();
+        let ibm = b.mat4s(&ibm_data);
+        let mut skin_obj = json!({
+            "name": "skeleton",
+            "inverseBindMatrices": ibm,
+            "joints": joints,
+        });
+        if let Some(root) = rig.bones.iter().position(|bone| bone.parent.is_none()) {
+            skin_obj["skeleton"] = json!(joint_base + root);
+        }
+        b.json["skins"] = json!([skin_obj]);
     }
     if let Some((take, _)) = take
         && take.frames.len() > 1
@@ -487,7 +834,12 @@ fn build(scene: &GltfScene) -> Result<Builder, String> {
 
 /// The scene as a single binary GLB file.
 pub fn glb(scene: &GltfScene) -> Result<Vec<u8>, String> {
-    let mut b = build(scene)?;
+    glb_with_options(scene, &GltfOptions::default())
+}
+
+/// The scene as a single binary GLB file, with weld, retopology, and/or skinning options.
+pub fn glb_with_options(scene: &GltfScene, options: &GltfOptions) -> Result<Vec<u8>, String> {
+    let mut b = build(scene, options)?;
     while !b.bin.len().is_multiple_of(4) {
         b.bin.push(0);
     }
@@ -513,7 +865,16 @@ pub fn glb(scene: &GltfScene) -> Result<Vec<u8>, String> {
 /// The scene as glTF JSON referring to a binary buffer file named `bin_name`, and that
 /// buffer's bytes.
 pub fn gltf(scene: &GltfScene, bin_name: &str) -> Result<(String, Vec<u8>), String> {
-    let mut b = build(scene)?;
+    gltf_with_options(scene, &GltfOptions::default(), bin_name)
+}
+
+/// The scene as glTF JSON referring to `bin_name`, with weld, retopology, and/or skinning options.
+pub fn gltf_with_options(
+    scene: &GltfScene,
+    options: &GltfOptions,
+    bin_name: &str,
+) -> Result<(String, Vec<u8>), String> {
+    let mut b = build(scene, options)?;
     b.json["buffers"] = json!([{"byteLength": b.bin.len(), "uri": bin_name}]);
     let text = serde_json::to_string_pretty(&b.json).map_err(|e| e.to_string())?;
     Ok((text, b.bin))
@@ -522,6 +883,15 @@ pub fn gltf(scene: &GltfScene, bin_name: &str) -> Result<(String, Vec<u8>), Stri
 /// Write the scene to `path`: GLB unless the extension is `.gltf`, in which case the buffer
 /// goes next to it with the same name and `.bin`.
 pub fn write(scene: &GltfScene, path: &Path) -> Result<(), String> {
+    write_with_options(scene, &GltfOptions::default(), path)
+}
+
+/// Write the scene to `path` with weld, retopology, and/or skinning options.
+pub fn write_with_options(
+    scene: &GltfScene,
+    options: &GltfOptions,
+    path: &Path,
+) -> Result<(), String> {
     let gltf_json = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("gltf"));
@@ -532,10 +902,10 @@ pub fn write(scene: &GltfScene, path: &Path) -> Result<(), String> {
             .ok_or("The file needs a name")?
             .to_string_lossy()
             .into_owned();
-        let (text, bytes) = gltf(scene, &name)?;
+        let (text, bytes) = gltf_with_options(scene, options, &name)?;
         std::fs::write(&bin, bytes).map_err(|e| e.to_string())?;
         std::fs::write(path, text).map_err(|e| e.to_string())
     } else {
-        std::fs::write(path, glb(scene)?).map_err(|e| e.to_string())
+        std::fs::write(path, glb_with_options(scene, options)?).map_err(|e| e.to_string())
     }
 }

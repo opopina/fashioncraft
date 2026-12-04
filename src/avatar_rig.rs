@@ -10,12 +10,12 @@
 //! `forearm.L`, `hand.L`, `thigh.L`, `shin.L`, …) remain accepted everywhere: split long bones
 //! keep swing at the proximal joint while sharing axial twist evenly across both segments, and
 //! multi-segment chains (`spine`, `neck`) distribute their turn along the chain.
-use crate::avatar::SurfaceMesh;
-use glam::{DAffine3, DQuat, DVec3, EulerRot};
+use crate::avatar::{MeshCollider, SurfaceMesh};
+use glam::{DAffine3, DMat4, DQuat, DVec3, EulerRot};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::OnceLock,
+    sync::{Arc, OnceLock},
 };
 
 const ANNY_RIG_PACKED: &[u8] = include_bytes!("../assets/makehuman/anny-rig.bin");
@@ -514,6 +514,39 @@ pub struct Bone {
     pub tail: DVec3,
 }
 
+/// Rest-pose (bind) transforms of one bone in the skeleton, in metres.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BoneBindTransform {
+    /// Translation relative to the parent bone (or world origin for a root bone), metres.
+    pub local_translation: DVec3,
+    /// Rotation relative to the parent bone (unit quaternion).
+    pub local_rotation: DQuat,
+    /// Global bone-to-world bind matrix, metres.
+    pub global_matrix: DMat4,
+    /// Global world-to-bone inverse bind matrix (`global_matrix.inverse()`), metres.
+    pub inverse_bind_matrix: DMat4,
+}
+
+impl BoneBindTransform {
+    /// Global bind matrix expressed in length units of `scale` per metre (e.g. `100.0` for cm).
+    pub fn scaled_global(&self, scale: f64) -> DMat4 {
+        let mut m = self.global_matrix;
+        m.w_axis.x *= scale;
+        m.w_axis.y *= scale;
+        m.w_axis.z *= scale;
+        m
+    }
+
+    /// Inverse bind matrix expressed in length units of `scale` per metre (e.g. `100.0` for cm).
+    pub fn scaled_inverse_bind(&self, scale: f64) -> DMat4 {
+        let mut m = self.inverse_bind_matrix;
+        m.w_axis.x *= scale;
+        m.w_axis.y *= scale;
+        m.w_axis.z *= scale;
+        m
+    }
+}
+
 /// Bones and per-vertex weights for one avatar surface.
 #[derive(Clone, Debug)]
 pub struct Rig {
@@ -698,6 +731,52 @@ pub(crate) fn segment_distance(p: DVec3, a: DVec3, b: DVec3) -> f64 {
     let ab = b - a;
     let t = ((p - a).dot(ab) / ab.length_squared().max(1e-18)).clamp(0., 1.);
     p.distance(a + ab * t)
+}
+
+/// Barycentric weights `[w0, w1, w2]` of `q` on triangle `(a, b, c)`, clamped and normalized.
+fn barycentric_3d(a: DVec3, b: DVec3, c: DVec3, q: DVec3) -> [f64; 3] {
+    let v0 = b - a;
+    let v1 = c - a;
+    let v2 = q - a;
+    let d00 = v0.dot(v0);
+    let d01 = v0.dot(v1);
+    let d11 = v1.dot(v1);
+    let d20 = v2.dot(v0);
+    let d21 = v2.dot(v1);
+    let denom = d00 * d11 - d01 * d01;
+    if denom > 1e-24 {
+        let beta = ((d11 * d20 - d01 * d21) / denom).clamp(0.0, 1.0);
+        let gamma = ((d00 * d21 - d01 * d20) / denom).clamp(0.0, 1.0);
+        let alpha = (1.0 - beta - gamma).max(0.0);
+        let sum = alpha + beta + gamma;
+        if sum > 1e-18 {
+            return [alpha / sum, beta / sum, gamma / sum];
+        }
+    }
+    [1.0 / 3.0; 3]
+}
+
+/// Vertex adjacency graph of arbitrary polygon faces (`cloth_faces`).
+fn face_neighbours(vertex_count: usize, faces: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    let mut neighbours = vec![Vec::new(); vertex_count];
+    for face in faces {
+        let m = face.len();
+        if m < 2 {
+            continue;
+        }
+        for k in 0..m {
+            let (a, b) = (face[k], face[(k + 1) % m]);
+            if a < vertex_count && b < vertex_count && a != b {
+                neighbours[a].push(b);
+                neighbours[b].push(a);
+            }
+        }
+    }
+    for list in &mut neighbours {
+        list.sort_unstable();
+        list.dedup();
+    }
+    neighbours
 }
 
 /// The strongest [`INFLUENCES`] of (bone, weight) pairs, normalised; empty when none weighs.
@@ -1141,6 +1220,259 @@ impl Rig {
         local
     }
 
+    /// Deterministic bind-pose transforms for every bone, in metres: parent-relative local
+    /// translation and rotation together with global bind and inverse-bind matrices.
+    ///
+    /// Bones use world-aligned frames at their joint heads (`local_rotation = IDENTITY`,
+    /// `local_translation = head - parent.head`), matching [`Rig::transforms`] so any rotation
+    /// applied to a bone pivots around its head in world-aligned axes without roll ambiguity.
+    pub fn bind_transforms(&self) -> Vec<BoneBindTransform> {
+        let mut out: Vec<BoneBindTransform> = Vec::with_capacity(self.bones.len());
+        for bone in &self.bones {
+            let local_translation = match bone.parent {
+                Some(p) => bone.head - self.bones[p].head,
+                None => bone.head,
+            };
+            let local_rotation = DQuat::IDENTITY;
+            let local_matrix = DMat4::from_rotation_translation(local_rotation, local_translation);
+            let global_matrix = match bone.parent {
+                Some(p) => out[p].global_matrix * local_matrix,
+                None => local_matrix,
+            };
+            let inverse_bind_matrix = global_matrix.inverse();
+            out.push(BoneBindTransform {
+                local_translation,
+                local_rotation,
+                global_matrix,
+                inverse_bind_matrix,
+            });
+        }
+        out
+    }
+
+    /// Transfer skin weights from `avatar_surface` (matching `self.weights`) onto a garment mesh
+    /// given by `cloth_positions` (metres) and `cloth_faces` (triangles, quads, or general
+    /// polygons).
+    ///
+    /// Both `self` (its bone endpoints `head`/`tail`) and `avatar_surface` must be in the **same
+    /// pose** as `cloth_positions`—either rest pose, or posed via [`Rig::in_pose`] when
+    /// transferring onto a posed fitting—because nearest-bone fallback measures distances against
+    /// `bone.head..bone.tail`.
+    ///
+    /// Each garment vertex is projected onto the nearest avatar triangle via [`MeshCollider`] and
+    /// receives barycentrically interpolated weights from `self.weights` (falling back to nearest
+    /// bone segment when `avatar_surface` is absent, all triangles are degenerate, or
+    /// `avatar_surface.vertices.len() != self.weights.len()`).
+    /// Distance-adaptive damped Laplacian smoothing over the `cloth_faces` adjacency graph keeps
+    /// fitted cuffs, collars and waistbands crisp near the skin while smoothing looser hems and
+    /// drapes to avoid tearing under joint rotation. Finally, each vertex is clamped to
+    /// [`INFLUENCES`] (8), tiny weights `< 1e-6` are dropped, and weights are strictly renormalized
+    /// so `Σ w = 1.0`.
+    pub fn transfer_weights_to_garment(
+        &self,
+        avatar_surface: &SurfaceMesh,
+        cloth_positions: &[DVec3],
+        cloth_faces: &[Vec<usize>],
+    ) -> Vec<Vec<(usize, f64)>> {
+        let n = cloth_positions.len();
+        let bone_count = self.bones.len();
+        if n == 0 {
+            return Vec::new();
+        }
+        if bone_count == 0 {
+            return vec![Vec::new(); n];
+        }
+
+        let collider = if self.weights.len() == avatar_surface.vertices.len()
+            && !avatar_surface.vertices.is_empty()
+            && !avatar_surface.triangles.is_empty()
+        {
+            MeshCollider::new(Arc::new(avatar_surface.clone()), 1.0)
+                .ok()
+                .or_else(|| {
+                    // Imported meshes can include a stray zero-area triangle that makes
+                    // `MeshCollider::validate` reject the whole surface; keep all vertices
+                    // (preserving `self.weights` indices) and drop only degenerate triangles.
+                    let n_verts = avatar_surface.vertices.len();
+                    let triangles: Vec<[usize; 3]> = avatar_surface
+                        .triangles
+                        .iter()
+                        .copied()
+                        .filter(|t| {
+                            if t.iter().any(|&i| i >= n_verts) {
+                                return false;
+                            }
+                            let [a, b, c] = t.map(|i| avatar_surface.vertices[i]);
+                            (b - a).cross(c - a).length_squared() >= 1e-24
+                        })
+                        .collect();
+                    MeshCollider::new(
+                        Arc::new(SurfaceMesh {
+                            vertices: avatar_surface.vertices.clone(),
+                            triangles,
+                        }),
+                        1.0,
+                    )
+                    .ok()
+                })
+        } else {
+            None
+        };
+
+        let nearest_bone = |p: DVec3| -> (usize, f64) {
+            let mut best_b = 0usize;
+            let mut best_d = f64::INFINITY;
+            for (b, bone) in self.bones.iter().enumerate() {
+                let d = segment_distance(p, bone.head, bone.tail);
+                if d < best_d {
+                    best_d = d;
+                    best_b = b;
+                }
+            }
+            (best_b, best_d)
+        };
+
+        let mut acc = vec![0.0_f64; bone_count];
+        let mut touched: Vec<usize> = Vec::with_capacity(16);
+        let mut w: Vec<Vec<(usize, f64)>> = Vec::with_capacity(n);
+        let mut dist = vec![0.0_f64; n];
+
+        if let Some(collider) = collider {
+            for (i, &p) in cloth_positions.iter().enumerate() {
+                let (q, tri_idx, _) = collider.nearest_point(p);
+                dist[i] = p.distance(q);
+                let tri = collider.surface.triangles[tri_idx];
+                let bary = barycentric_3d(
+                    collider.surface.vertices[tri[0]],
+                    collider.surface.vertices[tri[1]],
+                    collider.surface.vertices[tri[2]],
+                    q,
+                );
+                for (&v_idx, &bw) in tri.iter().zip(&bary) {
+                    if bw <= 0.0 {
+                        continue;
+                    }
+                    for &(b, weight) in &self.weights[v_idx] {
+                        if b < bone_count && weight > 0.0 {
+                            if acc[b] == 0.0 {
+                                touched.push(b);
+                            }
+                            acc[b] += bw * weight;
+                        }
+                    }
+                }
+                let mut row: Vec<(usize, f64)> = Vec::with_capacity(touched.len());
+                let mut sum = 0.0;
+                for b in touched.drain(..) {
+                    let val = acc[b];
+                    acc[b] = 0.0;
+                    if val > 1e-12 {
+                        sum += val;
+                        row.push((b, val));
+                    }
+                }
+                if sum > 1e-12 {
+                    for (_, val) in &mut row {
+                        *val /= sum;
+                    }
+                    row.sort_unstable_by_key(|&(b, _)| b);
+                } else {
+                    let (b, _) = nearest_bone(p);
+                    row.push((b, 1.0));
+                }
+                w.push(row);
+            }
+        } else {
+            for (i, &p) in cloth_positions.iter().enumerate() {
+                let (b, d) = nearest_bone(p);
+                dist[i] = d;
+                w.push(vec![(b, 1.0)]);
+            }
+        }
+
+        // Distance-adaptive damped Laplacian smoothing over the cloth face adjacency graph.
+        const MIN_PASSES: usize = 2;
+        const MAX_PASSES: usize = 16;
+        const NEAR_DIST_M: f64 = 0.01;
+        const FAR_DIST_M: f64 = 0.10;
+        let neighbours = face_neighbours(n, cloth_faces);
+        let target_passes: Vec<usize> = dist
+            .iter()
+            .map(|&d| {
+                let t = ((d - NEAR_DIST_M) / (FAR_DIST_M - NEAR_DIST_M)).clamp(0.0, 1.0);
+                MIN_PASSES + (t * (MAX_PASSES - MIN_PASSES) as f64).round() as usize
+            })
+            .collect();
+
+        for step in 0..MAX_PASSES {
+            let mut next: Vec<Vec<(usize, f64)>> = Vec::with_capacity(n);
+            for i in 0..n {
+                if step >= target_passes[i] || neighbours[i].is_empty() {
+                    next.push(w[i].clone());
+                    continue;
+                }
+                for &(b, val) in &w[i] {
+                    if acc[b] == 0.0 {
+                        touched.push(b);
+                    }
+                    acc[b] += 0.5 * val;
+                }
+                let nbr_scale = 0.5 / neighbours[i].len() as f64;
+                for &j in &neighbours[i] {
+                    for &(b, val) in &w[j] {
+                        if acc[b] == 0.0 {
+                            touched.push(b);
+                        }
+                        acc[b] += nbr_scale * val;
+                    }
+                }
+                let mut row: Vec<(usize, f64)> = Vec::with_capacity(touched.len());
+                let mut sum = 0.0;
+                for b in touched.drain(..) {
+                    let val = acc[b];
+                    acc[b] = 0.0;
+                    if val > 1e-12 {
+                        sum += val;
+                        row.push((b, val));
+                    }
+                }
+                if sum > 1e-12 {
+                    for (_, val) in &mut row {
+                        *val /= sum;
+                    }
+                    row.sort_unstable_by_key(|&(b, _)| b);
+                } else {
+                    row = w[i].clone();
+                }
+                next.push(row);
+            }
+            w = next;
+        }
+
+        // Clamp to INFLUENCES (8), drop weights < 1e-6, and strictly renormalize to sum 1.0.
+        w.into_iter()
+            .map(|mut row| {
+                let fallback = row
+                    .iter()
+                    .copied()
+                    .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
+                    .map_or(0, |(b, _)| b);
+                row.retain(|(_, x)| x.is_finite() && *x >= 1e-6);
+                row.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                row.truncate(INFLUENCES);
+                let sum: f64 = row.iter().map(|(_, x)| *x).sum();
+                if sum > 1e-12 {
+                    for (_, x) in &mut row {
+                        *x /= sum;
+                    }
+                    row
+                } else {
+                    vec![(fallback, 1.0)]
+                }
+            })
+            .collect()
+    }
+
     /// Each bone's transform from rest to posed, with bone rotations given by name.
     pub fn transforms(&self, rotation: impl Fn(&str) -> DQuat) -> Vec<DAffine3> {
         let local_rots = self.local_rotations(rotation);
@@ -1185,6 +1517,31 @@ impl Rig {
             .zip(&t)
             .map(|(b, m)| (m.transform_point3(b.head), m.transform_point3(b.tail)))
             .collect()
+    }
+
+    /// A copy of this rig with every bone's `head` and `tail` placed in `pose`, keeping bone names,
+    /// hierarchy, and vertex skin weights unchanged.
+    ///
+    /// Pass `&rig.in_pose(&pose)` when exporting a garment draped on `rig.posed(surface, &pose)`
+    /// so [`Rig::bind_transforms`] places joint pivots and nearest-bone fallback uses the posed
+    /// skeleton rather than rest-pose bone endpoints.
+    pub fn in_pose(&self, pose: &Pose) -> Self {
+        let posed = self.posed_bones(pose);
+        let bones = self
+            .bones
+            .iter()
+            .zip(posed)
+            .map(|(b, (head, tail))| Bone {
+                name: b.name.clone(),
+                parent: b.parent,
+                head,
+                tail,
+            })
+            .collect();
+        Self {
+            bones,
+            weights: self.weights.clone(),
+        }
     }
 
     /// Index of bone `name`, resolving legacy 19-bone names to their primary Anny bone when this

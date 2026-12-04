@@ -21,11 +21,12 @@
 use crate::{
     avatar::SurfaceMesh,
     avatar_animation::Take,
+    avatar_rig::{BoneBindTransform, Rig},
     garment::{CompiledGarment, GarmentTemplate},
     gltf_export::{front_triangles, texture_coordinates},
     model::State,
 };
-use glam::DVec3;
+use glam::{DMat4, DQuat, DVec3, EulerRot};
 use std::{
     collections::{BTreeMap, HashMap},
     path::{Path, PathBuf},
@@ -188,6 +189,30 @@ pub struct FbxScene<'a> {
     pub avatar: Option<&'a SurfaceMesh>,
     /// A recorded take of the cloth, and the avatar's vertices at each of its frames.
     pub take: Option<(&'a Take, Option<Vec<Vec<DVec3>>>)>,
+}
+
+/// Export options for binary FBX 7.4.
+#[derive(Clone, Debug, Default)]
+pub struct FbxOptions<'a> {
+    /// Weld each seam's two edges vertex-to-vertex (see [`crate::weld`]), exporting the garment as
+    /// one connected mesh with shared seam positions and per-piece UVs. Ignored when `retopology`
+    /// is set.
+    pub weld: bool,
+    /// Pair neighbouring coplanar triangles into native 4-vertex quads (see
+    /// [`crate::obj_export::quads`]). Ignored when `retopology` is set.
+    pub quads: bool,
+    /// Remesh each piece into grain-aligned native quads of this edge size in metres (see
+    /// [`crate::retopology`]).
+    pub retopology: Option<f64>,
+    /// Rig whose skeleton, bind pose, and skin/cluster deformers are exported in centimetres.
+    ///
+    /// **Bind-pose contract:** `LimbNode`s, `BindPose`, and `Cluster` `Transform`/`TransformLink`
+    /// matrices come from [`Rig::bind_transforms`], which places every bone at `rig.bones[i].head`.
+    /// Therefore `rig` must be in the **same pose** as the exported garment (`state` or `take`
+    /// frame 0) and `avatar` surface—either export in rest pose, or pass `&rig.in_pose(&pose)` for
+    /// a posed fitting. Using `weld: true` alongside `skin` is recommended so seam sides share
+    /// identical smoothed weights.
+    pub skin: Option<&'a Rig>,
 }
 
 /// FBX time units per second.
@@ -361,29 +386,44 @@ fn take_animation(
     2 * channels.len()
 }
 
-/// A mesh's geometry node: centimetre positions, corners closing each triangle with a
-/// negative index, and per-corner normals and texture coordinates.
+/// A mesh's geometry node: centimetre positions, arbitrary polygons (triangles or quads, closing
+/// each polygon with `-(idx + 1)`), per-corner normals, per-corner UVs (optionally indexed
+/// separately from positions, as when seams are welded), and either one material (`AllSame`) or
+/// per-polygon material indices (`ByPolygon`).
 fn geometry(
     id: i64,
     name: &str,
     points: &[DVec3],
-    triangles: &[[usize; 3]],
+    faces: &[Vec<usize>],
+    uv_faces: Option<&[Vec<usize>]>,
     uv: &[(&str, &[[f64; 2]])],
+    face_materials: Option<&[i32]>,
 ) -> Node {
     let mut normal = vec![DVec3::ZERO; points.len()];
-    for t in triangles {
-        let face = (points[t[1]] - points[t[0]]).cross(points[t[2]] - points[t[0]]);
-        for i in t {
-            normal[*i] += face;
+    for f in faces {
+        if f.len() < 3 {
+            continue;
+        }
+        let mut face = DVec3::ZERO;
+        for k in 1..f.len() - 1 {
+            face += (points[f[k]] - points[f[0]]).cross(points[f[k + 1]] - points[f[0]]);
+        }
+        for &i in f {
+            normal[i] += face;
         }
     }
     let normal: Vec<DVec3> = normal.iter().map(|n| n.normalize_or(DVec3::Y)).collect();
     let vertices: Vec<f64> = points.iter().flat_map(|q| (*q * 100.).to_array()).collect();
-    let corners: Vec<i32> = triangles
-        .iter()
-        .flat_map(|[a, b, c]| [*a as i32, *b as i32, -(*c as i32) - 1])
-        .collect();
-    let normals: Vec<f64> = triangles
+    let mut corners: Vec<i32> = Vec::new();
+    for f in faces {
+        if let Some((&last, rest)) = f.split_last() {
+            for &v in rest {
+                corners.push(v as i32);
+            }
+            corners.push(-(last as i32) - 1);
+        }
+    }
+    let normals: Vec<f64> = faces
         .iter()
         .flatten()
         .flat_map(|i| normal[*i].to_array())
@@ -414,10 +454,11 @@ fn geometry(
     )];
     // Each set of texture coordinates is a UV element; the first goes in layer 0 with the
     // normals and the material, each other one in a layer of its own.
+    let uv_corners = uv_faces.unwrap_or(faces);
     let mut extra_layers = vec![];
     for (k, (name, uv)) in uv.iter().enumerate() {
         let values: Vec<f64> = uv.iter().flatten().copied().collect();
-        let index: Vec<i32> = triangles.iter().flatten().map(|i| *i as i32).collect();
+        let index: Vec<i32> = uv_corners.iter().flatten().map(|i| *i as i32).collect();
         children.push(with(
             "LayerElementUV",
             vec![Prop::I32(k as i32)],
@@ -448,15 +489,19 @@ fn geometry(
             ));
         }
     }
+    let (mat_mapping, mat_indices) = match face_materials {
+        Some(mats) => ("ByPolygon", mats.to_vec()),
+        None => ("AllSame", vec![0]),
+    };
     children.push(with(
         "LayerElementMaterial",
         vec![Prop::I32(0)],
         vec![
             node("Version", vec![Prop::I32(101)]),
             node("Name", vec![s("")]),
-            node("MappingInformationType", vec![s("AllSame")]),
+            node("MappingInformationType", vec![s(mat_mapping)]),
             node("ReferenceInformationType", vec![s("IndexToDirect")]),
-            node("Materials", vec![Prop::I32s(vec![0])]),
+            node("Materials", vec![Prop::I32s(mat_indices)]),
         ],
     ));
     layers.push(with(
@@ -476,6 +521,153 @@ fn geometry(
         vec![Prop::I64(id), object_name(name, "Geometry"), s("Mesh")],
         children,
     )
+}
+
+fn limb_node_attribute(id: i64, name: &str) -> Node {
+    with(
+        "NodeAttribute",
+        vec![
+            Prop::I64(id),
+            object_name(name, "NodeAttribute"),
+            s("LimbNode"),
+        ],
+        vec![
+            node("TypeFlags", vec![s("Skeleton")]),
+            properties(vec![p("Size", "double", "Number", "", vec![Prop::F64(1.)])]),
+        ],
+    )
+}
+
+fn limb_model(id: i64, name: &str, translation_cm: DVec3, rotation_deg: [f64; 3]) -> Node {
+    with(
+        "Model",
+        vec![Prop::I64(id), object_name(name, "Model"), s("LimbNode")],
+        vec![
+            node("Version", vec![Prop::I32(232)]),
+            properties(vec![
+                p(
+                    "Lcl Translation",
+                    "Lcl Translation",
+                    "",
+                    "A",
+                    translation_cm.to_array().map(Prop::F64).into(),
+                ),
+                p(
+                    "Lcl Rotation",
+                    "Lcl Rotation",
+                    "",
+                    "A",
+                    rotation_deg.map(Prop::F64).into(),
+                ),
+                p(
+                    "Lcl Scaling",
+                    "Lcl Scaling",
+                    "",
+                    "A",
+                    vec![Prop::F64(1.), Prop::F64(1.), Prop::F64(1.)],
+                ),
+            ]),
+            node("Shading", vec![Prop::Bool(true)]),
+            node("Culling", vec![s("CullingOff")]),
+        ],
+    )
+}
+
+fn bind_pose_node(id: i64, entries: &[(i64, DMat4)]) -> Node {
+    let mut children = vec![
+        node("Type", vec![s("BindPose")]),
+        node("Version", vec![Prop::I32(100)]),
+        node("NbPoseNodes", vec![Prop::I32(entries.len() as i32)]),
+    ];
+    for &(model_id, matrix) in entries {
+        children.push(with(
+            "PoseNode",
+            vec![],
+            vec![
+                node("Node", vec![Prop::I64(model_id)]),
+                node("Matrix", vec![Prop::F64s(matrix.to_cols_array().to_vec())]),
+            ],
+        ));
+    }
+    with(
+        "Pose",
+        vec![
+            Prop::I64(id),
+            object_name("BindPose", "Pose"),
+            s("BindPose"),
+        ],
+        children,
+    )
+}
+
+/// Emit a `Skin` deformer attached to `geometry` and one `Cluster` sub-deformer per influencing
+/// bone, with `Transform` (`bone_global_cm^-1 * mesh_global_cm`, where `mesh_global_cm = I`)
+/// and `TransformLink` (`bone_global_cm`) in centimetres. Returns the number of `Deformer`
+/// objects added (1 + cluster count).
+#[allow(clippy::too_many_arguments)]
+fn skin_deformer(
+    objects: &mut Vec<Node>,
+    connections: &mut Vec<Node>,
+    id: &mut impl FnMut() -> i64,
+    geometry: i64,
+    name: &str,
+    rig: &Rig,
+    bind: &[BoneBindTransform],
+    bone_models: &[i64],
+    vertex_weights: &[Vec<(usize, f64)>],
+) -> usize {
+    let mut per_bone: Vec<(Vec<i32>, Vec<f64>)> = vec![(Vec::new(), Vec::new()); rig.bones.len()];
+    for (v, weights) in vertex_weights.iter().enumerate() {
+        for &(bone, w) in weights {
+            if bone < rig.bones.len() && w > 0.0 {
+                per_bone[bone].0.push(v as i32);
+                per_bone[bone].1.push(w);
+            }
+        }
+    }
+    let skin = id();
+    objects.push(with(
+        "Deformer",
+        vec![
+            Prop::I64(skin),
+            object_name(&format!("{name}_skin"), "Deformer"),
+            s("Skin"),
+        ],
+        vec![
+            node("Version", vec![Prop::I32(101)]),
+            node("Link_DeformAcuracy", vec![Prop::F64(50.)]),
+        ],
+    ));
+    connections.push(connection(skin, geometry));
+    let mut count = 1;
+    for (b, (indexes, weights)) in per_bone.into_iter().enumerate() {
+        if indexes.is_empty() {
+            continue;
+        }
+        let cluster = id();
+        let transform = bind[b].scaled_inverse_bind(100.).to_cols_array().to_vec();
+        let transform_link = bind[b].scaled_global(100.).to_cols_array().to_vec();
+        objects.push(with(
+            "Deformer",
+            vec![
+                Prop::I64(cluster),
+                object_name(&format!("{name}_{}", rig.bones[b].name), "SubDeformer"),
+                s("Cluster"),
+            ],
+            vec![
+                node("Version", vec![Prop::I32(100)]),
+                node("UserData", vec![s(""), s("")]),
+                node("Indexes", vec![Prop::I32s(indexes)]),
+                node("Weights", vec![Prop::F64s(weights)]),
+                node("Transform", vec![Prop::F64s(transform)]),
+                node("TransformLink", vec![Prop::F64s(transform_link)]),
+            ],
+        ));
+        connections.push(connection(cluster, skin));
+        connections.push(connection(bone_models[b], cluster));
+        count += 1;
+    }
+    count
 }
 
 fn model(id: i64, name: &str) -> Node {
@@ -536,6 +728,13 @@ fn material(id: i64, name: &str, color: [f64; 3]) -> Node {
     )
 }
 
+/// Decompose `q` into FBX `Lcl Rotation` Euler angles `[rx, ry, rz]` in degrees matching FBX's
+/// default extrinsic XYZ (= intrinsic `Rz · Ry · Rx`, `EulerRot::ZYX`) convention.
+fn fbx_euler_degrees(q: DQuat) -> [f64; 3] {
+    let (z, y, x) = q.to_euler(EulerRot::ZYX);
+    [x.to_degrees(), y.to_degrees(), z.to_degrees()]
+}
+
 fn connection(child: i64, parent: i64) -> Node {
     node("C", vec![s("OO"), Prop::I64(child), Prop::I64(parent)])
 }
@@ -545,9 +744,24 @@ pub type Textures = Vec<(String, crate::texture_maps::TextureFile)>;
 
 /// The file's bytes, and the texture images to copy next to it by the name it uses.
 pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> {
+    fbx_with_options(scene, &FbxOptions::default(), stem)
+}
+
+/// The file's bytes and companion texture images, with weld, quad, retopology, and/or skinning
+/// options.
+pub fn fbx_with_options(
+    scene: &FbxScene,
+    options: &FbxOptions,
+    stem: &str,
+) -> Result<(Vec<u8>, Textures), String> {
     let garment = scene.garment;
     if scene.state.x.len() != garment.mesh.uv.len() {
         return Err("The cloth does not match the garment".into());
+    }
+    if let Some(rig) = options.skin
+        && rig.bones.is_empty()
+    {
+        return Err("The rig has no bones".into());
     }
     let appearances = crate::garment::appearance::bind(scene.template, garment);
     let triangles = front_triangles(scene.template, garment);
@@ -576,6 +790,8 @@ pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> 
     let animated = take.is_some_and(|(t, _)| t.frames.len() > 1);
     let mut channels: Vec<(i64, usize)> = vec![];
     let mut deformers = 0;
+    let mut node_attributes = 0;
+    let mut poses = 0;
     let mut next_id = 1_000_000_i64;
     let mut id = || {
         next_id += 1;
@@ -586,6 +802,34 @@ pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> 
     let mut materials: BTreeMap<String, i64> = BTreeMap::new();
     let mut textures: Textures = Vec::new();
     let (mut models, mut geometries, mut videos) = (0, 0, 0);
+
+    // Emit skeleton hierarchy first when skinning is requested.
+    let mut pose_nodes: Vec<(i64, DMat4)> = Vec::new();
+    let skin_context = options.skin.map(|rig| {
+        let bind = rig.bind_transforms();
+        let mut bone_models = Vec::with_capacity(rig.bones.len());
+        for (bone, bt) in rig.bones.iter().zip(&bind) {
+            let (attr_id, bone_id) = (id(), id());
+            objects.push(limb_node_attribute(attr_id, &bone.name));
+            objects.push(limb_model(
+                bone_id,
+                &bone.name,
+                bt.local_translation * 100.,
+                fbx_euler_degrees(bt.local_rotation),
+            ));
+            connections.push(connection(attr_id, bone_id));
+            let parent_id = bone.parent.map_or(0, |p| bone_models[p]);
+            connections.push(connection(bone_id, parent_id));
+            bone_models.push(bone_id);
+            pose_nodes.push((bone_id, bt.scaled_global(100.)));
+        }
+        models += rig.bones.len();
+        node_attributes += rig.bones.len();
+        (rig, bind, bone_models)
+    });
+
+    // Resolve (or emit once) the FBX material and its linked textures for a panel.
+    let mut panel_materials: Vec<i64> = Vec::with_capacity(garment.panels.len());
     for panel in &garment.panels {
         let fabric = scene
             .template
@@ -670,61 +914,302 @@ pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> 
                 m
             }
         };
-        let local: Vec<usize> = panel.vertices.clone().collect();
-        let index: HashMap<usize, usize> = local.iter().enumerate().map(|(k, i)| (*i, k)).collect();
-        let piece: Vec<[usize; 3]> = triangles[panel.triangles.clone()]
-            .iter()
-            .map(|t| t.map(|i| index[&i]))
-            .collect();
-        let points: Vec<DVec3> = local.iter().map(|i| x[*i]).collect();
-        let st: Vec<[f64; 2]> = local.iter().map(|i| [uv[*i].x, uv[*i].y]).collect();
-        let island: Vec<[f64; 2]> = local
-            .iter()
-            .map(|i| [layout[*i].x, 1. - layout[*i].y])
-            .collect();
+        panel_materials.push(material_id);
+    }
+
+    let empty_surface = SurfaceMesh {
+        vertices: Vec::new(),
+        triangles: Vec::new(),
+    };
+    let transfer_surface = scene.avatar.unwrap_or(&empty_surface);
+
+    if let Some(size) = options.retopology {
+        let all = vec![true; garment.panels.len()];
+        let retopo = crate::retopology::retopologize(garment, &triangles, size, &all)?;
+        let retopo_x = retopo.sample(x);
+        let retopo_uv = retopo.sample(&uv);
+        let retopo_layout = retopo.sample(&layout);
+        let retopo_frames: Option<Vec<Vec<DVec3>>> = cloth_frames
+            .as_ref()
+            .map(|frames| frames.iter().map(|f| retopo.sample(f)).collect());
+        let garment_weights = skin_context.as_ref().map(|(rig, _, _)| {
+            let faces: Vec<Vec<usize>> = retopo
+                .pieces
+                .iter()
+                .flat_map(|p| p.faces.iter().cloned())
+                .collect();
+            rig.transfer_weights_to_garment(transfer_surface, &retopo_x, &faces)
+        });
+        for (k, panel) in garment.panels.iter().enumerate() {
+            let piece = &retopo.pieces[k];
+            let local = &piece.vertices;
+            let index: HashMap<usize, usize> =
+                local.iter().enumerate().map(|(i, v)| (*v, i)).collect();
+            let faces: Vec<Vec<usize>> = piece
+                .faces
+                .iter()
+                .map(|f| f.iter().map(|v| index[v]).collect())
+                .collect();
+            let points: Vec<DVec3> = local.iter().map(|i| retopo_x[*i]).collect();
+            let st: Vec<[f64; 2]> = local
+                .iter()
+                .map(|i| [retopo_uv[*i].x, retopo_uv[*i].y])
+                .collect();
+            let island: Vec<[f64; 2]> = local
+                .iter()
+                .map(|i| [retopo_layout[*i].x, 1. - retopo_layout[*i].y])
+                .collect();
+            let (m, g) = (id(), id());
+            objects.push(geometry(
+                g,
+                &panel.id,
+                &points,
+                &faces,
+                None,
+                &[("UVMap", &st), ("UVLayout", &island)],
+                None,
+            ));
+            objects.push(model(m, &panel.id));
+            connections.push(connection(m, 0));
+            connections.push(connection(g, m));
+            connections.push(connection(panel_materials[k], m));
+            models += 1;
+            geometries += 1;
+            if let (Some((rig, bind, bone_models)), Some(all_w)) = (&skin_context, &garment_weights)
+            {
+                let local_w: Vec<Vec<(usize, f64)>> =
+                    local.iter().map(|i| all_w[*i].clone()).collect();
+                deformers += skin_deformer(
+                    &mut objects,
+                    &mut connections,
+                    &mut id,
+                    g,
+                    &panel.id,
+                    rig,
+                    bind,
+                    bone_models,
+                    &local_w,
+                );
+                pose_nodes.push((m, DMat4::IDENTITY));
+            }
+            if animated && let Some(frames) = &retopo_frames {
+                let local_frames: Vec<Vec<DVec3>> = frames
+                    .iter()
+                    .map(|f| local.iter().map(|i| f[*i]).collect())
+                    .collect();
+                let added = blend_shapes(
+                    &mut objects,
+                    &mut connections,
+                    &mut id,
+                    g,
+                    &panel.id,
+                    &local_frames,
+                );
+                deformers += 1 + added.len();
+                geometries += added.len();
+                channels.extend(added);
+            }
+        }
+    } else if options.weld {
+        let all = vec![true; garment.panels.len()];
+        let welded = crate::weld::weld(garment, &triangles, &all);
+        let group_pos = welded.positions(&welded.extend(x, |a, b, t| a.lerp(b, t)));
+        let x_per_vert: Vec<DVec3> = welded.group.iter().map(|&g| group_pos[g]).collect();
+        let ext_uv = welded.extend(&uv, |a, b, t| a.lerp(b, t));
+        let ext_layout = welded.extend(&layout, |a, b, t| a.lerp(b, t));
+        let st: Vec<[f64; 2]> = ext_uv.iter().map(|p| [p.x, p.y]).collect();
+        let island: Vec<[f64; 2]> = ext_layout.iter().map(|p| [p.x, 1. - p.y]).collect();
+        let mut pos_faces: Vec<Vec<usize>> = Vec::new();
+        let mut uv_faces: Vec<Vec<usize>> = Vec::new();
+        let mut face_materials: Vec<i32> = Vec::new();
+        let mut garment_mats: Vec<i64> = Vec::new();
+        for (k, &mat_id) in panel_materials.iter().enumerate() {
+            let slot = match garment_mats.iter().position(|&m| m == mat_id) {
+                Some(i) => i,
+                None => {
+                    garment_mats.push(mat_id);
+                    garment_mats.len() - 1
+                }
+            };
+            let piece_faces: Vec<Vec<usize>> = if options.quads {
+                crate::obj_export::quads(&x_per_vert, &welded.triangles[k])
+            } else {
+                welded.triangles[k].iter().map(|t| t.to_vec()).collect()
+            };
+            for f in piece_faces {
+                pos_faces.push(f.iter().map(|&v| welded.group[v]).collect());
+                uv_faces.push(f);
+                face_materials.push(slot as i32);
+            }
+        }
         let (m, g) = (id(), id());
         objects.push(geometry(
             g,
-            &panel.id,
-            &points,
-            &piece,
+            "garment",
+            &group_pos,
+            &pos_faces,
+            Some(&uv_faces),
             &[("UVMap", &st), ("UVLayout", &island)],
+            (garment_mats.len() > 1).then_some(&face_materials),
         ));
-        objects.push(model(m, &panel.id));
+        objects.push(model(m, "garment"));
         connections.push(connection(m, 0));
         connections.push(connection(g, m));
-        connections.push(connection(material_id, m));
+        for mat_id in garment_mats {
+            connections.push(connection(mat_id, m));
+        }
         models += 1;
         geometries += 1;
+        if let Some((rig, bind, bone_models)) = &skin_context {
+            let weights = rig.transfer_weights_to_garment(transfer_surface, &group_pos, &pos_faces);
+            deformers += skin_deformer(
+                &mut objects,
+                &mut connections,
+                &mut id,
+                g,
+                "garment",
+                rig,
+                bind,
+                bone_models,
+                &weights,
+            );
+            pose_nodes.push((m, DMat4::IDENTITY));
+        }
         if animated && let Some(frames) = &cloth_frames {
-            let local_frames: Vec<Vec<DVec3>> = frames
+            let welded_frames: Vec<Vec<DVec3>> = frames
                 .iter()
-                .map(|f| local.iter().map(|i| f[*i]).collect())
+                .map(|f| welded.positions(&welded.extend(f, |a, b, t| a.lerp(b, t))))
                 .collect();
             let added = blend_shapes(
                 &mut objects,
                 &mut connections,
                 &mut id,
                 g,
-                &panel.id,
-                &local_frames,
+                "garment",
+                &welded_frames,
             );
             deformers += 1 + added.len();
             geometries += added.len();
             channels.extend(added);
         }
+    } else {
+        // Unwelded per-piece meshes (triangles, or paired quads when `options.quads` is set).
+        let piece_global_faces: Vec<Vec<Vec<usize>>> = garment
+            .panels
+            .iter()
+            .map(|panel| {
+                let tris = &triangles[panel.triangles.clone()];
+                if options.quads {
+                    crate::obj_export::quads(x, tris)
+                } else {
+                    tris.iter().map(|t| t.to_vec()).collect()
+                }
+            })
+            .collect();
+        let garment_weights = skin_context.as_ref().map(|(rig, _, _)| {
+            let all_faces: Vec<Vec<usize>> = piece_global_faces
+                .iter()
+                .flat_map(|fs| fs.iter().cloned())
+                .collect();
+            rig.transfer_weights_to_garment(transfer_surface, x, &all_faces)
+        });
+        for (k, panel) in garment.panels.iter().enumerate() {
+            let local: Vec<usize> = panel.vertices.clone().collect();
+            let index: HashMap<usize, usize> =
+                local.iter().enumerate().map(|(i, v)| (*v, i)).collect();
+            let faces: Vec<Vec<usize>> = piece_global_faces[k]
+                .iter()
+                .map(|f| f.iter().map(|i| index[i]).collect())
+                .collect();
+            let points: Vec<DVec3> = local.iter().map(|i| x[*i]).collect();
+            let st: Vec<[f64; 2]> = local.iter().map(|i| [uv[*i].x, uv[*i].y]).collect();
+            let island: Vec<[f64; 2]> = local
+                .iter()
+                .map(|i| [layout[*i].x, 1. - layout[*i].y])
+                .collect();
+            let (m, g) = (id(), id());
+            objects.push(geometry(
+                g,
+                &panel.id,
+                &points,
+                &faces,
+                None,
+                &[("UVMap", &st), ("UVLayout", &island)],
+                None,
+            ));
+            objects.push(model(m, &panel.id));
+            connections.push(connection(m, 0));
+            connections.push(connection(g, m));
+            connections.push(connection(panel_materials[k], m));
+            models += 1;
+            geometries += 1;
+            if let (Some((rig, bind, bone_models)), Some(all_w)) = (&skin_context, &garment_weights)
+            {
+                let local_w: Vec<Vec<(usize, f64)>> =
+                    local.iter().map(|i| all_w[*i].clone()).collect();
+                deformers += skin_deformer(
+                    &mut objects,
+                    &mut connections,
+                    &mut id,
+                    g,
+                    &panel.id,
+                    rig,
+                    bind,
+                    bone_models,
+                    &local_w,
+                );
+                pose_nodes.push((m, DMat4::IDENTITY));
+            }
+            if animated && let Some(frames) = &cloth_frames {
+                let local_frames: Vec<Vec<DVec3>> = frames
+                    .iter()
+                    .map(|f| local.iter().map(|i| f[*i]).collect())
+                    .collect();
+                let added = blend_shapes(
+                    &mut objects,
+                    &mut connections,
+                    &mut id,
+                    g,
+                    &panel.id,
+                    &local_frames,
+                );
+                deformers += 1 + added.len();
+                geometries += added.len();
+                channels.extend(added);
+            }
+        }
     }
+
     let mut avatar_material = 0;
     if let Some(avatar) = scene.avatar {
         let (m, g, mat) = (id(), id(), id());
         let bodies = take.and_then(|(_, bodies)| bodies);
+        let avatar_faces: Vec<Vec<usize>> = avatar.triangles.iter().map(|t| t.to_vec()).collect();
         objects.push(geometry(
             g,
             "avatar",
             bodies.map_or(&avatar.vertices, |b| &b[0]),
-            &avatar.triangles,
+            &avatar_faces,
+            None,
             &[],
+            None,
         ));
+        if let Some((rig, bind, bone_models)) = &skin_context
+            && avatar.vertices.len() == rig.weights.len()
+        {
+            deformers += skin_deformer(
+                &mut objects,
+                &mut connections,
+                &mut id,
+                g,
+                "avatar",
+                rig,
+                bind,
+                bone_models,
+                &rig.weights,
+            );
+            pose_nodes.push((m, DMat4::IDENTITY));
+        }
         if animated && let Some(bodies) = bodies {
             let added = blend_shapes(&mut objects, &mut connections, &mut id, g, "avatar", bodies);
             deformers += 1 + added.len();
@@ -740,6 +1225,13 @@ pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> 
         geometries += 1;
         avatar_material = 1;
     }
+
+    if !pose_nodes.is_empty() {
+        let pose_id = id();
+        objects.push(bind_pose_node(pose_id, &pose_nodes));
+        poses = 1;
+    }
+
     let mut animation_objects = 0;
     if let Some((take, _)) = take
         && !channels.is_empty()
@@ -790,7 +1282,9 @@ pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> 
                     + avatar_material
                     + 2 * videos
                     + deformers
-                    + animation_objects) as i32,
+                    + animation_objects
+                    + node_attributes
+                    + poses) as i32,
             )],
         ),
         count("GlobalSettings", 1),
@@ -798,12 +1292,20 @@ pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> 
         count("Geometry", geometries),
         count("Material", materials.len() + avatar_material),
     ];
+    if node_attributes > 0 {
+        definitions.push(count("NodeAttribute", node_attributes));
+    }
+    if poses > 0 {
+        definitions.push(count("Pose", poses));
+    }
     if videos > 0 {
         definitions.push(count("Texture", videos));
         definitions.push(count("Video", videos));
     }
     if deformers > 0 {
         definitions.push(count("Deformer", deformers));
+    }
+    if animation_objects > 0 {
         definitions.push(count("AnimationStack", 1));
         definitions.push(count("AnimationLayer", 1));
         definitions.push(count("AnimationCurveNode", channels.len()));
@@ -888,12 +1390,22 @@ pub fn fbx(scene: &FbxScene, stem: &str) -> Result<(Vec<u8>, Textures), String> 
 
 /// Write `path` and copy the fabric texture images next to it.
 pub fn write(scene: &FbxScene, path: &Path) -> Result<(), String> {
+    write_with_options(scene, &FbxOptions::default(), path)
+}
+
+/// Write `path` with weld, quad, retopology, and/or skinning options, and copy the fabric texture
+/// images next to it.
+pub fn write_with_options(
+    scene: &FbxScene,
+    options: &FbxOptions,
+    path: &Path,
+) -> Result<(), String> {
     let stem = path
         .file_stem()
         .ok_or("The file needs a name")?
         .to_string_lossy()
         .into_owned();
-    let (bytes, textures) = fbx(scene, &stem)?;
+    let (bytes, textures) = fbx_with_options(scene, options, &stem)?;
     let dir = path.parent().unwrap_or(Path::new("."));
     for (name, file) in textures {
         file.write(&dir.join(&name))?;

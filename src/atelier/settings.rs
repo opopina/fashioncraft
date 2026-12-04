@@ -382,7 +382,8 @@ pub(super) fn window(
         .id(egui::Id::new("preferences-window"))
         .open(open)
         .resizable(true)
-        .default_width(340.)
+        .vscroll(true)
+        .default_size([520., 940.])
         .constrain_to(ctx.content_rect())
         .show(ctx, |ui| {
             super::workspace::group_title(ui, t("Appearance"));
@@ -557,16 +558,6 @@ pub(super) fn window(
                 .weak(),
             );
             ui.separator();
-            ui.separator();
-            ui.horizontal(|ui| {
-                if ui.button(t("Restore defaults")).clicked() {
-                    *prefs = Preferences::default();
-                    edited = true;
-                }
-                ui.small(format!("{} {FILE_NAME}", t("Stored in the session folder as")));
-            });
-            ui.separator();
-            // Last, below the footer: the rows above keep their place on a 960-point screen.
             ui.horizontal(|ui| {
                 ui.label(t("Updates"));
                 edited |= ui
@@ -584,6 +575,14 @@ pub(super) fn window(
                     t("Help › Check for updates… checks now. The check reads update.json from \
                         FashionCraft's releases; nothing about your projects is sent."),
                 );
+            });
+            ui.separator();
+            ui.horizontal(|ui| {
+                if ui.button(t("Restore defaults")).clicked() {
+                    *prefs = Preferences::default();
+                    edited = true;
+                }
+                ui.small(format!("{} {FILE_NAME}", t("Stored in the session folder as")));
             });
         });
     *changed |= edited;
@@ -914,6 +913,7 @@ mod tests {
             "浅色",
             "吸附步长（mm）",
             "启动时显示线框",
+            "更新",
             "恢复默认值",
         ] {
             assert!(chinese.contains(text), "{text:?} is not drawn: {chinese}");

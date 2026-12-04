@@ -12,6 +12,7 @@ use fashioncraft::update as up;
 /// What the update threads report.
 enum Message {
     Checked(Box<up::UpdateCheck>),
+    Downloaded(Result<std::path::PathBuf, String>),
     Installed(Result<up::InstallOutcome, String>),
 }
 
@@ -23,6 +24,8 @@ pub(super) struct UpdateUi {
     receive: Option<mpsc::Receiver<Message>>,
     /// The check a person asked for: errors and "up to date" are shown too.
     manual: bool,
+    /// A manual check was requested while an automatic check was still in flight.
+    revalidate_after: bool,
     /// The latest check.
     result: Option<up::UpdateCheck>,
     /// Whether the notice shows.
@@ -79,6 +82,9 @@ impl Atelier {
     fn start_update_check(&mut self, ctx: &egui::Context, manual: bool) {
         self.update.manual |= manual;
         if self.update.checking || self.update.installing {
+            if manual && self.update.checking {
+                self.update.revalidate_after = true;
+            }
             return;
         }
         let (send, receive) = mpsc::channel();
@@ -130,6 +136,7 @@ impl Atelier {
                 self.update.receive = None;
                 self.update.checking = false;
                 self.update.installing = false;
+                self.update.revalidate_after = false;
                 return;
             }
         };
@@ -137,8 +144,14 @@ impl Atelier {
         match message {
             Message::Checked(result) => {
                 self.update.checking = false;
+                let revalidate_after = std::mem::take(&mut self.update.revalidate_after);
                 let skipped = result.latest_version.is_some()
                     && self.prefs.updates.skipped_version == result.latest_version;
+                if revalidate_after && result.check_status == up::CheckStatus::Cached {
+                    self.update.result = Some(*result);
+                    self.start_update_check(ctx, true);
+                    return;
+                }
                 if self.update.manual || (result.update_available && !skipped) {
                     self.update.open = true;
                 } else if let Some(error) = &result.error {
@@ -146,6 +159,26 @@ impl Atelier {
                     eprintln!("FashionCraft: the update check did not answer: {error}");
                 }
                 self.update.result = Some(*result);
+            }
+            Message::Downloaded(Ok(file)) => {
+                if self.document.dirty {
+                    self.update.installing = false;
+                    self.update.needs_save = true;
+                    self.update.open = true;
+                    self.update.note = Some(
+                        i18n::tr_ui(
+                            "Save or discard your changes first: updating restarts FashionCraft.",
+                        )
+                        .to_owned(),
+                    );
+                    return;
+                }
+                self.spawn_update_install(ctx, file);
+            }
+            Message::Downloaded(Err(error)) => {
+                self.update.installing = false;
+                self.update.note = Some(error);
+                self.update.open = true;
             }
             Message::Installed(outcome) => {
                 self.update.installing = false;
@@ -163,10 +196,12 @@ impl Atelier {
         }
     }
 
-    /// "Update and restart": refused with unsaved changes; otherwise the download, its
-    /// verification and the install run on a thread, and FashionCraft closes once the new
-    /// version starts (or once the Windows helper waits for it to close).
+    /// "Update and restart": refused with unsaved changes; otherwise downloads and verifies on a
+    /// thread, re-checks unsaved changes on the UI thread, and installs only while still clean.
     fn start_update_install(&mut self, ctx: &egui::Context) {
+        if self.update.checking || self.update.installing {
+            return;
+        }
         if self.document.dirty {
             self.update.needs_save = true;
             self.update.note = Some(
@@ -178,11 +213,9 @@ impl Atelier {
         let Some(result) = &self.update.result else {
             return;
         };
-        let (Some(manifest), Some(asset), Some(installation)) = (
-            result.manifest.clone(),
-            result.asset.clone(),
-            result.installation.clone(),
-        ) else {
+        let (Some(_manifest), Some(asset), Some(_installation)) =
+            (&result.manifest, result.asset.clone(), &result.installation)
+        else {
             self.update.note =
                 Some(i18n::tr_ui("update.json lists no file for this installation").to_owned());
             return;
@@ -191,11 +224,10 @@ impl Atelier {
         let (send, receive) = mpsc::channel();
         let repaint = ctx.clone();
         let spawned = std::thread::Builder::new()
-            .name("update-install".into())
+            .name("update-download".into())
             .spawn(move || {
-                let outcome = up::download_verified(&asset, &updates, &mut up::Fetcher)
-                    .and_then(|file| up::install(&installation, &manifest, &file, &updates, true));
-                let _ = send.send(Message::Installed(outcome));
+                let outcome = up::download_verified(&asset, &updates, &mut up::Fetcher);
+                let _ = send.send(Message::Downloaded(outcome));
                 repaint.request_repaint();
             });
         match spawned {
@@ -206,6 +238,40 @@ impl Atelier {
                 self.update.needs_save = false;
             }
             Err(error) => self.update.note = Some(error.to_string()),
+        }
+    }
+
+    fn spawn_update_install(&mut self, ctx: &egui::Context, file: std::path::PathBuf) {
+        let Some(result) = &self.update.result else {
+            self.update.installing = false;
+            return;
+        };
+        let (Some(manifest), Some(installation)) =
+            (result.manifest.clone(), result.installation.clone())
+        else {
+            self.update.installing = false;
+            self.update.note =
+                Some(i18n::tr_ui("update.json lists no file for this installation").to_owned());
+            self.update.open = true;
+            return;
+        };
+        let updates = self.output.join(up::UPDATES_DIR);
+        let (send, receive) = mpsc::channel();
+        let repaint = ctx.clone();
+        let spawned = std::thread::Builder::new()
+            .name("update-install".into())
+            .spawn(move || {
+                let outcome = up::install(&installation, &manifest, &file, &updates, true);
+                let _ = send.send(Message::Installed(outcome));
+                repaint.request_repaint();
+            });
+        match spawned {
+            Ok(_) => self.update.receive = Some(receive),
+            Err(error) => {
+                self.update.installing = false;
+                self.update.note = Some(error.to_string());
+                self.update.open = true;
+            }
         }
     }
 

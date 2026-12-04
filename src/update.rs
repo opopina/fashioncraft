@@ -349,6 +349,37 @@ fn plain_file_name(name: &str) -> bool {
         && !name.starts_with('.')
 }
 
+/// Whether `url` uses an allowed scheme for an asset in `update.json`: `https://`,
+/// `file://`, or loopback `http://` (`localhost`, `127.0.0.1`, `[::1]`) for local tests.
+pub fn allowed_asset_url(url: &str) -> bool {
+    let url = url.trim();
+    if url.is_empty() || url.chars().any(char::is_whitespace) {
+        return false;
+    }
+    if let Some(rest) = url.strip_prefix("https://") {
+        let authority = rest.split('/').next().unwrap_or("");
+        return !authority.is_empty();
+    }
+    if let Some(rest) = url.strip_prefix("file://") {
+        return !rest.is_empty();
+    }
+    if let Some(rest) = url.strip_prefix("http://") {
+        let authority = rest.split('/').next().unwrap_or("");
+        for host in ["localhost", "127.0.0.1", "[::1]"] {
+            if authority == host {
+                return true;
+            }
+            if let Some(port) = authority
+                .strip_prefix(host)
+                .and_then(|s| s.strip_prefix(':'))
+            {
+                return !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit());
+            }
+        }
+    }
+    false
+}
+
 impl UpdateManifest {
     /// Reads and checks a manifest.
     pub fn parse(text: &str) -> Result<Self, String> {
@@ -389,6 +420,12 @@ impl UpdateManifest {
             }
             if asset.url.trim().is_empty() {
                 return Err(format!("update.json: {} has no URL", asset.name));
+            }
+            if !allowed_asset_url(&asset.url) {
+                return Err(format!(
+                    "update.json: {} URL {:?} must use https:// (or loopback/file:// for local tests)",
+                    asset.name, asset.url
+                ));
             }
         }
         Ok(())
@@ -784,21 +821,29 @@ impl Fetch for Fetcher {
     }
 
     fn download(&mut self, url: &str, limit: u64, sink: &mut dyn Write) -> Result<(), String> {
-        if let Some(path) = local_path(url) {
+        if url.starts_with("file://")
+            && let Some(path) = local_path(url)
+        {
             let file =
                 std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             std::io::copy(&mut file.take(limit.saturating_add(1)), sink)
                 .map_err(|e| e.to_string())?;
             return Ok(());
         }
+        if !allowed_asset_url(url) {
+            return Err(format!(
+                "URL {url:?} must use https:// (or loopback/file:// for local tests)"
+            ));
+        }
         http_download(url, limit, sink)
     }
 }
 
 #[cfg(feature = "desktop")]
-fn http_agent(download: bool) -> ureq::Agent {
+fn http_agent(download: bool, https_only: bool) -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .http_status_as_error(false)
+        .https_only(https_only)
         .user_agent(format!("FashionCraft/{CURRENT_VERSION} updater"))
         .timeout_connect(Some(Duration::from_secs(5)))
         .max_redirects(10);
@@ -818,7 +863,7 @@ fn http_agent(download: bool) -> ureq::Agent {
 
 #[cfg(feature = "desktop")]
 fn http_manifest(url: &str, etag: Option<&str>) -> Result<Fetched, String> {
-    let mut request = http_agent(false).get(url);
+    let mut request = http_agent(false, url.starts_with("https://")).get(url);
     if let Some(etag) = etag {
         request = request.header("If-None-Match", etag);
     }
@@ -850,7 +895,7 @@ fn http_manifest(url: &str, etag: Option<&str>) -> Result<Fetched, String> {
 
 #[cfg(feature = "desktop")]
 fn http_download(url: &str, limit: u64, sink: &mut dyn Write) -> Result<(), String> {
-    let response = http_agent(true)
+    let response = http_agent(true, url.starts_with("https://"))
         .get(url)
         .call()
         .map_err(|e| format!("Could not reach {url}: {e}"))?;
@@ -1307,9 +1352,34 @@ pub fn team_identifier(codesign_output: &str) -> Option<String> {
     })
 }
 
-/// Text for a single-quoted PowerShell string.
+/// Reads the running bundle's Team ID from `codesign -dv` status and stderr: unsigned apps
+/// return `Ok(None)`, while unexpected `codesign` failures return `Err` to fail closed.
+pub fn running_team_identifier(codesign_ok: bool, stderr: &str) -> Result<Option<String>, String> {
+    if codesign_ok {
+        return Ok(team_identifier(stderr));
+    }
+    if stderr.contains("not signed at all") {
+        return Ok(None);
+    }
+    Err(format!(
+        "codesign could not inspect the running app: {}",
+        stderr.trim()
+    ))
+}
+
+/// Text for a single-quoted PowerShell string (doubling ASCII and typographic single quotes).
 fn ps_quote(path: &Path) -> String {
-    format!("'{}'", path.to_string_lossy().replace('\'', "''"))
+    let text = path.to_string_lossy();
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('\'');
+    for ch in text.chars() {
+        out.push(ch);
+        if matches!(ch, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
+            out.push(ch);
+        }
+    }
+    out.push('\'');
+    out
 }
 
 /// The helper that installs a downloaded `.msi` once FashionCraft (`pid`) has exited, then
@@ -1331,7 +1401,7 @@ pub fn msi_helper_script(pid: u32, msi: &Path, exe: &Path, log: &Path) -> String
 
 /// The helper that swaps a portable folder's files for the staged ones once FashionCraft
 /// (`pid`) has exited: each file or folder it replaces is moved to `backup` first, and on any
-/// failure the moved ones are put back. Then FashionCraft starts again.
+/// failure newly added items are removed and moved ones are put back. Then FashionCraft starts again.
 pub fn portable_helper_script(pid: u32, dir: &Path, staging: &Path, backup: &Path) -> String {
     format!(
         "# FashionCraft update: swap in the new files once FashionCraft has closed.\r\n\
@@ -1344,15 +1414,25 @@ pub fn portable_helper_script(pid: u32, dir: &Path, staging: &Path, backup: &Pat
          if (Test-Path -LiteralPath $backup) {{ Remove-Item -LiteralPath $backup -Recurse -Force }}\r\n\
          New-Item -ItemType Directory -Path $backup | Out-Null\r\n\
          $moved = @()\r\n\
+         $added = @()\r\n\
          try {{\r\n\
          \x20 foreach ($item in Get-ChildItem -LiteralPath $staging -Force) {{\r\n\
          \x20   $dest = Join-Path $dir $item.Name\r\n\
-         \x20   if (Test-Path -LiteralPath $dest) {{ Move-Item -LiteralPath $dest -Destination (Join-Path $backup $item.Name) -Force }}\r\n\
-         \x20   $moved += $item.Name\r\n\
+         \x20   if (Test-Path -LiteralPath $dest) {{\r\n\
+         \x20     Move-Item -LiteralPath $dest -Destination (Join-Path $backup $item.Name) -Force\r\n\
+         \x20     $moved += $item.Name\r\n\
+         \x20   }} else {{\r\n\
+         \x20     $added += $item.Name\r\n\
+         \x20   }}\r\n\
          \x20   Move-Item -LiteralPath $item.FullName -Destination $dest -Force\r\n\
          \x20 }}\r\n\
          \x20 Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 Remove-Item -LiteralPath (Join-Path $dir 'update-staging') -Recurse -Force -ErrorAction SilentlyContinue\r\n\
          }} catch {{\r\n\
+         \x20 foreach ($name in $added) {{\r\n\
+         \x20   $dest = Join-Path $dir $name\r\n\
+         \x20   if (Test-Path -LiteralPath $dest) {{ Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue }}\r\n\
+         \x20 }}\r\n\
          \x20 foreach ($name in $moved) {{\r\n\
          \x20   $dest = Join-Path $dir $name\r\n\
          \x20   $saved = Join-Path $backup $name\r\n\
@@ -1710,13 +1790,14 @@ fn install_macos_bundle(
             "The disk image holds FashionCraft {found}, not {version}"
         ));
     }
-    // A signed install takes only an update signed by the same team.
-    let (_, running) = run_tool(
-        "codesign",
-        &["-dv".as_ref(), "--verbose=2".as_ref(), app.as_os_str()],
-    )
-    .unwrap_or_default();
-    if let Some(team) = team_identifier(&running) {
+    // A signed install takes only an update signed by the same team; fail closed on codesign errors.
+    let inspect = std::process::Command::new("codesign")
+        .args(["-dv", "--verbose=2"])
+        .arg(app)
+        .output()
+        .map_err(|e| format!("codesign: {e}"))?;
+    let running = String::from_utf8_lossy(&inspect.stderr);
+    if let Some(team) = running_team_identifier(inspect.status.success(), &running)? {
         let (_, new) = run_tool(
             "codesign",
             &["-dv".as_ref(), "--verbose=2".as_ref(), new_app.as_os_str()],
@@ -1725,6 +1806,20 @@ fn install_macos_bundle(
             return Err(format!(
                 "The new FashionCraft is not signed by the same team ({team})"
             ));
+        }
+        if team.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            let requirement =
+                format!("=anchor apple generic and certificate leaf[subject.OU] = \"{team}\"");
+            run_tool(
+                "codesign",
+                &[
+                    "--verify".as_ref(),
+                    "--strict".as_ref(),
+                    "-R".as_ref(),
+                    requirement.as_ref(),
+                    new_app.as_os_str(),
+                ],
+            )?;
         }
     }
     run_tool(

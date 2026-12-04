@@ -14,3 +14,26 @@ extra	Simulation defaults for next launch	下次启动时的模拟默认值
 extra	Time step (s)	时间步长（s）
 extra	Restore defaults	恢复默认值
 extra	Stored as {FILE_NAME} in the session folder	以 {} 为名保存在会话文件夹中
+# Updates: Help › Check for updates…, its notice and Settings › Updates.
+key	Check for updates…	检查更新…
+key	Updates	更新
+key	Check automatically on startup	启动时自动检查
+key	Help › Check for updates… checks now. The check reads update.json from FashionCraft's releases; nothing about your projects is sent.	“帮助 › 检查更新…”可立即检查。检查会从 FashionCraft 发行版读取 update.json，不会发送你的任何项目。
+key	FashionCraft update	FashionCraft 更新
+key	Checking for updates…	正在检查更新…
+key	Downloading and verifying the update…	正在下载并验证更新…
+key	FashionCraft {} is available	FashionCraft {} 已发布
+key	You have version {}.	当前版本为 {}。
+key	Release notes	发行说明
+key	The ArtCraft launcher installs FashionCraft's updates: update it there.	ArtCraft 启动器负责安装 FashionCraft 的更新，请在启动器中更新。
+key	This copy is not updated in place: download the new version from the release page.	此副本不支持就地更新，请从发行页面下载新版本。
+key	Update and restart	更新并重启
+key	Open download page	打开下载页面
+key	Skip this version	跳过此版本
+key	Later	稍后
+key	Could not check for updates: {}	无法检查更新：{}
+key	Try again	重试
+key	FashionCraft is up to date ({}).	FashionCraft 已是最新版本（{}）。
+key	Save or discard your changes first: updating restarts FashionCraft.	请先保存或放弃更改：更新将会重启 FashionCraft。
+key	update.json lists no file for this installation	update.json 中未列出适用于此安装方式的文件
+key	The update stopped unexpectedly	更新意外中止

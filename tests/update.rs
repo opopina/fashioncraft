@@ -220,6 +220,19 @@ fn update_json_reads_and_names_the_file_of_each_install() {
     assert!(broken(&|m| m.assets[0].sha256 = "ABC".into()).contains("SHA-256"));
     assert!(broken(&|m| m.assets[0].sha256 = "G".repeat(64)).contains("SHA-256"));
     assert!(broken(&|m| m.assets[0].size = 0).contains("size"));
+    assert!(broken(&|m| m.assets[0].url = "http://example.invalid/a".into()).contains("https://"));
+    assert!(broken(&|m| m.assets[0].url = "/tmp/local.AppImage".into()).contains("https://"));
+    for allowed in [
+        "http://127.0.0.1:8765/a",
+        "http://localhost:8000/a",
+        "http://[::1]:8000/a",
+        "file:///tmp/a",
+    ] {
+        assert!(up::allowed_asset_url(allowed), "{allowed}");
+        let mut m = manifest("0.2.7");
+        m.assets[0].url = allowed.into();
+        m.validate().unwrap();
+    }
     assert!(
         UpdateManifest::parse("{")
             .unwrap_err()
@@ -1007,6 +1020,22 @@ fn property_lists_and_codesign_output_are_read() {
         up::team_identifier("code object is not signed at all"),
         None
     );
+    assert_eq!(
+        up::running_team_identifier(true, signed)
+            .unwrap()
+            .as_deref(),
+        Some("ABCDE12345")
+    );
+    assert_eq!(up::running_team_identifier(true, adhoc).unwrap(), None);
+    assert_eq!(
+        up::running_team_identifier(false, "code object is not signed at all").unwrap(),
+        None
+    );
+    assert!(
+        up::running_team_identifier(false, "codesign: CSSMERR_TP_NOT_TRUSTED")
+            .unwrap_err()
+            .contains("CSSMERR_TP_NOT_TRUSTED")
+    );
 }
 
 #[test]
@@ -1016,15 +1045,20 @@ fn the_windows_helpers_wait_install_and_relaunch() {
         Path::new(
             "C:/Users/O'Neil/AppData/Roaming/FashionCraft/session/updates/fashioncraft-0.2.7-windows-x64.msi",
         ),
-        Path::new("C:/Users/O'Neil/AppData/Local/Programs/FashionCraft/fashioncraft.exe"),
+        Path::new(
+            "C:/Users/D\u{2019}Angelo/Local\u{2018}\u{201A}\u{201B}/FashionCraft/fashioncraft.exe",
+        ),
         Path::new("C:/log.txt"),
     );
     assert!(msi.contains("Wait-Process -Id 4242"));
     assert!(msi.contains("msiexec.exe"));
     assert!(msi.contains("'/qb'"));
-    // Quotes in a path are doubled inside PowerShell's single-quoted strings.
+    // ASCII and typographic single quotes in a path are doubled inside PowerShell's single-quoted strings.
     assert!(msi.contains("O''Neil"));
     assert!(!msi.contains("O'Neil"));
+    assert!(msi.contains("D\u{2019}\u{2019}Angelo"));
+    assert!(!msi.contains("D\u{2019}Angelo"));
+    assert!(msi.contains("Local\u{2018}\u{2018}\u{201A}\u{201A}\u{201B}\u{201B}"));
     let wait = msi.find("Wait-Process").unwrap();
     let install = msi.find("msiexec").unwrap();
     let relaunch = msi.rfind("Start-Process -FilePath 'C:").unwrap();
@@ -1038,13 +1072,17 @@ fn the_windows_helpers_wait_install_and_relaunch() {
     );
     assert!(portable.contains("Wait-Process -Id 7"));
     assert!(portable.contains("$backup = 'D:/Tools/FashionCraft/.prev'"));
-    // Each replaced item is backed up before the new one moves in, and put back on failure.
+    // Each replaced item is backed up before the new one moves in, newly added items are tracked
+    // and removed on rollback, and wrapped update-staging folders are removed cleanly.
     let backup = portable.find("-Destination (Join-Path $backup").unwrap();
     let move_in = portable
         .find("Move-Item -LiteralPath $item.FullName")
         .unwrap();
     assert!(backup < move_in);
+    assert!(portable.contains("$added += $item.Name"));
+    assert!(portable.contains("Join-Path $dir 'update-staging'"));
     assert!(portable.contains("} catch {"));
+    assert!(portable.contains("foreach ($name in $added)"));
     assert!(portable.contains("Move-Item -LiteralPath $saved"));
     assert!(portable.trim_end().ends_with("'fashioncraft.exe')"));
 }
@@ -1146,11 +1184,14 @@ fn the_portable_zip_is_staged_and_escapes_are_refused() {
         "../outside.txt",
         "a/../../outside.txt",
         "C:/Windows/evil.dll",
+        "C:evil.dll",
+        "/abs/outside.txt",
+        "\\\\server\\share\\evil.dll",
     ] {
         let path = dir.path().join("evil.zip");
         std::fs::write(&path, zip(&[(evil, b"x", false)])).unwrap();
         let error = up::extract_zip(&path, &dir.path().join("evil")).unwrap_err();
-        assert!(error.contains(evil), "{error}");
+        assert!(error.contains(&evil.replace('\\', "/")), "{error}");
         assert!(!dir.path().join("outside.txt").exists());
     }
     std::fs::write(&archive, b"not a zip").unwrap();

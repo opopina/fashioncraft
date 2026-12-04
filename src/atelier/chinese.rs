@@ -4137,6 +4137,38 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         "Time step (s)" => "时间步长（s）",
         "Restore defaults" => "恢复默认值",
         "Stored as {FILE_NAME} in the session folder" => "以 {} 为名保存在会话文件夹中",
+        "Check for updates…" => "检查更新…",
+        "Updates" => "更新",
+        "Check automatically on startup" => "启动时自动检查",
+        "Help › Check for updates… checks now. The check reads update.json from FashionCraft's releases; nothing about your projects is sent." => {
+            "“帮助 › 检查更新…”可立即检查。检查会从 FashionCraft 发行版读取 update.json，不会发送你的任何项目。"
+        }
+        "FashionCraft update" => "FashionCraft 更新",
+        "Checking for updates…" => "正在检查更新…",
+        "Downloading and verifying the update…" => "正在下载并验证更新…",
+        "FashionCraft {} is available" => "FashionCraft {} 已发布",
+        "You have version {}." => "当前版本为 {}。",
+        "Release notes" => "发行说明",
+        "The ArtCraft launcher installs FashionCraft's updates: update it there." => {
+            "ArtCraft 启动器负责安装 FashionCraft 的更新，请在启动器中更新。"
+        }
+        "This copy is not updated in place: download the new version from the release page." => {
+            "此副本不支持就地更新，请从发行页面下载新版本。"
+        }
+        "Update and restart" => "更新并重启",
+        "Open download page" => "打开下载页面",
+        "Skip this version" => "跳过此版本",
+        "Later" => "稍后",
+        "Could not check for updates: {}" => "无法检查更新：{}",
+        "Try again" => "重试",
+        "FashionCraft is up to date ({})." => "FashionCraft 已是最新版本（{}）。",
+        "Save or discard your changes first: updating restarts FashionCraft." => {
+            "请先保存或放弃更改：更新将会重启 FashionCraft。"
+        }
+        "update.json lists no file for this installation" => {
+            "update.json 中未列出适用于此安装方式的文件"
+        }
+        "The update stopped unexpectedly" => "更新意外中止",
         "Strengthened · simulated stiffer until released" => "已加强 · 模拟时更硬，直到解除",
         "Back to the fabric's own stiffness" => "已恢复面料自身的刚度",
         "{what} solidified · they keep this shape" => "{}已加厚 · 它们保持此形状",

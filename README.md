@@ -99,7 +99,7 @@ The buttons above download version 0.2.6. Every file is in the
 | **Linux** (x86-64) | [`fashioncraft-0.2.6-linux-x86_64.AppImage`](https://github.com/opopina/fashioncraft/releases/download/v0.2.6/fashioncraft-0.2.6-linux-x86_64.AppImage) | Make it executable (`chmod +x`) and run it; works on most distributions. Also listed in the [AppImage catalog](https://appimage.github.io/FashionCraft/). |
 | | [`fashioncraft-0.2.6-linux-x86_64.tar.gz`](https://github.com/opopina/fashioncraft/releases/download/v0.2.6/fashioncraft-0.2.6-linux-x86_64.tar.gz) | Unpack it and run `bin/fashioncraft`. |
 
-`SHA256SUMS.txt` in each release lets you check the files.
+`SHA256SUMS.txt` and `update.json` in each release let you check the files; installed copies can also check for releases from **Help › Check for updates…** or `fashioncraft-cli update --check` (see [`docs/updates.md`](docs/updates.md)).
 
 The builds are not signed yet, so the first launch shows a warning:
 

@@ -1,5 +1,14 @@
 # Repository handoff
 
+## Release manifest and in-place updater — 3 December 2026
+
+Implemented on `t3/updater-v027` from `main` (`c887aff`), see [`docs/updates.md`](updates.md).
+
+- **Core module ([`src/update.rs`](../src/update.rs)):** FIPS 180-4 streaming `Sha256`, SemVer 2.0 comparison, `UpdateManifest` parsing and URL validation (`https://`, `file://`, loopback `http://` for local/CI tests only), 24-hour `<session>/update-cache.json` + `If-None-Match` `ETag` cache, `download_verified` (`<name>.part` + size cap + SHA-256 before moving files), install kind detection (`artcraft_launcher`, `macos_app_bundle`, `windows_msi`, `windows_portable_zip`, `linux_appimage`, `manual`), atomic AppImage and macOS `.app` replacement with 3 s launch-watch `.prev` rollback (fail-closed `codesign` `TeamIdentifier` check when signed), Windows MSI/portable PowerShell helpers (escaping ASCII `'` and U+2018/2019/201A/201B), and Zip-slip-guarded `.zip` extraction.
+- **Desktop UI ([`src/atelier/update_ui.rs`](../src/atelier/update_ui.rs), [`src/atelier/settings.rs`](../src/atelier/settings.rs), `commands.rs`, `menus.rs`, `i18n.rs`, `scripts/zh_cn/zh/r2_settings.tsv`):** `Help › Check for updates…` (`CheckForUpdates`, command registry count `230`), background first-frame check respecting `Preferences › Updates`, demo/eval/preview suppression, two-stage download -> UI-thread `document.dirty` re-check -> install, Spanish and Simplified Chinese translations.
+- **CLI & CI ([`src/bin/fashioncraft-cli.rs`](../src/bin/fashioncraft-cli.rs), [`.github/workflows/fashioncraft-release.yml`](../.github/workflows/fashioncraft-release.yml)):** `fashioncraft-cli update --check|--install [--json] [--url URL]` (`--install` handles writable Linux AppImages without relaunch); release workflow generates `update.json` beside `SHA256SUMS.txt` and runs `update-roundtrip` in an isolated loopback network namespace.
+- **Limitations:** SHA-256 over HTTPS checks transport/manifest integrity rather than an asymmetric detached signature; macOS `.dmg` mount and Windows helpers run OS-specific tools and are unit-tested on all platforms via helper/plist/script/zip tests and mocked fetchers rather than live Windows/macOS installer launches here.
+
 ## Simplified Chinese interface — 3 December 2026
 
 `Language::Chinese` (`"chinese"` in `preferences.json`, also read as `"中文"`, `"简体中文"`,

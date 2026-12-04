@@ -1,5 +1,5 @@
 //! Named material contours, holes and internal sewing paths.
-use super::markings::Notch;
+use super::markings::{CornerTreatment, Notch};
 use super::meshing::{self, MeshingSettings};
 use crate::model::{Hinge, Material, Mesh, Triangle};
 use glam::{DMat2, DVec2};
@@ -42,6 +42,10 @@ pub struct PolygonPattern {
     /// sampled arclength. Draft data only, like `seam_allowances`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub notches: BTreeMap<String, Vec<Notch>>,
+    /// Per-corner seam-allowance finish keyed by the outgoing boundary edge id.
+    /// Absent entries use [`CornerTreatment::Miter`]; empty maps serialize to nothing.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub corner_treatments: BTreeMap<String, CornerTreatment>,
 }
 /// Tolerant reader for stored targets. A hand-edited file can hold `null` (what a
 /// non-finite float serialises to) or another unusable value. Those become `NaN`

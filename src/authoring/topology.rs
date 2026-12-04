@@ -549,6 +549,7 @@ fn split_along(
             poly.curves.retain(|e, _| keep(e));
             poly.target_lengths.retain(|e, _| keep(e));
             poly.notches.retain(|e, _| keep(e));
+            poly.corner_treatments.retain(|e, _| keep(e));
             let mut allowances: BTreeMap<String, f64> = polygon
                 .seam_allowances
                 .iter()
@@ -764,6 +765,8 @@ pub(super) fn slash_spread(
     poly.target_lengths.extend(b_poly.target_lengths.clone());
     poly.notches.extend(b_poly.notches.clone());
     poly.seam_allowances.extend(b_poly.seam_allowances.clone());
+    poly.corner_treatments
+        .extend(b_poly.corner_treatments.clone());
     let rotation = |angle: f64| DVec2::from_angle(angle);
     poly.lines = vec![];
     poly.holes = vec![];
@@ -1007,6 +1010,7 @@ pub(super) fn merge_along_seam(
     merged.target_lengths.remove(&ea);
     merged.seam_allowances.remove(&ea);
     merged.notches.remove(&ea);
+    merged.corner_treatments.remove(&ea);
     for (e, c) in &pb.curves {
         merged.curves.insert(rename[e].clone(), c.map(place));
     }
@@ -1020,6 +1024,11 @@ pub(super) fn merge_along_seam(
     }
     for (e, v) in &pb.notches {
         merged.notches.insert(rename[e].clone(), v.clone());
+    }
+    for (e, v) in &pb.corner_treatments {
+        if e != &eb {
+            merged.corner_treatments.insert(rename[e].clone(), *v);
+        }
     }
     for l in &pb.lines {
         let mut l = l.clone();
@@ -1188,6 +1197,7 @@ pub(super) fn unfold(
         whole.edges.push(mirror_name[original].clone());
     }
     whole.seam_allowances.remove(edge);
+    whole.corner_treatments.remove(edge);
     for (e, c) in &polygon.curves {
         whole
             .curves
@@ -1199,6 +1209,28 @@ pub(super) fn unfold(
     for (e, v) in &polygon.seam_allowances {
         if e != edge {
             whole.seam_allowances.insert(mirror_name[e].clone(), *v);
+        }
+    }
+    // Mirror corner treatments onto the matching mirrored corners (the mirrored
+    // outline walks backwards, so reflect(points[j]) starts mirror_name[edges[j - 1]]).
+    for k in 2..n {
+        let j = (i + k) % n;
+        if let Some(&treatment) = polygon.corner_treatments.get(&polygon.edges[j]) {
+            let prev_edge = &polygon.edges[(j + n - 1) % n];
+            whole
+                .corner_treatments
+                .insert(mirror_name[prev_edge].clone(), treatment.reversed());
+        }
+    }
+    for hole in &polygon.holes {
+        let m = hole.points.len();
+        for j in 0..m {
+            if let Some(&treatment) = polygon.corner_treatments.get(&hole.edges[j]) {
+                let prev_edge = &hole.edges[(j + m - 1) % m];
+                whole
+                    .corner_treatments
+                    .insert(mirror_name[prev_edge].clone(), treatment.reversed());
+            }
         }
     }
     for (e, notches) in &polygon.notches {

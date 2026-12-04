@@ -860,6 +860,7 @@ pub fn prepare(
             target_lengths: BTreeMap::new(),
             seam_allowances: BTreeMap::new(),
             notches: BTreeMap::new(),
+            corner_treatments: Default::default(),
         };
         template.panels.push(Panel {
             id: id.clone(),

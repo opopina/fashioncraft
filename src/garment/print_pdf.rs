@@ -225,6 +225,7 @@ fn tr(language: PrintLanguage, en: &'static str) -> &'static str {
         "Cutting line (with seam allowance)" => "Línea de corte (con margen)",
         "Notch" => "Piquete",
         "Internal line" => "Línea interna",
+        "Grain line" => "Línea de hilo",
         "How the pages fit together" => "Cómo se juntan las páginas",
         "page" => "página",
         "of" => "de",
@@ -269,6 +270,7 @@ enum Style {
     Cutting,
     Notch,
     Internal,
+    Grain,
     Ruler,
 }
 
@@ -335,7 +337,7 @@ fn marks(
             closed,
             style,
         };
-        if let Some(polygon) = &panel.polygon {
+        let outline_m = if let Some(polygon) = &panel.polygon {
             let mut outer = vec![];
             for i in 0..polygon.edges.len() {
                 for (j, p) in polygon.edge_points(i)?.iter().enumerate() {
@@ -379,6 +381,7 @@ fn marks(
                     Style::Internal,
                 ));
             }
+            polygon.outer_points()?
         } else {
             let (w, h) = (size.x, size.y);
             let corners = [(0., 0.), (w, 0.), (w, h), (0., h)];
@@ -390,6 +393,35 @@ fn marks(
                 true,
                 Style::Sewing,
             ));
+            vec![
+                DVec2::ZERO,
+                DVec2::new(panel.pattern.width, 0.),
+                DVec2::new(panel.pattern.width, panel.pattern.height),
+                DVec2::new(0., panel.pattern.height),
+            ]
+        };
+        if outline_m.len() >= 3 && panel.grain_degrees.is_finite() {
+            let [ga, gb] = super::markings::grain_line(&outline_m, panel.grain_degrees);
+            let (a, b) = (at(ga), at(gb));
+            let len = a.distance(b);
+            if a.is_finite() && b.is_finite() && len > 1e-6 {
+                let dir = (b - a) / len;
+                let barb = (len * 0.12).clamp(2.5, 5.0).min(len * 0.4);
+                let rot = |v: DVec2, deg: f64| {
+                    let (s, c) = deg.to_radians().sin_cos();
+                    DVec2::new(c * v.x - s * v.y, s * v.x + c * v.y)
+                };
+                let head = |tip: DVec2, back: DVec2| {
+                    vec![
+                        tip + rot(back, 25.) * barb,
+                        tip,
+                        tip + rot(back, -25.) * barb,
+                    ]
+                };
+                out.push(line(vec![a, b], false, Style::Grain));
+                out.push(line(head(b, -dir), false, Style::Grain));
+                out.push(line(head(a, dir), false, Style::Grain));
+            }
         }
         y += size.y + GAP_MM;
     }
@@ -571,6 +603,7 @@ fn ink(style: Style, projector: bool) -> Ink {
             width: 0.3,
             dash: "[2 2] 0",
         },
+        (Style::Grain, false) => Ink::solid([0.12, 0.36, 0.48], 0.3),
         (Style::Sewing | Style::Ruler, true) => Ink::solid([1., 1., 1.], 0.5),
         (Style::Cutting, true) => Ink {
             rgb: [1., 0.8, 0.3],
@@ -583,6 +616,7 @@ fn ink(style: Style, projector: bool) -> Ink {
             width: 0.5,
             dash: "[2 2] 0",
         },
+        (Style::Grain, true) => Ink::solid([0.45, 0.88, 0.95], 0.5),
     }
 }
 
@@ -1122,12 +1156,36 @@ fn cover_page(
             (Style::Cutting, "Cutting line (with seam allowance)"),
             (Style::Notch, "Notch"),
             (Style::Internal, "Internal line"),
+            (Style::Grain, "Grain line"),
         ] {
+            let style_ink = ink(style, false);
             c.path(
                 &[DVec2::new(legend_x, ly), DVec2::new(legend_x + 14., ly)],
                 false,
-                ink(style, false),
+                style_ink,
             );
+            if style == Style::Grain {
+                let left_tip = DVec2::new(legend_x, ly);
+                let right_tip = DVec2::new(legend_x + 14., ly);
+                c.path(
+                    &[
+                        left_tip + DVec2::new(2.2, -1.0),
+                        left_tip,
+                        left_tip + DVec2::new(2.2, 1.0),
+                    ],
+                    false,
+                    style_ink,
+                );
+                c.path(
+                    &[
+                        right_tip + DVec2::new(-2.2, -1.0),
+                        right_tip,
+                        right_tip + DVec2::new(-2.2, 1.0),
+                    ],
+                    false,
+                    style_ink,
+                );
+            }
             c.text(
                 DVec2::new(legend_x + 17., ly + 1.1),
                 3.2,

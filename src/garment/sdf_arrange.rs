@@ -2710,6 +2710,7 @@ mod tests {
                 target_lengths: Default::default(),
                 seam_allowances: Default::default(),
                 notches: Default::default(),
+                corner_treatments: Default::default(),
             }),
             placement: Placement {
                 translation,

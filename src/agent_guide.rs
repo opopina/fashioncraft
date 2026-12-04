@@ -55,8 +55,9 @@ pub const TOPICS: &[(&str, &str, &str)] = &[
          necklines and armholes, 2–4 cm on hems. Patterns for cutting include it; patterns \
          for fitting are the stitching lines.\n\
          In FashionCraft the outline is the stitching line, as in 3D garment tools; \
-         piece_edit set_seam_allowance sets the allowance of a segment for printing and \
-         export (DXF-AAMA), and it never changes the simulation. docs/drafting-tools.md.",
+         piece_edit set_seam_allowance sets the allowance of a segment (and edit SetCornerTreatment \
+         sets per-corner miter, mirrored hem, squared 90°, angled cut or prolonged finishes) for \
+         printing and export (DXF-AAMA), and it never changes the simulation. docs/drafting-tools.md.",
     ),
     (
         "notches",
@@ -65,7 +66,8 @@ pub const TOPICS: &[(&str, &str, &str)] = &[
          the side of a sleeve cap (one notch front, two back), at the waist on side seams, at \
          a gathered stretch's ends. They prevent a seam from being sewn twisted or shifted.\n\
          In FashionCraft: notches sit on a segment at a share of its length (piece_detail \
-         lists them; edit SetNotch adds one). When sewing, the sew tool's from_cm/to_cm sew \
+         lists them; edit SetNotch adds one and edit SetNotchPair places a matched pair across a \
+         seam in one step). When sewing, the sew tool's from_cm/to_cm sew \
          one stretch to another, which is what notches mark. docs/markings.md.",
     ),
     (

@@ -3,7 +3,9 @@ use super::*;
 use fashioncraft::{
     authoring::{self, Command, ConstructionRef, Edit, History, PointConstruction},
     garment::{
-        markings::{MAX_ALLOWANCE_M, Notch, NotchKind, polyline_length, validate_notch},
+        markings::{
+            CornerTreatment, MAX_ALLOWANCE_M, Notch, NotchKind, polyline_length, validate_notch,
+        },
         meshing::MeshingSettings,
         polygon::PolygonPattern,
         seam::BoundaryRef,
@@ -28,6 +30,8 @@ pub(super) enum Tool {
     InternalLine,
     Measure,
     Sew,
+    /// Roll a ghost copy of side B along stationary side A by arclength.
+    WalkSeam,
     Inspect,
     Ellipse,
     Sector,
@@ -99,6 +103,7 @@ pub(super) struct AuthoringUi {
     pub construction: ConstructionDraft,
     pub sewing: super::sewing_ui::SewingDraft,
     pub sewing_audit: super::sewing_ui::SewingAuditUi,
+    pub seam_walk: super::board::seam_walk::SeamWalkUi,
     pub radial: super::radial::Radial,
     pub selection: super::selection::Selection,
     pub tool: Tool,
@@ -428,6 +433,25 @@ fn markings_mm_field(
     response.changed()
 }
 
+/// The following closed boundary edge on the same outer or hole loop as `name`.
+fn next_closed_edge<'a>(polygon: &'a PolygonPattern, name: &str) -> Option<&'a str> {
+    if let Some(i) = polygon.edges.iter().position(|e| e == name) {
+        return polygon
+            .edges
+            .get((i + 1) % polygon.edges.len())
+            .map(String::as_str);
+    }
+    for hole in &polygon.holes {
+        if let Some(i) = hole.edges.iter().position(|e| e == name) {
+            return hole
+                .edges
+                .get((i + 1) % hole.edges.len())
+                .map(String::as_str);
+        }
+    }
+    None
+}
+
 /// Seam-allowance and notch inspector for one selected outer boundary. Draft
 /// edits are local until Apply/Add/Clear/Remove returns a command; Cancel
 /// restores the stored values. Keeping this independent of `Atelier` lets the
@@ -495,6 +519,43 @@ pub(super) fn marking_controls(
             ui.colored_label(ui.visuals().error_fg_color, error);
         }
     }
+    let current_start = polygon.corner_treatment_of(name);
+    let mut selected_start = current_start;
+    ui.horizontal(|ui| {
+        ui.label(i18n::tr_ui("Start corner"));
+        let combo = egui::ComboBox::from_id_salt(("markings-corner", panel, name))
+            .selected_text(i18n::tr_ui(current_start.label()))
+            .show_ui(ui, |ui| {
+                for option in CornerTreatment::START_OPTIONS {
+                    ui.selectable_value(&mut selected_start, option, i18n::tr_ui(option.label()));
+                }
+            });
+        markings_mark(ui, &combo.response, "markings.corner", targets);
+    });
+    let next_edge = next_closed_edge(polygon, name).map(str::to_owned);
+    let mut end_corner_change: Option<(String, CornerTreatment)> = None;
+    if let Some(next) = &next_edge {
+        let current_end = polygon.corner_treatment_of(next);
+        let mut selected_end = current_end;
+        ui.horizontal(|ui| {
+            ui.label(i18n::tr_ui("End corner"));
+            let combo = egui::ComboBox::from_id_salt(("markings-corner-end", panel, next))
+                .selected_text(i18n::tr_ui(current_end.end_label()))
+                .show_ui(ui, |ui| {
+                    for option in CornerTreatment::END_OPTIONS {
+                        ui.selectable_value(
+                            &mut selected_end,
+                            option,
+                            i18n::tr_ui(option.end_label()),
+                        );
+                    }
+                });
+            markings_mark(ui, &combo.response, "markings.corner_end", targets);
+        });
+        if selected_end != current_end {
+            end_corner_change = Some((next.clone(), selected_end));
+        }
+    }
 
     ui.strong(t("Notches"));
     ui.small(t("Marks the sewing line; the cut edge is drawn unmarked."));
@@ -542,6 +603,18 @@ pub(super) fn marking_controls(
             panel: panel.to_string(),
             edge: name.to_string(),
             width_m: 0.,
+        });
+    } else if selected_start != current_start {
+        command = Some(Command::SetCornerTreatment {
+            panel: panel.to_string(),
+            edge: name.to_string(),
+            treatment: selected_start,
+        });
+    } else if let Some((edge, treatment)) = end_corner_change {
+        command = Some(Command::SetCornerTreatment {
+            panel: panel.to_string(),
+            edge,
+            treatment,
         });
     } else if add.clicked() {
         command = Some(Command::SetNotch {
@@ -1288,6 +1361,13 @@ impl Atelier {
                     "Choose two boundaries in the 2D or 3D views",
                 ),
                 (
+                    Tool::WalkSeam,
+                    "walk_seam",
+                    "Walk seam",
+                    false,
+                    "Roll side B along stationary side A by arclength to check ease and notches",
+                ),
+                (
                     Tool::InternalLine,
                     "Internal line",
                     "Internal line",
@@ -1349,6 +1429,7 @@ impl Atelier {
                     Tool::Ellipse => super::icons::Icon::Ellipse,
                     Tool::Sector => super::icons::Icon::Arc,
                     Tool::Sew => super::icons::Icon::Sew,
+                    Tool::WalkSeam => super::icons::Icon::Seam,
                     Tool::Place if rotate => super::icons::Icon::Rotate3d,
                     Tool::Place => super::icons::Icon::Move3d,
                     Tool::Grab => super::icons::Icon::Grab,
@@ -1357,7 +1438,9 @@ impl Atelier {
                     Tool::Graphic => super::icons::Icon::Graphic,
                 };
                 let button = {
-                    let key = self.tool_keys(tool_command(tool, rotate));
+                    let key = tool_command(tool, rotate)
+                        .map(|cmd| self.tool_keys(cmd))
+                        .unwrap_or_default();
                     let key_suffix = if key.is_empty() {
                         String::new()
                     } else {
@@ -1445,6 +1528,9 @@ impl Atelier {
         };
         self.authoring.tool = tool;
         self.authoring.measure = Default::default();
+        if tool != Tool::WalkSeam {
+            self.authoring.seam_walk.clear();
+        }
         if tool == Tool::Inspect && self.prefs.workspace.mode == super::layout::ViewMode::Patterns {
             self.prefs.workspace.mode = super::layout::ViewMode::Split;
         }
@@ -1475,6 +1561,9 @@ impl Atelier {
         }
         if ctx.egui_wants_keyboard_input() || self.authoring.radial.blocked || self.quick.blocked {
             return;
+        }
+        if self.authoring.tool == Tool::WalkSeam {
+            self.seam_walk_shortcuts(ctx);
         }
         if self.authoring.tool == Tool::Sew {
             self.sewing_shortcuts(ctx);
@@ -3642,10 +3731,10 @@ mod transition_tests {
     }
 }
 
-/// The registry command that selects a toolbar tool.
-fn tool_command(tool: Tool, rotate: bool) -> super::commands::CommandId {
+/// The registry command that selects a toolbar tool, if it has a menu/keymap binding.
+fn tool_command(tool: Tool, rotate: bool) -> Option<super::commands::CommandId> {
     use super::commands::CommandId as C;
-    match tool {
+    Some(match tool {
         Tool::Edit => C::ToolEdit,
         Tool::Draw => C::ToolDraw,
         Tool::Rectangle => C::ToolRectangle,
@@ -3653,11 +3742,12 @@ fn tool_command(tool: Tool, rotate: bool) -> super::commands::CommandId {
         Tool::Sector => C::ToolSector,
         Tool::InternalLine => C::ToolInternalLine,
         Tool::Sew => C::ToolSew,
+        Tool::WalkSeam => return None,
         Tool::Place if rotate => C::ToolRotate,
         Tool::Place => C::ToolMove,
         Tool::Grab => C::ToolGrab,
         Tool::Measure => C::ToolMeasure,
         Tool::Inspect => C::ToolInspect,
         Tool::Graphic => C::ToolGraphic,
-    }
+    })
 }

@@ -4,7 +4,7 @@ use crate::{
     garment::{
         CompiledGarment, GarmentTemplate, curves,
         grading::apply as apply_grading,
-        markings::{self, Notch},
+        markings::{self, CornerTreatment, Notch},
         meshing::MeshingSettings,
         polygon::PolygonPattern,
         seam::{
@@ -245,12 +245,28 @@ pub enum Command {
         edge: String,
         width_m: f64,
     },
+    /// Corner treatment on the cutting contour at the start of a named boundary.
+    /// `Miter` clears the stored entry. Draft data only: never resets the drape.
+    SetCornerTreatment {
+        panel: String,
+        edge: String,
+        treatment: CornerTreatment,
+    },
     /// Insert (`index: None`) or replace one notch on a named closed boundary.
     SetNotch {
         panel: String,
         edge: String,
         index: Option<usize>,
         notch: Notch,
+    },
+    /// Place a matched pair of notches on two closed boundaries in a single undo step.
+    SetNotchPair {
+        panel_a: String,
+        edge_a: String,
+        notch_a: Notch,
+        panel_b: String,
+        edge_b: String,
+        notch_b: Notch,
     },
     /// Remove one notch by its index in the boundary's list.
     RemoveNotch {
@@ -763,7 +779,9 @@ impl Command {
             Self::CurvePoint { .. } => "Curve point",
             Self::TargetLength { .. } => "Target length",
             Self::SeamAllowance { .. } => "Seam allowance",
+            Self::SetCornerTreatment { .. } => "Corner treatment",
             Self::SetNotch { .. } => "Notch",
+            Self::SetNotchPair { .. } => "Matched notches",
             Self::RemoveNotch { .. } => "Remove notch",
             Self::Layout { .. } => "Move piece in 2D",
             Self::BoardTransform { .. } => "Transform on the board",
@@ -1839,10 +1857,11 @@ pub fn same_physics(a: &GarmentTemplate, b: &GarmentTemplate) -> bool {
             // geometry: storing or clearing it must not invalidate the drape.
             if let Some(polygon) = p.polygon.as_mut() {
                 polygon.target_lengths.clear();
-                // Markings (seam allowance, notches) are draft data too: adding,
-                // moving or deleting one never rebuilds the physical state.
+                // Markings (seam allowance, corner treatments, notches) are draft
+                // data too: adding, moving or deleting one never rebuilds the physical state.
                 polygon.seam_allowances.clear();
                 polygon.notches.clear();
+                polygon.corner_treatments.clear();
             }
         }
         serde_json::to_vec(&t).unwrap()
@@ -1851,7 +1870,7 @@ pub fn same_physics(a: &GarmentTemplate, b: &GarmentTemplate) -> bool {
 }
 /// A strict nonphysical draft change, distinct from other board edits: fabric
 /// optics, graphics, trims, seams' breaking strengths, per-boundary seam
-/// allowances/notches and pieces' cutting data. Installing one must not stop playback, bump the worker generation or
+/// allowances/corner treatments/notches and pieces' cutting data. Installing one must not stop playback, bump the worker generation or
 /// discard the drape.
 pub fn only_appearance_changed(a: &GarmentTemplate, b: &GarmentTemplate) -> bool {
     let markings = |t: &GarmentTemplate| {
@@ -1859,9 +1878,13 @@ pub fn only_appearance_changed(a: &GarmentTemplate, b: &GarmentTemplate) -> bool
             .iter()
             .map(|p| {
                 (
-                    p.polygon
-                        .as_ref()
-                        .map(|polygon| (polygon.seam_allowances.clone(), polygon.notches.clone())),
+                    p.polygon.as_ref().map(|polygon| {
+                        (
+                            polygon.seam_allowances.clone(),
+                            polygon.notches.clone(),
+                            polygon.corner_treatments.clone(),
+                        )
+                    }),
                     p.cutting.clone(),
                 )
             })
@@ -1898,6 +1921,7 @@ pub fn only_appearance_changed(a: &GarmentTemplate, b: &GarmentTemplate) -> bool
             if let Some(polygon) = p.polygon.as_mut() {
                 polygon.seam_allowances.clear();
                 polygon.notches.clear();
+                polygon.corner_treatments.clear();
             }
         }
         serde_json::to_vec(&t).unwrap()
@@ -1915,6 +1939,7 @@ fn strip_graphic_frame_metadata(polygon: &mut serde_json::Value) {
             "target_lengths",
             "seam_allowances",
             "notches",
+            "corner_treatments",
             // The independently reviewed #1 proposal uses annotations for
             // text-only draft notes; they do not alter the material contour.
             "annotations",
@@ -2226,6 +2251,7 @@ fn protected_boundaries(template: &GarmentTemplate, index: usize) -> Vec<String>
                         || p.target_lengths.contains_key(*e)
                         || p.seam_allowances.contains_key(*e)
                         || p.notches.contains_key(*e)
+                        || p.corner_treatments.contains_key(*e)
                 })
                 .cloned()
                 .collect()
@@ -2341,6 +2367,7 @@ pub fn freehand_contour(
         target_lengths: Default::default(),
         seam_allowances: Default::default(),
         notches: Default::default(),
+        corner_treatments: Default::default(),
     };
     polygon.build(&crate::model::Material::default())?;
     Ok(polygon)
@@ -3414,6 +3441,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                         || polygon.target_lengths.contains_key(e)
                         || polygon.seam_allowances.contains_key(e)
                         || polygon.notches.contains_key(e)
+                        || polygon.corner_treatments.contains_key(e)
                 };
                 let points = lines2d::removable_points(polygon, overlap_m, straight_degrees, keep);
                 for k in &points {
@@ -4000,6 +4028,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                     target_lengths: Default::default(),
                     seam_allowances: Default::default(),
                     notches: Default::default(),
+                    corner_treatments: Default::default(),
                 }),
                 fabric,
                 grain_degrees: 90.,
@@ -4807,6 +4836,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                     }
                 }
                 polygon.seam_allowances.remove(&outgoing);
+                polygon.corner_treatments.remove(&outgoing);
                 polygon.target_lengths.remove(&outgoing);
                 if let Some(target) = joined_target {
                     polygon.target_lengths.insert(incoming.clone(), target);
@@ -5008,6 +5038,31 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
             }
             selected = Some(panel);
         }
+        Command::SetCornerTreatment {
+            panel,
+            edge,
+            treatment,
+        } => {
+            let p = template
+                .panels
+                .iter_mut()
+                .find(|p| p.id == panel)
+                .ok_or("Panel not found")?;
+            let polygon = p
+                .polygon
+                .as_mut()
+                .ok_or("This panel has no editable contour")?;
+            if polygon.closed_boundary(&edge).is_none() {
+                return Err("Corner treatment needs a named outer or hole boundary".into());
+            }
+            if treatment == CornerTreatment::Miter {
+                polygon.corner_treatments.remove(&edge);
+            } else {
+                polygon.corner_treatments.insert(edge, treatment);
+            }
+            polygon.cutting_contour()?;
+            selected = Some(panel);
+        }
         Command::SetNotch {
             panel,
             edge,
@@ -5034,6 +5089,63 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 None => list.push(notch),
             }
             selected = Some(panel);
+        }
+        Command::SetNotchPair {
+            panel_a,
+            edge_a,
+            notch_a,
+            panel_b,
+            edge_b,
+            notch_b,
+        } => {
+            let mut both_duplicate = true;
+            for (panel_id, edge_name, notch) in
+                [(&panel_a, &edge_a, &notch_a), (&panel_b, &edge_b, &notch_b)]
+            {
+                let p = template
+                    .panels
+                    .iter()
+                    .find(|p| &p.id == panel_id)
+                    .ok_or("Panel not found")?;
+                let polygon = p
+                    .polygon
+                    .as_ref()
+                    .ok_or("This panel has no editable contour")?;
+                let points = polygon
+                    .closed_boundary(edge_name)
+                    .ok_or("A notch needs a named outer or hole boundary")?;
+                let total_len_m = markings::polyline_length(&points);
+                markings::validate_notch(notch, total_len_m)?;
+                let has_dup = polygon.notches.get(edge_name).is_some_and(|list| {
+                    list.iter().any(|existing| {
+                        existing.kind == notch.kind
+                            && (existing.at - notch.at).abs() * total_len_m <= 0.0005
+                    })
+                });
+                both_duplicate &= has_dup;
+            }
+            if both_duplicate {
+                return Err("A matched notch pair is already at this seam position".into());
+            }
+            for (panel_id, edge_name, notch) in
+                [(&panel_a, &edge_a, &notch_a), (&panel_b, &edge_b, &notch_b)]
+            {
+                let p = template
+                    .panels
+                    .iter_mut()
+                    .find(|p| &p.id == panel_id)
+                    .ok_or("Panel not found")?;
+                let polygon = p
+                    .polygon
+                    .as_mut()
+                    .ok_or("This panel has no editable contour")?;
+                polygon
+                    .notches
+                    .entry(edge_name.clone())
+                    .or_default()
+                    .push(*notch);
+            }
+            selected = Some(panel_a);
         }
         Command::RemoveNotch { panel, edge, index } => {
             let p = template
@@ -5938,5 +6050,669 @@ impl History {
             carried = template;
         }
         Ok(edit)
+    }
+}
+
+/// Pure, read-only 2D seam walking geometry: anchors side A stationary on the
+/// board and rolls a ghost copy of side B's panel along side A by arclength `s`,
+/// aligning position, tangent, and outward normal while handling `reverse_b` and
+/// M:N seam chains faithfully.
+pub mod seam_walk {
+    use super::{Command, layout, rotate_2d};
+    use crate::garment::{
+        GarmentTemplate,
+        markings::{self, Notch, NotchKind},
+        seam::{BoundaryRef, Side},
+        template::Panel,
+    };
+    use glam::DVec2;
+
+    /// One directed segment of a walked seam side in its panel's local material coordinates.
+    #[derive(Clone, Debug)]
+    pub struct WalkSegment {
+        pub panel_id: String,
+        pub edge_name: Option<String>,
+        pub range: [f64; 2],
+        pub effectively_reversed: bool,
+        pub points_local: Vec<DVec2>,
+        pub seg_start_s: f64,
+        pub seg_length: f64,
+        pub full_boundary_length: f64,
+        pub outward_sign: f64,
+    }
+
+    /// A notch (draft notch or seam correspondence knot) mapped onto a walked chain.
+    #[derive(Clone, Debug)]
+    pub struct WalkNotch {
+        pub panel_id: String,
+        pub chain_s_m: f64,
+        pub position_local: DVec2,
+        pub outward_local: DVec2,
+        pub length_m: f64,
+        pub kind: NotchKind,
+        pub is_seam_knot: bool,
+    }
+
+    /// One complete side (A or B) of a walked seam.
+    #[derive(Clone, Debug)]
+    pub struct WalkChain {
+        pub segments: Vec<WalkSegment>,
+        pub total_length_m: f64,
+        pub notches: Vec<WalkNotch>,
+    }
+
+    /// One knot-to-knot interval along the walked seam, matching `seam::audit::Interval`.
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct WalkInterval {
+        pub a: [f64; 2],
+        pub b: [f64; 2],
+        pub a_length_m: f64,
+        pub b_length_m: f64,
+        /// `b_length_m - a_length_m`: positive means B has more material.
+        pub difference_m: f64,
+        /// Cumulative `B - A` from the start of the seam through the end of this interval.
+        pub cumulative_difference_m: f64,
+    }
+
+    /// Evaluated frame on a walked chain at one arclength.
+    #[derive(Clone, Copy, Debug)]
+    pub struct ChainSample {
+        pub segment_index: usize,
+        pub position_local: DVec2,
+        pub tangent_local: DVec2,
+        pub outward_local: DVec2,
+        /// Normalized arclength in `[0, 1]` on the underlying directed boundary.
+        pub boundary_t: f64,
+    }
+
+    /// Rigid/reflected 2D isometry mapping panel B's local material coordinates onto
+    /// the 2D board so side B meets stationary side A at `(pos_a_board, tangent_a_board)`
+    /// with outward normals opposing (`map_dir(normal_b_local) == -normal_a_board`).
+    #[derive(Clone, Copy, Debug)]
+    pub struct GhostTransform {
+        pub pos_a_board: DVec2,
+        pub tangent_a_board: DVec2,
+        pub normal_a_board: DVec2,
+        pub pos_b_local: DVec2,
+        pub tangent_b_local: DVec2,
+        pub normal_b_local: DVec2,
+    }
+
+    impl GhostTransform {
+        pub fn map_point(&self, q_local: DVec2) -> DVec2 {
+            let d = q_local - self.pos_b_local;
+            self.pos_a_board + self.tangent_a_board * d.dot(self.tangent_b_local)
+                - self.normal_a_board * d.dot(self.normal_b_local)
+        }
+
+        pub fn map_dir(&self, v_local: DVec2) -> DVec2 {
+            self.tangent_a_board * v_local.dot(self.tangent_b_local)
+                - self.normal_a_board * v_local.dot(self.normal_b_local)
+        }
+    }
+
+    /// One notch rendered on the 2D board: base, outward tip, arclength, shape and knot flag.
+    #[derive(Clone, Copy, Debug)]
+    pub struct BoardNotch {
+        pub base: DVec2,
+        pub tip: DVec2,
+        pub chain_s_m: f64,
+        pub kind: NotchKind,
+        pub is_seam_knot: bool,
+    }
+
+    /// Complete read-only evaluation of a seam walk at arclength `walked_m`.
+    #[derive(Clone, Debug)]
+    pub struct WalkReadout {
+        pub seam_id: String,
+        pub walked_m: f64,
+        pub max_walk_m: f64,
+        pub length_a_m: f64,
+        pub length_b_m: f64,
+        pub remaining_a_m: f64,
+        pub remaining_b_m: f64,
+        /// `length_b_m - length_a_m`, matching `seam::audit::SeamAudit::difference_m`.
+        pub difference_m: f64,
+        pub contact_a_board: DVec2,
+        pub tangent_a_board: DVec2,
+        pub normal_a_board: DVec2,
+        pub panel_a_id: String,
+        pub edge_a: Option<String>,
+        pub boundary_t_a: f64,
+        pub panel_b_id: String,
+        pub edge_b: Option<String>,
+        pub boundary_t_b: f64,
+        pub transform_b: GhostTransform,
+        pub ghost_outline_board: Vec<DVec2>,
+        pub ghost_seam_b_board: Vec<Vec<DVec2>>,
+        pub seam_a_board: Vec<Vec<DVec2>>,
+        pub notches_a_board: Vec<BoardNotch>,
+        pub notches_b_board: Vec<BoardNotch>,
+    }
+
+    /// Prebuilt read-only seam-walk session for one seam in a `GarmentTemplate`.
+    #[derive(Clone, Debug)]
+    pub struct SeamWalk {
+        pub seam_id: String,
+        pub chain_a: WalkChain,
+        pub chain_b: WalkChain,
+        pub seam_notches: Vec<[f64; 2]>,
+    }
+
+    fn rectangle_side_points(panel: &Panel, side: Side) -> Vec<DVec2> {
+        let (w, h) = (panel.pattern.width, panel.pattern.height);
+        match side {
+            Side::Top => vec![DVec2::ZERO, DVec2::new(w, 0.)],
+            Side::Right => vec![DVec2::new(w, 0.), DVec2::new(w, h)],
+            Side::Bottom => vec![DVec2::new(w, h), DVec2::new(0., h)],
+            Side::Left => vec![DVec2::new(0., h), DVec2::ZERO],
+        }
+    }
+
+    fn panel_outline_local(panel: &Panel) -> Vec<DVec2> {
+        if let Some(poly) = &panel.polygon
+            && let Ok(outer) = poly.outer_points()
+        {
+            return outer;
+        }
+        let (w, h) = (panel.pattern.width, panel.pattern.height);
+        vec![
+            DVec2::ZERO,
+            DVec2::new(w, 0.),
+            DVec2::new(w, h),
+            DVec2::new(0., h),
+        ]
+    }
+
+    fn boundary_polyline(panel: &Panel, r: &BoundaryRef) -> Result<Vec<DVec2>, String> {
+        if let Some(edge) = &r.edge {
+            let poly = panel
+                .polygon
+                .as_ref()
+                .ok_or_else(|| format!("Panel {} has no polygon", panel.id))?;
+            poly.named_boundary(edge)
+                .ok_or_else(|| format!("Unknown boundary {edge} on {}", panel.id))
+        } else {
+            if panel.polygon.is_some() {
+                return Err(format!(
+                    "Polygon seam on {} requires a named edge",
+                    panel.id
+                ));
+            }
+            Ok(rectangle_side_points(panel, r.side))
+        }
+    }
+
+    fn trim_polyline(points: &[DVec2], range: [f64; 2]) -> Result<(Vec<DVec2>, f64), String> {
+        if points.len() < 2
+            || !range.iter().all(|v| v.is_finite())
+            || range[0] < 0.
+            || range[1] > 1.
+            || range[1] - range[0] < 1e-9
+        {
+            return Err("Invalid seam boundary range".into());
+        }
+        let mut cum = Vec::with_capacity(points.len());
+        cum.push(0.0);
+        for w in points.windows(2) {
+            cum.push(cum.last().copied().unwrap_or(0.) + w[0].distance(w[1]));
+        }
+        let total = *cum.last().unwrap_or(&0.);
+        if total <= 1e-12 || !total.is_finite() {
+            return Err("Zero-length seam boundary".into());
+        }
+        let s0 = range[0] * total;
+        let s1 = range[1] * total;
+        let eval = |target: f64| -> DVec2 {
+            let idx = cum
+                .partition_point(|&c| c <= target)
+                .saturating_sub(1)
+                .min(points.len() - 2);
+            let span = cum[idx + 1] - cum[idx];
+            let frac = if span > 1e-15 {
+                ((target - cum[idx]) / span).clamp(0., 1.)
+            } else {
+                0.
+            };
+            points[idx].lerp(points[idx + 1], frac)
+        };
+        let mut out = Vec::with_capacity(points.len() + 2);
+        out.push(eval(s0));
+        for k in 1..points.len() - 1 {
+            if cum[k] > s0 + 1e-12 && cum[k] < s1 - 1e-12 {
+                out.push(points[k]);
+            }
+        }
+        out.push(eval(s1));
+        Ok((out, total))
+    }
+
+    fn sample_polyline(points: &[DVec2], distance_m: f64) -> (DVec2, DVec2) {
+        let mut consumed = 0.0;
+        let mut last_dir = DVec2::X;
+        for w in points.windows(2) {
+            let seg = w[1] - w[0];
+            let len = seg.length();
+            if len <= 1e-15 {
+                continue;
+            }
+            let dir = seg / len;
+            last_dir = dir;
+            if consumed + len >= distance_m - 1e-12 {
+                let frac = ((distance_m - consumed) / len).clamp(0., 1.);
+                return (w[0] + seg * frac, dir);
+            }
+            consumed += len;
+        }
+        (points.last().copied().unwrap_or(DVec2::ZERO), last_dir)
+    }
+
+    fn panel_to_board(template: &GarmentTemplate, panel_id: &str, p_local: DVec2) -> DVec2 {
+        let Some(index) = template.panels.iter().position(|p| p.id == panel_id) else {
+            return p_local;
+        };
+        layout(template, index) + rotate_2d(p_local, template.panels[index].layout_rotation_degrees)
+    }
+
+    fn panel_dir_to_board(template: &GarmentTemplate, panel_id: &str, dir_local: DVec2) -> DVec2 {
+        let Some(index) = template.panels.iter().position(|p| p.id == panel_id) else {
+            return dir_local;
+        };
+        rotate_2d(dir_local, template.panels[index].layout_rotation_degrees).normalize_or_zero()
+    }
+
+    impl WalkChain {
+        pub fn sample(&self, s_m: f64) -> ChainSample {
+            let s = s_m.clamp(0., self.total_length_m);
+            let mut seg_idx = self.segments.len().saturating_sub(1);
+            for (i, seg) in self.segments.iter().enumerate() {
+                if s <= seg.seg_start_s + seg.seg_length + 1e-12 || i + 1 == self.segments.len() {
+                    seg_idx = i;
+                    break;
+                }
+            }
+            let seg = &self.segments[seg_idx];
+            let local_s = (s - seg.seg_start_s).clamp(0., seg.seg_length);
+            let (pos, tangent) = sample_polyline(&seg.points_local, local_s);
+            let outward =
+                (DVec2::new(tangent.y, -tangent.x) * seg.outward_sign).normalize_or_zero();
+            let u_dir = if seg.seg_length > 1e-15 {
+                (local_s / seg.seg_length).clamp(0., 1.)
+            } else {
+                0.
+            };
+            let u_orig = if seg.effectively_reversed {
+                1. - u_dir
+            } else {
+                u_dir
+            };
+            let boundary_t = seg.range[0] + u_orig * (seg.range[1] - seg.range[0]);
+            ChainSample {
+                segment_index: seg_idx,
+                position_local: pos,
+                tangent_local: tangent,
+                outward_local: outward,
+                boundary_t,
+            }
+        }
+    }
+
+    fn build_chain(
+        template: &GarmentTemplate,
+        refs: Vec<&BoundaryRef>,
+        reverse_chain: bool,
+        seam_knot_ts: &[f64],
+    ) -> Result<WalkChain, String> {
+        if refs.is_empty() {
+            return Err("Seam side has no segments".into());
+        }
+        let mut raw: Vec<(&BoundaryRef, bool)> = refs
+            .into_iter()
+            .map(|r| (r, r.reversed ^ reverse_chain))
+            .collect();
+        if reverse_chain {
+            raw.reverse();
+        }
+        let mut segments = Vec::with_capacity(raw.len());
+        let mut total_length_m = 0.0;
+        for (r, eff_rev) in raw {
+            let panel = template
+                .panels
+                .iter()
+                .find(|p| p.id == r.panel)
+                .ok_or_else(|| format!("Missing seam panel {}", r.panel))?;
+            let full = boundary_polyline(panel, r)?;
+            let (mut trimmed, full_len) = trim_polyline(&full, r.range)?;
+            if eff_rev {
+                trimmed.reverse();
+            }
+            let seg_len = markings::polyline_length(&trimmed);
+            if seg_len <= 1e-12 {
+                return Err(format!("Zero-length seam segment on {}", r.panel));
+            }
+            segments.push(WalkSegment {
+                panel_id: r.panel.clone(),
+                edge_name: r.edge.clone(),
+                range: r.range,
+                effectively_reversed: eff_rev,
+                points_local: trimmed,
+                seg_start_s: total_length_m,
+                seg_length: seg_len,
+                full_boundary_length: full_len,
+                outward_sign: if eff_rev { -1. } else { 1. },
+            });
+            total_length_m += seg_len;
+        }
+        let mut notches = Vec::new();
+        // Draft notches from each segment's polygon boundary.
+        for seg in &segments {
+            let Some(edge) = &seg.edge_name else {
+                continue;
+            };
+            let Some(panel) = template.panels.iter().find(|p| p.id == seg.panel_id) else {
+                continue;
+            };
+            let Some(poly) = &panel.polygon else {
+                continue;
+            };
+            let Some(list) = poly.notches.get(edge) else {
+                continue;
+            };
+            let span = seg.range[1] - seg.range[0];
+            for notch in list {
+                if notch.at < seg.range[0] - 1e-12 || notch.at > seg.range[1] + 1e-12 {
+                    continue;
+                }
+                let u = ((notch.at - seg.range[0]) / span).clamp(0., 1.);
+                let u_dir = if seg.effectively_reversed { 1. - u } else { u };
+                let local_s = u_dir * seg.seg_length;
+                let (pos, tangent) = sample_polyline(&seg.points_local, local_s);
+                let outward =
+                    (DVec2::new(tangent.y, -tangent.x) * seg.outward_sign).normalize_or_zero();
+                notches.push(WalkNotch {
+                    panel_id: seg.panel_id.clone(),
+                    chain_s_m: seg.seg_start_s + local_s,
+                    position_local: pos,
+                    outward_local: outward,
+                    length_m: notch.length_m,
+                    kind: notch.kind,
+                    is_seam_knot: false,
+                });
+            }
+        }
+        let mut chain = WalkChain {
+            segments,
+            total_length_m,
+            notches,
+        };
+        // Seam correspondence knots (`seam.notches`).
+        for &t in seam_knot_ts {
+            let s = t.clamp(0., 1.) * chain.total_length_m;
+            let sample = chain.sample(s);
+            let panel_id = chain.segments[sample.segment_index].panel_id.clone();
+            chain.notches.push(WalkNotch {
+                panel_id,
+                chain_s_m: s,
+                position_local: sample.position_local,
+                outward_local: sample.outward_local,
+                length_m: 0.006,
+                kind: NotchKind::Slit,
+                is_seam_knot: true,
+            });
+        }
+        chain
+            .notches
+            .sort_by(|x, y| x.chain_s_m.total_cmp(&y.chain_s_m));
+        Ok(chain)
+    }
+
+    impl SeamWalk {
+        /// Build a read-only seam-walk session for `seam_id` without mutating `template`.
+        pub fn new(template: &GarmentTemplate, seam_id: &str) -> Result<Self, String> {
+            let seam = template
+                .seams
+                .iter()
+                .find(|s| s.id == seam_id)
+                .ok_or_else(|| format!("Seam {seam_id} not found"))?;
+            let a_knots: Vec<f64> = seam.notches.iter().map(|n| n[0]).collect();
+            let b_knots: Vec<f64> = seam.notches.iter().map(|n| n[1]).collect();
+            let chain_a = build_chain(template, seam.side(false).collect(), false, &a_knots)?;
+            let chain_b = build_chain(
+                template,
+                seam.side(true).collect(),
+                seam.reverse_b,
+                &b_knots,
+            )?;
+            Ok(Self {
+                seam_id: seam.id.clone(),
+                chain_a,
+                chain_b,
+                seam_notches: seam.notches.clone(),
+            })
+        }
+
+        /// Knot-to-knot interval lengths and differences, matching `seam::audit::report`.
+        pub fn intervals(&self) -> Vec<WalkInterval> {
+            let knots: Vec<[f64; 2]> = std::iter::once([0., 0.])
+                .chain(self.seam_notches.iter().copied())
+                .chain(std::iter::once([1., 1.]))
+                .collect();
+            let mut out = Vec::with_capacity(knots.len().saturating_sub(1));
+            let mut cumulative = 0.0;
+            for k in knots.windows(2) {
+                let a_length_m = self.chain_a.total_length_m * (k[1][0] - k[0][0]);
+                let b_length_m = self.chain_b.total_length_m * (k[1][1] - k[0][1]);
+                let difference_m = b_length_m - a_length_m;
+                cumulative += difference_m;
+                out.push(WalkInterval {
+                    a: [k[0][0], k[1][0]],
+                    b: [k[0][1], k[1][1]],
+                    a_length_m,
+                    b_length_m,
+                    difference_m,
+                    cumulative_difference_m: cumulative,
+                });
+            }
+            out
+        }
+
+        /// Maximum 1:1 walked arclength along both sides (`min(len_a, len_b)`).
+        pub fn max_walk_m(&self) -> f64 {
+            self.chain_a.total_length_m.min(self.chain_b.total_length_m)
+        }
+
+        /// Project a board-space pointer point onto stationary side A's seam curve,
+        /// returning `(walked_m, distance_m)`.
+        pub fn project_board_point(
+            &self,
+            template: &GarmentTemplate,
+            board_pt: DVec2,
+        ) -> (f64, f64) {
+            let mut best_dist = f64::INFINITY;
+            let mut best_s = 0.0;
+            for seg in &self.chain_a.segments {
+                let mut consumed = 0.0;
+                for w in seg.points_local.windows(2) {
+                    let a = panel_to_board(template, &seg.panel_id, w[0]);
+                    let b = panel_to_board(template, &seg.panel_id, w[1]);
+                    let d = b - a;
+                    let len = d.length();
+                    if len <= 1e-15 {
+                        continue;
+                    }
+                    let t = ((board_pt - a).dot(d) / (len * len)).clamp(0., 1.);
+                    let proj = a + d * t;
+                    let dist = board_pt.distance(proj);
+                    if dist < best_dist {
+                        best_dist = dist;
+                        best_s = seg.seg_start_s + consumed + t * len;
+                    }
+                    consumed += len;
+                }
+            }
+            (best_s.clamp(0., self.max_walk_m()), best_dist)
+        }
+
+        /// Evaluate the ghost transform, transformed outline, notches, and HUD numbers
+        /// at walked arclength `walked_m` (clamped to `[0, max_walk_m]`).
+        pub fn walk(&self, template: &GarmentTemplate, walked_m: f64) -> WalkReadout {
+            let max_walk = self.max_walk_m();
+            let s = walked_m.clamp(0., max_walk);
+            let sa = self.chain_a.sample(s);
+            let sb = self.chain_b.sample(s);
+            let seg_a = &self.chain_a.segments[sa.segment_index];
+            let seg_b = &self.chain_b.segments[sb.segment_index];
+            let pos_a_board = panel_to_board(template, &seg_a.panel_id, sa.position_local);
+            let tangent_a_board = panel_dir_to_board(template, &seg_a.panel_id, sa.tangent_local);
+            let normal_a_board = panel_dir_to_board(template, &seg_a.panel_id, sa.outward_local);
+            let transform_b = GhostTransform {
+                pos_a_board,
+                tangent_a_board,
+                normal_a_board,
+                pos_b_local: sb.position_local,
+                tangent_b_local: sb.tangent_local,
+                normal_b_local: sb.outward_local,
+            };
+            let ghost_outline_board = template
+                .panels
+                .iter()
+                .find(|p| p.id == seg_b.panel_id)
+                .map(|panel| {
+                    panel_outline_local(panel)
+                        .into_iter()
+                        .map(|p| transform_b.map_point(p))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let seam_a_board: Vec<Vec<DVec2>> = self
+                .chain_a
+                .segments
+                .iter()
+                .map(|seg| {
+                    seg.points_local
+                        .iter()
+                        .map(|p| panel_to_board(template, &seg.panel_id, *p))
+                        .collect()
+                })
+                .collect();
+            let ghost_seam_b_board: Vec<Vec<DVec2>> = self
+                .chain_b
+                .segments
+                .iter()
+                .filter(|seg| seg.panel_id == seg_b.panel_id)
+                .map(|seg| {
+                    seg.points_local
+                        .iter()
+                        .map(|p| transform_b.map_point(*p))
+                        .collect()
+                })
+                .collect();
+            let notches_a_board: Vec<BoardNotch> = self
+                .chain_a
+                .notches
+                .iter()
+                .map(|n| {
+                    let base = panel_to_board(template, &n.panel_id, n.position_local);
+                    let dir = panel_dir_to_board(template, &n.panel_id, n.outward_local);
+                    BoardNotch {
+                        base,
+                        tip: base + dir * n.length_m,
+                        chain_s_m: n.chain_s_m,
+                        kind: n.kind,
+                        is_seam_knot: n.is_seam_knot,
+                    }
+                })
+                .collect();
+            let notches_b_board: Vec<BoardNotch> = self
+                .chain_b
+                .notches
+                .iter()
+                .filter(|n| n.panel_id == seg_b.panel_id)
+                .map(|n| {
+                    let base = transform_b.map_point(n.position_local);
+                    let dir = transform_b.map_dir(n.outward_local);
+                    BoardNotch {
+                        base,
+                        tip: base + dir * n.length_m,
+                        chain_s_m: n.chain_s_m,
+                        kind: n.kind,
+                        is_seam_knot: n.is_seam_knot,
+                    }
+                })
+                .collect();
+            let len_a = self.chain_a.total_length_m;
+            let len_b = self.chain_b.total_length_m;
+            WalkReadout {
+                seam_id: self.seam_id.clone(),
+                walked_m: s,
+                max_walk_m: max_walk,
+                length_a_m: len_a,
+                length_b_m: len_b,
+                remaining_a_m: (len_a - s).max(0.),
+                remaining_b_m: (len_b - s).max(0.),
+                difference_m: len_b - len_a,
+                contact_a_board: pos_a_board,
+                tangent_a_board,
+                normal_a_board,
+                panel_a_id: seg_a.panel_id.clone(),
+                edge_a: seg_a.edge_name.clone(),
+                boundary_t_a: sa.boundary_t,
+                panel_b_id: seg_b.panel_id.clone(),
+                edge_b: seg_b.edge_name.clone(),
+                boundary_t_b: sb.boundary_t,
+                transform_b,
+                ghost_outline_board,
+                ghost_seam_b_board,
+                seam_a_board,
+                notches_a_board,
+                notches_b_board,
+            }
+        }
+
+        /// Build a single undoable `Command::SetNotchPair` placing matched notches at
+        /// arclength `walked_m` on both sides of the seam.
+        pub fn matched_notch_command(
+            &self,
+            template: &GarmentTemplate,
+            walked_m: f64,
+            length_m: f64,
+            kind: NotchKind,
+        ) -> Result<Command, String> {
+            let readout = self.walk(template, walked_m);
+            let edge_a = readout
+                .edge_a
+                .ok_or_else(|| "Side A needs a named polygon boundary for a notch".to_owned())?;
+            let edge_b = readout
+                .edge_b
+                .ok_or_else(|| "Side B needs a named polygon boundary for a notch".to_owned())?;
+            let notch_a = Notch::new(readout.boundary_t_a, length_m, kind);
+            let notch_b = Notch::new(readout.boundary_t_b, length_m, kind);
+            for (panel_id, edge, notch) in [
+                (&readout.panel_a_id, &edge_a, &notch_a),
+                (&readout.panel_b_id, &edge_b, &notch_b),
+            ] {
+                let panel = template
+                    .panels
+                    .iter()
+                    .find(|p| &p.id == panel_id)
+                    .ok_or("Panel not found")?;
+                let poly = panel
+                    .polygon
+                    .as_ref()
+                    .ok_or("Notches require an editable polygon panel")?;
+                let pts = poly
+                    .closed_boundary(edge)
+                    .ok_or("Notch boundary must be an outer edge or hole rim")?;
+                markings::validate_notch(notch, markings::polyline_length(&pts))?;
+            }
+            Ok(Command::SetNotchPair {
+                panel_a: readout.panel_a_id,
+                edge_a,
+                notch_a,
+                panel_b: readout.panel_b_id,
+                edge_b,
+                notch_b,
+            })
+        }
     }
 }

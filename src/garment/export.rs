@@ -395,6 +395,37 @@ fn print_pattern_svg_validated(template: &GarmentTemplate) -> Result<String, Str
                 writeln!(out,"\" fill=\"none\" stroke=\"#555\" stroke-width=\"0.3\" stroke-dasharray=\"2 2\"><title>{}</title></polyline>",xml(&line.id)).unwrap();
             }
         }
+        let outline_m = if let Some(polygon) = &panel.polygon {
+            polygon.outer_points()?
+        } else {
+            vec![
+                DVec2::ZERO,
+                DVec2::new(panel.pattern.width, 0.0),
+                DVec2::new(panel.pattern.width, panel.pattern.height),
+                DVec2::new(0.0, panel.pattern.height),
+            ]
+        };
+        if outline_m.len() >= 3 && panel.grain_degrees.is_finite() {
+            let [ga, gb] = super::markings::grain_line(&outline_m, panel.grain_degrees);
+            let (a, b) = (ga * 1000.0, gb * 1000.0);
+            let len = a.distance(b);
+            if a.is_finite() && b.is_finite() && len > 1e-6 {
+                let dir = (b - a) / len;
+                let barb = (len * 0.12).clamp(2.5, 5.0).min(len * 0.4);
+                let rot = |v: DVec2, deg: f64| {
+                    let (s, c) = deg.to_radians().sin_cos();
+                    DVec2::new(c * v.x - s * v.y, s * v.x + c * v.y)
+                };
+                let [b1, b2] = [b + rot(-dir, 25.) * barb, b + rot(-dir, -25.) * barb];
+                let [a1, a2] = [a + rot(dir, 25.) * barb, a + rot(dir, -25.) * barb];
+                writeln!(
+                    out,
+                    "<path data-role=\"grain-line\" d=\"M {:.3} {:.3} L {:.3} {:.3} M {:.3} {:.3} L {:.3} {:.3} L {:.3} {:.3} M {:.3} {:.3} L {:.3} {:.3} L {:.3} {:.3}\" fill=\"none\" stroke=\"#1f5c7a\" stroke-width=\"0.3\"><title>Grain line</title></path>",
+                    a.x, a.y, b.x, b.y, b1.x, b1.y, b.x, b.y, b2.x, b2.y, a1.x, a1.y, a.x, a.y, a2.x, a2.y
+                )
+                .unwrap();
+            }
+        }
         out.push_str("</g>\n");
         y += h + GAP_MM;
     }

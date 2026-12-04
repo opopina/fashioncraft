@@ -215,6 +215,7 @@ graded ([grading](docs/grading.md)). Fold lines and drill holes are not carried 
 | **macOS** | The main platform, tested on Apple silicon. |
 | **Windows** | Tested on Windows 11 (x64): the installer and the full vest demo. |
 | **Linux** | Tested on Arch (Hyprland, NVIDIA). The AppImage is started on a bare Ubuntu in CI before every release. |
+| **WebAssembly** | Core drafting, interchange and single-threaded CPU VBD+OGC solver compile to `wasm32-unknown-unknown`, with JS/TS bindings (`wasm/`) and a WebGL2 browser studio (`web/`). See [WebAssembly support](docs/wasm.md). |
 
 **Physics:** the GPU simulation is the fast path, for takes too: when the body moves, the GPU finds
 contacts again within each step, so a walking leg no longer passes through the trousers. Dense
@@ -233,6 +234,15 @@ cargo run --release --locked --bin fashioncraft
 The 3D view needs a graphics adapter supported by [wgpu](https://wgpu.rs) (Metal, Vulkan or
 DirectX 12). On Linux you also need the Wayland or X11 and Vulkan libraries and
 `xdg-desktop-portal` for the file dialogs.
+
+For browsers and Node.js (WebAssembly), build `wasm/` with one command and serve `web/`:
+
+```sh
+./scripts/build-wasm.sh
+python3 -m http.server 8080 -d web
+```
+
+See [docs/wasm.md](docs/wasm.md) for prerequisites, PowerShell usage and the JavaScript/TypeScript API.
 
 ## Contributing
 

@@ -896,3 +896,10 @@ Read [OGC contracts](ogc.md) before changing the solver. Full historical reports
 ## Publication
 
 Initial publication repository: `git@github.com:erythrofr/ClothCraft.git`, branch `main`. `output/` and `target/` are ignored. The owner selected MIT; see `LICENSE`. No OGC/IPC Toolkit author code was incorporated; sources are cited in `ogc.md`. Spade remains pinned in Cargo; MakeHuman provenance is under `assets/makehuman/`. CPU CI is configured in `.github/workflows/cpu.yml`; inspect its GitHub status rather than assuming success.
+
+## WebAssembly studio
+
+See [the WebAssembly guide](wasm.md) for the offline studio and worker checks.
+FreeSewing uses the measured mannequin snapshot for drafting and placement.
+The smoke tests cover initialization, sleeve sewing, graded exports and recovery from a failed scene load.
+Aaron and Sven are partial drape drafts. DXF import brings in unsewn geometry and reports unsupported entities.

@@ -777,6 +777,11 @@ impl Conversation {
         events: &mut dyn FnMut(Event),
         stop: &dyn Fn() -> bool,
     ) -> Result<(), String> {
+        if cfg!(target_arch = "wasm32") {
+            return Err(
+                "Assistant turns require a native host and are unavailable on wasm32".into(),
+            );
+        }
         if let Some(missing) = settings.missing() {
             return Err(missing);
         }

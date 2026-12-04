@@ -74,15 +74,13 @@ impl Connection {
 }
 
 /// A fresh random token, 32 hexadecimal characters.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn new_token() -> String {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).unwrap_or_else(|_| {
         // Without the system's randomness, the clock and the process still make it unguessable
         // enough for a loopback port that only lives while the window is open.
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
+        let nanos = crate::platform::unix_timestamp_nanos();
         bytes.copy_from_slice(&(nanos ^ u128::from(std::process::id())).to_le_bytes());
     });
     bytes.iter().map(|b| format!("{b:02x}")).collect()

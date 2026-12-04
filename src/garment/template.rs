@@ -221,7 +221,7 @@ impl CutInfo {
         *self == Self::default()
     }
     pub fn validate(&self) -> Result<(), String> {
-        if self.right + self.left == 0
+        if (self.right == 0 && self.left == 0)
             || self.right > Self::MAX_COUNT
             || self.left > Self::MAX_COUNT
         {
@@ -1906,5 +1906,31 @@ impl CompiledGarment {
             .iter()
             .map(|t| energy::fiber_frame(x, t, &self.materials[t.material]))
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CutInfo;
+
+    #[test]
+    fn cutting_quantities_reject_overflowing_inputs() {
+        for (right, left) in [(u32::MAX, 1), (1, u32::MAX), (u32::MAX, u32::MAX), (0, 0)] {
+            let cut = CutInfo {
+                right,
+                left,
+                ..CutInfo::default()
+            };
+            assert!(cut.validate().unwrap_err().contains("A piece is cut"));
+        }
+        assert!(
+            CutInfo {
+                right: 0,
+                left: 1,
+                ..CutInfo::default()
+            }
+            .validate()
+            .is_ok()
+        );
     }
 }

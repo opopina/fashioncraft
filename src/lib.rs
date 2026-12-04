@@ -48,6 +48,7 @@ pub mod obj_export;
 pub mod ogc;
 pub mod pattern_import;
 pub mod picking;
+pub mod platform;
 pub mod project;
 pub mod redrape;
 /// Shared optional renderer; the numerical modules do not depend on this module.

@@ -88,11 +88,18 @@ in clean Rust from two MIT-licensed open-source projects, as planned in
   (`uma`, Joost De Cock) and with a bulge option for a pouch (`umbra`, Joost De Cock and
   Jonathan Haas), and a bikini top's cups (`bee`, designed by PrudenceRabbit, coded by
   bobgeorgethe3rd). Their part structure and proportions were read in the designs' MIT source
-  and re-expressed; no FreeSewing code, SVG or pattern file is included.
+  and re-expressed in Rust.
 - **GarmentCode** (`maria-korosteleva/GarmentCode`, MIT License, Copyright (c) 2024 Maria
   Korosteleva / ETH Zürich) — modular component interface and parametric garment program
   conventions (`bodice.py`, `sleeves.py`, `bands.py`, `collars.py`, `pants.py`, `godet.py`).
 
-No source code, pattern files or data from either project are included; the formulas were
-re-expressed for FashionCraft's measurements and coordinate conventions. No upstream human body
-meshes (such as SMPL) or non-MIT datasets are included in FashionCraft.
+These Rust drafts re-express the formulas for FashionCraft's measurements and coordinate
+conventions. No upstream human body meshes (such as SMPL) or non-MIT datasets are included.
+
+## Browser FreeSewing bundle
+
+The offline browser studio redistributes MIT-licensed JavaScript from the FreeSewing monorepo
+(Aaron, Sven, Teagan and the packages they use), plus Bezier.js and Lodash modules. Package
+versions, copyright notices and full license texts are in the served
+[third-party license file](web/vendor/THIRD_PARTY_LICENSES.txt). The pinned source inputs and
+build instructions are in [web/vendor/freesewing](web/vendor/freesewing/README.md).

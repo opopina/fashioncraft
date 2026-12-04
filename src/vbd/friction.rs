@@ -134,52 +134,49 @@ pub fn fabric_friction_terms(
         })
         .collect();
     let mut terms = vec![None; contacts.contacts.len()];
-    let found: Vec<_> = pressing
-        .par_iter()
-        .map(|&(i, mu)| {
-            let c = &contacts.contacts[i];
-            let r = contacts.radius(i, settings.contact.radius);
-            let mut gradients = [DVec3::ZERO; 4];
-            for (g, &v) in gradients.iter_mut().zip(&c.vertices[..c.count]) {
-                *g = c.block(x, v, r, k).1;
-            }
-            let gradients = &gradients[..c.count];
-            if gradients.iter().any(|g| !g.is_finite()) {
-                return None;
-            }
-            // The first side: one point, or the first edge's two ends.
-            let first = match c.kind {
-                Kind::EdgeEdge | Kind::EdgeEdgeInterior | Kind::SegmentSegment => 2,
-                _ => 1,
-            };
-            let push: DVec3 = -gradients[..first].iter().copied().sum::<DVec3>();
-            let lambda = push.length();
-            // Also rejects NaN: only a real push carries friction.
-            if lambda.is_nan() || lambda <= 1e-12 {
-                return None;
-            }
-            let normal = push / lambda;
-            let mut weights = [0.; 4];
-            let mut anchor = DVec3::ZERO;
-            for j in 0..c.count {
-                weights[j] = -gradients[j].dot(normal) / lambda;
-                anchor += start[c.vertices[j]] * weights[j];
-            }
-            Some((
-                i,
-                FrictionTerm {
-                    kind: c.kind,
-                    vertices: c.vertices,
-                    count: c.count,
-                    weights,
-                    normal,
-                    mu_lambda: mu * lambda,
-                    anchor,
-                    eps,
-                },
-            ))
-        })
-        .collect();
+    let found: Vec<_> = platform::par_map_slice(&pressing, |&(i, mu)| {
+        let c = &contacts.contacts[i];
+        let r = contacts.radius(i, settings.contact.radius);
+        let mut gradients = [DVec3::ZERO; 4];
+        for (g, &v) in gradients.iter_mut().zip(&c.vertices[..c.count]) {
+            *g = c.block(x, v, r, k).1;
+        }
+        let gradients = &gradients[..c.count];
+        if gradients.iter().any(|g| !g.is_finite()) {
+            return None;
+        }
+        // The first side: one point, or the first edge's two ends.
+        let first = match c.kind {
+            Kind::EdgeEdge | Kind::EdgeEdgeInterior | Kind::SegmentSegment => 2,
+            _ => 1,
+        };
+        let push: DVec3 = -gradients[..first].iter().copied().sum::<DVec3>();
+        let lambda = push.length();
+        // Also rejects NaN: only a real push carries friction.
+        if lambda.is_nan() || lambda <= 1e-12 {
+            return None;
+        }
+        let normal = push / lambda;
+        let mut weights = [0.; 4];
+        let mut anchor = DVec3::ZERO;
+        for j in 0..c.count {
+            weights[j] = -gradients[j].dot(normal) / lambda;
+            anchor += start[c.vertices[j]] * weights[j];
+        }
+        Some((
+            i,
+            FrictionTerm {
+                kind: c.kind,
+                vertices: c.vertices,
+                count: c.count,
+                weights,
+                normal,
+                mu_lambda: mu * lambda,
+                anchor,
+                eps,
+            },
+        ))
+    });
     for (i, term) in found.into_iter().flatten() {
         terms[i] = Some(term);
     }

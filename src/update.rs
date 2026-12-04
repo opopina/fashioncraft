@@ -355,10 +355,90 @@ fn valid_port(port: &str) -> bool {
         && matches!(port.parse::<u16>(), Ok(1..=u16::MAX))
 }
 
+fn split_http_scheme(url: &str) -> Option<(bool, &str)> {
+    if url
+        .get(..8)
+        .is_some_and(|p| p.eq_ignore_ascii_case("https://"))
+    {
+        Some((true, &url[8..]))
+    } else if url
+        .get(..7)
+        .is_some_and(|p| p.eq_ignore_ascii_case("http://"))
+    {
+        Some((false, &url[7..]))
+    } else {
+        None
+    }
+}
+
+fn strip_file_scheme(url: &str) -> Option<&str> {
+    url.get(..7)
+        .is_some_and(|p| p.eq_ignore_ascii_case("file://"))
+        .then(|| &url[7..])
+}
+
 fn url_origin(url: &str) -> Option<&str> {
-    let (scheme, rest) = url.split_once("://")?;
+    let (_, rest) = split_http_scheme(url)?;
+    let scheme_len = url.len() - rest.len();
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    Some(&url[..scheme.len() + 3 + end])
+    Some(&url[..scheme_len + end])
+}
+
+/// Normalizes RFC 3986 dot segments (`.` and `..`) in a URL path without escaping `/`.
+fn normalize_url_path(path: &str) -> String {
+    let trailing_slash = path.ends_with('/')
+        || path == "."
+        || path == ".."
+        || path.ends_with("/.")
+        || path.ends_with("/..");
+    let mut segments = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                segments.pop();
+            }
+            other => segments.push(other),
+        }
+    }
+    if segments.is_empty() {
+        "/".to_owned()
+    } else {
+        let mut out = String::with_capacity(path.len() + 1);
+        for seg in segments {
+            out.push('/');
+            out.push_str(seg);
+        }
+        if trailing_slash {
+            out.push('/');
+        }
+        out
+    }
+}
+
+fn canonicalize_http_url(url: &str) -> Option<String> {
+    if url.is_empty()
+        || url != url.trim()
+        || url.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    let (is_https, rest) = split_http_scheme(url)?;
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    if authority.is_empty() {
+        return None;
+    }
+    let scheme = if is_https { "https" } else { "http" };
+    let tail = &rest[authority_end..];
+    let suffix_at = tail.find(['?', '#']).unwrap_or(tail.len());
+    let (path, suffix) = (&tail[..suffix_at], &tail[suffix_at..]);
+    let norm_path = if path.is_empty() {
+        String::new()
+    } else {
+        normalize_url_path(path)
+    };
+    Some(format!("{scheme}://{authority}{norm_path}{suffix}"))
 }
 
 /// Validates an HTTP(S) URL with an explicit parsed authority: `Some(true)` for `https://`,
@@ -371,11 +451,7 @@ pub fn allowed_http_url(url: &str) -> Option<bool> {
     {
         return None;
     }
-    let (is_https, rest) = if let Some(rest) = url.strip_prefix("https://") {
-        (true, rest)
-    } else {
-        (false, url.strip_prefix("http://")?)
-    };
+    let (is_https, rest) = split_http_scheme(url)?;
     let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..authority_end];
     if authority.is_empty() || authority.contains('@') {
@@ -418,10 +494,12 @@ pub fn allowed_http_url(url: &str) -> Option<bool> {
     valid_host.then_some(true)
 }
 
-/// Resolves and validates a redirect target `location` from `current_url`, enforcing both
-/// allowed destination policy and no HTTPS-to-HTTP downgrades across redirect hops.
+/// Resolves, dot-normalizes, and validates a redirect target `location` from `current_url`,
+/// enforcing allowed destinations and blocking HTTPS-to-HTTP downgrades across redirect hops.
 pub fn resolve_redirect_url(current_url: &str, location: &str) -> Result<String, String> {
-    let current_https = allowed_http_url(current_url)
+    let current = canonicalize_http_url(current_url)
+        .ok_or_else(|| format!("redirect from disallowed URL {current_url:?}"))?;
+    let current_https = allowed_http_url(&current)
         .ok_or_else(|| format!("redirect from disallowed URL {current_url:?}"))?;
     let location = location.trim();
     if location.is_empty()
@@ -431,34 +509,36 @@ pub fn resolve_redirect_url(current_url: &str, location: &str) -> Result<String,
     {
         return Err(format!("redirect Location {location:?} is invalid"));
     }
-    if let Some((scheme, _)) = location.split_once(':')
-        && !scheme.eq_ignore_ascii_case("https")
-        && !scheme.eq_ignore_ascii_case("http")
+    if let Some((scheme, rest)) = location.split_once(':')
         && !location.starts_with('/')
         && !location.starts_with('?')
         && !location.starts_with('#')
+        && !scheme.is_empty()
         && scheme
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'-' || b == b'.')
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
     {
-        return Err(format!("redirect to unsupported scheme {location:?}"));
+        let is_http = scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http");
+        if !is_http || !rest.starts_with("//") {
+            return Err(format!("redirect to unsupported scheme {location:?}"));
+        }
     }
     let scheme = if current_https { "https" } else { "http" };
-    let origin = url_origin(current_url).ok_or_else(|| format!("invalid URL {current_url:?}"))?;
-    let next = if location.starts_with("https://") || location.starts_with("http://") {
+    let origin = url_origin(&current).ok_or_else(|| format!("invalid URL {current_url:?}"))?;
+    let raw_next = if split_http_scheme(location).is_some() {
         location.to_owned()
     } else if let Some(rest) = location.strip_prefix("//") {
         format!("{scheme}://{rest}")
     } else if location.starts_with('/') {
         format!("{origin}{location}")
     } else if location.starts_with('?') {
-        let base = current_url.split(['?', '#']).next().unwrap_or(current_url);
+        let base = current.split(['?', '#']).next().unwrap_or(&current);
         format!("{base}{location}")
     } else if location.starts_with('#') {
-        let base = current_url.split('#').next().unwrap_or(current_url);
+        let base = current.split('#').next().unwrap_or(&current);
         format!("{base}{location}")
     } else {
-        let path_part = current_url[origin.len()..]
+        let path_part = current[origin.len()..]
             .split(['?', '#'])
             .next()
             .unwrap_or("");
@@ -468,6 +548,8 @@ pub fn resolve_redirect_url(current_url: &str, location: &str) -> Result<String,
         };
         format!("{origin}{dir}{location}")
     };
+    let next = canonicalize_http_url(&raw_next)
+        .ok_or_else(|| format!("redirect to disallowed URL {raw_next:?}"))?;
     let next_https =
         allowed_http_url(&next).ok_or_else(|| format!("redirect to disallowed URL {next:?}"))?;
     if current_https && !next_https {
@@ -485,7 +567,7 @@ pub fn allowed_asset_url(url: &str) -> bool {
     {
         return false;
     }
-    if let Some(rest) = url.strip_prefix("file://") {
+    if let Some(rest) = strip_file_scheme(url) {
         return !rest.is_empty();
     }
     allowed_http_url(url).is_some()
@@ -882,21 +964,31 @@ pub fn now_unix() -> u64 {
 // ---------------------------------------------------------------------------------------------
 // Fetching
 
+/// Pairs a cached `ETag` with the exact final URL that supplied it so validators never cross
+/// origins or redirect targets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Validator<'a> {
+    pub url: &'a str,
+    pub etag: &'a str,
+}
+
 /// What a manifest request brought.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fetched {
     Modified {
         body: Vec<u8>,
         etag: Option<String>,
+        /// Exact final URL that supplied `etag` (may differ from the requested URL after redirects).
+        etag_url: Option<String>,
     },
-    /// The server's copy matches the `ETag` sent.
+    /// The cached validator URL answered 304 Not Modified.
     NotModified,
 }
 
 /// Where manifests and files come from: the network, local files, or a test's stand-in.
 pub trait Fetch {
-    /// The manifest at `url`, sent `If-None-Match: etag` when there is one.
-    fn manifest(&mut self, url: &str, etag: Option<&str>) -> Result<Fetched, String>;
+    /// The manifest at `url`, sending `If-None-Match` only to `validator.url` when present.
+    fn manifest(&mut self, url: &str, validator: Option<Validator<'_>>) -> Result<Fetched, String>;
     /// The file at `url` into `sink`, at most `limit` bytes.
     fn download(&mut self, url: &str, limit: u64, sink: &mut dyn Write) -> Result<(), String>;
 }
@@ -908,7 +1000,7 @@ pub struct Fetcher;
 
 /// The local path a `file://` URL or a plain path names; none for other schemes.
 fn local_path(url: &str) -> Option<PathBuf> {
-    if let Some(rest) = url.strip_prefix("file://") {
+    if let Some(rest) = strip_file_scheme(url) {
         // file:///C:/x on Windows.
         let rest = match rest.as_bytes() {
             [b'/', drive, b':', ..] if drive.is_ascii_alphabetic() => &rest[1..],
@@ -920,24 +1012,28 @@ fn local_path(url: &str) -> Option<PathBuf> {
 }
 
 impl Fetch for Fetcher {
-    fn manifest(&mut self, url: &str, etag: Option<&str>) -> Result<Fetched, String> {
+    fn manifest(&mut self, url: &str, validator: Option<Validator<'_>>) -> Result<Fetched, String> {
         if let Some(path) = local_path(url) {
             let body = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             if body.len() as u64 > MANIFEST_LIMIT {
                 return Err(format!("{}: larger than a manifest", path.display()));
             }
-            return Ok(Fetched::Modified { body, etag: None });
+            return Ok(Fetched::Modified {
+                body,
+                etag: None,
+                etag_url: None,
+            });
         }
         if allowed_http_url(url).is_none() {
             return Err(format!(
                 "URL {url:?} must use https:// (or loopback http://, file://, or a local path)"
             ));
         }
-        http_manifest(url, etag)
+        http_manifest(url, validator)
     }
 
     fn download(&mut self, url: &str, limit: u64, sink: &mut dyn Write) -> Result<(), String> {
-        if url.starts_with("file://")
+        if strip_file_scheme(url).is_some()
             && let Some(path) = local_path(url)
         {
             let file =
@@ -981,19 +1077,20 @@ fn http_agent(download: bool, https_only: bool) -> ureq::Agent {
 fn get_following_redirects(
     download: bool,
     url: &str,
-    etag: Option<&str>,
+    validator: Option<Validator<'_>>,
 ) -> Result<(String, ureq::http::Response<ureq::Body>), String> {
-    let initial_origin = url_origin(url).map(str::to_owned);
-    let mut current = url.to_owned();
+    let mut current = canonicalize_http_url(url).ok_or_else(|| {
+        format!("URL {url:?} must use https:// (or loopback http:// for local tests)")
+    })?;
     for hop in 0..=10 {
         let is_https = allowed_http_url(&current).ok_or_else(|| {
             format!("URL {current:?} must use https:// (or loopback http:// for local tests)")
         })?;
         let mut request = http_agent(download, is_https).get(&current);
-        if let Some(etag) = etag
-            && url_origin(&current) == initial_origin.as_deref()
+        if let Some(v) = validator
+            && v.url == current
         {
-            request = request.header("If-None-Match", etag);
+            request = request.header("If-None-Match", v.etag);
         }
         let response = request
             .call()
@@ -1017,11 +1114,16 @@ fn get_following_redirects(
 }
 
 #[cfg(feature = "desktop")]
-fn http_manifest(url: &str, etag: Option<&str>) -> Result<Fetched, String> {
-    let (final_url, response) = get_following_redirects(false, url, etag)?;
+fn http_manifest(url: &str, validator: Option<Validator<'_>>) -> Result<Fetched, String> {
+    let (final_url, response) = get_following_redirects(false, url, validator)?;
     let status = response.status().as_u16();
     if status == 304 {
-        return Ok(Fetched::NotModified);
+        if validator.is_some_and(|v| v.url == final_url) {
+            return Ok(Fetched::NotModified);
+        }
+        return Err(format!(
+            "{final_url}: unexpected HTTP 304 Not Modified without matching If-None-Match"
+        ));
     }
     if !(200..300).contains(&status) {
         return Err(format!("{final_url}: HTTP {status}"));
@@ -1039,7 +1141,12 @@ fn http_manifest(url: &str, etag: Option<&str>) -> Result<Fetched, String> {
         .reader()
         .read_to_end(&mut body)
         .map_err(|e| format!("{final_url}: {e}"))?;
-    Ok(Fetched::Modified { body, etag })
+    let etag_url = etag.as_ref().map(|_| final_url);
+    Ok(Fetched::Modified {
+        body,
+        etag,
+        etag_url,
+    })
 }
 
 #[cfg(feature = "desktop")]
@@ -1059,7 +1166,7 @@ fn http_download(url: &str, limit: u64, sink: &mut dyn Write) -> Result<(), Stri
 }
 
 #[cfg(not(feature = "desktop"))]
-fn http_manifest(url: &str, _etag: Option<&str>) -> Result<Fetched, String> {
+fn http_manifest(url: &str, _validator: Option<Validator<'_>>) -> Result<Fetched, String> {
     Err(format!(
         "{url}: this build has no network support (built without the desktop feature)"
     ))
@@ -1081,6 +1188,9 @@ fn http_download(url: &str, _limit: u64, _sink: &mut dyn Write) -> Result<(), St
 pub struct UpdateCache {
     pub url: String,
     pub etag: Option<String>,
+    /// Final URL that returned `etag`, scoped so `If-None-Match` and `304` never cross origins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub etag_url: Option<String>,
     /// Seconds since 1970 of the last answer from the server.
     pub checked_at: u64,
     pub manifest: Option<UpdateManifest>,
@@ -1242,15 +1352,25 @@ pub fn check(
             None,
         );
     }
-    let etag = cache.manifest.as_ref().and(cache.etag.as_deref());
-    let (status, error) = match fetch.manifest(url, etag) {
-        Ok(Fetched::Modified { body, etag }) => {
+    let validator = cache
+        .manifest
+        .as_ref()
+        .zip(cache.etag_url.as_deref())
+        .zip(cache.etag.as_deref())
+        .map(|((_, url), etag)| Validator { url, etag });
+    let (status, error) = match fetch.manifest(url, validator) {
+        Ok(Fetched::Modified {
+            body,
+            etag,
+            etag_url,
+        }) => {
             match std::str::from_utf8(&body)
                 .map_err(|_| "update.json is not UTF-8".to_owned())
                 .and_then(UpdateManifest::parse)
             {
                 Ok(manifest) => {
                     cache.manifest = Some(manifest);
+                    cache.etag_url = etag.as_ref().and(etag_url);
                     cache.etag = etag;
                     cache.checked_at = now;
                     (CheckStatus::Fetched, None)

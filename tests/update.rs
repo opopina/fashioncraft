@@ -4,7 +4,7 @@
 //! temporary files and stand-in fetchers: no network, no installed program touched.
 use fashioncraft::update::{
     self as up, CheckMode, CheckStatus, Fetch, Fetched, InstallKind, Os, ReleaseAsset, UpdateCache,
-    UpdateManifest, Version,
+    UpdateManifest, Validator, Version,
 };
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -254,8 +254,20 @@ fn update_json_reads_and_names_the_file_of_each_install() {
     );
     assert_eq!(
         up::resolve_redirect_url(
+            "https://example.invalid/channel/stable/update.json",
+            "../next.json"
+        )
+        .unwrap(),
+        "https://example.invalid/channel/next.json"
+    );
+    assert_eq!(
+        up::resolve_redirect_url("https://example.invalid/a/b/c", "./d/../../e?x=1#y").unwrap(),
+        "https://example.invalid/a/e?x=1#y"
+    );
+    assert_eq!(
+        up::resolve_redirect_url(
             "http://127.0.0.1:8765/update.json",
-            "https://objects.githubusercontent.com/file"
+            "HTTPS://objects.githubusercontent.com/a/../file"
         )
         .unwrap(),
         "https://objects.githubusercontent.com/file"
@@ -267,6 +279,7 @@ fn update_json_reads_and_names_the_file_of_each_install() {
         )
         .is_err()
     );
+    assert!(up::resolve_redirect_url("https://github.com/a", "HTTP://127.0.0.1:8765/b").is_err());
     assert!(up::resolve_redirect_url("https://github.com/a", "http://127.0.0.1:8765/b").is_err());
     assert!(
         UpdateManifest::parse("{")
@@ -278,11 +291,13 @@ fn update_json_reads_and_names_the_file_of_each_install() {
 // ---------------------------------------------------------------------------------------------
 // Checking, with a stand-in for the network
 
-/// A server that answers from memory and records what it was asked.
+/// A server that answers from memory, follows redirects through `resolve_redirect_url`, and
+/// records every hop alongside whether `If-None-Match` was sent.
 #[derive(Default)]
 struct Server {
     manifest: Option<Vec<u8>>,
     etag: Option<String>,
+    redirects: HashMap<String, String>,
     offline: bool,
     files: HashMap<String, Vec<u8>>,
     asked: Vec<(String, Option<String>)>,
@@ -290,18 +305,35 @@ struct Server {
 }
 
 impl Fetch for Server {
-    fn manifest(&mut self, url: &str, etag: Option<&str>) -> Result<Fetched, String> {
-        self.asked.push((url.into(), etag.map(str::to_owned)));
-        if self.offline {
-            return Err(format!("Could not reach {url}: connection refused"));
+    fn manifest(&mut self, url: &str, validator: Option<Validator<'_>>) -> Result<Fetched, String> {
+        let mut current = url.to_owned();
+        for _ in 0..=10 {
+            let sent = validator
+                .filter(|v| v.url == current)
+                .map(|v| v.etag.to_owned());
+            self.asked.push((current.clone(), sent.clone()));
+            if self.offline {
+                return Err(format!("Could not reach {current}: connection refused"));
+            }
+            if let Some(location) = self.redirects.get(&current) {
+                current = up::resolve_redirect_url(&current, location)?;
+                continue;
+            }
+            if sent.is_some() && sent.as_deref() == self.etag.as_deref() {
+                if !validator.is_some_and(|v| v.url == current) {
+                    return Err("unexpected 304 without matching If-None-Match".into());
+                }
+                return Ok(Fetched::NotModified);
+            }
+            let etag = self.etag.clone();
+            let etag_url = etag.as_ref().map(|_| current);
+            return Ok(Fetched::Modified {
+                body: self.manifest.clone().unwrap_or_default(),
+                etag,
+                etag_url,
+            });
         }
-        if etag.is_some() && etag == self.etag.as_deref() {
-            return Ok(Fetched::NotModified);
-        }
-        Ok(Fetched::Modified {
-            body: self.manifest.clone().unwrap_or_default(),
-            etag: self.etag.clone(),
-        })
+        Err(format!("{url}: too many redirects"))
     }
 
     fn download(&mut self, url: &str, limit: u64, sink: &mut dyn Write) -> Result<(), String> {
@@ -462,6 +494,70 @@ fn the_etag_and_the_day_long_cache_spare_the_network() {
     );
     assert_eq!(elsewhere.check_status, CheckStatus::Fetched);
     assert_eq!(server.asked[3], (other.to_owned(), None));
+
+    // When origin A redirects to origin B, the ETag is scoped to B: never sent to A or C.
+    let origin_a = "https://origin-a.invalid/update.json";
+    let origin_b = "https://origin-b.invalid/v1/update.json";
+    let origin_c = "https://origin-c.invalid/v2/update.json";
+    let redirect_cache = dir.path().join("redirect-cache.json");
+    let mut routed = Server {
+        manifest: Some(serde_json::to_vec(&manifest(&newer())).unwrap()),
+        etag: Some("\"b1\"".into()),
+        redirects: HashMap::from([(origin_a.into(), origin_b.into())]),
+        ..Default::default()
+    };
+    let hop_first = up::check(
+        origin_a,
+        &redirect_cache,
+        100,
+        CheckMode::Revalidate,
+        &installation,
+        &mut routed,
+    );
+    assert_eq!(hop_first.check_status, CheckStatus::Fetched);
+    let saved = UpdateCache::load(&redirect_cache);
+    assert_eq!(saved.url, origin_a);
+    assert_eq!(saved.etag_url.as_deref(), Some(origin_b));
+
+    routed.asked.clear();
+    let hop_reval = up::check(
+        origin_a,
+        &redirect_cache,
+        200,
+        CheckMode::Revalidate,
+        &installation,
+        &mut routed,
+    );
+    assert_eq!(hop_reval.check_status, CheckStatus::NotModified);
+    assert_eq!(
+        routed.asked,
+        vec![
+            (origin_a.into(), None),
+            (origin_b.into(), Some("\"b1\"".into())),
+        ]
+    );
+
+    // Changing A's target to C does not send B's validator to either A or C.
+    routed.asked.clear();
+    routed.etag = Some("\"c2\"".into());
+    routed.redirects.insert(origin_a.into(), origin_c.into());
+    let rerouted = up::check(
+        origin_a,
+        &redirect_cache,
+        300,
+        CheckMode::Revalidate,
+        &installation,
+        &mut routed,
+    );
+    assert_eq!(rerouted.check_status, CheckStatus::Fetched);
+    assert_eq!(
+        routed.asked,
+        vec![(origin_a.into(), None), (origin_c.into(), None)]
+    );
+    assert_eq!(
+        UpdateCache::load(&redirect_cache).etag_url.as_deref(),
+        Some(origin_c)
+    );
 }
 
 /// Offline, the check answers without an error escaping: the status says offline, the cached

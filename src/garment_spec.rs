@@ -633,6 +633,9 @@ impl Serialize for GarmentSpec {
 /// - `trench`: a coat to the knee, double-breasted with notched lapels, belted at the waist,
 ///   welt pockets, long sleeves, cotton;
 /// - `peacoat`: a hip-length coat, double-breasted with notched lapels, long sleeves, wool;
+/// - of those three, one whose spec asks for a zipped, closed or open front, another collar,
+///   raglan sleeves or a hem band is not tailored: zipped unless it says otherwise, no collar
+///   unless it says one, and neither welt pockets nor a belt added;
 /// - `jacket`: zipped, long sleeves;
 /// - `shorts`: trousers to mid-thigh; `cargo`: trousers with cargo pockets; `pants`:
 ///   trousers;
@@ -681,40 +684,43 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
         ),
         "coat" => ("jacket", [&[("length", "knee")], jacket].concat()),
         "blazer" | "trench" | "peacoat" => {
-            let mut defaults = match word.as_str() {
-                "blazer" => vec![
-                    ("length", "knee"),
-                    ("front_opening", "single_breasted"),
-                    ("collar", "lapel"),
-                    ("pockets", "welt"),
-                    ("fabric", "wool"),
-                ],
-                "trench" => vec![
-                    ("length", "knee"),
-                    ("front_opening", "double_breasted"),
-                    ("collar", "lapel"),
-                    ("pockets", "welt"),
-                    ("fabric", "cotton"),
-                ],
-                _ => vec![
-                    ("length", "hip"),
-                    ("front_opening", "double_breasted"),
-                    ("collar", "lapel"),
-                    ("fabric", "wool"),
-                ],
-            };
+            // Tailored (lapels on a buttoned front) unless the spec asks for something a
+            // tailored front is not built with: then the coat a blazer was before tailoring
+            // (zipped, no collar), with neither welts nor a belt added.
+            let given = |field: &str| map.get(field).and_then(Value::as_str).map(str::to_owned);
+            let tailored = given("front_opening")
+                .is_none_or(|f| matches!(f.as_str(), "single_breasted" | "double_breasted"))
+                && given("collar").is_none_or(|c| c == "lapel")
+                && given("sleeve_style").is_none_or(|v| v == "set_in")
+                && given("hem_band").is_none_or(|h| h == "none");
+            let length = if word == "peacoat" { "hip" } else { "knee" };
+            let fabric = if word == "trench" { "cotton" } else { "wool" };
+            let mut defaults = vec![("length", length), ("fabric", fabric)];
+            if tailored {
+                defaults.push((
+                    "front_opening",
+                    if word == "blazer" {
+                        "single_breasted"
+                    } else {
+                        "double_breasted"
+                    },
+                ));
+                defaults.push(("collar", "lapel"));
+                defaults.push(("lapel", "notched"));
+                if word != "peacoat" {
+                    defaults.push(("pockets", "welt"));
+                }
+            } else {
+                defaults.push(("front_opening", "zip"));
+                defaults.push(("collar", "none"));
+            }
             defaults.push(("straps", "long_sleeves"));
             map.insert("kind".into(), Value::String("jacket".into()));
             for (field, value) in defaults {
                 map.entry(field)
                     .or_insert_with(|| Value::String(value.into()));
             }
-            // Lapels only where the collar is a lapel; a trench's belt unless it says not.
-            if map.get("collar").and_then(Value::as_str) == Some("lapel") {
-                map.entry("lapel")
-                    .or_insert_with(|| Value::String("notched".into()));
-            }
-            if word == "trench" {
+            if tailored && word == "trench" {
                 map.entry("belt").or_insert(Value::Bool(true));
             }
             return;
@@ -1644,7 +1650,7 @@ pub fn compile(
     }
     for (given, field) in [
         (spec.lapel.is_some(), "lapel"),
-        (spec.belt.is_some(), "belt"),
+        (spec.belt == Some(true), "belt"),
     ] {
         if given && spec.kind != Kind::Jacket {
             return Err(format!(

@@ -2555,6 +2555,7 @@ impl eframe::App for Atelier {
         }
         self.drive_media3d(&ctx);
         self.home_window(&ctx);
+        self.document.dirty |= self.settings != previous_simulation;
         // After the first frame only: the check runs on a thread of its own.
         self.update_frame(&ctx);
         self.prefs_dirty |= self.prefs != previous_preferences;
@@ -2584,7 +2585,6 @@ impl eframe::App for Atelier {
                 eprintln!("UI performance report: {e}");
             }
         }
-        self.document.dirty |= self.settings != previous_simulation;
         self.document_tick(&ctx);
         self.submit(&ctx, false);
         if self.playing && !self.resting() {

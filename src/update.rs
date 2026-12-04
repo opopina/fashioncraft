@@ -349,35 +349,146 @@ fn plain_file_name(name: &str) -> bool {
         && !name.starts_with('.')
 }
 
+fn valid_port(port: &str) -> bool {
+    !port.is_empty()
+        && port.bytes().all(|b| b.is_ascii_digit())
+        && matches!(port.parse::<u16>(), Ok(1..=u16::MAX))
+}
+
+fn url_origin(url: &str) -> Option<&str> {
+    let (scheme, rest) = url.split_once("://")?;
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    Some(&url[..scheme.len() + 3 + end])
+}
+
+/// Validates an HTTP(S) URL with an explicit parsed authority: `Some(true)` for `https://`,
+/// `Some(false)` for loopback `http://` (`localhost`, `127.0.0.1`, `[::1]`), and `None`
+/// for remote `http://`, userinfo (`@`), invalid ports, unbracketed IPv6, or other schemes.
+pub fn allowed_http_url(url: &str) -> Option<bool> {
+    if url.is_empty()
+        || url != url.trim()
+        || url.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    let (is_https, rest) = if let Some(rest) = url.strip_prefix("https://") {
+        (true, rest)
+    } else {
+        (false, url.strip_prefix("http://")?)
+    };
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    if authority.is_empty() || authority.contains('@') {
+        return None;
+    }
+    if let Some(after_open) = authority.strip_prefix('[') {
+        let (ip_str, after_close) = after_open.split_once(']')?;
+        let ip: std::net::Ipv6Addr = ip_str.parse().ok()?;
+        if !is_https && ip != std::net::Ipv6Addr::LOCALHOST {
+            return None;
+        }
+        if !after_close.is_empty() {
+            let port = after_close.strip_prefix(':')?;
+            if !valid_port(port) {
+                return None;
+            }
+        }
+        return Some(is_https);
+    }
+    if authority.contains('[') || authority.contains(']') {
+        return None;
+    }
+    let (host, port_ok) = match authority.split_once(':') {
+        None => (authority, true),
+        Some((host, port)) => (host, valid_port(port)),
+    };
+    if host.is_empty() || !port_ok {
+        return None;
+    }
+    if !is_https {
+        let is_loopback = host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1";
+        return is_loopback.then_some(false);
+    }
+    let valid_host = !host.starts_with('.')
+        && !host.ends_with('.')
+        && !host.contains("..")
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.'));
+    valid_host.then_some(true)
+}
+
+/// Resolves and validates a redirect target `location` from `current_url`, enforcing both
+/// allowed destination policy and no HTTPS-to-HTTP downgrades across redirect hops.
+pub fn resolve_redirect_url(current_url: &str, location: &str) -> Result<String, String> {
+    let current_https = allowed_http_url(current_url)
+        .ok_or_else(|| format!("redirect from disallowed URL {current_url:?}"))?;
+    let location = location.trim();
+    if location.is_empty()
+        || location
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(format!("redirect Location {location:?} is invalid"));
+    }
+    if let Some((scheme, _)) = location.split_once(':')
+        && !scheme.eq_ignore_ascii_case("https")
+        && !scheme.eq_ignore_ascii_case("http")
+        && !location.starts_with('/')
+        && !location.starts_with('?')
+        && !location.starts_with('#')
+        && scheme
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'-' || b == b'.')
+    {
+        return Err(format!("redirect to unsupported scheme {location:?}"));
+    }
+    let scheme = if current_https { "https" } else { "http" };
+    let origin = url_origin(current_url).ok_or_else(|| format!("invalid URL {current_url:?}"))?;
+    let next = if location.starts_with("https://") || location.starts_with("http://") {
+        location.to_owned()
+    } else if let Some(rest) = location.strip_prefix("//") {
+        format!("{scheme}://{rest}")
+    } else if location.starts_with('/') {
+        format!("{origin}{location}")
+    } else if location.starts_with('?') {
+        let base = current_url.split(['?', '#']).next().unwrap_or(current_url);
+        format!("{base}{location}")
+    } else if location.starts_with('#') {
+        let base = current_url.split('#').next().unwrap_or(current_url);
+        format!("{base}{location}")
+    } else {
+        let path_part = current_url[origin.len()..]
+            .split(['?', '#'])
+            .next()
+            .unwrap_or("");
+        let dir = match path_part.rfind('/') {
+            Some(pos) => &path_part[..=pos],
+            None => "/",
+        };
+        format!("{origin}{dir}{location}")
+    };
+    let next_https =
+        allowed_http_url(&next).ok_or_else(|| format!("redirect to disallowed URL {next:?}"))?;
+    if current_https && !next_https {
+        return Err(format!("redirect from HTTPS to HTTP is refused: {next:?}"));
+    }
+    Ok(next)
+}
+
 /// Whether `url` uses an allowed scheme for an asset in `update.json`: `https://`,
 /// `file://`, or loopback `http://` (`localhost`, `127.0.0.1`, `[::1]`) for local tests.
 pub fn allowed_asset_url(url: &str) -> bool {
-    let url = url.trim();
-    if url.is_empty() || url.chars().any(char::is_whitespace) {
+    if url.is_empty()
+        || url != url.trim()
+        || url.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
         return false;
-    }
-    if let Some(rest) = url.strip_prefix("https://") {
-        let authority = rest.split('/').next().unwrap_or("");
-        return !authority.is_empty();
     }
     if let Some(rest) = url.strip_prefix("file://") {
         return !rest.is_empty();
     }
-    if let Some(rest) = url.strip_prefix("http://") {
-        let authority = rest.split('/').next().unwrap_or("");
-        for host in ["localhost", "127.0.0.1", "[::1]"] {
-            if authority == host {
-                return true;
-            }
-            if let Some(port) = authority
-                .strip_prefix(host)
-                .and_then(|s| s.strip_prefix(':'))
-            {
-                return !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit());
-            }
-        }
-    }
-    false
+    allowed_http_url(url).is_some()
 }
 
 impl UpdateManifest {
@@ -817,6 +928,11 @@ impl Fetch for Fetcher {
             }
             return Ok(Fetched::Modified { body, etag: None });
         }
+        if allowed_http_url(url).is_none() {
+            return Err(format!(
+                "URL {url:?} must use https:// (or loopback http://, file://, or a local path)"
+            ));
+        }
         http_manifest(url, etag)
     }
 
@@ -830,7 +946,7 @@ impl Fetch for Fetcher {
                 .map_err(|e| e.to_string())?;
             return Ok(());
         }
-        if !allowed_asset_url(url) {
+        if allowed_http_url(url).is_none() {
             return Err(format!(
                 "URL {url:?} must use https:// (or loopback/file:// for local tests)"
             ));
@@ -846,7 +962,7 @@ fn http_agent(download: bool, https_only: bool) -> ureq::Agent {
         .https_only(https_only)
         .user_agent(format!("FashionCraft/{CURRENT_VERSION} updater"))
         .timeout_connect(Some(Duration::from_secs(5)))
-        .max_redirects(10);
+        .max_redirects(0);
     let config = if download {
         // A stalled transfer ends; a slow one does not.
         config
@@ -862,20 +978,53 @@ fn http_agent(download: bool, https_only: bool) -> ureq::Agent {
 }
 
 #[cfg(feature = "desktop")]
-fn http_manifest(url: &str, etag: Option<&str>) -> Result<Fetched, String> {
-    let mut request = http_agent(false, url.starts_with("https://")).get(url);
-    if let Some(etag) = etag {
-        request = request.header("If-None-Match", etag);
+fn get_following_redirects(
+    download: bool,
+    url: &str,
+    etag: Option<&str>,
+) -> Result<(String, ureq::http::Response<ureq::Body>), String> {
+    let initial_origin = url_origin(url).map(str::to_owned);
+    let mut current = url.to_owned();
+    for hop in 0..=10 {
+        let is_https = allowed_http_url(&current).ok_or_else(|| {
+            format!("URL {current:?} must use https:// (or loopback http:// for local tests)")
+        })?;
+        let mut request = http_agent(download, is_https).get(&current);
+        if let Some(etag) = etag
+            && url_origin(&current) == initial_origin.as_deref()
+        {
+            request = request.header("If-None-Match", etag);
+        }
+        let response = request
+            .call()
+            .map_err(|e| format!("Could not reach {current}: {e}"))?;
+        let status = response.status().as_u16();
+        if matches!(status, 301 | 302 | 303 | 307 | 308) {
+            if hop == 10 {
+                return Err(format!("{url}: too many redirects"));
+            }
+            let location = response
+                .headers()
+                .get("location")
+                .and_then(|v| v.to_str().ok())
+                .ok_or_else(|| format!("{current}: redirect without a Location header"))?;
+            current = resolve_redirect_url(&current, location)?;
+            continue;
+        }
+        return Ok((current, response));
     }
-    let response = request
-        .call()
-        .map_err(|e| format!("Could not reach {url}: {e}"))?;
+    Err(format!("{url}: too many redirects"))
+}
+
+#[cfg(feature = "desktop")]
+fn http_manifest(url: &str, etag: Option<&str>) -> Result<Fetched, String> {
+    let (final_url, response) = get_following_redirects(false, url, etag)?;
     let status = response.status().as_u16();
     if status == 304 {
         return Ok(Fetched::NotModified);
     }
     if !(200..300).contains(&status) {
-        return Err(format!("{url}: HTTP {status}"));
+        return Err(format!("{final_url}: HTTP {status}"));
     }
     let etag = response
         .headers()
@@ -889,26 +1038,23 @@ fn http_manifest(url: &str, etag: Option<&str>) -> Result<Fetched, String> {
         .limit(MANIFEST_LIMIT)
         .reader()
         .read_to_end(&mut body)
-        .map_err(|e| format!("{url}: {e}"))?;
+        .map_err(|e| format!("{final_url}: {e}"))?;
     Ok(Fetched::Modified { body, etag })
 }
 
 #[cfg(feature = "desktop")]
 fn http_download(url: &str, limit: u64, sink: &mut dyn Write) -> Result<(), String> {
-    let response = http_agent(true, url.starts_with("https://"))
-        .get(url)
-        .call()
-        .map_err(|e| format!("Could not reach {url}: {e}"))?;
+    let (final_url, response) = get_following_redirects(true, url, None)?;
     let status = response.status().as_u16();
     if !(200..300).contains(&status) {
-        return Err(format!("{url}: HTTP {status}"));
+        return Err(format!("{final_url}: HTTP {status}"));
     }
     let mut reader = response
         .into_body()
         .into_with_config()
         .limit(limit.saturating_add(1))
         .reader();
-    std::io::copy(&mut reader, sink).map_err(|e| format!("{url}: {e}"))?;
+    std::io::copy(&mut reader, sink).map_err(|e| format!("{final_url}: {e}"))?;
     Ok(())
 }
 
@@ -1352,17 +1498,42 @@ pub fn team_identifier(codesign_output: &str) -> Option<String> {
     })
 }
 
-/// Reads the running bundle's Team ID from `codesign -dv` status and stderr: unsigned apps
-/// return `Ok(None)`, while unexpected `codesign` failures return `Err` to fail closed.
-pub fn running_team_identifier(codesign_ok: bool, stderr: &str) -> Result<Option<String>, String> {
+/// Reads the running bundle's Team ID from `codesign -dv` status and stderr: unsigned and
+/// ad-hoc apps return `Ok(None)`, while ambiguous diagnostics, malformed Team IDs, and errors
+/// return `Err` to fail closed.
+pub fn running_team_identifier(
+    codesign_ok: bool,
+    app: &Path,
+    stderr: &str,
+) -> Result<Option<String>, String> {
     if codesign_ok {
-        return Ok(team_identifier(stderr));
+        if let Some(team) = team_identifier(stderr) {
+            if !team.bytes().all(|b| b.is_ascii_alphanumeric()) {
+                return Err(format!(
+                    "The running app has a malformed Team ID ({team:?})"
+                ));
+            }
+            return Ok(Some(team));
+        }
+        if stderr
+            .lines()
+            .any(|line| matches!(line.trim(), "TeamIdentifier=not set" | "Signature=adhoc"))
+        {
+            return Ok(None);
+        }
+        return Err(format!(
+            "codesign returned unexpected output for {}: {}",
+            app.display(),
+            stderr.trim()
+        ));
     }
-    if stderr.contains("not signed at all") {
+    let expected_unsigned = format!("{}: code object is not signed at all", app.display());
+    if stderr.trim() == expected_unsigned {
         return Ok(None);
     }
     Err(format!(
-        "codesign could not inspect the running app: {}",
+        "codesign could not inspect {}: {}",
+        app.display(),
         stderr.trim()
     ))
 }
@@ -1383,12 +1554,14 @@ fn ps_quote(path: &Path) -> String {
 }
 
 /// The helper that installs a downloaded `.msi` once FashionCraft (`pid`) has exited, then
-/// starts it again. msiexec keeps the previous version when the install fails.
+/// starts it again. Written with a UTF-8 BOM for Windows PowerShell 5.1; aborts if `pid` is
+/// still alive after waiting. msiexec keeps the previous version when the install fails.
 pub fn msi_helper_script(pid: u32, msi: &Path, exe: &Path, log: &Path) -> String {
     format!(
-        "# FashionCraft update: install the new version once FashionCraft has closed.\r\n\
+        "\u{feff}# FashionCraft update: install the new version once FashionCraft has closed.\r\n\
          $ErrorActionPreference = 'Continue'\r\n\
          try {{ Wait-Process -Id {pid} -Timeout 600 -ErrorAction SilentlyContinue }} catch {{}}\r\n\
+         if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ exit 1 }}\r\n\
          $msi = {msi}\r\n\
          $log = {log}\r\n\
          Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ('\"' + $msi + '\"'), '/qb', '/l*v', ('\"' + $log + '\"')) -Wait\r\n\
@@ -1400,16 +1573,24 @@ pub fn msi_helper_script(pid: u32, msi: &Path, exe: &Path, log: &Path) -> String
 }
 
 /// The helper that swaps a portable folder's files for the staged ones once FashionCraft
-/// (`pid`) has exited: each file or folder it replaces is moved to `backup` first, and on any
-/// failure newly added items are removed and moved ones are put back. Then FashionCraft starts again.
+/// (`pid`) has exited: written with a UTF-8 BOM for Windows PowerShell 5.1; aborts before
+/// modifying files if `pid` is still alive after waiting. Each replaced entry moves to `backup`
+/// first, and on failure newly added entries are removed and moved ones restored, while both
+/// `staging` and `update-staging` are cleaned in `finally`.
 pub fn portable_helper_script(pid: u32, dir: &Path, staging: &Path, backup: &Path) -> String {
     format!(
-        "# FashionCraft update: swap in the new files once FashionCraft has closed.\r\n\
+        "\u{feff}# FashionCraft update: swap in the new files once FashionCraft has closed.\r\n\
          $ErrorActionPreference = 'Stop'\r\n\
          $dir = {dir}\r\n\
          $staging = {staging}\r\n\
          $backup = {backup}\r\n\
+         $outerStaging = Join-Path $dir 'update-staging'\r\n\
          try {{ Wait-Process -Id {pid} -Timeout 600 -ErrorAction SilentlyContinue }} catch {{}}\r\n\
+         if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{\r\n\
+         \x20 Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 Remove-Item -LiteralPath $outerStaging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 exit 1\r\n\
+         }}\r\n\
          Start-Sleep -Milliseconds 500\r\n\
          if (Test-Path -LiteralPath $backup) {{ Remove-Item -LiteralPath $backup -Recurse -Force }}\r\n\
          New-Item -ItemType Directory -Path $backup | Out-Null\r\n\
@@ -1426,8 +1607,6 @@ pub fn portable_helper_script(pid: u32, dir: &Path, staging: &Path, backup: &Pat
          \x20   }}\r\n\
          \x20   Move-Item -LiteralPath $item.FullName -Destination $dest -Force\r\n\
          \x20 }}\r\n\
-         \x20 Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
-         \x20 Remove-Item -LiteralPath (Join-Path $dir 'update-staging') -Recurse -Force -ErrorAction SilentlyContinue\r\n\
          }} catch {{\r\n\
          \x20 foreach ($name in $added) {{\r\n\
          \x20   $dest = Join-Path $dir $name\r\n\
@@ -1441,6 +1620,9 @@ pub fn portable_helper_script(pid: u32, dir: &Path, staging: &Path, backup: &Pat
          \x20     Move-Item -LiteralPath $saved -Destination $dest -Force -ErrorAction SilentlyContinue\r\n\
          \x20   }}\r\n\
          \x20 }}\r\n\
+         }} finally {{\r\n\
+         \x20 Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
+         \x20 Remove-Item -LiteralPath $outerStaging -Recurse -Force -ErrorAction SilentlyContinue\r\n\
          }}\r\n\
          Start-Process -FilePath (Join-Path $dir 'fashioncraft.exe')\r\n",
         dir = ps_quote(dir),
@@ -1797,7 +1979,7 @@ fn install_macos_bundle(
         .output()
         .map_err(|e| format!("codesign: {e}"))?;
     let running = String::from_utf8_lossy(&inspect.stderr);
-    if let Some(team) = running_team_identifier(inspect.status.success(), &running)? {
+    if let Some(team) = running_team_identifier(inspect.status.success(), app, &running)? {
         let (_, new) = run_tool(
             "codesign",
             &["-dv".as_ref(), "--verbose=2".as_ref(), new_app.as_os_str()],
@@ -1807,20 +1989,18 @@ fn install_macos_bundle(
                 "The new FashionCraft is not signed by the same team ({team})"
             ));
         }
-        if team.bytes().all(|b| b.is_ascii_alphanumeric()) {
-            let requirement =
-                format!("=anchor apple generic and certificate leaf[subject.OU] = \"{team}\"");
-            run_tool(
-                "codesign",
-                &[
-                    "--verify".as_ref(),
-                    "--strict".as_ref(),
-                    "-R".as_ref(),
-                    requirement.as_ref(),
-                    new_app.as_os_str(),
-                ],
-            )?;
-        }
+        let requirement =
+            format!("=anchor apple generic and certificate leaf[subject.OU] = \"{team}\"");
+        run_tool(
+            "codesign",
+            &[
+                "--verify".as_ref(),
+                "--strict".as_ref(),
+                "-R".as_ref(),
+                requirement.as_ref(),
+                new_app.as_os_str(),
+            ],
+        )?;
     }
     run_tool(
         "codesign",

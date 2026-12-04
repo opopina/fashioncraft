@@ -222,7 +222,21 @@ fn update_json_reads_and_names_the_file_of_each_install() {
     assert!(broken(&|m| m.assets[0].size = 0).contains("size"));
     assert!(broken(&|m| m.assets[0].url = "http://example.invalid/a".into()).contains("https://"));
     assert!(broken(&|m| m.assets[0].url = "/tmp/local.AppImage".into()).contains("https://"));
+    for bad_url in [
+        "https://user@example.invalid/a",
+        "https://example.invalid:0/a",
+        "https://example.invalid:65536/a",
+        "https://example.invalid:abc/a",
+        "http://::1:8000/a",
+        "http://127.0.0.1.evil.invalid/a",
+        "http://example.invalid/a",
+    ] {
+        assert!(!up::allowed_asset_url(bad_url), "{bad_url}");
+        assert!(up::allowed_http_url(bad_url).is_none(), "{bad_url}");
+    }
     for allowed in [
+        "https://example.invalid:443/a",
+        "https://[::1]:8443/a",
         "http://127.0.0.1:8765/a",
         "http://localhost:8000/a",
         "http://[::1]:8000/a",
@@ -233,6 +247,27 @@ fn update_json_reads_and_names_the_file_of_each_install() {
         m.assets[0].url = allowed.into();
         m.validate().unwrap();
     }
+    assert_eq!(
+        up::resolve_redirect_url("http://127.0.0.1:8765/a/update.json", "/b/file.AppImage")
+            .unwrap(),
+        "http://127.0.0.1:8765/b/file.AppImage"
+    );
+    assert_eq!(
+        up::resolve_redirect_url(
+            "http://127.0.0.1:8765/update.json",
+            "https://objects.githubusercontent.com/file"
+        )
+        .unwrap(),
+        "https://objects.githubusercontent.com/file"
+    );
+    assert!(
+        up::resolve_redirect_url(
+            "http://127.0.0.1:8765/update.json",
+            "http://example.invalid/evil"
+        )
+        .is_err()
+    );
+    assert!(up::resolve_redirect_url("https://github.com/a", "http://127.0.0.1:8765/b").is_err());
     assert!(
         UpdateManifest::parse("{")
             .unwrap_err()
@@ -632,6 +667,21 @@ fn local_manifests_and_files_are_read_from_disk() {
         &mut up::Fetcher,
     );
     assert_eq!(missing.check_status, CheckStatus::Offline);
+    let remote_http = up::check(
+        "http://example.invalid/update.json",
+        &cache,
+        5,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(remote_http.check_status, CheckStatus::Offline);
+    assert!(
+        remote_http
+            .error
+            .as_deref()
+            .is_some_and(|e| e.contains("https://"))
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1013,6 +1063,7 @@ fn property_lists_and_codesign_output_are_read() {
     assert!(up::plist_strings(info, "CFBundleVersion").is_empty());
 
     let signed = "Executable=/A.app/Contents/MacOS/A\nAuthority=Developer ID Application: X (ABCDE12345)\nTeamIdentifier=ABCDE12345\n";
+    let app = Path::new("/Applications/FashionCraft.app");
     assert_eq!(up::team_identifier(signed).as_deref(), Some("ABCDE12345"));
     let adhoc = "Signature=adhoc\nTeamIdentifier=not set\n";
     assert_eq!(up::team_identifier(adhoc), None);
@@ -1021,18 +1072,33 @@ fn property_lists_and_codesign_output_are_read() {
         None
     );
     assert_eq!(
-        up::running_team_identifier(true, signed)
+        up::running_team_identifier(true, app, signed)
             .unwrap()
             .as_deref(),
         Some("ABCDE12345")
     );
-    assert_eq!(up::running_team_identifier(true, adhoc).unwrap(), None);
+    assert_eq!(up::running_team_identifier(true, app, adhoc).unwrap(), None);
     assert_eq!(
-        up::running_team_identifier(false, "code object is not signed at all").unwrap(),
+        up::running_team_identifier(
+            false,
+            app,
+            "/Applications/FashionCraft.app: code object is not signed at all\n",
+        )
+        .unwrap(),
         None
     );
+    let spoofed_app = Path::new("/Users/a/not signed at all/FashionCraft.app");
     assert!(
-        up::running_team_identifier(false, "codesign: CSSMERR_TP_NOT_TRUSTED")
+        up::running_team_identifier(
+            false,
+            spoofed_app,
+            "/Users/a/not signed at all/FashionCraft.app: resource envelope is obsolete",
+        )
+        .is_err()
+    );
+    assert!(up::running_team_identifier(true, app, "TeamIdentifier=BAD\"ID\n",).is_err());
+    assert!(
+        up::running_team_identifier(false, app, "codesign: CSSMERR_TP_NOT_TRUSTED")
             .unwrap_err()
             .contains("CSSMERR_TP_NOT_TRUSTED")
     );
@@ -1050,7 +1116,10 @@ fn the_windows_helpers_wait_install_and_relaunch() {
         ),
         Path::new("C:/log.txt"),
     );
+    assert!(msi.as_bytes().starts_with(&[0xEF, 0xBB, 0xBF]));
     assert!(msi.contains("Wait-Process -Id 4242"));
+    assert!(msi.contains("if (Get-Process -Id 4242"));
+    assert!(msi.contains("exit 1"));
     assert!(msi.contains("msiexec.exe"));
     assert!(msi.contains("'/qb'"));
     // ASCII and typographic single quotes in a path are doubled inside PowerShell's single-quoted strings.
@@ -1060,9 +1129,10 @@ fn the_windows_helpers_wait_install_and_relaunch() {
     assert!(!msi.contains("D\u{2019}Angelo"));
     assert!(msi.contains("Local\u{2018}\u{2018}\u{201A}\u{201A}\u{201B}\u{201B}"));
     let wait = msi.find("Wait-Process").unwrap();
+    let abort = msi.find("Get-Process -Id 4242").unwrap();
     let install = msi.find("msiexec").unwrap();
     let relaunch = msi.rfind("Start-Process -FilePath 'C:").unwrap();
-    assert!(wait < install && install < relaunch);
+    assert!(wait < abort && abort < install && install < relaunch);
 
     let portable = up::portable_helper_script(
         7,
@@ -1070,18 +1140,25 @@ fn the_windows_helpers_wait_install_and_relaunch() {
         Path::new("D:/Tools/FashionCraft/update-staging"),
         Path::new("D:/Tools/FashionCraft/.prev"),
     );
+    assert!(portable.as_bytes().starts_with(&[0xEF, 0xBB, 0xBF]));
     assert!(portable.contains("Wait-Process -Id 7"));
+    assert!(portable.contains("if (Get-Process -Id 7"));
     assert!(portable.contains("$backup = 'D:/Tools/FashionCraft/.prev'"));
     // Each replaced item is backed up before the new one moves in, newly added items are tracked
-    // and removed on rollback, and wrapped update-staging folders are removed cleanly.
+    // and removed on rollback, and staging/update-staging cleanup runs inside finally.
     let backup = portable.find("-Destination (Join-Path $backup").unwrap();
     let move_in = portable
         .find("Move-Item -LiteralPath $item.FullName")
         .unwrap();
-    assert!(backup < move_in);
+    let catch_at = portable.rfind("} catch {").unwrap();
+    let finally_at = portable.find("} finally {").unwrap();
+    let cleanup = portable
+        .rfind("Remove-Item -LiteralPath $outerStaging")
+        .unwrap();
+    assert!(
+        backup < move_in && move_in < catch_at && catch_at < finally_at && finally_at < cleanup
+    );
     assert!(portable.contains("$added += $item.Name"));
-    assert!(portable.contains("Join-Path $dir 'update-staging'"));
-    assert!(portable.contains("} catch {"));
     assert!(portable.contains("foreach ($name in $added)"));
     assert!(portable.contains("Move-Item -LiteralPath $saved"));
     assert!(portable.trim_end().ends_with("'fashioncraft.exe')"));

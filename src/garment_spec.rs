@@ -2318,17 +2318,23 @@ fn details(
     Ok(())
 }
 
-/// The fabric preset a spec names: a preset's id, or a cloth cut from one (satin, charmeuse,
-/// chiffon, crepe, georgette and organza from silk; a knit from jersey; Lycra and spandex from
-/// stretch).
-fn preset_named(name: &str) -> Result<&'static crate::fabrics::FabricPreset, String> {
+/// The preset id a spec's fabric name is cut from: a preset's own id, or a cloth cut from one
+/// (satin, charmeuse, chiffon, crepe, georgette and organza from silk; a knit from jersey;
+/// Lycra, spandex and elastane from stretch). Lower case; unknown names come back as given.
+pub fn fabric_preset_id(name: &str) -> String {
     let lower = name.trim().to_lowercase();
-    let id = match lower.as_str() {
-        "satin" | "charmeuse" | "chiffon" | "crepe" | "georgette" | "organza" => "silk",
-        "knit" => "jersey",
-        "lycra" | "spandex" | "elastane" => "stretch",
-        other => other,
-    };
+    match lower.as_str() {
+        "satin" | "charmeuse" | "chiffon" | "crepe" | "georgette" | "organza" => "silk".into(),
+        "knit" => "jersey".into(),
+        "lycra" | "spandex" | "elastane" => "stretch".into(),
+        _ => lower,
+    }
+}
+
+/// The fabric preset a spec names ([`fabric_preset_id`]).
+fn preset_named(name: &str) -> Result<&'static crate::fabrics::FabricPreset, String> {
+    let id = fabric_preset_id(name);
+    let id = id.as_str();
     crate::fabrics::PRESETS
         .iter()
         .find(|p| p.id == id)

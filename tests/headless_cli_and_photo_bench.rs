@@ -665,7 +665,192 @@ fn the_last_good_spec_is_scored_and_soft_fields_count_apart() {
     // No spec at all: nothing is credited.
     let none = photo_bench::score_case(&pb08, &spec_run(vec![], "I cannot."), None);
     assert_eq!(none.correct, 0);
-    assert!(none.spec.is_none() && none.soft.is_empty());
+    assert!(none.spec.is_none());
+}
+
+#[test]
+fn a_run_without_a_spec_fails_its_soft_fields_too() {
+    // A failed garment_spec call is a call: the reading scored is its arguments. A run with no
+    // call at all has no reading, and its soft fields count as wrong, not left out.
+    let pb08 = case("pb08-bomber");
+    let none = photo_bench::score_case(
+        &pb08,
+        &spec_run(vec![("scene_summary", json!({}), false)], "No."),
+        None,
+    );
+    let soft: Vec<(&str, bool)> = none
+        .soft
+        .iter()
+        .map(|f| (f.field.as_str(), f.correct))
+        .collect();
+    assert_eq!(soft, [("color", false), ("fabric", false)]);
+    let good = spec_run(
+        vec![(
+            "garment_spec",
+            json!({"kind": "bomber", "fabric": "nylon", "color_rgb": [20, 20, 20]}),
+            false,
+        )],
+        "",
+    );
+    let report = photo_bench::report(
+        "transcripts",
+        None,
+        vec![photo_bench::score_case(&pb08, &good, None), none],
+    );
+    assert_eq!(
+        (report.soft["fabric"].correct, report.soft["fabric"].total),
+        (1, 2)
+    );
+    assert_eq!(
+        (report.soft["color"].correct, report.soft["color"].total),
+        (1, 2)
+    );
+    assert_eq!(report.soft["color"].accuracy, 0.5);
+}
+
+#[test]
+fn fabric_names_score_as_garment_spec_cuts_them() {
+    for (fabric, preset) in [
+        ("lycra", "stretch"),
+        ("Spandex", "stretch"),
+        ("elastane", "stretch"),
+        ("knit", "jersey"),
+        ("georgette", "silk"),
+        ("organza", "silk"),
+        ("satin", "silk"),
+        ("wool", "wool"),
+    ] {
+        assert_eq!(photo_bench::fabric_preset(fabric), preset, "{fabric}");
+        assert_eq!(
+            fashioncraft::garment_spec::fabric_preset_id(fabric),
+            preset,
+            "the builder's own reading of {fabric}"
+        );
+        let args = json!({"kind": "dress", "fabric": fabric});
+        assert!(
+            photo_bench::score_field(&args, "fabric", &[json!(preset)]).correct,
+            "{fabric} scores as {preset}"
+        );
+    }
+    // pb06 expects stretch or jersey: a model writing lycra or knit reads it right.
+    let pb06 = case("pb06-leotard");
+    for fabric in ["lycra", "knit"] {
+        let run = spec_run(
+            vec![(
+                "garment_spec",
+                json!({"kind": "bodysuit", "fabric": fabric}),
+                false,
+            )],
+            "",
+        );
+        let score = photo_bench::score_case(&pb06, &run, None);
+        assert!(
+            score.soft.iter().any(|f| f.field == "fabric" && f.correct),
+            "{fabric}: {:?}",
+            score.soft
+        );
+    }
+}
+
+#[test]
+fn open_attachment_opens_only_attached_files() {
+    let dir = tempfile::tempdir().unwrap();
+    // A picture on the disk that was never attached.
+    let stray = dir.path().join("private.png");
+    image::RgbImage::from_pixel(4, 4, image::Rgb([200, 10, 10]))
+        .save(&stray)
+        .unwrap();
+    let mut session =
+        HeadlessSession::empty(mannequin(), options(dir.path(), 0.)).expect("a session");
+    for name in [
+        stray.to_string_lossy().into_owned(),
+        "private.png".to_owned(),
+        "../private.png".to_owned(),
+    ] {
+        let refused = call(&mut session, 1, "open_attachment", json!({"name": name}));
+        assert!(refused.is_error, "{name} must not open");
+        assert!(
+            refused.joined_text().contains("No attached file"),
+            "{}",
+            refused.joined_text()
+        );
+        assert!(
+            !refused
+                .content
+                .iter()
+                .any(|c| matches!(c, Content::Image { .. })),
+            "no picture comes back"
+        );
+    }
+    // The attached one opens, by its name or its listed path.
+    let attached = root().join("evals/photo-bench/photos/pb05-pencil-skirt.jpg");
+    for name in [
+        "pb05-pencil-skirt.jpg".to_owned(),
+        attached.to_string_lossy().into_owned(),
+    ] {
+        let opened = call(&mut session, 2, "open_attachment", json!({"name": name}));
+        assert!(!opened.is_error, "{}", opened.joined_text());
+    }
+}
+
+#[test]
+fn case_files_stay_inside_their_folder_and_ids_name_plain_files() {
+    use fashioncraft::agent_eval::contained_path;
+    for bad in [
+        "../secret.jpg",
+        "photos/../../secret.jpg",
+        "/etc/passwd",
+        "",
+    ] {
+        assert!(contained_path(Path::new(bad)).is_err(), "{bad}");
+    }
+    for good in ["photos/pb01.jpg", "a.png", "./photos/x.jpg"] {
+        assert!(contained_path(Path::new(good)).is_ok(), "{good}");
+    }
+    #[cfg(windows)]
+    assert!(contained_path(Path::new("C:\\secret.jpg")).is_err());
+
+    // A bench case whose photo escapes is refused when the file is read.
+    let dir = tempfile::tempdir().unwrap();
+    let mut raw: Value =
+        serde_json::from_str(&std::fs::read_to_string(cases_path()).unwrap()).unwrap();
+    for (field, value) in [
+        ("photo", json!("../outside.jpg")),
+        ("photo", json!("/tmp/outside.jpg")),
+        ("id", json!("../../escape")),
+        ("id", json!("sub/case")),
+        ("id", json!(".hidden")),
+    ] {
+        let original = raw["cases"][0][field].clone();
+        raw["cases"][0][field] = value.clone();
+        let path = dir.path().join("cases.json");
+        std::fs::write(&path, raw.to_string()).unwrap();
+        let read = photo_bench::load(&path);
+        assert!(read.is_err(), "{field} {value} must be refused");
+        raw["cases"][0][field] = original;
+    }
+    // Transcript files are named by plain ids only.
+    assert!(photo_bench::transcript_name("pb01-slip-dress").is_ok());
+    for id in ["../x", "a/b", "a\\b", ".x", "c:d", ""] {
+        assert!(photo_bench::transcript_name(id).is_err(), "{id}");
+        assert!(
+            photo_bench::read_transcript(dir.path(), id).is_err(),
+            "{id}"
+        );
+    }
+
+    // An assistant case's attachments, likewise.
+    let case = |attachments: Value| -> fashioncraft::agent_eval::Case {
+        serde_json::from_value(json!({
+            "id": "c", "prompt": "x", "attachments": attachments, "checks": []
+        }))
+        .unwrap()
+    };
+    assert!(case(json!(["photos/a.jpg"])).check_files().is_ok());
+    assert!(case(json!([])).check_files().is_ok());
+    for bad in ["../a.jpg", "/abs/a.jpg"] {
+        assert!(case(json!([bad])).check_files().is_err(), "{bad}");
+    }
 }
 
 #[test]

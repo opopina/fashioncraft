@@ -356,7 +356,8 @@ answers have the window's shapes, because the tools reuse `agent_ops`, `agent_ch
 - `screenshot`, `check_garment` with `view` and `camera` with `screenshot` come from a software
   rasterizer (`agent_headless/raster.rs`): orthographic, flat-shaded, 640 × 960, no textures.
 - `command_list` and `command_run` cover undo, redo, `simulation.reset` and the `view.*` turns.
-- `open_attachment` opens a picture given with `--attach` (or a picture's path) as an image.
+- `open_attachment` opens a picture given with `--attach` as an image, and only those: like the
+  window, it never reads other files on the disk.
 - `save_project` and `export_garment` (`obj`, `glb`) write to `--documents` (Documents/FashionCraft
   by default). Avatars from `set_avatar` and `avatar_maker` are made in a temporary folder, their
   shape only (no skin or hair). `set_pose` and `pose_joints` pose at once, not gradually.
@@ -565,8 +566,9 @@ and every failed check, `report.json` keeps the transcripts. `FASHIONCRAFT_ASSIS
 runs only the cases whose ids contain those words. A run spends the provider's usage (about 20
 conversations), so run it in a copy with its own `HOME`, never in a window with unsaved work.
 
-Cases may carry `attachments`, files sent with the prompt as a person attaches them (relative to
-the cases file); old case files without the field read as before.
+Cases may carry `attachments`, files sent with the prompt as a person attaches them, relative to
+the cases file and inside its folder (no `..`, root or drive: `agent_eval::contained_path`); old
+case files without the field read as before.
 
 ### The photo bench
 

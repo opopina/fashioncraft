@@ -1228,11 +1228,10 @@ impl HeadlessSession {
                 break;
             }
         }
-        // A run cut short mid-ramp still leaves the full stiffness for the next one: the
-        // scene's garment was never scaled.
-        if self.simulation_error.is_none() || stopped == "on an error" {
-            self.scene.state = state;
-        }
+        // `VbdSolver::step` commits a state only after a finite step, so after an error `state`
+        // is the last good one and is kept. A run cut short mid-ramp still leaves the full
+        // stiffness for the next one: the scene's garment was never scaled.
+        self.scene.state = state;
         self.scene.garment = full;
         self.dirty = true;
         let run = json!({
@@ -1884,8 +1883,10 @@ impl HeadlessSession {
         Err(last)
     }
 
-    /// open_attachment: an attached picture (by its file name, or a path to a picture), as an
-    /// image the model can look at.
+    /// open_attachment: a picture the session was given as attached (`HeadlessOptions::
+    /// attachments`), by its file name or its listed path, as an image the model can look at.
+    /// Only those files: a model cannot read other pictures on the disk through it, as in the
+    /// window, where only the files the person attached open.
     fn open_attachment(&mut self, args: &Value) -> Result<ToolResult, String> {
         let name = args
             .get("name")
@@ -1901,11 +1902,6 @@ impl HeadlessSession {
                     || p.to_string_lossy() == name
             })
             .cloned()
-            .or_else(|| {
-                let p = PathBuf::from(name);
-                (p.is_file() && agent_build::has_extension(&p, &agent_build::GRAPHIC_EXTENSIONS))
-                    .then_some(p)
-            })
             .ok_or_else(|| {
                 let names: Vec<String> = self
                     .options

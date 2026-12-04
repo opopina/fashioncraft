@@ -70,18 +70,42 @@ pub struct BenchCase {
     pub image_prompt: Option<String>,
 }
 
-/// Reads the cases file; photo paths become relative to the working directory.
+/// Reads the cases file. Each case is checked ([`check_case`]): its photo must stay inside the
+/// cases file's folder and its id must be a plain file name; photo paths then become relative
+/// to the working directory.
 pub fn load(path: &Path) -> Result<Bench, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut bench: Bench =
+    let bench: Bench =
         serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let folder = path.parent().unwrap_or(Path::new("."));
+    resolve(bench, folder).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// A case's id (it names its transcript file) and photo (relative, inside the cases folder:
+/// no `..`, root or drive prefix), checked before anything reads or writes a file for it.
+pub fn check_case(case: &BenchCase) -> Result<(), String> {
+    transcript_name(&case.id)?;
+    crate::agent_eval::contained_path(&case.photo)
+        .map_err(|e| format!("case {}: photo {e}", case.id))
+}
+
+/// Checks every case and puts its photo in `folder`, the cases file's folder.
+pub fn resolve(mut bench: Bench, folder: &Path) -> Result<Bench, String> {
     for case in &mut bench.cases {
-        if case.photo.is_relative() {
-            case.photo = folder.join(&case.photo);
-        }
+        check_case(case)?;
+        case.photo = folder.join(&case.photo);
     }
     Ok(bench)
+}
+
+/// The transcript file of case `id`: `<id>.json`, the id a plain file name
+/// ([`crate::agent::plain_name`]: no folders, no leading dot).
+pub fn transcript_name(id: &str) -> Result<String, String> {
+    let name = crate::agent::plain_name(id).map_err(|e| format!("case id: {e}"))?;
+    if name != id {
+        return Err(format!("case id '{id}' has surrounding spaces"));
+    }
+    Ok(format!("{name}.json"))
 }
 
 /// What the model under test receives for a case: the request, and the picture attached.
@@ -157,12 +181,10 @@ pub fn resolved(args: &Value) -> Map<String, Value> {
     map
 }
 
-/// The fabric presets a fabric name is cut from: satin, charmeuse, chiffon and crepe are silk.
+/// The preset a fabric name is cut from, as `garment_spec` builds it
+/// ([`garment_spec::fabric_preset_id`]: satin is silk, a knit jersey, Lycra stretch…).
 pub fn fabric_preset(name: &str) -> String {
-    match normal(name).as_str() {
-        "satin" | "charmeuse" | "chiffon" | "crepe" => "silk".into(),
-        other => other.into(),
-    }
+    normal(&garment_spec::fabric_preset_id(name))
 }
 
 /// `garment_spec`'s own default of `field` for a resolved spec `map` that leaves it out:
@@ -511,33 +533,39 @@ fn share(correct: usize, total: usize) -> f64 {
 /// Scores one run of `case`.
 pub fn score_case(case: &BenchCase, run: &Transcript, health: Option<Value>) -> CaseScore {
     let spec = last_garment_spec(run);
-    // No spec: every field is read off an empty call, so it fails unless it is a default…
-    // and the kind is dress, which only a dress case accepts. A run without a spec scores
-    // nothing it did not say.
+    // No garment_spec was built: there is no reading, so every expected field and every soft
+    // field fails (and counts in the totals, so a run that builds nothing cannot raise the soft
+    // accuracy by leaving them out).
+    let missing = |field: &str, expected: Vec<Value>| FieldScore {
+        field: field.to_owned(),
+        expected,
+        value: Value::Null,
+        source: Source::Default,
+        correct: false,
+    };
     let fields: Vec<FieldScore> = case
         .expected
         .iter()
         .map(|(field, expected)| match &spec {
             Some(args) => score_field(args, field, expected),
-            None => FieldScore {
-                field: field.clone(),
-                expected: expected.clone(),
-                value: Value::Null,
-                source: Source::Default,
-                correct: false,
-            },
+            None => missing(field, expected.clone()),
         })
         .collect();
-    let mut soft = Vec::new();
-    if let Some(args) = &spec {
-        for (field, wanted) in &case.soft {
-            match (field.as_str(), wanted) {
-                ("color", Value::String(label)) => soft.push(score_colour(args, label)),
-                (f, Value::Array(list)) => soft.push(score_field(args, f, list)),
-                (f, v) => soft.push(score_field(args, f, std::slice::from_ref(v))),
+    let soft: Vec<FieldScore> = case
+        .soft
+        .iter()
+        .map(|(field, wanted)| {
+            let list = match wanted {
+                Value::Array(list) => list.clone(),
+                v => vec![v.clone()],
+            };
+            match (&spec, field.as_str(), wanted) {
+                (None, f, _) => missing(f, list),
+                (Some(args), "color", Value::String(label)) => score_colour(args, label),
+                (Some(args), f, _) => score_field(args, f, &list),
             }
-        }
-    }
+        })
+        .collect();
     let correct = fields.iter().filter(|f| f.correct).count();
     let total = fields.len();
     CaseScore {
@@ -844,7 +872,7 @@ pub fn verify_cases(cases: &[BenchCase], avatar: &Path, options: &HeadlessOption
 /// A saved run: `<dir>/<case id>.json` holding a transcript (`calls`, `reply`, `failure`), or
 /// an object with one under `transcript`.
 pub fn read_transcript(dir: &Path, id: &str) -> Result<Transcript, String> {
-    let path = dir.join(format!("{id}.json"));
+    let path = dir.join(transcript_name(id)?);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let value: Value =
         serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -969,10 +997,10 @@ pub fn run_live(
     let mut scores = Vec::new();
     for case in cases {
         let (run, health) = run_live_case(case, settings, transport, avatar, options);
-        if let Some(dir) = save {
+        if let (Some(dir), Ok(name)) = (save, transcript_name(&case.id)) {
             let _ = std::fs::create_dir_all(dir);
             let _ = std::fs::write(
-                dir.join(format!("{}.json", case.id)),
+                dir.join(name),
                 serde_json::to_string_pretty(&run).unwrap_or_default(),
             );
         }

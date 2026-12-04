@@ -80,13 +80,19 @@ them. Never `expected`, `soft`, `notes`, `target` or `image_prompt` (`photo_benc
   polo's hip length, a dress's darted bodice). It is correct only when that value is listed.
 - `slit.position` reads the slit's position (or its `side`); `style_cuts.count_min` passes with
   at least that many style cuts.
-- `soft` fields are scored apart: `fabric` like a field (satin, charmeuse, chiffon and crepe are
-  silk), `color` by `color_rgb` within CIE76 ΔE 35 of a reference for the colour named
+- `soft` fields are scored apart: `fabric` like a field (as `garment_spec` cuts them: satin,
+  charmeuse, chiffon, crepe, georgette and organza are silk, a knit is jersey, Lycra, spandex
+  and elastane are stretch), `color` by `color_rgb` within CIE76 ΔE 35 of a reference for the colour named
   (`photo_bench::COLOURS`; the garment's off-white when no colour is given).
 - `must_mention`: each group matches when the reply contains one of its words.
 - The report gives each case's share of correct fields, each field's accuracy over the cases,
   the soft fields, the `must_mention` groups, and the simulation health of what was built
   headless: the check's verdict, cloth inside the body and the worst 9-zone comfort zone.
 
-`evals/assistant` cases may carry `attachments` too (files sent with the prompt, relative to the
-cases file); the window's evaluation attaches them as a person would.
+**Containment:** a case's `photo` (and an `evals/assistant` case's `attachments`) must be a
+relative path inside the cases file's folder, without `..`, a root or a drive; a case `id` must
+be a plain file name, since it names the case's transcript file. A cases file that breaks either
+rule is refused before anything is read or sent.
+
+`evals/assistant` cases may carry `attachments` too (files sent with the prompt); the window's
+evaluation attaches them as a person would.

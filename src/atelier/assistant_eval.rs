@@ -163,19 +163,19 @@ impl Atelier {
             .parent()
             .map(std::path::Path::to_path_buf)
             .unwrap_or_default();
+        // …and stay inside its folder (agent_eval::contained_path).
         let cases: Vec<Case> = suite
             .cases
             .into_iter()
             .filter(|c| only.is_empty() || only.iter().any(|w| c.id.contains(w.as_str())))
             .map(|mut c| {
+                c.check_files().map_err(|e| format!("{path}: {e}"))?;
                 for a in &mut c.attachments {
-                    if a.is_relative() {
-                        *a = folder.join(&*a);
-                    }
+                    *a = folder.join(&*a);
                 }
-                c
+                Ok(c)
             })
-            .collect();
+            .collect::<Result<_, String>>()?;
         if cases.is_empty() {
             return Err("no case to run".into());
         }

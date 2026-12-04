@@ -384,39 +384,46 @@ fn url_origin(url: &str) -> Option<&str> {
     Some(&url[..scheme_len + end])
 }
 
-/// Normalizes RFC 3986 dot segments (`.` and `..`) in a URL path without escaping `/`.
-fn normalize_url_path(path: &str) -> String {
-    let trailing_slash = path.ends_with('/')
-        || path == "."
-        || path == ".."
-        || path.ends_with("/.")
-        || path.ends_with("/..");
-    let mut segments = Vec::new();
-    for part in path.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                segments.pop();
+/// Removes `.` and `..` path segments per RFC 3986 section 5.2.4 while preserving empty
+/// (`//`) segments and trailing slashes verbatim.
+fn remove_dot_segments(path: &str) -> String {
+    let mut input = path;
+    let mut output = String::with_capacity(path.len());
+    while !input.is_empty() {
+        if let Some(rest) = input.strip_prefix("../") {
+            input = rest;
+        } else if let Some(rest) = input.strip_prefix("./") {
+            input = rest;
+        } else if input.starts_with("/./") {
+            input = &input[2..];
+        } else if input == "/." {
+            input = "/";
+        } else if input.starts_with("/../") || input == "/.." {
+            input = if input.len() > 3 { &input[3..] } else { "/" };
+            if let Some(pos) = output.rfind('/') {
+                output.truncate(pos);
+            } else {
+                output.clear();
             }
-            other => segments.push(other),
+        } else if input == "." || input == ".." {
+            input = "";
+        } else {
+            let seg_end = if let Some(after_slash) = input.strip_prefix('/') {
+                1 + after_slash.find('/').unwrap_or(after_slash.len())
+            } else {
+                input.find('/').unwrap_or(input.len())
+            };
+            output.push_str(&input[..seg_end]);
+            input = &input[seg_end..];
         }
     }
-    if segments.is_empty() {
-        "/".to_owned()
-    } else {
-        let mut out = String::with_capacity(path.len() + 1);
-        for seg in segments {
-            out.push('/');
-            out.push_str(seg);
-        }
-        if trailing_slash {
-            out.push('/');
-        }
-        out
-    }
+    output
 }
 
-fn canonicalize_http_url(url: &str) -> Option<String> {
+/// Canonicalizes an HTTP(S) URL by lowercasing scheme and authority, normalizing RFC 3986 dot
+/// segments while keeping empty segments intact, defaulting an empty path to `/`, and stripping
+/// any `#fragment`.
+pub fn canonicalize_http_url(url: &str) -> Option<String> {
     if url.is_empty()
         || url != url.trim()
         || url.chars().any(|c| c.is_whitespace() || c.is_control())
@@ -425,20 +432,26 @@ fn canonicalize_http_url(url: &str) -> Option<String> {
     }
     let (is_https, rest) = split_http_scheme(url)?;
     let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let authority = &rest[..authority_end];
-    if authority.is_empty() {
+    if authority_end == 0 {
         return None;
     }
     let scheme = if is_https { "https" } else { "http" };
+    let authority = rest[..authority_end].to_ascii_lowercase();
     let tail = &rest[authority_end..];
-    let suffix_at = tail.find(['?', '#']).unwrap_or(tail.len());
-    let (path, suffix) = (&tail[..suffix_at], &tail[suffix_at..]);
+    let without_fragment = tail.split('#').next().unwrap_or(tail);
+    let query_at = without_fragment.find('?').unwrap_or(without_fragment.len());
+    let (path, query) = (&without_fragment[..query_at], &without_fragment[query_at..]);
     let norm_path = if path.is_empty() {
-        String::new()
+        "/".to_owned()
     } else {
-        normalize_url_path(path)
+        let normalized = remove_dot_segments(path);
+        if normalized.is_empty() {
+            "/".to_owned()
+        } else {
+            normalized
+        }
     };
-    Some(format!("{scheme}://{authority}{norm_path}{suffix}"))
+    Some(format!("{scheme}://{authority}{norm_path}{query}"))
 }
 
 /// Validates an HTTP(S) URL with an explicit parsed authority: `Some(true)` for `https://`,
@@ -1335,14 +1348,15 @@ pub fn check(
     installation: &Installation,
     fetch: &mut dyn Fetch,
 ) -> UpdateCheck {
+    let cache_key = canonicalize_http_url(url).unwrap_or_else(|| url.to_owned());
     let mut cache = UpdateCache::load(cache_path);
-    if cache.url != url {
+    if cache.url != cache_key {
         cache = UpdateCache {
-            url: url.into(),
+            url: cache_key.clone(),
             ..Default::default()
         };
     }
-    if mode == CheckMode::Automatic && cache.fresh(url, now) {
+    if mode == CheckMode::Automatic && cache.fresh(&cache_key, now) {
         return UpdateCheck::from_manifest(
             cache.manifest,
             installation,

@@ -241,6 +241,7 @@ fn update_json_reads_and_names_the_file_of_each_install() {
         "http://localhost:8000/a",
         "http://[::1]:8000/a",
         "file:///tmp/a",
+        "FILE:///tmp/a",
     ] {
         assert!(up::allowed_asset_url(allowed), "{allowed}");
         let mut m = manifest("0.2.7");
@@ -261,8 +262,45 @@ fn update_json_reads_and_names_the_file_of_each_install() {
         "https://example.invalid/channel/next.json"
     );
     assert_eq!(
+        up::resolve_redirect_url(
+            "https://example.invalid/channel//v1/../update.json",
+            "./manifest.json"
+        )
+        .unwrap(),
+        "https://example.invalid/channel//manifest.json"
+    );
+    assert_eq!(
+        up::canonicalize_http_url("https://example.invalid/channel//update.json").as_deref(),
+        Some("https://example.invalid/channel//update.json")
+    );
+    assert_eq!(
+        up::resolve_redirect_url("https://example.invalid/a//b/d", "../c").unwrap(),
+        "https://example.invalid/a//c"
+    );
+    assert_eq!(
+        up::resolve_redirect_url("https://example.invalid/a//b", "../c").unwrap(),
+        "https://example.invalid/a/c"
+    );
+    assert_eq!(
         up::resolve_redirect_url("https://example.invalid/a/b/c", "./d/../../e?x=1#y").unwrap(),
-        "https://example.invalid/a/e?x=1#y"
+        "https://example.invalid/a/e?x=1"
+    );
+    assert_eq!(
+        up::resolve_redirect_url("https://example.invalid/channel/update.json?v=1", "#sec")
+            .unwrap(),
+        "https://example.invalid/channel/update.json?v=1"
+    );
+    assert_eq!(
+        up::resolve_redirect_url(
+            "https://example.invalid/channel/update.json?v=1",
+            "?v=2#frag"
+        )
+        .unwrap(),
+        "https://example.invalid/channel/update.json?v=2"
+    );
+    assert_eq!(
+        up::resolve_redirect_url("http://127.0.0.1:8765/a", "//127.0.0.1:8765/b/../c#top").unwrap(),
+        "http://127.0.0.1:8765/c"
     );
     assert_eq!(
         up::resolve_redirect_url(
@@ -306,7 +344,7 @@ struct Server {
 
 impl Fetch for Server {
     fn manifest(&mut self, url: &str, validator: Option<Validator<'_>>) -> Result<Fetched, String> {
-        let mut current = url.to_owned();
+        let mut current = up::canonicalize_http_url(url).unwrap_or_else(|| url.to_owned());
         for _ in 0..=10 {
             let sent = validator
                 .filter(|v| v.url == current)
@@ -732,6 +770,7 @@ fn local_manifests_and_files_are_read_from_disk() {
     let cache = dir.path().join("session").join(up::CACHE_FILE);
     for url in [
         format!("file://{}", json.display()),
+        format!("FILE://{}", json.display()),
         json.display().to_string(),
     ] {
         let result = up::check(
@@ -751,9 +790,18 @@ fn local_manifests_and_files_are_read_from_disk() {
         assert!(result.update_available);
         assert_eq!(result.asset.as_ref(), Some(&release));
     }
+    let mut upper_release = release.clone();
+    upper_release.url = format!("FILE://{}", file.display());
     let downloaded =
         up::download_verified(&release, &dir.path().join("updates"), &mut up::Fetcher).unwrap();
     assert_eq!(std::fs::read(downloaded).unwrap(), data);
+    let upper_downloaded = up::download_verified(
+        &upper_release,
+        &dir.path().join("updates-upper"),
+        &mut up::Fetcher,
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(upper_downloaded).unwrap(), data);
     let missing = up::check(
         "file:///no/such/update.json",
         &cache,
@@ -1373,4 +1421,298 @@ fn the_portable_zip_is_staged_and_escapes_are_refused() {
             .unwrap_err()
             .contains("not a zip")
     );
+}
+
+#[cfg(feature = "desktop")]
+#[test]
+fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
+    use std::io::{BufRead, BufReader};
+    use std::net::TcpListener;
+    use std::thread;
+    use std::time::Duration;
+
+    #[derive(Debug, Clone)]
+    struct RecordedReq {
+        target: String,
+        if_none_match: Option<String>,
+    }
+
+    #[derive(Clone)]
+    struct HttpReply {
+        status: &'static str,
+        headers: Vec<(&'static str, String)>,
+        body: Vec<u8>,
+    }
+
+    fn spawn_server(replies: Vec<HttpReply>) -> (u16, thread::JoinHandle<Vec<RecordedReq>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let handle = thread::spawn(move || {
+            let mut seen = Vec::with_capacity(replies.len());
+            for reply in replies {
+                let (stream, _) = listener.accept().unwrap();
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                let mut writer = stream.try_clone().unwrap();
+                let mut reader = BufReader::new(stream);
+                let mut request_line = String::new();
+                reader.read_line(&mut request_line).unwrap();
+                let target = request_line
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("")
+                    .to_owned();
+                let mut if_none_match = None;
+                loop {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                        break;
+                    }
+                    let trimmed = line.trim_end_matches(['\r', '\n']);
+                    if trimmed.is_empty() {
+                        break;
+                    }
+                    if let Some((name, value)) = trimmed.split_once(':')
+                        && name.trim().eq_ignore_ascii_case("if-none-match")
+                    {
+                        if_none_match = Some(value.trim().to_owned());
+                    }
+                }
+                seen.push(RecordedReq {
+                    target,
+                    if_none_match,
+                });
+                write!(
+                    writer,
+                    "HTTP/1.1 {}\r\nContent-Length: {}\r\nConnection: close\r\n",
+                    reply.status,
+                    reply.body.len()
+                )
+                .unwrap();
+                for (name, value) in reply.headers {
+                    write!(writer, "{name}: {value}\r\n").unwrap();
+                }
+                writer.write_all(b"\r\n").unwrap();
+                writer.write_all(&reply.body).unwrap();
+                writer.flush().unwrap();
+            }
+            seen
+        });
+        (port, handle)
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let appimage = dir.path().join("FashionCraft.AppImage");
+    std::fs::write(&appimage, b"old").unwrap();
+    let installation = linux_appimage(&appimage);
+    let body = serde_json::to_vec(&manifest(&newer())).unwrap();
+
+    // server_b receives the first fetch and later the fragment-changed revalidation on the same
+    // final URL `/channel//update.json` (empty segment preserved, `..` normalized, fragment gone).
+    let (port_b, handle_b) = spawn_server(vec![
+        HttpReply {
+            status: "200 OK",
+            headers: vec![("ETag", "\"b1\"".into())],
+            body: body.clone(),
+        },
+        HttpReply {
+            status: "304 Not Modified",
+            headers: vec![],
+            body: Vec::new(),
+        },
+    ]);
+    // server_c receives a cross-port redirect after server_a switches target:
+    // first an unsolicited 304 (must fail offline), then a valid 200 OK.
+    let (port_c, handle_c) = spawn_server(vec![
+        HttpReply {
+            status: "304 Not Modified",
+            headers: vec![],
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "200 OK",
+            headers: vec![("ETag", "\"c2\"".into())],
+            body: body.clone(),
+        },
+    ]);
+    // server_a issues 4 redirects:
+    // 1) -> server_b with // + .. + #frag1
+    // 2) -> server_b with // + different dot segment + #frag2
+    // 3) -> server_c (unsolicited 304)
+    // 4) -> server_c (200 OK)
+    let (port_a, handle_a) = spawn_server(vec![
+        HttpReply {
+            status: "302 Found",
+            headers: vec![(
+                "Location",
+                format!("//127.0.0.1:{port_b}/channel//v1/../update.json#frag1"),
+            )],
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "302 Found",
+            headers: vec![(
+                "Location",
+                format!("//127.0.0.1:{port_b}/channel//v2/../update.json#frag2"),
+            )],
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "302 Found",
+            headers: vec![(
+                "Location",
+                format!("http://127.0.0.1:{port_c}/other/update.json"),
+            )],
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "302 Found",
+            headers: vec![(
+                "Location",
+                format!("http://127.0.0.1:{port_c}/other/update.json"),
+            )],
+            body: Vec::new(),
+        },
+    ]);
+
+    let cache = dir.path().join("fetcher-cache.json");
+    let start_url = format!("http://127.0.0.1:{port_a}/start");
+    let final_b = format!("http://127.0.0.1:{port_b}/channel//update.json");
+    let final_c = format!("http://127.0.0.1:{port_c}/other/update.json");
+
+    // 1. Redirect preserves `//`, resolves `..`, strips `#frag1`, and saves fragment-free etag_url.
+    let first = up::check(
+        &format!("{start_url}#initial"),
+        &cache,
+        100,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(
+        first.check_status,
+        CheckStatus::Fetched,
+        "{:?}",
+        first.error
+    );
+    let saved = UpdateCache::load(&cache);
+    assert_eq!(saved.url, start_url);
+    assert_eq!(saved.etag.as_deref(), Some("\"b1\""));
+    assert_eq!(saved.etag_url.as_deref(), Some(final_b.as_str()));
+
+    // 2. Fragment-changed redirect still matches `etag_url` and revalidates with 304.
+    let second = up::check(
+        &start_url,
+        &cache,
+        200,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(
+        second.check_status,
+        CheckStatus::NotModified,
+        "{:?}",
+        second.error
+    );
+
+    // 3. Cross-origin redirect to server_c must send no validator; unsolicited 304 fails.
+    let unsolicited = up::check(
+        &start_url,
+        &cache,
+        300,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(unsolicited.check_status, CheckStatus::Offline);
+    assert!(unsolicited.error.as_deref().unwrap_or("").contains("304"));
+    assert_eq!(
+        UpdateCache::load(&cache).etag_url.as_deref(),
+        Some(final_b.as_str())
+    );
+
+    // 4. Subsequent 200 OK from server_c refreshes cache and etag_url.
+    let switched = up::check(
+        &start_url,
+        &cache,
+        400,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(
+        switched.check_status,
+        CheckStatus::Fetched,
+        "{:?}",
+        switched.error
+    );
+    assert_eq!(
+        UpdateCache::load(&cache).etag_url.as_deref(),
+        Some(final_c.as_str())
+    );
+
+    let reqs_a = handle_a.join().unwrap();
+    let reqs_b = handle_b.join().unwrap();
+    let reqs_c = handle_c.join().unwrap();
+    assert!(
+        reqs_a
+            .iter()
+            .all(|r| r.target == "/start" && r.if_none_match.is_none())
+    );
+    assert_eq!(reqs_b[0].target, "/channel//update.json");
+    assert_eq!(reqs_b[0].if_none_match, None);
+    assert_eq!(reqs_b[1].target, "/channel//update.json");
+    assert_eq!(reqs_b[1].if_none_match.as_deref(), Some("\"b1\""));
+    assert_eq!(reqs_c[0].if_none_match, None);
+    assert_eq!(reqs_c[1].if_none_match, None);
+
+    // 5. Legacy cache file lacking `etag_url`: fresh automatic serves Cached, stale sends no
+    // If-None-Match and upgrades the cache with `etag_url` once refreshed.
+    let (port_l, handle_l) = spawn_server(vec![HttpReply {
+        status: "200 OK",
+        headers: vec![("ETag", "\"l2\"".into())],
+        body: body.clone(),
+    }]);
+    let legacy_url = format!("http://127.0.0.1:{port_l}/legacy.json");
+    let legacy_cache = dir.path().join("legacy-cache.json");
+    let legacy_json = serde_json::json!({
+        "url": legacy_url,
+        "etag": "\"legacy-etag\"",
+        "checked_at": 1000,
+        "manifest": manifest(&newer()),
+    });
+    std::fs::write(&legacy_cache, serde_json::to_vec(&legacy_json).unwrap()).unwrap();
+    assert_eq!(UpdateCache::load(&legacy_cache).etag_url, None);
+
+    let fresh = up::check(
+        &legacy_url,
+        &legacy_cache,
+        1060,
+        CheckMode::Automatic,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(fresh.check_status, CheckStatus::Cached);
+    assert!(fresh.update_available);
+
+    let refreshed = up::check(
+        &legacy_url,
+        &legacy_cache,
+        1000 + DAY,
+        CheckMode::Automatic,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(
+        refreshed.check_status,
+        CheckStatus::Fetched,
+        "{:?}",
+        refreshed.error
+    );
+    let reqs_l = handle_l.join().unwrap();
+    assert_eq!(reqs_l.len(), 1);
+    assert_eq!(reqs_l[0].if_none_match, None);
+    let upgraded = UpdateCache::load(&legacy_cache);
+    assert_eq!(upgraded.etag.as_deref(), Some("\"l2\""));
+    assert_eq!(upgraded.etag_url.as_deref(), Some(legacy_url.as_str()));
 }

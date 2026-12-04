@@ -16,9 +16,11 @@ in PR #23 on 0.2.5 and rebased onto v0.2.6 (`11f70b0`).
   (`Clear`, `Place`, `Step`, `Size`) keep the one PR #23 showed, the other as a comment.
 - **Coverage:** `fc_i18n_tools.py check . scripts/zh_cn/zh` validates the lines (placeholders,
   control characters, double spaces, half-width punctuation beside Chinese, duplicate keys) and
-  prints the coverage; text added in v0.2.6 (the body comfort view, the avatar maker's
-  measurements, the dock and the like) falls back to English. `fc_i18n_tools.py missing` lists
-  it as TSV lines ready to translate; `check --strict-complete` fails while any remain.
+  prints the coverage. The text added in v0.2.6 (the body comfort view, the avatar maker's
+  measurements, the dock and the like) is translated as well, in `zh/r3_026.tsv` (176 lines,
+  4 December 2026): `check` counts 2,843 of 2,843 entries, and `missing` lists nothing.
+  `fc_i18n_tools.py missing` lists new text as TSV lines ready to translate;
+  `check --strict-complete` fails while any remain.
 - **Language at hand:** `settings::apply` stores the language in the egui context
   (`i18n::ui_language`) and shows it on the thread (`Language::show`), so `i18n::tr`,
   `i18n::tr_ui` and `i18n::trf!` agree. Status messages stay English in the code, as the agents
@@ -27,8 +29,9 @@ in PR #23 on 0.2.5 and rebased onto v0.2.6 (`11f70b0`).
   disk at run time, not embedded: `FASHIONCRAFT_ASSETS/fonts`, then `assets/fonts` in the macOS
   bundle's `Resources`, beside the program, under its `share/fashioncraft`, then the source tree.
   The four release packages copy it with its licence. It stands behind Inter, Archivo and Geist
-  Mono in every family, so Latin text keeps its typeface. Without the file, Chinese text draws as
-  empty boxes and the rest of the interface is unchanged.
+  Mono in every family, so Latin text keeps its typeface; egui's own monospace face, Hack, comes
+  last of all, for the ▾ of the timeline's menus, which no other installed face has. Without the
+  file, Chinese text draws as empty boxes and the rest of the interface is unchanged.
 - **Checks:** tests in `i18n.rs`, `chinese.rs` and `settings.rs` cover the templates, the glyphs
   and the Preferences window; `status_templates_and_menu_labels_have_chinese_names` requires
   every menu title and at least 95 % of the menu labels and status templates.

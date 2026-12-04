@@ -82,3 +82,23 @@
 - 状态栏消息（`x.status = …`）在代码里保持英文，绘制时按模板翻译：只需在 TSV 里加一条以原格式字符串为键的译文（占位符写成 `{}`）。AI 智能体会直接读这段文字，所以不要在赋值处翻译。
 - 模板的各个 `{}` 之间必须有文字：`{}{}` 无法匹配；某个值可能为空字符串的消息也匹配不上，遇到这两种情况拆成两条完整的消息。
 - 键里可以有 `\n`（表示换行）；`trf!` 的花括号里可以直接写变量名（`{error}`）。
+
+## 第三轮补入的术语（0.2.6 带来的界面文字，在 `zh/r3_026.tsv`）
+| English | 中文 |
+|---|---|
+| dock / icon rail / flyout / pill | 停靠栏 / 图标栏 / 浮出面板 / 胶囊 |
+| pin, unpin, pinned, floating（面板的停靠状态） | 停靠、取消停靠、已停靠、浮动（与裁片的“固定针”区分） |
+| body comfort / X-ray / wireframe / thermal map | 身体舒适度 / X 光 / 线框 / 热力图 |
+| hotspot / zone / comfort limit / over limit | 热点 / 分区 / 舒适限值 / 超出限值 |
+| comfortable / tight / pinching | 舒适 / 偏紧 / 勒紧 |
+| contact barrier / interface pressure / membrane | 接触屏障 / 界面压力 / 薄膜 |
+| settled / at rest / settling | 已稳定 / 静止中 / 正在稳定 |
+| playhead / marker | 播放头 / 标记 |
+| welded / quads | 已焊接 / 四边形 |
+| body proportions / target measurements / base body / front contour | 身体比例 / 目标尺寸 / 基础体型 / 前轮廓 |
+| spend cap / provider | 花费上限 / 提供商 |
+
+## 第三轮的写法约定
+- 0.2.6 的 176 条按 `fc_i18n_tools.py missing` 列出的顺序放进一个文件；英文列直接取自 `missing` 的输出，以保证与表里的原文逐字一致。
+- 公式里的符号名（`Σ max(0, P − limit)·A` 中的 `limit`）保留不译，在括号里说明；若把中文写进半角括号里，会违反“中文旁边用全角标点”的校验。
+- 数字后面单独出现的名词（`{} vertices` 这样的计数词）译成“个顶点”“个三角形”，与状态栏模板里的写法一致。

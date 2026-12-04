@@ -850,6 +850,11 @@ fn install_fonts(ctx: &egui::Context) {
         let mut stack = vec![name.to_owned()];
         stack.extend(chinese.iter().cloned());
         stack.extend(fallback.iter().cloned());
+        // egui's own monospace face comes last: it carries the small arrow ▾ of the timeline's
+        // menus, which none of the faces before it has.
+        if fonts.font_data.contains_key("Hack") {
+            stack.push("Hack".to_owned());
+        }
         fonts.families.insert(family, stack);
     }
     ctx.set_fonts(fonts);

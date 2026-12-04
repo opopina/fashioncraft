@@ -1356,6 +1356,10 @@ impl Viewport {
             source: wgpu::ShaderSource::Wgsl(include_str!("cloth.wgsl").into()),
         });
         let attrs = wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x3,2=>Float32x4,3=>Float32x3,4=>Float32,5=>Float32x3,6=>Float32x2,7=>Float32x3,8=>Float32x4,9=>Float32x2,10=>Float32x4,11=>Float32x4];
+        // Cut-out edges (hair, lace) resolve to partial coverage across the samples instead of
+        // a one-pixel stipple; WebGPU allows it only when multisampling. The shader keeps the
+        // exact cut-offs otherwise.
+        let alpha_to_coverage = !translucent && samples > 1;
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(if translucent {
                 "cloth-viewport-translucent"
@@ -1380,11 +1384,21 @@ impl Viewport {
                 } else {
                     "fs_main"
                 }),
-                compilation_options: Default::default(),
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &[("ALPHA_TO_COVERAGE", f64::from(u8::from(alpha_to_coverage)))],
+                    ..Default::default()
+                },
                 targets: &[Some(wgpu::ColorTargetState {
                     format: wgpu::TextureFormat::Rgba8Unorm,
                     blend: translucent.then_some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
+                    // Opaque draws output a coverage in alpha (alpha to coverage); the target
+                    // keeps the opaque alpha of its clear and backdrop, so the viewport image
+                    // and captures stay opaque.
+                    write_mask: if translucent {
+                        wgpu::ColorWrites::ALL
+                    } else {
+                        wgpu::ColorWrites::COLOR
+                    },
                 })],
             }),
             primitive: wgpu::PrimitiveState {
@@ -1400,6 +1414,7 @@ impl Viewport {
             }),
             multisample: wgpu::MultisampleState {
                 count: samples,
+                alpha_to_coverage_enabled: alpha_to_coverage,
                 ..Default::default()
             },
             multiview_mask: None,
@@ -1688,15 +1703,24 @@ impl Viewport {
                 })
             })
             .collect();
+        // Cut-out parts (hair, eyebrows, eyelashes) keep their coverage in the mipmaps.
         let look_images: Vec<[Option<(&GraphicImage, LayerKind)>; 7]> = avatar_look
             .iter()
             .flat_map(|look| {
-                std::iter::once(look.skin.map(|(image, _)| image))
-                    .chain(look.parts.iter().map(|p| Some(p.image)))
+                std::iter::once(look.skin.map(|(image, _)| (image, LayerKind::Color))).chain(
+                    look.parts.iter().map(|p| {
+                        let kind = if p.cutout {
+                            LayerKind::Cutout
+                        } else {
+                            LayerKind::Color
+                        };
+                        Some((p.image, kind))
+                    }),
+                )
             })
             .map(|image| {
                 let mut all = [None; 7];
-                all[0] = image.map(|i| (i, LayerKind::Color));
+                all[0] = image;
                 all
             })
             .collect();

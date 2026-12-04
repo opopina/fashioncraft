@@ -78,6 +78,38 @@ fn graphic_shader_shares_the_view_uniform_and_validates_without_gpu() {
 
 /// The see-through garment style has its own fragment entry next to the opaque one.
 #[test]
+fn viewport_shader_validates_with_and_without_alpha_to_coverage() {
+    let source = include_str!("../src/cloth.wgsl");
+    let declaration = "override ALPHA_TO_COVERAGE: bool = false;";
+    assert!(source.contains(declaration));
+    let module = naga::front::wgsl::parse_str(source).unwrap();
+    let (_, flag) = module
+        .overrides
+        .iter()
+        .find(|(_, o)| o.name.as_deref() == Some("ALPHA_TO_COVERAGE"))
+        .expect("the pipeline sets ALPHA_TO_COVERAGE");
+    assert!(matches!(
+        module.types[flag.ty].inner,
+        naga::TypeInner::Scalar(naga::Scalar::BOOL)
+    ));
+    // Both values the pipeline passes, fixed as constants: each must still validate, with the
+    // derivatives in uniform control flow.
+    for value in ["false", "true"] {
+        let fixed = source.replace(
+            declaration,
+            &format!("const ALPHA_TO_COVERAGE: bool = {value};"),
+        );
+        let module = naga::front::wgsl::parse_str(&fixed).unwrap();
+        naga::valid::Validator::new(
+            naga::valid::ValidationFlags::all(),
+            naga::valid::Capabilities::empty(),
+        )
+        .validate(&module)
+        .unwrap_or_else(|e| panic!("ALPHA_TO_COVERAGE = {value}: {e:?}"));
+    }
+}
+
+#[test]
 fn viewport_shader_has_a_translucent_entry() {
     let module = naga::front::wgsl::parse_str(include_str!("../src/cloth.wgsl")).unwrap();
     let names: Vec<_> = module

@@ -438,6 +438,9 @@ impl Atelier {
                                 m.detection_ms,
                                 1000. * m.max_seam_gap_m
                             ));
+                            if m.welded_seams > 0 {
+                                ui.small(i18n::trf!("Welded seams: {}", m.welded_seams));
+                            }
                             ui.small(i18n::trf!(
                                 "Extension: 95% of rest area ≤ {:.1}% · max {:.1}%",
                                 m.extension_p95_percent, m.extension_max_percent
@@ -1127,6 +1130,11 @@ impl Atelier {
                         opacity: display.xray_opacity,
                         construction_lines: display.xray_construction,
                         lines: &self.scene.garment.lines,
+                    }),
+                    welded: self.welded_render.as_ref().filter(|_| {
+                        self.settings.weld_seams
+                            && self.metrics.is_some()
+                            && self.authoring.preview.is_none()
                     }),
                 },
             },

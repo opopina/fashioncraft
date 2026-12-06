@@ -1,5 +1,23 @@
 # Repository handoff
 
+## Two-phase topological seam welding (`feat/welded-seams`) — 6 December 2026
+
+Implemented optional two-phase conforming topological seam welding to eliminate equilibrium penalty-spring seam gaps and T-junction rendering cracks while keeping `VbdSettings::default().weld_seams == false` for backwards compatibility with existing solver/project contracts (`EDITOR_WELD_SEAMS = true` enables it by default in the desktop editor for new documents, plus `Weld closed seams` in the Simulation inspector and `--weld-seams` in `cloth-fit`).
+
+- **Scope:** `src/vbd/seam_weld.rs`, `src/vbd.rs`, `src/vbd/audit.rs`, `src/gpu_vbd.rs`, `src/garment/seam.rs`, `src/garment/template.rs`, `src/render.rs`, `src/atelier.rs`, `src/atelier/worker.rs`, `src/atelier/authoring_ui.rs`, `src/atelier/documents_ui.rs`, `src/atelier/chrome.rs`, `src/atelier/environment_ui.rs`, `src/atelier/i18n.rs`, `src/atelier/chinese.rs`, `src/bin/fashioncraft.rs`, `src/bin/cloth-fit.rs`, `docs/ogc.md`, `tests/seam_weld.rs`.
+- **Physics & safety invariants:**
+  - Separated seams close under existing Phase 1 penalty springs + OGC contact until eligible seams close within `WELD_CLOSE_GAP_M = 0.020` m.
+  - Phase 2 conforming-splits mismatched boundary triangles in 2D material space (`MIN_SPLIT_FRACTION = 0.05` sliver guard), merges corresponding seam vertices into shared solver DOFs, and preserves each split triangle's independent 2D rest shape (`inv_dm`, `area`), conserving total rest area, pre-shrink cut mass, and linear momentum (`build_welded_runtime_conserves_mass_and_momentum_for_nonuniform_velocity`).
+  - Static eligibility excludes tack seams, torn/partial zipper seams (`CompiledSeam::partial`), shared internal-line seams (`edge_uses != 1`), solid/inert/mismatched-layer seams, and externally excluded seams (`VbdSolver::set_unweldable_seams`).
+  - Transitions are strictly read-only until validated transactionally by `OgcWorld::validate_start`. When all merged seam vertices sit on the same exterior normal side of a convex obstacle and only the chord midpoint dips inside the surface, initialization may lift those merged vertices up to 5 mm outside the skin before re-running `OgcWorld::validate_start`; obstacle barriers separating opposite sides fall back cleanly to Phase 1 penalty springs.
+  - Viewport rendering (`src/render.rs`, `DisplayOptions::welded`) uses `WeldedRenderMesh` with coherent cross-seam vertex normals matching `cloth.wgsl` winding, suppresses inner boundary rims across welded edges, and keeps X-ray construction overlays intact.
+- **Verification (CPU):**
+  - `.\scripts\check-cpu.ps1`: exit 0 (`cargo fmt --all -- --check`, all 222 lib unit tests including `vbd::seam_weld::tests`, all CPU integration tests including `tests/seam_weld.rs` 9/9 + 1 doctest, `cargo clippy --locked --no-default-features --all-targets -j 2 -- -D warnings`, and all 6 `cloth-template validate` runs).
+  - `$env:RAYON_NUM_THREADS='2'; cargo clippy --locked --features desktop --all-targets -j 2 -- -D warnings`: exit 0, zero warnings.
+  - `$env:RAYON_NUM_THREADS='2'; cargo test --locked --features desktop --bin fashioncraft -j 2 -- --test-threads=2`: 391 passed, 0 failed, 2 ignored (GPU tests by design).
+  - `cargo build --locked --release -j 2 --features desktop --bin fashioncraft`: exit 0 (`target/release/fashioncraft.exe`).
+  - GPU UI smoke / GPU perf (`scripts/first-fit.ps1 -Gpu -UiSmoke`) was not run automatically in this session.
+
 ## v0.2.7 Round-4 UI/render release polish & experimental tailoring status — 8 December 2026
 
 Follow-up release polish on `feature/v0.2.7-unified` (from `f4fe1b6`) fixing the UI/render findings from Round-4 live visual QA while marking tailored coats experimental in `0.2.7`:

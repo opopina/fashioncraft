@@ -289,9 +289,56 @@ impl GpuVbd {
         settings: &VbdSettings,
         grab: Option<&Grab>,
     ) -> Result<VbdMetrics, String> {
+        settings.validate()?;
         if solver.world.experimental_interior_edges || solver.world.experimental_primitive_distances
         {
             return Err("Experimental contact laws are CPU-only".into());
+        }
+        let n = solver.garment.mesh.uv.len();
+        if state.x.len() != n
+            || state.v.len() != n
+            || !state.time.is_finite()
+            || state.x.iter().chain(&state.v).any(|p| !p.is_finite())
+        {
+            return Err("Invalid GPU VBD state".into());
+        }
+        if let Some(g) = grab
+            && (g.vertices.iter().any(|i| *i >= n)
+                || !g.target.is_finite()
+                || !g.stiffness.is_finite()
+                || g.stiffness <= 0.
+                || g.weights.iter().any(|w| !w.is_finite() || *w < 0.)
+                || (g.weights.iter().sum::<f64>() - 1.).abs() > 1e-8
+                || !g.valid_patch(n))
+        {
+            return Err("Invalid GPU mouse attachment".into());
+        }
+        solver.update_seam_welds(&*state, settings);
+        if let Some(rt) = &mut solver.welded {
+            let old_velocity = state.v.clone();
+            rt.sync_from_author(state);
+            rt.last_previous = Some(rt.state.clone());
+            let remapped_grab = grab.map(|g| rt.map.remap_grab(g));
+            let inner_settings = VbdSettings {
+                weld_seams: false,
+                ..settings.clone()
+            };
+            let mut metrics = self.step(
+                &mut rt.inner,
+                &mut rt.state,
+                &inner_settings,
+                remapped_grab.as_ref(),
+            )?;
+            rt.map.scatter_state(&rt.state, state);
+            rt.record_author(state);
+            metrics.welded_seams = rt.seam_count;
+            metrics.motion = Some(solver.motion.record(
+                &old_velocity,
+                state,
+                settings.dt,
+                &solver.garment,
+            ));
+            return Ok(metrics);
         }
         let start = Instant::now();
         // A step whose motion its contacts cannot allow at once is split, as on the CPU.

@@ -1582,6 +1582,7 @@ impl GarmentTemplate {
                 stiffness: TACK_STIFFNESS,
                 lengths: [0.01, 0.01],
                 notches: vec![],
+                partial: false,
                 torn: vec![],
             });
         }

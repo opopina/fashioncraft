@@ -411,6 +411,7 @@ pub fn run(
                 dt,
                 iterations,
                 friction: environment_ui::DEFAULT_FRICTION,
+                weld_seams: fashioncraft::vbd::EDITOR_WELD_SEAMS,
                 ..Default::default()
             });
             let mut authoring = AuthoringUi {
@@ -512,6 +513,7 @@ pub fn run(
                 gpu_device,
                 settings: simulation,
                 metrics: None,
+                welded_render: None,
                 cadence: Default::default(),
                 rest: Default::default(),
                 simulation_error: None,
@@ -634,6 +636,7 @@ struct Atelier {
     gpu_device: (eframe::wgpu::Device, eframe::wgpu::Queue),
     settings: VbdSettings,
     metrics: Option<VbdMetrics>,
+    welded_render: Option<fashioncraft::vbd::WeldedRenderMesh>,
     status: String,
     grab: Option<Grab>,
     grab_radius_px: f32,
@@ -1524,6 +1527,7 @@ impl Atelier {
                     self.scene.state = state;
                     self.status = "Dynamic simulation · OGC contacts".into();
                     self.metrics = Some(m);
+                    self.welded_render = done.welded;
                     if self.playing
                         && self.rest_allowed()
                         && self
@@ -1583,6 +1587,13 @@ impl Atelier {
                 scene,
                 settings: self.settings.clone(),
                 grab: self.grab.clone(),
+                unweldable_seams: self
+                    .project
+                    .template
+                    .seam_strengths
+                    .keys()
+                    .cloned()
+                    .collect(),
                 gpu: self.gpu,
                 ctx: ctx.clone(),
             },
@@ -1650,6 +1661,7 @@ impl Atelier {
         self.playing = false;
         self.pending = false;
         self.metrics = None;
+        self.welded_render = None;
         self.grab = None;
         self.drag_plane = None;
         self.simulation_error = None;
@@ -2699,6 +2711,7 @@ mod command_action_tests {
             scene,
             settings: VbdSettings::default(),
             grab: None,
+            unweldable_seams: Vec::new(),
             gpu: false,
             ctx: egui::Context::default(),
             playing: false,

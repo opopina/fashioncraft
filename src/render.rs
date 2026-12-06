@@ -114,6 +114,8 @@ pub struct DisplayOptions<'a> {
     pub avatar_vertex_colors: Option<&'a [[f32; 3]]>,
     /// Draw the garment as an X-ray wireframe over the avatar (Body comfort view).
     pub xray: Option<XrayOptions<'a>>,
+    /// Conforming-welded surface mesh used when closed seams share DOFs in the solver.
+    pub welded: Option<&'a crate::vbd::WeldedRenderMesh>,
 }
 
 /// The X-ray garment of the body comfort view: a cool ghost of the cloth with its triangle
@@ -264,6 +266,7 @@ impl Default for DisplayOptions<'_> {
             texture_offsets: None,
             avatar_vertex_colors: None,
             xray: None,
+            welded: None,
         }
     }
 }
@@ -474,7 +477,8 @@ impl Surface {
 /// A face of a fabric that looks thick, kept to draw the rim along its free edges.
 #[derive(Clone, Copy)]
 struct ThickFace {
-    face: usize,
+    groups: [usize; 3],
+    flip_normal: bool,
     /// Offset of the front face from the simulated surface along the smooth normal, m.
     towards_front: f32,
     color: [f32; 3],
@@ -1736,16 +1740,64 @@ impl Viewport {
             .map(|l| l[0])
             .collect();
         let mut data = Vec::<f32>::new();
-        let mut smooth = vec![Vec3::ZERO; state.x.len()];
-        for t in &mesh.triangles {
-            let p = t.vertices.map(|i| state.x[i].as_vec3());
-            let n = (p[1] - p[0]).cross(p[2] - p[0]);
-            for i in t.vertices {
+        let author_pos: Vec<Vec3> = state.x.iter().map(|p| p.as_vec3()).collect();
+        let (pos, render_count): (Vec<Vec3>, usize) = match display.welded {
+            Some(w) => (
+                w.positions.iter().map(|p| p.as_vec3()).collect(),
+                w.topology.triangles.len(),
+            ),
+            None => (author_pos.clone(), mesh.triangles.len()),
+        };
+        let render_face = |rf: usize| -> (usize, [usize; 3], [glam::DVec2; 3], bool) {
+            if let Some(w) = display.welded {
+                let tri = &w.topology.triangles[rf];
+                (
+                    tri.author_face,
+                    tri.corners.map(|c| w.topology.group[c]),
+                    tri.corners.map(|c| w.topology.uv[c]),
+                    tri.flip_normal,
+                )
+            } else {
+                let t = &mesh.triangles[rf];
+                (rf, t.vertices, t.vertices.map(|i| mesh.uv[i]), false)
+            }
+        };
+        // Smooth normals for strain pressure (indexed by author vertex) and for shading/rims
+        // (indexed by welded group when welded, or author vertex otherwise).
+        let mut author_smooth =
+            if heat && matches!(display.strain_mode, StrainMode::Pressure { .. }) {
+                let mut s = vec![Vec3::ZERO; author_pos.len()];
+                for t in &mesh.triangles {
+                    let p = t.vertices.map(|i| author_pos[i]);
+                    let n = (p[1] - p[0]).cross(p[2] - p[0]);
+                    for i in t.vertices {
+                        s[i] += n;
+                    }
+                }
+                for n in &mut s {
+                    *n = n.normalize_or_zero();
+                }
+                s
+            } else {
+                Vec::new()
+            };
+        let mut smooth = vec![Vec3::ZERO; pos.len()];
+        for rf in 0..render_count {
+            let (_, groups, _, flip_normal) = render_face(rf);
+            let p = groups.map(|i| pos[i]);
+            let mut n = (p[1] - p[0]).cross(p[2] - p[0]);
+            if flip_normal {
+                n = -n;
+            }
+            for i in groups {
                 smooth[i] += n;
             }
         }
         for n in &mut smooth {
             *n = n.normalize_or_zero();
+        }
+        if author_smooth.is_empty() && display.welded.is_none() {
+            author_smooth = smooth.clone();
         }
         // Vertices emitted so far, read once the garment's faces and rims are in.
         let emitted = std::cell::Cell::new(0_u32);
@@ -1784,20 +1836,24 @@ impl Viewport {
             emitted.set(emitted.get() + 3);
         };
         let mut rims: Vec<ThickFace> = vec![];
-        for (face, t) in mesh.triangles.iter().enumerate() {
+        for rf in 0..render_count {
+            let (face, groups, face_uv, flip_normal) = render_face(rf);
             if display
                 .visible_faces
                 .is_some_and(|shown| !shown.get(face).copied().unwrap_or(true))
             {
                 continue;
             }
+            let t = &mesh.triangles[face];
+            let points = groups.map(|i| pos[i]);
+            let normals = groups.map(|i| if flip_normal { -smooth[i] } else { smooth[i] });
             // The X-ray garment: a cool ghost with its triangle edges, no thickness or look.
             if let Some(xray) = display.xray {
                 triangle(
-                    t.vertices.map(|i| state.x[i].as_vec3()),
+                    points,
                     XRAY_GHOST,
                     true,
-                    Some(t.vertices.map(|i| smooth[i])),
+                    Some(normals),
                     -1.,
                     Some(Surface {
                         params: [0., 0., xray.opacity.clamp(0., 1.), 0.],
@@ -1823,7 +1879,7 @@ impl Viewport {
                             &state.x,
                             t,
                             material,
-                            t.vertices.map(|i| smooth[i].as_dvec3()),
+                            t.vertices.map(|i| author_smooth[i].as_dvec3()),
                         )
                     } else {
                         0.
@@ -1868,7 +1924,7 @@ impl Viewport {
                 face_surface(
                     appearance.expect("custom optics have an appearance"),
                     material.grain_degrees,
-                    t.vertices.map(|i| mesh.uv[i]),
+                    face_uv,
                     flipped,
                     layers.get(t.material).copied().unwrap_or([None; 7]),
                     display
@@ -1877,8 +1933,6 @@ impl Viewport {
                         .unwrap_or_default(),
                 )
             });
-            let points = t.vertices.map(|i| state.x[i].as_vec3());
-            let normals = t.vertices.map(|i| smooth[i]);
             let front_color = surface.map_or(color, |(front, _)| front);
             // A fabric that looks thick: its faces sit half the thickness either side of the
             // simulated surface, the front one towards the front.
@@ -1898,7 +1952,8 @@ impl Viewport {
                     );
                 }
                 rims.push(ThickFace {
-                    face,
+                    groups,
+                    flip_normal,
                     towards_front,
                     color: front_color,
                     roughness,
@@ -1916,7 +1971,7 @@ impl Viewport {
             }
         }
         // The rim of thick fabrics: a band joining their two faces along each free edge.
-        emit_thick_rims(mesh, state, &smooth, &rims, &mut triangle);
+        emit_thick_rims(&pos, &smooth, &rims, &mut triangle);
         let ghost_end = emitted.get();
         // The X-ray view's construction lines: seams, elastic and tape lines and free edges
         // (straps, hems, necklines) as constant-width ink over a dark halo.
@@ -1951,14 +2006,14 @@ impl Viewport {
             };
             let mut segments: Vec<([Vec3; 2], f32, [f32; 3])> = Vec::new();
             let mut edges = std::collections::HashMap::<(usize, usize), u32>::new();
-            for (face, t) in mesh.triangles.iter().enumerate() {
+            for rf in 0..render_count {
+                let (face, v, _, _) = render_face(rf);
                 if display
                     .visible_faces
                     .is_some_and(|shown| !shown.get(face).copied().unwrap_or(true))
                 {
                     continue;
                 }
-                let v = t.vertices;
                 for e in 0..3 {
                     let (a, b) = (v[e], v[(e + 1) % 3]);
                     *edges.entry((a.min(b), a.max(b))).or_insert(0) += 1;
@@ -1966,11 +2021,7 @@ impl Viewport {
             }
             for (&(a, b), &count) in &edges {
                 if count == 1 {
-                    segments.push((
-                        [state.x[a].as_vec3(), state.x[b].as_vec3()],
-                        XRAY_EDGE_PX,
-                        XRAY_EDGE_INK,
-                    ));
+                    segments.push(([pos[a], pos[b]], XRAY_EDGE_PX, XRAY_EDGE_INK));
                 }
             }
             for line in xray.lines {
@@ -2444,15 +2495,14 @@ fn read_buffer(device: &wgpu::Device, buffer: &wgpu::Buffer) -> Result<Vec<u8>, 
 /// averaging outward directions per boundary vertex so adjacent bevel quads share bit-identical
 /// `top`/`mid`/`bot` vertices around curves and 90-degree corners with uniform outward winding.
 fn emit_thick_rims(
-    mesh: &Mesh,
-    state: &State,
+    pos: &[Vec3],
     smooth: &[Vec3],
     rims: &[ThickFace],
     triangle: &mut impl FnMut([Vec3; 3], [f32; 3], bool, Option<[Vec3; 3]>, f32, Option<Surface>),
 ) {
     let mut edges = std::collections::HashMap::<(usize, usize), (u32, usize, usize, usize)>::new();
     for (k, thick) in rims.iter().enumerate() {
-        let v = mesh.triangles[thick.face].vertices;
+        let v = thick.groups;
         for e in 0..3 {
             let (u, w) = (v[e], v[(e + 1) % 3]);
             edges.entry((u.min(w), u.max(w))).or_insert((0, k, u, w)).0 += 1;
@@ -2464,16 +2514,18 @@ fn emit_thick_rims(
         if count != 1 {
             continue;
         }
-        let tri_verts = mesh.triangles[rims[k].face].vertices;
+        let thick = rims[k];
+        let tri_verts = thick.groups;
+        let normal_at = |i: usize| if thick.flip_normal { -smooth[i] } else { smooth[i] };
         let third = tri_verts
             .into_iter()
             .find(|&i| i != u && i != v_vert)
             .unwrap_or(u);
-        let (pu, pv) = (state.x[u].as_vec3(), state.x[v_vert].as_vec3());
+        let (pu, pv) = (pos[u], pos[v_vert]);
         let mut outward = (pv - pu)
-            .cross(smooth[u] + smooth[v_vert])
+            .cross(normal_at(u) + normal_at(v_vert))
             .normalize_or_zero();
-        if outward.dot(state.x[third].as_vec3() - pu) > 0. {
+        if outward.dot(pos[third] - pu) > 0. {
             outward = -outward;
         }
         if outward.length_squared() < 1e-6 {
@@ -2486,13 +2538,13 @@ fn emit_thick_rims(
     free.sort_unstable_by_key(|&(k, u, v_vert, _)| (k, u.min(v_vert), u.max(v_vert)));
     for (k, mut u, mut v_vert, edge_outward) in free {
         let ThickFace {
-            face,
+            groups: v,
+            flip_normal,
             towards_front,
             color: rim_color,
             roughness,
             look,
         } = rims[k];
-        let v = mesh.triangles[face].vertices;
         let corner = |i: usize| v.iter().position(|&c| c == i).unwrap_or(0);
         let (mut cu, mut cv) = (corner(u), corner(v_vert));
         let mut nu = vertex_outward
@@ -2511,9 +2563,10 @@ fn emit_thick_rims(
         if nv.length_squared() < 0.5 {
             nv = edge_outward;
         }
-        let top = |i: usize| state.x[i].as_vec3() + smooth[i] * towards_front;
-        let bot = |i: usize| state.x[i].as_vec3() - smooth[i] * towards_front;
-        let mid = |i: usize, ni: Vec3| state.x[i].as_vec3() + ni * (towards_front.abs() * 0.90);
+        let normal_at = |i: usize| if flip_normal { -smooth[i] } else { smooth[i] };
+        let top = |i: usize| pos[i] + normal_at(i) * towards_front;
+        let bot = |i: usize| pos[i] - normal_at(i) * towards_front;
+        let mid = |i: usize, ni: Vec3| pos[i] + ni * (towards_front.abs() * 0.90);
         if (top(v_vert) - top(u))
             .cross(mid(u, nu) - top(u))
             .dot(edge_outward)
@@ -3498,14 +3551,16 @@ mod comfort_tests {
         for towards_front in [-0.0012_f32, 0.0012_f32] {
             let mut all_tris: Vec<[Vec3; 3]> = Vec::new();
             let mut rims: Vec<ThickFace> = Vec::new();
-            for (face, t) in mesh.triangles.iter().enumerate() {
-                let pts = t.vertices.map(|i| state.x[i].as_vec3());
+            let pos: Vec<Vec3> = state.x.iter().map(|p| p.as_vec3()).collect();
+            for t in &mesh.triangles {
+                let pts = t.vertices.map(|i| pos[i]);
                 let nrm = t.vertices.map(|i| smooth[i]);
                 for side in [1., -1.] {
                     all_tris.push([0, 1, 2].map(|k| pts[k] + nrm[k] * (towards_front * side)));
                 }
                 rims.push(ThickFace {
-                    face,
+                    groups: t.vertices,
+                    flip_normal: false,
                     towards_front,
                     color: [0.8, 0.8, 0.8],
                     roughness: 0.5,
@@ -3523,7 +3578,7 @@ mod comfort_tests {
                 rim_tris.push((pts, n));
                 all_tris.push(pts);
             };
-            emit_thick_rims(&mesh, &state, &smooth, &rims, &mut collect);
+            emit_thick_rims(&pos, &smooth, &rims, &mut collect);
             assert_eq!(rim_tris.len(), 2 * (4 + 2) * 4, "4 rim tris per free edge");
             let mut edge_counts = std::collections::HashMap::<([u32; 3], [u32; 3]), usize>::new();
             for tri in &all_tris {

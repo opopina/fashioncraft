@@ -1,0 +1,554 @@
+//! CPU integration tests for two-phase topological seam welding (`VbdSettings::weld_seams`).
+use fashioncraft::{
+    authoring::{self, Command},
+    avatar::SurfaceMesh,
+    fitting::FittingProject,
+    garment::{
+        CompiledGarment, GarmentTemplate,
+        meshing::MeshingSettings,
+        presets::{self, GarmentKind},
+        seam::{BoundaryRef, SeamSpec, Side},
+        shapes::Primitive,
+        template::{Placement, SeamZipper},
+    },
+    model::Pattern,
+    vbd::{
+        EDITOR_WELD_SEAMS, FinalDiagnosticsBackend, VbdSettings, VbdSolver,
+        seam_weld::WELD_CLOSE_GAP_M,
+    },
+};
+use glam::{DMat3, DQuat, DVec2, DVec3};
+use std::{path::PathBuf, sync::Arc};
+
+fn mannequin() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/makehuman/mannequin.obj")
+}
+
+fn far_floor() -> SurfaceMesh {
+    SurfaceMesh {
+        vertices: vec![
+            DVec3::new(50.0, -50.0, 50.0),
+            DVec3::new(51.0, -50.0, 50.0),
+            DVec3::new(50.0, -50.0, 51.0),
+        ],
+        triangles: vec![[0, 1, 2]],
+    }
+}
+
+fn two_panel_pair(
+    left_nx: usize,
+    left_ny: usize,
+    right_nx: usize,
+    right_ny: usize,
+    right_height: f64,
+    initial_gap: f64,
+) -> GarmentTemplate {
+    let mut t = GarmentTemplate::two_panel_demo();
+    t.seams.clear();
+    t.panels[0].pins.clear();
+    t.panels[0].pattern = Pattern {
+        width: 0.10,
+        height: 0.10,
+        nx: left_nx,
+        ny: left_ny,
+    };
+    t.panels[0].placement = Placement {
+        translation: DVec3::new(-0.10 - 0.5 * initial_gap, 1.0, 0.0),
+        rotation_degrees: DVec3::ZERO,
+    };
+    t.panels[1].pins.clear();
+    t.panels[1].pattern = Pattern {
+        width: 0.10,
+        height: right_height,
+        nx: right_nx,
+        ny: right_ny,
+    };
+    t.panels[1].placement = Placement {
+        translation: DVec3::new(0.5 * initial_gap, 1.0, 0.0),
+        rotation_degrees: DVec3::ZERO,
+    };
+    let r = |panel: &str, side, range: [f64; 2]| BoundaryRef {
+        reversed: false,
+        panel: panel.into(),
+        side,
+        edge: None,
+        range,
+    };
+    t.seams.push(SeamSpec {
+        id: "middle".into(),
+        a: r(&t.panels[0].id, Side::Right, [0.0, 1.0]),
+        b: r(&t.panels[1].id, Side::Left, [0.0, 1.0]),
+        a_tail: vec![],
+        b_tail: vec![],
+        reverse_b: true,
+        notches: vec![],
+        stiffness: 50_000.0,
+        allow_ease: (right_height - 0.10).abs() > 1e-6,
+    });
+    t
+}
+
+fn pin_outer_edges(g: &mut CompiledGarment, pull_right_x: f64) {
+    let x = g.initial_state.x.clone();
+    let left: Vec<_> = g.panels[0].vertices.clone().collect();
+    let right: Vec<_> = g.panels[1].vertices.clone().collect();
+    let lo = left.iter().map(|&v| x[v].x).fold(f64::INFINITY, f64::min);
+    let hi = right
+        .iter()
+        .map(|&v| x[v].x)
+        .fold(f64::NEG_INFINITY, f64::max);
+    for v in left {
+        if (x[v].x - lo).abs() < 1e-9 {
+            g.mesh.pins[v] = Some(x[v]);
+        }
+    }
+    for v in right {
+        if (x[v].x - hi).abs() < 1e-9 {
+            let p = x[v] + DVec3::new(pull_right_x, 0.0, 0.0);
+            g.mesh.pins[v] = Some(p);
+            g.initial_state.x[v] = p;
+        }
+    }
+}
+
+fn base_settings(weld_seams: bool) -> VbdSettings {
+    VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 16,
+        gravity: DVec3::ZERO,
+        damping: 1.0,
+        weld_seams,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn welded_seam_eliminates_gap_under_lateral_tension() {
+    let template = two_panel_pair(4, 4, 4, 4, 0.10, 0.004);
+    let mut g_unwelded = template.clone().compile().unwrap();
+    pin_outer_edges(&mut g_unwelded, 0.01);
+    let g_welded = g_unwelded.clone();
+    let g_unwelded = Arc::new(g_unwelded);
+    let g_welded = Arc::new(g_welded);
+
+    let floor = far_floor();
+    let mut state_u = g_unwelded.initial_state.clone();
+    let mut solver_u = VbdSolver::new(g_unwelded, Some(&floor), &state_u).unwrap();
+    let settings_u = base_settings(false);
+    let mut last_u = Default::default();
+    for _ in 0..30 {
+        last_u = solver_u.step(&mut state_u, &settings_u, None).unwrap();
+    }
+    assert_eq!(solver_u.welded_seam_count(), 0);
+    assert!(
+        last_u.max_seam_gap_m > 1e-4,
+        "penalty spring should retain a Hooke equilibrium gap under lateral tension, got {}",
+        last_u.max_seam_gap_m
+    );
+
+    let mut state_w = g_welded.initial_state.clone();
+    let mut solver_w = VbdSolver::new(g_welded, Some(&floor), &state_w).unwrap();
+    let settings_w = base_settings(true);
+    let mut last_w = Default::default();
+    for _ in 0..30 {
+        last_w = solver_w.step(&mut state_w, &settings_w, None).unwrap();
+    }
+    assert_eq!(solver_w.welded_seam_count(), 1);
+    assert_eq!(last_w.welded_seams, 1);
+    assert_eq!(last_w.max_seam_gap_m, 0.0);
+    assert!(solver_w.welded_render_mesh().is_some());
+}
+
+#[test]
+fn weld_transition_conserves_mass_and_linear_momentum_with_nonmatching_splits() {
+    let template = two_panel_pair(4, 3, 6, 7, 0.10, 1e-9);
+    let garment = Arc::new(template.compile().unwrap());
+    let floor = far_floor();
+
+    let mut state = garment.initial_state.clone();
+    state.v.fill(DVec3::new(0.05, -0.03, 0.07));
+
+    let mass_before: f64 = garment.mesh.masses.iter().sum();
+    let momentum_before: DVec3 = garment
+        .mesh
+        .masses
+        .iter()
+        .zip(&state.v)
+        .map(|(m, v)| *v * *m)
+        .sum();
+
+    let mut solver = VbdSolver::new(garment, Some(&floor), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 240.0,
+        iterations: 100,
+        gravity: DVec3::ZERO,
+        damping: 0.0,
+        max_substeps: 1,
+        weld_seams: true,
+        ..Default::default()
+    };
+    let metrics = solver.step(&mut state, &settings, None).unwrap();
+    assert_eq!(metrics.welded_seams, 1);
+    assert_eq!(metrics.max_seam_gap_m, 0.0);
+    assert_eq!(metrics.truncated_vertices, 0);
+
+    let (mass_after, momentum_after) = solver
+        .welded_mass_and_momentum()
+        .expect("welded mass and momentum must be present");
+    assert!(
+        (mass_after - mass_before).abs() <= 1e-10 * mass_before,
+        "mass before={mass_before}, after={mass_after}"
+    );
+    assert!(
+        (momentum_after - momentum_before).length() <= 1e-6 * momentum_before.length(),
+        "momentum before={momentum_before:?}, after={momentum_after:?}"
+    );
+}
+
+#[test]
+fn welded_objective_audits_transition_and_keeps_rigid_objectivity() {
+    let template = two_panel_pair(4, 3, 5, 6, 0.10, 0.002);
+    let mut garment = template.compile().unwrap();
+    pin_outer_edges(&mut garment, 0.006);
+    let garment = Arc::new(garment);
+    let floor = far_floor();
+
+    let mut state = garment.initial_state.clone();
+    let mut solver = VbdSolver::new(garment.clone(), Some(&floor), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 32,
+        gravity: DVec3::ZERO,
+        damping: 1.0,
+        weld_seams: true,
+        ..Default::default()
+    };
+
+    // Transition step: sample_final_diagnostics must succeed on the weld step itself.
+    let prev = state.clone();
+    let m0 = solver.step(&mut state, &settings, None).unwrap();
+    assert_eq!(m0.welded_seams, 1);
+    let diag0 = solver
+        .sample_final_diagnostics(&prev, &state, &settings, None, FinalDiagnosticsBackend::Cpu)
+        .unwrap();
+    assert!(diag0.residual_rms_n.unwrap().is_finite());
+
+    for _ in 0..20 {
+        solver.step(&mut state, &settings, None).unwrap();
+    }
+    let prev_steady = state.clone();
+    let m_base = solver.step(&mut state, &settings, None).unwrap();
+    let diag_steady = solver
+        .sample_final_diagnostics(
+            &prev_steady,
+            &state,
+            &settings,
+            None,
+            FinalDiagnosticsBackend::Cpu,
+        )
+        .unwrap();
+    assert!(diag_steady.residual_rms_n.unwrap().is_finite());
+
+    // Rigid SO(3) rotation + translation objectivity check at matching step counts (22 steps).
+    let rot = DQuat::from_axis_angle(DVec3::new(0.3, 0.8, -0.5).normalize(), 0.7);
+    let rmat = DMat3::from_quat(rot);
+    let shift = DVec3::new(-1.2, 0.4, 0.9);
+    let rot_template = two_panel_pair(4, 3, 5, 6, 0.10, 0.002);
+    let mut g_rot = rot_template.compile().unwrap();
+    pin_outer_edges(&mut g_rot, 0.006);
+    for x in &mut g_rot.initial_state.x {
+        *x = rmat * *x + shift;
+    }
+    for p in &mut g_rot.mesh.pins {
+        *p = p.map(|v| rmat * v + shift);
+    }
+    let g_rot = Arc::new(g_rot);
+    let rot_floor = SurfaceMesh {
+        vertices: floor.vertices.iter().map(|v| rmat * *v + shift).collect(),
+        triangles: floor.triangles.clone(),
+    };
+    let mut state_r = g_rot.initial_state.clone();
+    let mut solver_r = VbdSolver::new(g_rot, Some(&rot_floor), &state_r).unwrap();
+    for _ in 0..21 {
+        solver_r.step(&mut state_r, &settings, None).unwrap();
+    }
+    let prev_r = state_r.clone();
+    let mr = solver_r.step(&mut state_r, &settings, None).unwrap();
+    let diag_r = solver_r
+        .sample_final_diagnostics(
+            &prev_r,
+            &state_r,
+            &settings,
+            None,
+            FinalDiagnosticsBackend::Cpu,
+        )
+        .unwrap();
+    assert_eq!(mr.welded_seams, 1);
+    assert_eq!(mr.max_seam_gap_m, 0.0);
+    // Note: `VbdSolver::local_step` uses a coordinate-axis Gershgorin SPD shift, so a
+    // finite-iteration rotated trajectory differs slightly (~0.025%); exact SO(3) objective/force
+    // invariance is verified in `vbd::seam_weld::tests`.
+    assert!(
+        (mr.extension_max_percent - m_base.extension_max_percent).abs() < 1e-2,
+        "base ext={}, rot ext={}",
+        m_base.extension_max_percent,
+        mr.extension_max_percent
+    );
+    assert!(diag_r.residual_rms_n.unwrap().is_finite());
+}
+
+#[test]
+fn unequal_length_eased_seam_welds_without_corrupting_2d_rest_geometry() {
+    let template = two_panel_pair(4, 4, 5, 5, 0.12, 0.003);
+    let garment = Arc::new(template.compile().unwrap());
+    let uv_before = garment.mesh.uv.clone();
+    let floor = far_floor();
+    let mut state = garment.initial_state.clone();
+    let mut solver = VbdSolver::new(garment.clone(), Some(&floor), &state).unwrap();
+    let mut settings = base_settings(true);
+    settings.iterations = 24;
+
+    let mut metrics = Default::default();
+    for _ in 0..25 {
+        metrics = solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert_eq!(metrics.welded_seams, 1);
+    assert_eq!(metrics.max_seam_gap_m, 0.0);
+    assert_eq!(garment.mesh.uv, uv_before);
+    assert!(
+        metrics.extension_max_percent > 0.1,
+        "eased panels with different 2D rest lengths must retain physical strain, got {}",
+        metrics.extension_max_percent
+    );
+    let render = solver.welded_render_mesh().unwrap();
+    assert!(render.positions.iter().all(|p| p.is_finite()));
+    assert!(!render.topology.triangles.is_empty());
+}
+
+#[test]
+fn ineligible_seams_stay_on_springs_without_error() {
+    // 1. Partial zipper seam + 2. unweldable exclusion + 3. shared internal-line seam (3-face hazard).
+    let full = two_panel_pair(4, 4, 4, 4, 0.10, 0.002);
+    let partial = authoring::apply(
+        &full,
+        Command::SetSeamZipper {
+            seam: "middle".into(),
+            zipper: Some(SeamZipper {
+                closed: 0.5,
+                width_m: 0.01,
+            }),
+        },
+    )
+    .unwrap()
+    .template;
+    let g_partial = Arc::new(partial.compile().unwrap());
+    assert!(g_partial.seams[0].partial);
+    let floor = far_floor();
+    let mut s_partial = g_partial.initial_state.clone();
+    let mut sol_partial = VbdSolver::new(g_partial, Some(&floor), &s_partial).unwrap();
+    let settings = base_settings(true);
+    let m = sol_partial.step(&mut s_partial, &settings, None).unwrap();
+    assert_eq!(m.welded_seams, 0);
+
+    let g_full = Arc::new(full.compile().unwrap());
+    let mut s_full = g_full.initial_state.clone();
+    let mut sol_full = VbdSolver::new(g_full, Some(&floor), &s_full).unwrap();
+    sol_full.set_unweldable_seams(["middle".to_string()]);
+    assert_eq!(
+        sol_full
+            .step(&mut s_full, &settings, None)
+            .unwrap()
+            .welded_seams,
+        0
+    );
+    sol_full.set_unweldable_seams(Vec::<String>::new());
+    assert_eq!(
+        sol_full
+            .step(&mut s_full, &settings, None)
+            .unwrap()
+            .welded_seams,
+        1
+    );
+
+    // Internal-line seam (2 incident faces already on one side): welding would create a 3-face
+    // non-manifold edge, so static eligibility leaves it on penalty springs without error.
+    let rect = authoring::apply(
+        &presets::basic(GarmentKind::Tshirt, 0),
+        Command::Primitive {
+            kind: Primitive::Rectangle,
+            size: DVec2::splat(0.6),
+            sweep_degrees: 180.0,
+            origin: DVec2::ZERO,
+            meshing: MeshingSettings {
+                target_edge_m: 0.06,
+                ..Default::default()
+            },
+            fabric: "woven-reference".into(),
+            replace: true,
+        },
+    )
+    .unwrap()
+    .template;
+    let lined = authoring::apply(
+        &rect,
+        Command::InternalLine {
+            panel: rect.panels[0].id.clone(),
+            points: vec![DVec2::new(0.1, 0.2), DVec2::new(0.5, 0.2)],
+            tangents: vec![DVec2::new(0.08, 0.03); 2],
+        },
+    )
+    .unwrap()
+    .template;
+    let line_id = lined.panels[0].polygon.as_ref().unwrap().lines[0]
+        .id
+        .clone();
+    let ruffled = authoring::apply(
+        &lined,
+        Command::Ruffle {
+            panel: lined.panels[0].id.clone(),
+            line: line_id,
+            width: 0.06,
+            ratio: 1.5,
+        },
+    )
+    .unwrap()
+    .template;
+    let g_internal = Arc::new(ruffled.compile().unwrap());
+    assert_eq!(g_internal.seams.len(), 1);
+    let mut s_internal = g_internal.initial_state.clone();
+    let mut sol_internal = VbdSolver::new(g_internal, Some(&floor), &s_internal).unwrap();
+    let m_internal = sol_internal.step(&mut s_internal, &settings, None).unwrap();
+    assert_eq!(m_internal.welded_seams, 0);
+}
+
+#[test]
+fn transactional_rollback_when_obstacle_blocks_seam_closing() {
+    // Two panels 4 mm apart (< WELD_CLOSE_GAP_M = 8 mm) with an obstacle triangle standing
+    // between them at x = 0 so merging across x = 0 intersects the obstacle.
+    let initial_gap = 0.004;
+    assert!(initial_gap < WELD_CLOSE_GAP_M);
+    let mut template = two_panel_pair(3, 3, 3, 3, 0.10, initial_gap);
+    let mut garment = template.compile().unwrap();
+    pin_outer_edges(&mut garment, 0.0);
+    let garment = Arc::new(garment);
+    let barrier = SurfaceMesh {
+        vertices: vec![
+            DVec3::new(0.0, 0.90, -0.10),
+            DVec3::new(0.0, 1.15, -0.10),
+            DVec3::new(0.0, 1.02, 0.10),
+        ],
+        triangles: vec![[0, 1, 2]],
+    };
+    let mut state = garment.initial_state.clone();
+    let mut solver = VbdSolver::new(garment, Some(&barrier), &state).unwrap();
+    let settings = base_settings(true);
+
+    let metrics = solver.step(&mut state, &settings, None).unwrap();
+    assert_eq!(metrics.welded_seams, 0);
+    assert!(state.x.iter().all(|p| p.is_finite()));
+    let _ = &mut template;
+}
+
+#[test]
+fn tshirt_preset_welds_closed_seams_on_mannequin_and_eliminates_gap() {
+    let mut project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin());
+    let back = project.template.panels[1].polygon.as_mut().unwrap();
+    back.meshing.as_mut().unwrap().target_edge_m = 0.037;
+    let scene = project.compile().unwrap();
+    let garment = scene.garment.clone();
+    let mut state = scene.state.clone();
+    let mut solver = VbdSolver::new(garment, Some(&scene.collider.surface), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 16,
+        weld_seams: EDITOR_WELD_SEAMS,
+        ..Default::default()
+    };
+
+    let mut metrics = Default::default();
+    for _ in 0..80 {
+        metrics = solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert!(state.x.iter().all(|p| p.is_finite()));
+    assert!(
+        metrics.welded_seams > 0,
+        "expected closed seams on T-shirt preset to weld"
+    );
+    assert!(
+        metrics.max_seam_gap_m < 1e-4,
+        "expected welded T-shirt seam gap < 0.1 mm, got {}",
+        metrics.max_seam_gap_m
+    );
+}
+
+#[test]
+fn toggling_weld_seams_off_unwelds_cleanly_and_serde_defaults_false() {
+    let mut raw = serde_json::to_value(VbdSettings::default()).unwrap();
+    raw.as_object_mut().unwrap().remove("weld_seams");
+    let decoded: VbdSettings = serde_json::from_value(raw).unwrap();
+    assert!(!decoded.weld_seams);
+
+    let template = two_panel_pair(4, 4, 4, 4, 0.10, 0.002);
+    let mut garment = template.compile().unwrap();
+    pin_outer_edges(&mut garment, 0.005);
+    let garment = Arc::new(garment);
+    let floor = far_floor();
+    let mut state = garment.initial_state.clone();
+    let mut solver = VbdSolver::new(garment, Some(&floor), &state).unwrap();
+
+    let on = base_settings(true);
+    for _ in 0..5 {
+        solver.step(&mut state, &on, None).unwrap();
+    }
+    assert_eq!(solver.welded_seam_count(), 1);
+    assert!(solver.welded_render_mesh().is_some());
+
+    let before_toggle: Vec<DVec3> = state.x.clone();
+    let off = base_settings(false);
+    let m = solver.step(&mut state, &off, None).unwrap();
+    assert_eq!(m.welded_seams, 0);
+    assert_eq!(solver.welded_seam_count(), 0);
+    assert!(solver.welded_render_mesh().is_none());
+    let max_jump = state
+        .x
+        .iter()
+        .zip(&before_toggle)
+        .map(|(a, b)| a.distance(*b))
+        .fold(0.0, f64::max);
+    assert!(
+        max_jump < 0.02,
+        "unexpected jump when toggling off: {max_jump}"
+    );
+}
+
+#[test]
+fn convex_obstacle_sagitta_welds_safely_without_piercing_obstacle() {
+    // Two flat panels resting outside a shallow convex ridge with a 10 mm seam gap whose
+    // straight chord midpoint at (x = 0, z = 0) dips 0.2 mm below the ridge apex at z = +0.2 mm.
+    let mut template = two_panel_pair(4, 4, 4, 4, 0.10, 0.010);
+    let mut garment = template.compile().unwrap();
+    pin_outer_edges(&mut garment, 0.0);
+    let garment = Arc::new(garment);
+
+    let ridge = SurfaceMesh {
+        vertices: vec![
+            DVec3::new(-0.04, 0.95, -0.008),
+            DVec3::new(0.0, 0.95, 0.0002),
+            DVec3::new(0.0, 1.15, 0.0002),
+            DVec3::new(-0.04, 1.15, -0.008),
+            DVec3::new(0.04, 0.95, -0.008),
+            DVec3::new(0.04, 1.15, -0.008),
+        ],
+        triangles: vec![[0, 1, 2], [0, 2, 3], [1, 4, 5], [1, 5, 2]],
+    };
+    let mut state = garment.initial_state.clone();
+    let mut solver = VbdSolver::new(garment, Some(&ridge), &state).unwrap();
+    let settings = base_settings(true);
+
+    let metrics = solver.step(&mut state, &settings, None).unwrap();
+    assert_eq!(metrics.welded_seams, 1);
+    assert!(solver.is_seam_welded("middle"));
+    assert_eq!(metrics.max_seam_gap_m, 0.0);
+    assert!(metrics.minimum_distance_m > 0.0);
+    let _ = &mut template;
+}

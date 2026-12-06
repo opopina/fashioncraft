@@ -325,6 +325,29 @@ impl VbdSolver {
                 "Final diagnostics requires exactly one accepted step at the configured dt".into(),
             );
         }
+        if let Some(rt) = &self.welded {
+            let prev_welded = rt
+                .last_previous
+                .clone()
+                .unwrap_or_else(|| rt.map.project_state(previous));
+            let accepted_welded = if rt.matches_author(accepted) {
+                rt.state.clone()
+            } else {
+                rt.map.project_state(accepted)
+            };
+            let remapped_grab = grab.map(|g| rt.map.remap_grab(g));
+            let inner_settings = VbdSettings {
+                weld_seams: false,
+                ..settings.clone()
+            };
+            return rt.inner.sample_final_diagnostics(
+                &prev_welded,
+                &accepted_welded,
+                &inner_settings,
+                remapped_grab.as_ref(),
+                backend,
+            );
+        }
         // The accepted velocity must be the backward-Euler velocity of this
         // step; otherwise `previous` is not the state that produced `accepted`.
         if (0..n).any(|i| ((accepted.x[i] - previous.x[i]) - accepted.v[i] * dt).length() > 1e-9) {

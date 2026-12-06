@@ -125,6 +125,15 @@ impl Atelier {
                 CAPPED_MAX_SUBSTEPS
             };
         }
+        prop_row(ui, i18n::tr(ui_lang, "Weld closed seams"), |ui| {
+            ui.checkbox(&mut self.settings.weld_seams, "")
+                .on_hover_text(i18n::tr(
+                    ui_lang,
+                    "Merge closed seam boundaries into shared vertices so seams stay tightly \
+                     closed under tension without penalty-spring gaps. Breakable seams, torn seams, \
+                     partial zippers and internal-line seams remain on springs",
+                ));
+        });
         prop_row(ui, i18n::tr(ui_lang, "Pause at rest"), |ui| {
             ui.checkbox(&mut self.prefs.sleep_at_rest, "")
                 .on_hover_text(i18n::tr(

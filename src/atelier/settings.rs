@@ -295,12 +295,33 @@ fn finite_or(value: f64, fallback: f64) -> f64 {
 /// file yields the defaults; no error is propagated and nothing panics. A file
 /// with one bad value keeps every other section: only the section that does not
 /// read (for example an unknown language) falls back to its default.
+#[cfg(test)]
 pub(super) fn load(path: &Path) -> Preferences {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Preferences::default();
-    };
-    let mut prefs = parse(&text);
-    prefs.sanitize();
+    load_for_startup(path, false)
+}
+
+/// Read startup preferences from `path`, defaulting `language` to the host OS locale only when
+/// `detect_system_language` is true and no preferences file exists on disk yet.
+pub(super) fn load_for_startup(path: &Path, detect_system_language: bool) -> Preferences {
+    load_for_startup_with(path, detect_system_language, || {
+        super::i18n::Language::system_default(super::workspace::has_chinese_font())
+    })
+}
+
+fn load_for_startup_with(
+    path: &Path,
+    detect_system_language: bool,
+    detect: impl FnOnce() -> super::i18n::Language,
+) -> Preferences {
+    if let Ok(text) = std::fs::read_to_string(path) {
+        let mut prefs = parse(&text);
+        prefs.sanitize();
+        return prefs;
+    }
+    let mut prefs = Preferences::default();
+    if detect_system_language {
+        prefs.language = detect();
+    }
     prefs
 }
 
@@ -859,5 +880,26 @@ mod tests {
         prefs.language = Language::English;
         let english = drawn(&mut prefs).join("\n");
         assert!(english.contains("Snap step (mm)"), "{english}");
+    }
+
+    #[test]
+    fn startup_load_uses_system_language_only_when_no_preferences_file_exists() {
+        use super::super::i18n::Language;
+        let missing = scratch_path("missing-locale-prefs");
+        let _ = std::fs::remove_file(&missing);
+
+        let detected = load_for_startup_with(&missing, true, || Language::Chinese);
+        assert_eq!(detected.language, Language::Chinese);
+
+        let fixed = load_for_startup_with(&missing, false, || Language::Chinese);
+        assert_eq!(fixed.language, Language::English);
+
+        let saved = Preferences {
+            language: Language::English,
+            ..Preferences::default()
+        };
+        save(&missing, &saved).unwrap();
+        let kept = load_for_startup_with(&missing, true, || Language::Chinese);
+        assert_eq!(kept.language, Language::English);
     }
 }

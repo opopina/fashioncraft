@@ -1,5 +1,22 @@
 # Repository handoff
 
+## First-run OS locale default (`feat/system-locale-default`) — 6 December 2026
+
+First-run studio startup (when no `preferences.json` exists yet and no scripted demo or UI smoke test is running) now infers the initial UI language from the host OS locale instead of hardcoding English, while keeping `Preferences::default()` (`Language::English`), saved user preferences, `FASHIONCRAFT_DEMO`, and headless/test runs strictly deterministic.
+
+- **Scope:** `src/atelier/workspace.rs` (`has_chinese_font`), `src/atelier/i18n.rs` (`Language::from_locale_tag`, `from_locale_tags`, `system_default`), `src/atelier/settings.rs` (`load_for_startup`), `src/atelier.rs` (`atelier::run` startup wiring), `docs/handoff.md`.
+- **Platform detection (zero new crate dependencies):**
+  - Windows (`kernel32`): `GetUserDefaultUILanguage` (primary UI display language ID first) followed by `GetUserDefaultLocaleName`.
+  - Unix / macOS: `LC_ALL`, `LC_MESSAGES`, `LANGUAGE` (colon-separated priority list), `LANG`, plus `CFLocaleCopyPreferredLanguages` (`CoreFoundation.framework`) on macOS.
+  - Primary subtags map `zh*` -> `Language::Chinese` (only when `NotoSansSC-Regular.otf` is found on disk by `workspace::has_chinese_font`), `es*` -> `Language::Spanish`, and `en*` / unknown / `C` / `POSIX` -> `Language::English`.
+- **Verification (CPU):**
+  - `cargo fmt --all -- --check`: exit 0.
+  - `cargo build --locked -j 2`: exit 0.
+  - `cargo clippy --locked --no-default-features --all-targets -j 2 -- -D warnings`: exit 0.
+  - `cargo clippy --locked --features desktop --all-targets -j 2 -- -D warnings`: exit 0.
+  - `$env:RAYON_NUM_THREADS='2'; cargo test --locked --no-default-features --lib -j 2 -- --test-threads=2`: 220 passed, 0 failed.
+  - `$env:RAYON_NUM_THREADS='2'; cargo test --locked --features desktop --bin fashioncraft -j 2 -- --test-threads=2`: 394 passed, 0 failed, 2 ignored (GPU tests by default).
+
 ## Simplified Chinese interface — 3 December 2026
 
 `Language::Chinese` (`"chinese"` in `preferences.json`, also read as `"中文"`, `"简体中文"`,

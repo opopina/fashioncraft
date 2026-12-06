@@ -762,6 +762,11 @@ fn noto_sans_sc_paths() -> Vec<std::path::PathBuf> {
         .collect()
 }
 
+/// Whether Noto Sans SC is available on disk in any asset lookup directory.
+pub(super) fn has_chinese_font() -> bool {
+    noto_sans_sc_paths().into_iter().any(|path| path.is_file())
+}
+
 /// Noto Sans SC, read from disk once, from the first of [`noto_sans_sc_paths`] that has it;
 /// none when no path has it, and the Chinese text then draws as empty boxes while the rest of
 /// the interface is unchanged.

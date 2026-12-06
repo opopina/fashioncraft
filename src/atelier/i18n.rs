@@ -47,6 +47,142 @@ impl Language {
     pub(super) fn show(self) {
         SHOWN.with(|shown| shown.set(self));
     }
+
+    /// Maps a single POSIX/BCP-47 locale tag to a supported interface language, returning
+    /// `None` for unrecognized/neutral tags (`C`, `POSIX`, `fr_FR`, etc.) and never selecting
+    /// `Chinese` unless `chinese_font_available` is true.
+    pub(super) fn from_locale_tag(tag: &str, chinese_font_available: bool) -> Option<Self> {
+        let trimmed = tag.trim();
+        let primary = trimmed
+            .split(['.', '@', '_', '-'])
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        match primary.as_str() {
+            "zh" => chinese_font_available.then_some(Self::Chinese),
+            "es" => Some(Self::Spanish),
+            "en" => Some(Self::English),
+            _ => None,
+        }
+    }
+
+    /// Picks the first supported language from an ordered sequence of locale tags or
+    /// colon-separated `LANGUAGE` lists, defaulting to `English`.
+    pub(super) fn from_locale_tags<'a>(
+        tags: impl IntoIterator<Item = &'a str>,
+        chinese_font_available: bool,
+    ) -> Self {
+        for entry in tags {
+            for tag in entry.split(':') {
+                let tag = tag.trim();
+                if tag.is_empty()
+                    || tag.eq_ignore_ascii_case("c")
+                    || tag.eq_ignore_ascii_case("posix")
+                {
+                    continue;
+                }
+                if let Some(lang) = Self::from_locale_tag(tag, chinese_font_available) {
+                    return lang;
+                }
+            }
+        }
+        Self::English
+    }
+
+    /// Best-effort startup language inferred from the host OS UI locale, falling back to
+    /// `English` when unsupported or when Simplified Chinese lacks its on-disk font.
+    pub(super) fn system_default(chinese_font_available: bool) -> Self {
+        let tags = system_locale_tags();
+        Self::from_locale_tags(tags.iter().map(String::as_str), chinese_font_available)
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn system_locale_tags() -> Vec<String> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+        fn GetUserDefaultLocaleName(locale_name: *mut u16, cch_locale_name: i32) -> i32;
+    }
+    let mut tags = Vec::new();
+    // Primary language ID reflects the active Windows display language rather than format alone.
+    let ui_lang = unsafe { GetUserDefaultUILanguage() } & 0x03ff;
+    match ui_lang {
+        0x04 => tags.push("zh".to_owned()),
+        0x0a => tags.push("es".to_owned()),
+        0x09 => tags.push("en".to_owned()),
+        _ => {}
+    }
+    let mut buf = [0u16; 85];
+    let len = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
+    if len > 1 {
+        let name = String::from_utf16_lossy(&buf[..(len as usize - 1)]);
+        if !name.is_empty() {
+            tags.push(name);
+        }
+    }
+    tags
+}
+
+#[cfg(not(target_os = "windows"))]
+fn system_locale_tags() -> Vec<String> {
+    let mut tags = Vec::new();
+    for key in ["LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"] {
+        if let Ok(val) = std::env::var(key)
+            && !val.trim().is_empty()
+        {
+            tags.push(val);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    tags.extend(macos_preferred_languages());
+    tags
+}
+
+#[cfg(target_os = "macos")]
+fn macos_preferred_languages() -> Vec<String> {
+    use std::ffi::{CStr, c_char, c_void};
+    const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFLocaleCopyPreferredLanguages() -> *const c_void;
+        fn CFArrayGetCount(the_array: *const c_void) -> isize;
+        fn CFArrayGetValueAtIndex(the_array: *const c_void, idx: isize) -> *const c_void;
+        fn CFStringGetCString(
+            the_string: *const c_void,
+            buffer: *mut c_char,
+            buffer_size: isize,
+            encoding: u32,
+        ) -> u8;
+        fn CFRelease(cf: *const c_void);
+    }
+    let mut out = Vec::new();
+    unsafe {
+        let langs = CFLocaleCopyPreferredLanguages();
+        if langs.is_null() {
+            return out;
+        }
+        let count = CFArrayGetCount(langs);
+        for i in 0..count {
+            let cf_str = CFArrayGetValueAtIndex(langs, i);
+            if cf_str.is_null() {
+                continue;
+            }
+            let mut buf = [0 as c_char; 64];
+            if CFStringGetCString(
+                cf_str,
+                buf.as_mut_ptr(),
+                buf.len() as isize,
+                K_CF_STRING_ENCODING_UTF8,
+            ) != 0
+                && let Ok(s) = CStr::from_ptr(buf.as_ptr()).to_str()
+            {
+                out.push(s.to_owned());
+            }
+        }
+        CFRelease(langs);
+    }
+    out
 }
 
 /// Where [`super::settings::apply`] leaves the interface language in the egui context, for
@@ -4864,5 +5000,51 @@ mod tests {
         );
         let width = 2;
         assert_eq!(trf!("{width:.0} mm"), "2 mm");
+    }
+
+    #[test]
+    fn locale_tags_map_to_supported_languages_and_require_chinese_font() {
+        for tag in ["zh-CN", "zh_CN.UTF-8", "zh-Hans-CN", "zh-TW", "zh_HK@euro"] {
+            assert_eq!(
+                Language::from_locale_tag(tag, true),
+                Some(Language::Chinese),
+                "{tag}"
+            );
+            assert_eq!(Language::from_locale_tag(tag, false), None, "{tag}");
+        }
+        for tag in ["es-ES", "es_MX.UTF-8", "es-419"] {
+            assert_eq!(
+                Language::from_locale_tag(tag, false),
+                Some(Language::Spanish),
+                "{tag}"
+            );
+        }
+        for tag in ["en-US", "en_GB.UTF-8", "EN"] {
+            assert_eq!(
+                Language::from_locale_tag(tag, true),
+                Some(Language::English),
+                "{tag}"
+            );
+        }
+        for tag in ["fr-FR", "C", "POSIX", ""] {
+            assert_eq!(Language::from_locale_tag(tag, true), None, "{tag}");
+        }
+        assert_eq!(
+            Language::from_locale_tags(["C:zh_CN:en_US"], true),
+            Language::Chinese
+        );
+        assert_eq!(
+            Language::from_locale_tags(["zh_CN:es_ES"], false),
+            Language::Spanish
+        );
+        assert_eq!(
+            Language::from_locale_tags(["C", "fr_FR.UTF-8"], true),
+            Language::English
+        );
+    }
+
+    #[test]
+    fn system_default_never_picks_chinese_without_font() {
+        assert_ne!(Language::system_default(false), Language::Chinese);
     }
 }

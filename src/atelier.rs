@@ -388,7 +388,15 @@ pub fn run(
             // Preferences choose the theme and the startup display defaults, so
             // they are loaded and applied before the first frame is drawn.
             // Applying them afterwards would show a flash of the wrong theme.
-            let prefs = settings::load(&output.join(settings::FILE_NAME));
+            let detect_system_language = !(smoke
+                || drag_test
+                || perf_test
+                || authoring_test
+                || demo::window_size().is_some());
+            let prefs = settings::load_for_startup(
+                &output.join(settings::FILE_NAME),
+                detect_system_language,
+            );
             settings::apply(&cc.egui_ctx, &prefs);
             // Copy the startup values out before `prefs` moves into the struct.
             let (wire, seam_links) = (prefs.wireframe, prefs.seam_links);

@@ -572,6 +572,8 @@ impl Atelier {
         else {
             return;
         };
+        self.clear_3d_modal_tools();
+        self.cancel_preview();
         self.authoring.graphic_3d = Some(path);
         self.status = i18n::tr(
             self.prefs.language,

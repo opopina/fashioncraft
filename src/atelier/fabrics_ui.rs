@@ -112,6 +112,10 @@ impl Atelier {
             (extras.pick_texture, extras.pick_map, extras.eyedropper);
         let (pick_set, chosen_set) = (extras.pick_set, extras.chosen_set);
         if eyedropper != self.authoring.eyedropper {
+            if eyedropper {
+                self.clear_3d_modal_tools();
+                self.cancel_preview();
+            }
             self.authoring.eyedropper = eyedropper;
             self.status = if eyedropper {
                 "Eyedropper: click a piece in the 3D view".into()

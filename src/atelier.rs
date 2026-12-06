@@ -2377,6 +2377,7 @@ impl eframe::App for Atelier {
                 self.authoring.tool,
                 self.authoring.rotate,
                 self.authoring.selected.is_some(),
+                self.has_3d_modal_tool(),
             ) {
                 self.set_authoring_tool(tool, rotate);
             }

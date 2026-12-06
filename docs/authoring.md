@@ -153,7 +153,7 @@ For an apron added to an existing shirt: draw the rectangle, place it outside th
 
 ## Place and simulate
 
-**Move 3D (G)** and **Rotate 3D (R)** directly select the arrangement gizmo. Drag the colored arrows or X/Y/Z rings; Shift snaps rotations to 15° increments. Rings remain draggable when viewed edge-on using a screen tangent. Rings and numeric rotations use the panel's bounding-box center as their pivot; **Frame the panel** finds an off-screen selection. Shortcuts do not act while editing a text field.
+**Move 3D (G)** and **Rotate 3D (R)** directly select the arrangement gizmo. Drag the colored arrows or X/Y/Z rings; Shift snaps rotations to 15° increments. Rings remain draggable when viewed edge-on using a screen tangent. Rings, numeric X/Y/Z coordinates, and numeric rotations use the panel's bounding-box center as their pivot (so X = 0 centers a symmetric panel on the avatar); **Frame the panel** finds an off-screen selection. Shortcuts do not act while editing a text field.
 
 These tools edit the selected piece's **flat arrangement** and preserve the other pieces' drape. Moving or rotating a draped piece returns that piece to its flat shape; it is not a rigid transformation of the drape. Gizmo release commits, Escape restores the state before preview; numeric fields use **Apply**. Right drag orbits, middle drag pans, wheel zooms the 3D camera. **Duplicate / Delete panel** act on the selected panel; deletion removes its seams and retains at least one panel.
 

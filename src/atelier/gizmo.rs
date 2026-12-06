@@ -147,7 +147,7 @@ impl Atelier {
         ))
     }
     pub(super) fn place_interaction(&mut self, response: &egui::Response, rect: egui::Rect) {
-        if self.authoring.tool != Tool::Place {
+        if self.authoring.tool != Tool::Place || self.has_3d_modal_tool() {
             self.authoring.selection.placement_marquee = None;
             return;
         }
@@ -351,7 +351,7 @@ impl Atelier {
         }
     }
     pub(super) fn paint_gizmo(&mut self, ui: &egui::Ui, rect: egui::Rect) {
-        if self.authoring.tool != Tool::Place {
+        if self.authoring.tool != Tool::Place || self.has_3d_modal_tool() {
             return;
         }
         let count = self.selected_panels().len();

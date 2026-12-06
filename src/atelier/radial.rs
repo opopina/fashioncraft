@@ -106,6 +106,7 @@ impl Radial {
         active: Tool,
         rotate: bool,
         has_panel: bool,
+        has_3d_modal_tool: bool,
     ) -> Option<(Tool, bool)> {
         self.blocked = self.center.is_some();
         let center = self.center?;
@@ -172,7 +173,10 @@ impl Radial {
                     Stroke::new(1., ink.gamma_multiply(0.18)),
                 );
                 for (i, &(tool, rotation, icon, label, _)) in ITEMS.iter().enumerate() {
-                    let selected = active == tool && (tool != Tool::Place || rotate == rotation);
+                    let selected = active == tool
+                        && (tool != Tool::Place || rotate == rotation)
+                        && !(matches!(tool, Tool::Place | Tool::Grab | Tool::Inspect)
+                            && has_3d_modal_tool);
                     let hovered = hover == Some(i) && enabled(i);
                     let glow = ctx.animate_bool_with_time(
                         egui::Id::new(("wheel-sector", i)),
@@ -284,7 +288,7 @@ mod tests {
                 ..Default::default()
             },
             |ui| {
-                chosen = wheel.show(ui.ctx(), Tool::Edit, false, true);
+                chosen = wheel.show(ui.ctx(), Tool::Edit, false, true, false);
             },
         );
         output.textures_delta.clear(); // Headless input test has no texture backend.

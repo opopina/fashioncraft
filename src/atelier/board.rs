@@ -1311,18 +1311,9 @@ impl Atelier {
     /// 2D Pattern › New sheet: the pen draws the first piece of a new garment, which replaces
     /// the current one when its outline closes.
     pub(super) fn start_new_sheet(&mut self) {
-        self.playing = false;
-        self.pending = false;
-        self.generation += 1;
-        self.grab = None;
-        self.authoring.replace = true;
-        self.authoring.tool = Tool::Draw;
-        self.authoring.draft.clear();
-        self.authoring.tangents.clear();
-        self.authoring.board.clear_preview();
-        self.authoring.board.center = DVec2::splat(0.5);
-        self.authoring.board.scale = 400.;
-        self.authoring.board.fitted = true;
+        self.set_authoring_tool(Tool::Draw, false);
+        self.cancel_preview();
+        self.authoring.reset_new_sheet_draft();
     }
 
     /// What the board's current tool does, in English (the caller translates it).
@@ -1430,7 +1421,7 @@ impl Atelier {
                         },
                     };
                     if self.edit(command) {
-                        self.authoring.tool = Tool::Place;
+                        self.set_authoring_tool(Tool::Place, false);
                     }
                 }
             }

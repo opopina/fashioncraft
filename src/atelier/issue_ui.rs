@@ -176,6 +176,7 @@ impl Atelier {
             }
         }
         if self.authoring.tool != Tool::Inspect
+            || self.has_3d_modal_tool()
             || self.authoring.radial.blocked
             || self.quick.blocked
         {

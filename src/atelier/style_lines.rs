@@ -267,11 +267,11 @@ pub(super) fn style_command(
 
 impl Atelier {
     pub(super) fn start_style_lines(&mut self, mode: StyleMode) {
-        let s = &mut self.authoring.style_lines;
-        s.mode = Some(mode);
-        s.drag = None;
-        s.draw = None;
-        s.hover = None;
+        if !self.authoring.toggle_style_lines(mode) {
+            self.status.clear();
+            return;
+        }
+        self.cancel_preview();
         let hint = match mode {
             StyleMode::Edit => {
                 "Drag an edge of the garment: near an end it moves the corner, in between it bends · Esc ends"

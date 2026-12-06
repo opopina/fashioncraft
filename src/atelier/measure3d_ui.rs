@@ -73,11 +73,17 @@ pub(super) struct Measure3d {
 
 impl Atelier {
     pub(super) fn start_measuring(&mut self, kind: MeasureKind) {
+        if self.authoring.measure3d.kind == Some(kind) {
+            self.authoring.measure3d = Default::default();
+            self.status = i18n::tr(self.prefs.language, "Measuring stopped").into();
+            return;
+        }
+        self.clear_3d_modal_tools();
+        self.cancel_preview();
         self.authoring.measure3d = Measure3d {
             kind: Some(kind),
             ..Default::default()
         };
-        self.authoring.trace_pen = None;
         if self.prefs.workspace.mode == layout::ViewMode::Patterns {
             self.prefs.workspace.mode = layout::ViewMode::Split;
         }

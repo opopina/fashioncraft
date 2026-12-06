@@ -541,19 +541,19 @@ impl Atelier {
         let capsule_ctx = ui.ctx().clone();
         super::workspace::floating_capsule(&capsule_ctx, "garment-capsule", pane, |ui| {
             self.sewing_strip(ui, true);
-            if self.authoring.tool == Tool::Grab {
+            if self.authoring.tool == Tool::Grab && !self.has_3d_modal_tool() {
                 self.pin_tool_bar(ui);
+                if !self.authoring.pin_tool.enabled {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.strong(i18n::tr(ui_lang, "Grab"));
+                        super::workspace::slim(ui, egui::Slider::new(&mut self.grab_radius_px, 0.0..=150.0).text(i18n::tr(ui_lang, "Radius (px)")))
+                            .on_hover_text(i18n::tr(ui_lang, "Size on screen. Zero uses the original point grab. The brush follows the picked piece's surface, avoiding nearby disconnected layers."));
+                        super::workspace::slim(ui, egui::Slider::new(&mut self.grab_strength, 0.25..=20.).logarithmic(true).text(i18n::tr(ui_lang, "Strength")))
+                            .on_hover_text(i18n::tr(ui_lang, "1× is the original point spring strength. Higher values pull harder; collision limits still apply. Changes apply to the next drag."));
+                    });
+                }
             }
-            if self.authoring.tool == Tool::Grab && !self.authoring.pin_tool.enabled {
-                ui.horizontal_wrapped(|ui| {
-                    ui.strong(i18n::tr(ui_lang, "Grab"));
-                    super::workspace::slim(ui, egui::Slider::new(&mut self.grab_radius_px, 0.0..=150.0).text(i18n::tr(ui_lang, "Radius (px)")))
-                        .on_hover_text(i18n::tr(ui_lang, "Size on screen. Zero uses the original point grab. The brush follows the picked piece's surface, avoiding nearby disconnected layers."));
-                    super::workspace::slim(ui, egui::Slider::new(&mut self.grab_strength, 0.25..=20.).logarithmic(true).text(i18n::tr(ui_lang, "Strength")))
-                        .on_hover_text(i18n::tr(ui_lang, "1× is the original point spring strength. Higher values pull harder; collision limits still apply. Changes apply to the next drag."));
-                });
-            }
-            if self.authoring.tool == Tool::Inspect {
+            if self.authoring.tool == Tool::Inspect && !self.has_3d_modal_tool() {
                 self.issue_controls(ui);
             }
             if self.authoring.trace_pen.is_some() {
@@ -712,6 +712,7 @@ impl Atelier {
             }
             if self.authoring.tool == Tool::Grab
                 && !self.authoring.pin_tool.enabled
+                && !self.has_3d_modal_tool()
                 && let Some(p) = response.hover_pos()
             {
                 ui.painter().with_clip_rect(rect).circle_stroke(

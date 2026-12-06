@@ -595,6 +595,7 @@ impl Atelier {
             C::SelectMeshLasso => {
                 self.authoring.mesh_select.shape == Some(super::mesh_select::SelectShape::Lasso)
             }
+            C::TracePen3d => self.authoring.trace_pen.is_some(),
             C::ShowTrims => display.trims,
             C::ShowGraphics => display.graphics,
             C::HighResolution => (self.mesh_mm - HIGH_RESOLUTION_MM).abs() < 1e-9,
@@ -610,6 +611,7 @@ impl Atelier {
             C::PinBox | C::PinLasso => {
                 let pins = &self.authoring.pin_tool;
                 self.authoring.tool == super::authoring_ui::Tool::Grab
+                    && !self.has_3d_modal_tool()
                     && pins.enabled
                     && !pins.tack
                     && pins.lasso == (id == C::PinLasso)

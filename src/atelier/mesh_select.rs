@@ -38,6 +38,15 @@ impl Default for MeshSelect {
     }
 }
 
+impl MeshSelect {
+    /// Exits mesh selection without discarding already-picked vertices or brush size.
+    pub(super) fn stop(&mut self) {
+        self.shape = None;
+        self.drag = None;
+        self.path.clear();
+    }
+}
+
 /// Brush radii, screen points.
 const BRUSH_PX: std::ops::RangeInclusive<f32> = 4.0..=200.0;
 /// Least distance between two recorded lasso samples, in points.
@@ -86,10 +95,11 @@ fn consume_brush_brackets(
 
 impl Atelier {
     pub(super) fn start_mesh_select(&mut self, shape: SelectShape) {
-        let tool = &mut self.authoring.mesh_select;
-        tool.shape = Some(shape);
-        tool.drag = None;
-        tool.path.clear();
+        if !self.authoring.toggle_mesh_select(shape) {
+            self.status.clear();
+            return;
+        }
+        self.cancel_preview();
         self.status = i18n::tr(
             self.prefs.language,
             "Select cloth in the 3D view · Shift adds, Cmd/Ctrl takes away · Esc ends",
@@ -134,7 +144,7 @@ impl Atelier {
             return false;
         };
         if response.ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            self.authoring.mesh_select.shape = None;
+            self.authoring.mesh_select.stop();
             return true;
         }
         let (shift, command) = response
@@ -442,7 +452,7 @@ impl Atelier {
             _ => {}
         }
         if !open {
-            self.authoring.mesh_select.shape = None;
+            self.authoring.mesh_select.stop();
         }
     }
 }

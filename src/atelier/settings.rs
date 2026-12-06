@@ -383,7 +383,7 @@ pub(super) fn window(
         .open(open)
         .resizable(true)
         .vscroll(true)
-        .default_size([520., 940.])
+        .default_size([540., 1040.])
         .constrain_to(ctx.content_rect())
         .show(ctx, |ui| {
             super::workspace::group_title(ui, t("Appearance"));
@@ -577,7 +577,7 @@ pub(super) fn window(
                 );
             });
             ui.separator();
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui.button(t("Restore defaults")).clicked() {
                     *prefs = Preferences::default();
                     edited = true;
@@ -873,7 +873,7 @@ mod tests {
                     egui::RawInput {
                         screen_rect: Some(egui::Rect::from_min_size(
                             egui::Pos2::ZERO,
-                            egui::vec2(1280., 960.),
+                            egui::vec2(1280., 1200.),
                         )),
                         ..Default::default()
                     },

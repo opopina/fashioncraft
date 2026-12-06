@@ -543,21 +543,42 @@ pub(super) fn tool_modifiers(tool: Tool, drafting: bool) -> Vec<(&'static str, &
     }
 }
 
+/// Whether command `id` is currently active in a toolbar strip, yielding 3D viewport tools
+/// (`Move 3D`, `Rotate 3D`, `Grab cloth`) when a modal 3D tool owns the 3D view.
+pub(super) fn is_tool_row_active(
+    id: CommandId,
+    active_tool: Tool,
+    rotate: bool,
+    freehand: bool,
+    playing: bool,
+    has_3d_modal_tool: bool,
+) -> bool {
+    if id == CommandId::ToggleSimulation {
+        return playing;
+    }
+    // Freehand is the pen tool drawing strokes: tell the two apart.
+    match id {
+        CommandId::ToolDraw if freehand => return false,
+        CommandId::ToolFreehand if !freehand => return false,
+        _ => {}
+    }
+    command_palette::tool_for_command(id).is_some_and(|(tool, tool_rotate)| {
+        active_tool == tool
+            && (tool != Tool::Place || rotate == tool_rotate)
+            && !(matches!(tool, Tool::Place | Tool::Grab | Tool::Inspect) && has_3d_modal_tool)
+    })
+}
+
 impl Atelier {
     fn tool_row_active(&self, id: CommandId) -> bool {
-        if id == CommandId::ToggleSimulation {
-            return self.playing;
-        }
-        // Freehand is the pen tool drawing strokes: tell the two apart.
-        let freehand = self.authoring.board.freehand.enabled;
-        match id {
-            CommandId::ToolDraw if freehand => return false,
-            CommandId::ToolFreehand if !freehand => return false,
-            _ => {}
-        }
-        command_palette::tool_for_command(id).is_some_and(|(tool, rotate)| {
-            self.authoring.tool == tool && (tool != Tool::Place || self.authoring.rotate == rotate)
-        })
+        is_tool_row_active(
+            id,
+            self.authoring.tool,
+            self.authoring.rotate,
+            self.authoring.board.freehand.enabled,
+            self.playing,
+            self.has_3d_modal_tool(),
+        )
     }
 
     /// Whether `id` is in use: its tool is held, or its mode or view is on.

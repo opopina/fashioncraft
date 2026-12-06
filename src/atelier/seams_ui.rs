@@ -105,8 +105,7 @@ impl Atelier {
     fn apply_seam_actions(&mut self, todo: SeamActions) {
         let ui_lang = self.prefs.language;
         if let Some((edge, id)) = todo.select {
-            self.playing = false;
-            self.authoring.tool = Tool::Edit;
+            self.set_authoring_tool(Tool::Edit, false);
             self.authoring.ends.clear();
             self.select_boundary(edge);
             self.authoring.selection.seam = Some(id);

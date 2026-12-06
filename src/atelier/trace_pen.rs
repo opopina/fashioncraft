@@ -19,10 +19,17 @@ const OUTLINE_TOLERANCE_M: f64 = 0.0015;
 impl Atelier {
     pub(super) fn open_trace_pen(&mut self) {
         let ui_lang = self.prefs.language;
+        if self.authoring.trace_pen.is_some() {
+            self.authoring.trace_pen = None;
+            self.status = i18n::tr(ui_lang, "3D pen cancelled").into();
+            return;
+        }
         if !self.avatar_shown() || self.scene.collider.surface.vertices.is_empty() {
             self.status = i18n::tr(ui_lang, "Show the avatar to trace on it").into();
             return;
         }
+        self.clear_3d_modal_tools();
+        self.cancel_preview();
         self.authoring.trace_pen = Some(TracePen::default());
         self.status = i18n::tr(
             ui_lang,

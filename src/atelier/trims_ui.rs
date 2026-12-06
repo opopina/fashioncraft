@@ -151,6 +151,8 @@ impl Atelier {
             fashioncraft::garment::trims::object_from_mesh(name, &mesh, DVec2::ZERO)
         }) {
             Ok(kind) => {
+                self.clear_3d_modal_tools();
+                self.cancel_preview();
                 self.authoring.trim_place = Some(kind);
                 self.status = i18n::tr(
                     self.prefs.language,

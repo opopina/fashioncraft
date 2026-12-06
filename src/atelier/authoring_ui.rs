@@ -155,6 +155,91 @@ pub(super) struct AuthoringUi {
     pub markings: MarkingsDraft,
 }
 
+impl AuthoringUi {
+    /// Whether any modal 3D viewport tool currently owns clicks and drags in the 3D view.
+    pub(super) fn has_3d_modal_tool(&self) -> bool {
+        self.eyedropper
+            || self.trace_pen.is_some()
+            || self.measure3d.kind.is_some()
+            || self.trim_place.is_some()
+            || self.style_lines.mode.is_some()
+            || self.mesh_select.shape.is_some()
+            || self.graphic_3d.is_some()
+    }
+
+    /// Clears every modal 3D tool so `Tool::Place` / `Tool::Grab` or another modal tool owns 3D input.
+    pub(super) fn clear_3d_modal_tools(&mut self) {
+        self.eyedropper = false;
+        self.trace_pen = None;
+        self.measure3d = Default::default();
+        self.trim_place = None;
+        self.pin_tool = Default::default();
+        self.style_lines = Default::default();
+        self.mesh_select.stop();
+        self.graphic_3d = None;
+    }
+
+    /// Prepares a `set_authoring_tool` transition, returning `false` when `(tool, rotate)` already
+    /// owns input with no freehand or modal 3D tool overriding it.
+    pub(super) fn begin_tool_switch(&mut self, tool: Tool, rotate: bool) -> bool {
+        self.trim_placement = None;
+        if self.tool == tool
+            && (tool != Tool::Place || self.rotate == rotate)
+            && !self.board.freehand.enabled
+            && !self.has_3d_modal_tool()
+        {
+            return false;
+        }
+        self.clear_3d_modal_tools();
+        true
+    }
+
+    /// Resets transient 2D pen draft state and centres the board for `2D Pattern › New sheet`.
+    pub(super) fn reset_new_sheet_draft(&mut self) {
+        self.dart = None;
+        self.board.clear_preview();
+        self.draft.clear();
+        self.tangents.clear();
+        self.replace = true;
+        self.board.center = DVec2::splat(0.5);
+        self.board.scale = 400.;
+        self.board.fitted = true;
+    }
+
+    /// Toggles `mode` in 3D style lines, clearing competing modal 3D tools when turning on.
+    pub(super) fn toggle_style_lines(&mut self, mode: super::style_lines::StyleMode) -> bool {
+        if self.style_lines.mode == Some(mode) {
+            self.style_lines = Default::default();
+            return false;
+        }
+        self.clear_3d_modal_tools();
+        self.style_lines.mode = Some(mode);
+        true
+    }
+
+    /// Toggles `shape` in 3D mesh selection, clearing competing modal 3D tools when turning on.
+    pub(super) fn toggle_mesh_select(&mut self, shape: super::mesh_select::SelectShape) -> bool {
+        if self.mesh_select.shape == Some(shape) {
+            self.mesh_select.stop();
+            return false;
+        }
+        self.clear_3d_modal_tools();
+        self.mesh_select.shape = Some(shape);
+        true
+    }
+}
+
+/// Bounding-box center pivot of a pattern piece in local material coordinates (metres).
+pub(super) fn placement_center_pivot(width: f64, height: f64) -> DVec3 {
+    DVec3::new(width * 0.5, -height * 0.5, 0.)
+}
+
+/// Computes a piece `Placement` whose `pivot` sits at world `center` while preserving `p`'s rotation.
+pub(super) fn placement_from_center(mut p: Placement, pivot: DVec3, center: DVec3) -> Placement {
+    p.translation = center - p.rotation() * pivot;
+    p
+}
+
 /// Editable seam-allowance and notch fields; no command runs until Apply/Add.
 #[derive(Default)]
 pub(super) struct MarkingsDraft {
@@ -1421,7 +1506,9 @@ impl Atelier {
                     ui.separator();
                 }
                 let active = self.authoring.tool == tool
-                    && (tool != Tool::Place || self.authoring.rotate == rotate);
+                    && (tool != Tool::Place || self.authoring.rotate == rotate)
+                    && !(matches!(tool, Tool::Place | Tool::Grab | Tool::Inspect)
+                        && self.has_3d_modal_tool());
                 let icon = match tool {
                     Tool::Edit => super::icons::Icon::Select,
                     Tool::Draw | Tool::InternalLine => super::icons::Icon::Pen,
@@ -1494,12 +1581,14 @@ impl Atelier {
             }
         });
     }
+    pub(super) fn has_3d_modal_tool(&self) -> bool {
+        self.authoring.has_3d_modal_tool()
+    }
+    pub(super) fn clear_3d_modal_tools(&mut self) {
+        self.authoring.clear_3d_modal_tools();
+    }
     pub(super) fn set_authoring_tool(&mut self, tool: Tool, rotate: bool) {
-        self.authoring.trim_placement = None;
-        if self.authoring.tool == tool
-            && (tool != Tool::Place || self.authoring.rotate == rotate)
-            && !self.authoring.board.freehand.enabled
-        {
+        if !self.authoring.begin_tool_switch(tool, rotate) {
             return;
         }
         self.authoring.dart = None;
@@ -1581,7 +1670,7 @@ impl Atelier {
             self.select_all_pieces();
         }
         // In the 3D move tool G and R switch between moving and turning, whatever the map.
-        if self.authoring.tool == Tool::Place {
+        if self.authoring.tool == Tool::Place && !self.has_3d_modal_tool() {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::R)) {
                 self.set_authoring_tool(Tool::Place, true);
             }
@@ -2004,7 +2093,7 @@ impl Atelier {
             let ids = self.selected_panels();
             self.reset_panels_3d(&ids);
         }
-        if self.authoring.tool != Tool::Place {
+        if self.authoring.tool != Tool::Place || self.has_3d_modal_tool() {
             ui.small(i18n::tr(
                 ui_lang,
                 "Move 3D (G) / Rotate 3D (R) in the toolbar.",
@@ -2026,27 +2115,22 @@ impl Atelier {
             }
         });
         ui.small(i18n::tr(ui_lang, "Flat placement: this piece takes the shape of its pattern. The other pieces stay in place."));
+        let pivot = placement_center_pivot(panel.pattern.width, panel.pattern.height);
         let focus = ui.button(i18n::tr(ui_lang, "Frame the panel"));
         self.smoke_target("focus", focus.rect.center());
         if focus.clicked() {
             let placement = self.authoring.preview.as_ref().unwrap_or(&panel.placement);
-            self.camera.target = placement
-                .transform(DVec3::new(
-                    panel.pattern.width * 0.5,
-                    -panel.pattern.height * 0.5,
-                    0.,
-                ))
-                .as_vec3();
+            self.camera.target = placement.transform(pivot).as_vec3();
             self.camera.distance =
                 (panel.pattern.width.max(panel.pattern.height) * 3.).max(1.) as f32;
         }
         let mut p = self.authoring.preview.clone().unwrap_or(panel.placement);
-        let before = p.clone();
+        let mut center = p.transform(pivot);
         let mut changed = false;
         for (label, value, speed, suffix) in [
-            ("X", &mut p.translation.x, 0.005, " m"),
-            ("Y", &mut p.translation.y, 0.005, " m"),
-            ("Z", &mut p.translation.z, 0.005, " m"),
+            ("X", &mut center.x, 0.005, " m"),
+            ("Y", &mut center.y, 0.005, " m"),
+            ("Z", &mut center.z, 0.005, " m"),
             ("RX", &mut p.rotation_degrees.x, 1., "°"),
             ("RY", &mut p.rotation_degrees.y, 1., "°"),
             ("RZ", &mut p.rotation_degrees.z, 1., "°"),
@@ -2059,12 +2143,7 @@ impl Atelier {
             });
         }
         if changed {
-            // Numeric rotations use the same center pivot as the rings.
-            let pivot = DVec3::new(panel.pattern.width * 0.5, -panel.pattern.height * 0.5, 0.);
-            let rotated_pivot = p.transform(pivot) - p.translation;
-            p.translation =
-                before.transform(pivot) + (p.translation - before.translation) - rotated_pivot;
-            self.preview_placement(p);
+            self.preview_placement(placement_from_center(p, pivot, center));
         }
         ui.horizontal(|ui| {
             if ui
@@ -2113,7 +2192,7 @@ impl Atelier {
                 self.authoring.draft.clear();
                 self.authoring.tangents.clear();
                 self.authoring.replace = false;
-                self.authoring.tool = Tool::Place;
+                self.set_authoring_tool(Tool::Place, false);
             }
             return;
         }
@@ -3728,6 +3807,177 @@ mod transition_tests {
             &state.project.template,
             &state.project.template
         ));
+    }
+
+    #[test]
+    fn placement_center_roundtrips_and_x_zero_centers_piece() {
+        let width = 1.14;
+        let height = 0.635;
+        let pivot = placement_center_pivot(width, height);
+        let target_center = DVec3::new(0., 1.58, 0.19);
+        let centered = placement_from_center(
+            Placement {
+                translation: DVec3::ZERO,
+                rotation_degrees: DVec3::ZERO,
+            },
+            pivot,
+            target_center,
+        );
+        assert!((centered.translation.x - (-0.57)).abs() < 1e-12);
+        assert!((centered.transform(DVec3::ZERO).x - (-0.57)).abs() < 1e-12);
+        assert!((centered.transform(DVec3::new(width, 0., 0.)).x - 0.57).abs() < 1e-12);
+        assert!(centered.transform(pivot).distance(target_center) < 1e-12);
+
+        for rotation in [
+            DVec3::new(25., -40., 75.),
+            DVec3::new(0., 180., 0.),
+            DVec3::new(-90., 15., 30.),
+        ] {
+            let rotated = placement_from_center(
+                Placement {
+                    translation: DVec3::new(9.9, -4.2, 1.1),
+                    rotation_degrees: rotation,
+                },
+                pivot,
+                target_center,
+            );
+            assert!(
+                rotated.transform(pivot).distance(target_center) < 1e-12,
+                "rotation {rotation:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn switching_to_move_3d_clears_active_3d_modal_tools_and_modal_tools_toggle() {
+        use super::super::commands::CommandId as C;
+        use super::super::mesh_select::SelectShape;
+        use super::super::style_lines::StyleMode;
+        use super::super::window_tools::is_tool_row_active;
+
+        let mut authoring = AuthoringUi {
+            tool: Tool::Place,
+            rotate: false,
+            ..Default::default()
+        };
+        assert!(!authoring.has_3d_modal_tool());
+        assert!(is_tool_row_active(
+            C::ToolMove,
+            authoring.tool,
+            false,
+            false,
+            false,
+            authoring.has_3d_modal_tool()
+        ));
+
+        // Activating StyleLines while on Tool::Place yields 3D toolbar highlight and owns 3D input.
+        assert!(authoring.toggle_style_lines(StyleMode::Edit));
+        assert!(authoring.has_3d_modal_tool());
+        assert!(!is_tool_row_active(
+            C::ToolMove,
+            authoring.tool,
+            false,
+            false,
+            false,
+            authoring.has_3d_modal_tool()
+        ));
+        assert!(!is_tool_row_active(
+            C::ToolGrab,
+            Tool::Grab,
+            false,
+            false,
+            false,
+            authoring.has_3d_modal_tool()
+        ));
+        assert!(!is_tool_row_active(
+            C::ToolInspect,
+            Tool::Inspect,
+            false,
+            false,
+            false,
+            authoring.has_3d_modal_tool()
+        ));
+        assert!(is_tool_row_active(
+            C::ToolEdit,
+            Tool::Edit,
+            false,
+            false,
+            false,
+            authoring.has_3d_modal_tool()
+        ));
+
+        // Choosing Move 3D again while Tool::Place is already selected still exits StyleLines.
+        assert!(authoring.begin_tool_switch(Tool::Place, false));
+        assert!(authoring.style_lines.mode.is_none());
+        assert!(!authoring.has_3d_modal_tool());
+        // Calling again with no modal tool active is a no-op, even after clearing 2D trim placement.
+        authoring.trim_placement = Some(false);
+        assert!(!authoring.has_3d_modal_tool());
+        assert!(!authoring.begin_tool_switch(Tool::Place, false));
+        assert!(authoring.trim_placement.is_none());
+
+        // Activating SelectMesh clears StyleLines and any active Pin tool, and re-clicking
+        // SelectMesh toggles it off while keeping selected mesh vertices intact.
+        assert!(authoring.toggle_style_lines(StyleMode::Edit));
+        authoring.mesh_select.vertices.insert(42);
+        authoring.pin_tool.enabled = true;
+        assert!(authoring.toggle_mesh_select(SelectShape::Brush));
+        assert!(authoring.style_lines.mode.is_none());
+        assert!(!authoring.pin_tool.enabled);
+        assert_eq!(authoring.mesh_select.shape, Some(SelectShape::Brush));
+        assert!(!authoring.toggle_mesh_select(SelectShape::Brush));
+        assert!(authoring.mesh_select.shape.is_none());
+        assert!(authoring.mesh_select.vertices.contains(&42));
+        assert!(!authoring.has_3d_modal_tool());
+
+        // Every one of the 7 modal 3D flags is detected by has_3d_modal_tool() and cleared.
+        authoring.eyedropper = true;
+        assert!(authoring.has_3d_modal_tool());
+        authoring.clear_3d_modal_tools();
+        assert!(!authoring.has_3d_modal_tool());
+
+        authoring.trace_pen = Some(super::super::trace_pen::TracePen::default());
+        assert!(authoring.has_3d_modal_tool());
+        authoring.clear_3d_modal_tools();
+        assert!(!authoring.has_3d_modal_tool());
+
+        authoring.measure3d.kind = Some(super::super::measure3d_ui::MeasureKind::BodyTape);
+        assert!(authoring.has_3d_modal_tool());
+        authoring.clear_3d_modal_tools();
+        assert!(!authoring.has_3d_modal_tool());
+
+        authoring.trim_place = Some(fashioncraft::garment::trims::TrimKind::Button {
+            center_m: DVec2::ZERO,
+            diameter_m: 0.012,
+        });
+        assert!(authoring.has_3d_modal_tool());
+        authoring.clear_3d_modal_tools();
+        assert!(!authoring.has_3d_modal_tool());
+
+        authoring.style_lines.mode = Some(StyleMode::Edit);
+        assert!(authoring.has_3d_modal_tool());
+        authoring.clear_3d_modal_tools();
+        assert!(!authoring.has_3d_modal_tool());
+
+        authoring.mesh_select.shape = Some(SelectShape::Brush);
+        assert!(authoring.has_3d_modal_tool());
+        authoring.clear_3d_modal_tools();
+        assert!(!authoring.has_3d_modal_tool());
+
+        authoring.graphic_3d = Some(std::path::PathBuf::from("logo.png"));
+        assert!(authoring.has_3d_modal_tool());
+        authoring.clear_3d_modal_tools();
+        assert!(!authoring.has_3d_modal_tool());
+
+        // New sheet clears an in-progress pen draft even when Tool::Draw is already active.
+        authoring.tool = Tool::Draw;
+        authoring.draft.push(DVec2::new(0.1, 0.2));
+        authoring.tangents.push(DVec2::new(0.05, 0.0));
+        assert!(!authoring.begin_tool_switch(Tool::Draw, false));
+        authoring.reset_new_sheet_draft();
+        assert!(authoring.draft.is_empty());
+        assert!(authoring.tangents.is_empty());
+        assert!(authoring.replace);
     }
 }
 

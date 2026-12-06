@@ -4625,6 +4625,124 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
             "绑定骨架的导出需要人台：请在场景中添加人台，或关闭“绑定到人台骨架”"
         }
         "Source: {}" => "来源：{}",
+        "Front view of the avatar at the board origin, behind the pieces" => {
+            "人台的正面视图显示在板面原点，位于裁片后面"
+        }
+        "Create a rectangle, ellipse or polygon from exact millimetre dimensions" => {
+            "按精确毫米尺寸创建矩形、椭圆或多边形"
+        }
+        "Start or pause real-time cloth draping" => "开始或暂停实时布料模拟",
+        "Advance the cloth simulation by a single step" => "将布料模拟向前推进单步",
+        "Move authored pins along with the posed or animated avatar" => {
+            "使已创建的固定针随摆姿或动画人台一起移动"
+        }
+        "Keep authored pins fixed in world space" => "将已创建的固定针固定在世界空间中",
+        "Let the selected seam break under high tension" => "允许所选缝线在高张力下撕裂",
+        "Configure breaking tension thresholds on seams" => "设置缝线的断裂张力阈值",
+        "Lay every piece flat in its 2D board position" => "将所有裁片按其 2D 板面位置平铺在空间中",
+        "Return selected pieces to their flat 3D arrangement" => "将所选裁片恢复到初始 3D 平面排布",
+        "Return every piece to its flat 3D arrangement" => "将全部裁片恢复到初始 3D 平面排布",
+        "Fold part of a piece across an internal line in 3D" => "沿内部线在 3D 中折叠裁片的一部分",
+        "Transfer the previous avatar's drape onto the current body" => {
+            "将上一具人台的悬垂形态迁移到当前身体"
+        }
+        "Rescale pattern pieces to fit the current avatar" => "按比例调整样板裁片以贴合当前人台",
+        "Sew partial spans chosen freely along two boundaries" => {
+            "在两条边界上自由选择局部区间进行缝合"
+        }
+        "Sew several ordered segments to one or more opposite segments" => {
+            "将多段有序边界缝合到一条或多条对应线段"
+        }
+        "Sew several partial spans in order across multiple edges" => {
+            "跨越多个边按顺序缝合多段局部区间"
+        }
+        "Rebuild piece meshes with quad-dominant topology" => "使用以四边形为主的拓扑重建裁片网格",
+        "Rebuild piece meshes with Delaunay triangles" => "使用 Delaunay 三角剖分重建裁片网格",
+        "Use a finer simulation mesh for crisp folds" => "使用更精细的模拟网格以呈现清晰褶皱",
+        "Use a coarser simulation mesh for faster draping" => "使用更粗糙的模拟网格以加快模拟速度",
+        "Place the sewn piece slightly outside its partner in 3D" => {
+            "在 3D 中将缝合裁片放置在对应裁片略外侧"
+        }
+        "Place the sewn piece slightly inside its partner in 3D" => {
+            "在 3D 中将缝合裁片放置在对应裁片略内侧"
+        }
+        "Place the sewn piece beside its partner in 3D" => "在 3D 中将缝合裁片放置在对应裁片旁侧",
+        "Hold selected pieces rigid as colliders during simulation" => {
+            "在模拟时将所选裁片保持为刚性碰撞体"
+        }
+        "Let frozen pieces simulate normally again" => "让冻结的裁片重新恢复正常模拟",
+        "Temporarily stiffen selected pieces to help them settle" => {
+            "临时加硬所选裁片以帮助其稳定成形"
+        }
+        "Preserve the current draped shape of selected pieces" => "保留所选裁片当前的悬垂造型",
+        "Exclude selected pieces from simulation" => "将所选裁片排除在模拟之外",
+        "Exclude selected pieces and their seams from simulation" => {
+            "将所选裁片及其缝线排除在模拟之外"
+        }
+        "Include deactivated pieces back in simulation" => "将已停用的裁片重新纳入模拟",
+        "Rotate joints or apply poses to the avatar skeleton" => "旋转关节或向人台骨架应用姿势",
+        "Reshape the avatar from body measurements" => "根据人体尺寸重塑人台体型",
+        "Select every pattern piece on the board" => "选中板面上的全部样板裁片",
+        "Copy selected pattern pieces to the clipboard" => "将所选样板裁片复制到剪贴板",
+        "Paste copied pattern pieces onto the board" => "将复制的样板裁片粘贴到板面上",
+        "Insert a contour point on the selected segment" => "在所选线段上插入轮廓点",
+        "Round a corner or smooth the selected curve" => "圆化角点或平滑所选曲线",
+        "Extend the selected internal line to meet the piece outline" => {
+            "延伸所选内部线直到与裁片外轮廓相交"
+        }
+        "Trim or extend an internal line against the outline" => "相对外轮廓修剪或延伸内部线",
+        "Replace part of the outer contour with an internal line" => "用内部线替换部分外轮廓",
+        "Drag on the 2D board to create an ellipse or circle piece" => {
+            "在 2D 板面上拖动创建椭圆或圆形裁片"
+        }
+        "Drag on the 2D board to create a circular arc sector piece" => {
+            "在 2D 板面上拖动创建圆弧扇形裁片"
+        }
+        "Add a spiral flounce piece on the 2D board" => "在 2D 板面上添加螺旋荷叶边裁片",
+        "Add a rectangular internal shape or cutout" => "添加矩形内部图形或镂空",
+        "Add an elliptical internal shape or cutout" => "添加椭圆形内部图形或镂空",
+        "Add an internal diamond dart inside the selected piece" => "在所选裁片内添加菱形内部省道",
+        "Convert an internal shape into a separate pattern piece" => "将内部图形转换为独立样板裁片",
+        "Split a piece along the selected internal line and sew both halves" => {
+            "沿所选内部线剖开裁片并缝合两部分"
+        }
+        "Cut and open a piece along an internal line to add fullness" => {
+            "沿内部线剪开并展开裁片以增加宽松量"
+        }
+        "Mirror and join a half-pattern across a straight fold edge" => {
+            "沿直线折叠边镜像并合并半片样板"
+        }
+        "Join two sewn pieces into one along their shared seam" => {
+            "沿共享缝线将两片已缝合裁片合并为一片"
+        }
+        "Create an independent copy of the selected piece" => "创建所选裁片的独立副本",
+        "Propose seams automatically from piece arrangement" => "根据裁片排布自动建议缝线",
+        "Compare boundary lengths across every seam" => "比较每条缝线两侧的边界长度",
+        "Paint shrinkage or stretch warmth onto pieces before draping" => {
+            "在模拟前在裁片上绘制收缩或热定型区域"
+        }
+        "Reinforce a boundary or seam against stretching" => "加固边界或缝线以防止拉伸变形",
+        "Apply stabilizing tape to the selected edge" => "在所选边界上贴合定型衬带",
+        "Place an image decal onto the selected pattern piece" => "在所选样板裁片上放置贴花图像",
+        "Move, scale and rotate fabric texture UVs on pieces" => {
+            "在裁片上移动、缩放和旋转面料纹理 UV"
+        }
+        "Fold repeated pleats across the selected edge or internal lines" => {
+            "沿所选边或内部线折叠重复百褶"
+        }
+        "Create a single knife or box pleat" => "创建单个单向褶或工字褶",
+        "Sew folded pleat intervals automatically" => "自动缝合折叠后的褶间距",
+        "Add decorative topstitching along a boundary" => "沿边界添加装饰性明线",
+        "Add topstitching along a sewn seam" => "沿已缝合的缝线添加明线",
+        "Add topstitching along a partial span of an edge" => "沿边界的局部区间添加明线",
+        "Add seam gathering ripples along a boundary or internal line" => {
+            "沿边界或内部线添加抽褶波纹效果"
+        }
+        "Add a corded piping trim along a boundary" => "沿边界添加嵌条滚边",
+        "Click on a piece in 2D to place buttons" => "在 2D 裁片上单击放置纽扣",
+        "Click on a piece in 2D to place buttonholes" => "在 2D 裁片上单击放置扣眼",
+        "Connect buttons to matching buttonholes for simulation" => "将纽扣与对应扣眼扣合用于模拟",
+        "Attach a zipper trim along sewn boundaries" => "沿已缝合边界添加拉链辅料",
         _ => return None,
     })
 }

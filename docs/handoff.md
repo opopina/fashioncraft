@@ -34,6 +34,14 @@ kept).
   176 entries `c887aff` still showed in English. The timeline's `+ Key ▾` and `Take ▾` menus
   lose the `▾`, which no workspace font draws (`chinese::tests::every_character_is_in_the_fonts`). Version `0.2.7` in `Cargo.toml`, `Cargo.lock` and
   the README download links.
+- **Usability polish (Discord & backlog #26 / #28 / #32):** Property Editor `X / Y / Z` transform
+  fields read and write the piece bounding-box centre matching the 3D gizmo (`placement_from_center`);
+  activating a modal 3D tool clears competing ones and yields `Tool::Place` / `Tool::Grab` / `Tool::Inspect`
+  controls and highlights (re-selecting `Tool::Place` exits the modal tool); the 2D avatar silhouette
+  stays fixed at the board origin (`silhouette_uv`, `silhouette_levels`) and panning, zooming, or
+  closing the first drawn panel marks `board.fitted = true` so the piece does not jump; the empty-board
+  `"Start a pattern"` card dismisses via `×` or when picking drawing/shape tools; and every command in
+  `TOOLS_2D` / `TOOLS_3D` carries a translated hover tooltip (`command_tooltip_help`).
 - **Limits:** the export windows were not opened in a live window here; the GPU smoke and visual
   checks of the hair fix remain pending as their fronts recorded. The rigged export binds one pose;
   skeletal keyframes are still not exported with takes.

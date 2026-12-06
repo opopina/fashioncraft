@@ -495,6 +495,7 @@ impl Board {
         let d = DVec2::new(delta.x as f64, delta.y as f64);
         self.center -=
             DVec2::new(cos * d.x + sin * d.y, -sin * d.x + cos * d.y) / self.scale as f64;
+        self.fitted = true;
     }
     /// Zoom by `factor` while keeping the material point under the cursor fixed.
     /// A non-positive or non-finite factor is not a zoom; NaN is rejected
@@ -507,6 +508,7 @@ impl Board {
         self.scale = ((self.scale as f64 * factor) as f32).clamp(MIN_SCALE, MAX_SCALE);
         let after = self.world(rect, cursor);
         self.center += before - after;
+        self.fitted = true;
     }
     /// Current view rotation in degrees, wrapped to (-180, 180].
     pub(super) fn view_rotation_degrees(&self) -> f64 {
@@ -1421,6 +1423,7 @@ impl Atelier {
                         },
                     };
                     if self.edit(command) {
+                        self.authoring.board.fitted = true;
                         self.set_authoring_tool(Tool::Place, false);
                     }
                 }
@@ -1545,9 +1548,8 @@ impl Atelier {
             .map(|(_, p)| *p)
             .unwrap_or_else(|| authoring::layout(&self.project.template, i))
     }
-    /// Front view of the avatar behind the pieces, in the board frame of the first piece that
-    /// faces the front, so a front piece overlays the body where it hangs in 3D. Opaque fill:
-    /// front and back faces overlap without darkening. Presentation only.
+    /// Front view of the avatar at the 2D board origin, behind the pieces. Opaque fill: front
+    /// and back faces overlap without darkening. Presentation only.
     fn paint_silhouette(&self, painter: &egui::Painter, rect: egui::Rect) {
         let surface = &self.scene.collider.surface;
         if self.project.avatar_removed
@@ -1556,24 +1558,13 @@ impl Atelier {
         {
             return;
         }
-        let panels = &self.project.template.panels;
-        let reference = panels
-            .iter()
-            .position(|p| super::board_display::is_front_aligned(&p.placement));
-        let (origin, angle) = reference.map_or((DVec2::ZERO, 0.), |i| {
-            (self.board_origin(i), self.board_angle(i))
-        });
-        let uv =
-            super::board_display::silhouette_uv(surface, reference.map(|i| &panels[i].placement));
+        let uv = super::board_display::silhouette_uv(surface);
         let board = &self.authoring.board;
         let color = self.prefs.pattern_display.colors().silhouette;
         let mut mesh = egui::Mesh::default();
         mesh.vertices.reserve(uv.len());
         for p in uv {
-            mesh.colored_vertex(
-                board.screen(rect, origin + authoring::rotate_2d(p, angle)),
-                color,
-            );
+            mesh.colored_vertex(board.screen(rect, p), color);
         }
         mesh.indices.reserve(surface.triangles.len() * 3);
         for triangle in &surface.triangles {
@@ -1623,18 +1614,7 @@ impl Atelier {
     /// The bust, waist and hip levels across the board, dashed 3·4 and named in the right
     /// margin, lined up with the silhouette. Presentation only.
     fn paint_body_levels(&self, painter: &egui::Painter, rect: egui::Rect, heights: [f64; 3]) {
-        let panels = &self.project.template.panels;
-        let reference = panels
-            .iter()
-            .position(|p| super::board_display::is_front_aligned(&p.placement));
-        let (origin, angle) = reference.map_or((DVec2::ZERO, 0.), |i| {
-            (self.board_origin(i), self.board_angle(i))
-        });
-        let levels = super::board_display::silhouette_levels(
-            &self.scene.collider.surface,
-            reference.map(|i| &panels[i].placement),
-            heights,
-        );
+        let levels = super::board_display::silhouette_levels(&self.scene.collider.surface, heights);
         let board = &self.authoring.board;
         let colors = self.prefs.pattern_display.colors();
         let ui_lang = self.prefs.language;
@@ -1643,10 +1623,8 @@ impl Atelier {
         let reach = f64::from(rect.width().max(rect.height())) / f64::from(board.scale.max(1.));
         let centre = board.world(rect, rect.center());
         for (v, name) in levels.into_iter().zip(["Bust", "Waist", "Hip"]) {
-            let at =
-                |u: f64| board.screen(rect, origin + authoring::rotate_2d(DVec2::new(u, v), angle));
-            let local = authoring::rotate_2d(centre - origin, -angle).x;
-            let (a, b) = (at(local - reach * 2.), at(local + reach * 2.));
+            let at = |u: f64| board.screen(rect, DVec2::new(u, v));
+            let (a, b) = (at(centre.x - reach * 2.), at(centre.x + reach * 2.));
             let Some([a, b]) = super::board_display::clip_segment(rect, a, b) else {
                 continue;
             };
@@ -2463,7 +2441,7 @@ impl Atelier {
                 i18n::tr(ui_lang, "Distances to the outline from the cursor while drawing an internal line, and from the selected internal line"),
             );
             ui.checkbox(&mut display.silhouette, i18n::tr(ui_lang, "Avatar silhouette")).on_hover_text(
-                i18n::tr(ui_lang, "Front view of the avatar behind the pieces, lined up with the first piece that faces the front"),
+                i18n::tr(ui_lang, "Front view of the avatar at the board origin, behind the pieces"),
             );
             ui.checkbox(&mut display.print_tiles, i18n::tr(ui_lang, "Print tiles 1:1")).on_hover_text(
                 i18n::tr(ui_lang, "The pages the pieces print on at actual size, as arranged on the board: page names, margins, registration marks and a 100 mm test square. The saved PDF lays the pieces out on its own sheet."),
@@ -4673,9 +4651,9 @@ impl Atelier {
                 i18n::tr(ui_lang, "Fold edge missing")
             ));
         }
-        let welcome = self.project.template.panels.is_empty()
-            && self.authoring.draft.is_empty()
-            && !self.authoring.board.freehand.enabled;
+        let welcome = self
+            .authoring
+            .should_show_welcome(self.project.template.panels.is_empty());
         if self.authoring.tool == Tool::Edit
             && let Some(draft) = &self.authoring.dart
             && let Some(i) = self
@@ -5618,6 +5596,22 @@ mod tests {
         assert!(!board.fitted, "reset asks for a refit with the rectangle");
         board.request_fit();
         assert!(!board.fitted);
+    }
+
+    #[test]
+    fn panning_or_zooming_marks_empty_board_as_fitted() {
+        let mut board = Board::default();
+        assert!(!board.fitted);
+        board.zoom_at(canvas(800., 600.), egui::pos2(400., 300.), -1.0);
+        assert!(!board.fitted);
+        board.zoom_at(canvas(800., 600.), egui::pos2(400., 300.), f64::NAN);
+        assert!(!board.fitted);
+        board.zoom_at(canvas(800., 600.), egui::pos2(400., 300.), 1.25);
+        assert!(board.fitted);
+        board.request_fit();
+        assert!(!board.fitted);
+        board.pan_by(egui::vec2(24., -12.));
+        assert!(board.fitted);
     }
 
     #[test]

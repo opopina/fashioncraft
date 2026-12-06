@@ -17,6 +17,7 @@ pub(super) enum WelcomeAction {
     ChooseAvatar,
     Pen,
     Rectangle,
+    Dismiss,
 }
 
 /// The four starts: icon, title, hint and what a click does.
@@ -146,12 +147,22 @@ impl Atelier {
                     .shadow(visuals.popup_shadow)
                     .show(ui, |ui| {
                         ui.set_width(width - 24.);
-                        ui.label(
-                            egui::RichText::new(t("Start a pattern"))
-                                .size(15.)
-                                .strong()
-                                .color(visuals.strong_text_color()),
-                        );
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                egui::RichText::new(t("Start a pattern"))
+                                    .size(15.)
+                                    .strong()
+                                    .color(visuals.strong_text_color()),
+                            );
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui.small_button("×").on_hover_text(t("Close")).clicked() {
+                                        action = Some(WelcomeAction::Dismiss);
+                                    }
+                                },
+                            );
+                        });
                         ui.label(
                             egui::RichText::new(t("Pick a start; everything can be undone."))
                                 .size(11.5)
@@ -249,6 +260,10 @@ impl Atelier {
             WelcomeAction::ChooseAvatar => CommandId::OpenAvatarLibrary,
             WelcomeAction::Pen => CommandId::ToolDraw,
             WelcomeAction::Rectangle => CommandId::ToolRectangle,
+            WelcomeAction::Dismiss => {
+                self.authoring.welcome_dismissed = true;
+                return;
+            }
             WelcomeAction::AskAssistant => {
                 self.dock_focus(dock::PanelId::Assistant);
                 return;

@@ -569,6 +569,127 @@ pub(super) fn is_tool_row_active(
     })
 }
 
+/// Concise English description for every command shown in the 2D and 3D toolbars.
+pub(super) fn command_tooltip_help(id: CommandId) -> Option<&'static str> {
+    Some(match id {
+        C::ToggleSimulation => "Start or pause real-time cloth draping",
+        C::StepSimulation => "Advance the cloth simulation by a single step",
+        C::ToolEdit => "Select, points and Bézier handles · 2D rotation with the round handle",
+        C::ToolMove => "Move the selected panel's flat arrangement · G and R switch move and turn",
+        C::ToolRotate => "X/Y/Z rings · Shift for 15°",
+        C::SelectMeshBrush | C::SelectMeshBox | C::SelectMeshLasso => {
+            "Select cloth in the 3D view · Shift adds, Cmd/Ctrl takes away · Esc ends"
+        }
+        C::PinBox => "Drag a box to pin every visible point inside it",
+        C::PinLasso => {
+            "Draw around the cloth to pin every visible point inside · Cmd+drag removes the pins inside"
+        }
+        C::StyleLineEdit => {
+            "Drag an edge of the garment: near an end it moves the corner, in between it bends · Esc ends"
+        }
+        C::StyleLineMove => "Drag an edge of the garment to move it · Esc ends",
+        C::StyleLineScale => {
+            "Drag an edge of the garment along itself to lengthen or shorten it · Esc ends"
+        }
+        C::StyleLineDraw => {
+            "Click points on a piece; Enter or a double click makes them an internal line · Esc ends"
+        }
+        C::ToolGrab => "Drag the simulated cloth with the mouse",
+        C::AttachPins => "Move authored pins along with the posed or animated avatar",
+        C::DetachPins => "Keep authored pins fixed in world space",
+        C::TearSeam => "Let the selected seam break under high tension",
+        C::EditTears => "Configure breaking tension thresholds on seams",
+        C::Reset2dArrangement => "Lay every piece flat in its 2D board position",
+        C::ResetSelectedPieces3d => "Return selected pieces to their flat 3D arrangement",
+        C::ResetSimulation => "Return every piece to its flat 3D arrangement",
+        C::FoldArrangement => "Fold part of a piece across an internal line in 3D",
+        C::ReDrape => "Transfer the previous avatar's drape onto the current body",
+        C::AutoFit => "Rescale pattern pieces to fit the current avatar",
+        C::ToolSew => "Choose two boundaries in the 2D or 3D views",
+        C::FreeSewing => "Sew partial spans chosen freely along two boundaries",
+        C::ChainSegmentSewing => "Sew several ordered segments to one or more opposite segments",
+        C::ChainFreeSewing => "Sew several partial spans in order across multiple edges",
+        C::ConvertToQuads => "Rebuild piece meshes with quad-dominant topology",
+        C::ConvertToTriangles => "Rebuild piece meshes with Delaunay triangles",
+        C::HighResolution => "Use a finer simulation mesh for crisp folds",
+        C::LowResolution => "Use a coarser simulation mesh for faster draping",
+        C::TracePen3d => {
+            "Click on the body to trace a piece · Enter makes it · Backspace removes the last point · Esc cancels"
+        }
+        C::SuperimposeOver => "Place the sewn piece slightly outside its partner in 3D",
+        C::SuperimposeUnder => "Place the sewn piece slightly inside its partner in 3D",
+        C::SuperimposeSide => "Place the sewn piece beside its partner in 3D",
+        C::FreezePieces => "Hold selected pieces rigid as colliders during simulation",
+        C::UnfreezePieces => "Let frozen pieces simulate normally again",
+        C::StrengthenPieces => "Temporarily stiffen selected pieces to help them settle",
+        C::SolidifyPieces => "Preserve the current draped shape of selected pieces",
+        C::DeactivatePieces => "Exclude selected pieces from simulation",
+        C::DeactivatePiecesWithSeams => "Exclude selected pieces and their seams from simulation",
+        C::ActivatePieces => "Include deactivated pieces back in simulation",
+        C::MeasureBodyTape => "Click two points on the body · Esc stops measuring",
+        C::MeasureBodyHeight => "Click a point on the body · Esc stops measuring",
+        C::MeasureBodyGirth => "Click the body where to measure around it · Esc stops measuring",
+        C::MeasureGarmentLine => "Click two points on the garment · Esc stops measuring",
+        C::MeasureGarmentGirth => {
+            "Click the garment where to measure around it · Esc stops measuring"
+        }
+        C::OpenPose => "Rotate joints or apply poses to the avatar skeleton",
+        C::OpenAvatarEditor => "Reshape the avatar from body measurements",
+        C::OpenAvatarLibrary => "Ready-made bodies, or one from measurements",
+        C::ToolInspect => "Pause and paint problem faces; export a diagnostic report",
+        C::SelectAllPieces => "Select every pattern piece on the board",
+        C::CopyPieces => "Copy selected pattern pieces to the clipboard",
+        C::PastePieces => "Paste copied pattern pieces onto the board",
+        C::SplitSegment => "Insert a contour point on the selected segment",
+        C::SmoothCurve => "Round a corner or smooth the selected curve",
+        C::ExtendLineEnds => "Extend the selected internal line to meet the piece outline",
+        C::CutAndExtend => "Trim or extend an internal line against the outline",
+        C::ReplaceOutline => "Replace part of the outer contour with an internal line",
+        C::ToolDraw => "Click for a corner, click and drag for a curve",
+        C::ToolRectangle => "Drag between two corners to create fabric",
+        C::ToolEllipse => "Drag on the 2D board to create an ellipse or circle piece",
+        C::ToolSector => "Drag on the 2D board to create a circular arc sector piece",
+        C::ToolFreehand => {
+            "Drag an outline · release to preview · orange edge closes the stroke · Esc: cancel"
+        }
+        C::AddSpiral => "Add a spiral flounce piece on the 2D board",
+        C::ToolInternalLine => {
+            "Click a boundary to choose its panel, then draw inside; Enter to finish"
+        }
+        C::AddInternalRectangle => "Add a rectangular internal shape or cutout",
+        C::AddInternalEllipse => "Add an elliptical internal shape or cutout",
+        C::AddDiamondDart => "Add an internal diamond dart inside the selected piece",
+        C::TraceShape => "Convert an internal shape into a separate pattern piece",
+        C::CutAndSew => "Split a piece along the selected internal line and sew both halves",
+        C::SlashSpread => "Cut and open a piece along an internal line to add fullness",
+        C::UnfoldPiece => "Mirror and join a half-pattern across a straight fold edge",
+        C::MergeAlongSeam => "Join two sewn pieces into one along their shared seam",
+        C::DuplicatePiece => "Create an independent copy of the selected piece",
+        C::AutoSewing => "Propose seams automatically from piece arrangement",
+        C::CheckSewingLength => "Compare boundary lengths across every seam",
+        C::Steam => "Paint shrinkage or stretch warmth onto pieces before draping",
+        C::SeamTaping => "Reinforce a boundary or seam against stretching",
+        C::AddTape => "Apply stabilizing tape to the selected edge",
+        C::ToolGraphic => "Drag a graphic to move it, its corners to scale, its top handle to turn",
+        C::AddGraphic => "Place an image decal onto the selected pattern piece",
+        C::EditTexture2d => "Move, scale and rotate fabric texture UVs on pieces",
+        C::Pleats => "Fold repeated pleats across the selected edge or internal lines",
+        C::SinglePleat => "Create a single knife or box pleat",
+        C::PleatSewing => "Sew folded pleat intervals automatically",
+        C::AddTopstitch => "Add decorative topstitching along a boundary",
+        C::SeamlineTopstitch => "Add topstitching along a sewn seam",
+        C::FreeTopstitch => "Add topstitching along a partial span of an edge",
+        C::Puckering => "Add seam gathering ripples along a boundary or internal line",
+        C::Piping => "Add a corded piping trim along a boundary",
+        C::AddButton => "Click on a piece in 2D to place buttons",
+        C::AddButtonhole => "Click on a piece in 2D to place buttonholes",
+        C::FastenButtons => "Connect buttons to matching buttonholes for simulation",
+        C::AddZipper => "Attach a zipper trim along sewn boundaries",
+        C::ToolMeasure => "Click two points on the 2D board · Esc: clear",
+        _ => return None,
+    })
+}
+
 impl Atelier {
     fn tool_row_active(&self, id: CommandId) -> bool {
         is_tool_row_active(
@@ -831,6 +952,10 @@ impl Atelier {
             tip.push_str(" · ");
             tip.push_str(&keys);
         }
+        if let Some(help) = command_tooltip_help(id) {
+            tip.push('\n');
+            tip.push_str(i18n::tr(language, help));
+        }
         if let Err(reason) = &available {
             tip.push('\n');
             tip.push_str(reason.message());
@@ -934,9 +1059,14 @@ impl Atelier {
                             )
                         })
                         .inner;
-                    let row = match available {
-                        Ok(()) => row,
-                        Err(reason) => row.on_disabled_hover_text(reason.message()),
+                    let help = command_tooltip_help(id).map(|h| i18n::tr(language, h));
+                    let row = match (available, help) {
+                        (Ok(()), Some(help)) => row.on_hover_text(help),
+                        (Ok(()), None) => row,
+                        (Err(reason), Some(help)) => {
+                            row.on_disabled_hover_text(format!("{help}\n{}", reason.message()))
+                        }
+                        (Err(reason), None) => row.on_disabled_hover_text(reason.message()),
                     };
                     if row.clicked() {
                         if matches!(entry, Run(..)) {
@@ -997,7 +1127,11 @@ impl Atelier {
                         i18n::tr(language, "Shape by size…"),
                         "",
                         false,
-                    );
+                    )
+                    .on_hover_text(i18n::tr(
+                        language,
+                        "Create a rectangle, ellipse or polygon from exact millimetre dimensions",
+                    ));
                     if row.clicked() {
                         ctx.data_mut(|d| d.insert_temp(egui::Id::new(SHAPE_BY_SIZE), true));
                         ui.close();
@@ -1126,5 +1260,30 @@ mod tests {
         }
         assert_eq!(modifier_key("Shift", true), "⇧");
         assert_eq!(modifier_key("Ctrl", true), "⌘");
+    }
+
+    #[test]
+    fn every_window_tool_command_has_a_translated_tooltip_description() {
+        for slot in TOOLS_3D.iter().chain(TOOLS_2D.iter()) {
+            let Slot::Group(group) = slot else { continue };
+            for entry in group.entries {
+                let (Run(id, _, _) | Act(id, _, _)) = *entry else {
+                    continue;
+                };
+                let help = command_tooltip_help(id).unwrap_or_else(|| {
+                    panic!("missing toolbar tooltip description for {id:?}");
+                });
+                assert_ne!(
+                    i18n::tr(i18n::Language::Spanish, help),
+                    help,
+                    "missing Spanish tooltip for {id:?}: {help}"
+                );
+                assert_ne!(
+                    i18n::tr(i18n::Language::Chinese, help),
+                    help,
+                    "missing Chinese tooltip for {id:?}: {help}"
+                );
+            }
+        }
     }
 }

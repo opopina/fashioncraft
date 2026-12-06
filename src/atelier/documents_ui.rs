@@ -809,7 +809,7 @@ impl Atelier {
     /// history and nothing to save yet.
     pub(super) fn begin_new_document(&mut self) {
         self.remove_recovery();
-        self.authoring.history = Default::default();
+        self.authoring.reset_for_new_document();
         self.document.path = None;
         self.document.dirty = false;
     }

@@ -4612,6 +4612,242 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
         "A rigged export needs the avatar: add one to the scene, or turn off Rigged to the avatar skeleton" => {
             "Una exportación con esqueleto necesita el avatar: añade uno a la escena o desactiva Con el esqueleto del avatar"
         }
+        // v0.2.7: fixed board silhouette & toolbar tooltips.
+        "Front view of the avatar at the board origin, behind the pieces" => {
+            "Vista frontal del avatar en el origen del tablero, detrás de las piezas"
+        }
+        "Create a rectangle, ellipse or polygon from exact millimetre dimensions" => {
+            "Crea un rectángulo, elipse o polígono con medidas exactas en milímetros"
+        }
+        "Start or pause real-time cloth draping" => {
+            "Inicia o pausa la caída de tela en tiempo real"
+        }
+        "Advance the cloth simulation by a single step" => {
+            "Avanza la simulación de tela un solo paso"
+        }
+        "Move authored pins along with the posed or animated avatar" => {
+            "Mueve los alfileres creados junto con el avatar posado o animado"
+        }
+        "Keep authored pins fixed in world space" => {
+            "Mantiene los alfileres creados fijos en el espacio 3D"
+        }
+        "Let the selected seam break under high tension" => {
+            "Permite que la costura seleccionada se rasgue bajo alta tensión"
+        }
+        "Configure breaking tension thresholds on seams" => {
+            "Configura los umbrales de tensión de rotura en las costuras"
+        }
+        "Lay every piece flat in its 2D board position" => {
+            "Coloca cada pieza plana en su posición del tablero 2D"
+        }
+        "Return selected pieces to their flat 3D arrangement" => {
+            "Devuelve las piezas seleccionadas a su disposición 3D plana"
+        }
+        "Return every piece to its flat 3D arrangement" => {
+            "Devuelve todas las piezas a su disposición 3D plana"
+        }
+        "Fold part of a piece across an internal line in 3D" => {
+            "Dobla parte de una pieza sobre una línea interna en 3D"
+        }
+        "Transfer the previous avatar's drape onto the current body" => {
+            "Transfiere la caída del avatar anterior al cuerpo actual"
+        }
+        "Rescale pattern pieces to fit the current avatar" => {
+            "Reescala las piezas del patrón para ajustarlas al avatar actual"
+        }
+        "Sew partial spans chosen freely along two boundaries" => {
+            "Cose tramos parciales elegidos libremente entre dos bordes"
+        }
+        "Sew several ordered segments to one or more opposite segments" => {
+            "Cose varios segmentos en orden contra uno o más opuestos"
+        }
+        "Sew several partial spans in order across multiple edges" => {
+            "Cose varios tramos parciales en orden a lo largo de varios bordes"
+        }
+        "Rebuild piece meshes with quad-dominant topology" => {
+            "Reconstruye las mallas de las piezas con topología predominantemente de quads"
+        }
+        "Rebuild piece meshes with Delaunay triangles" => {
+            "Reconstruye las mallas de las piezas con triángulos de Delaunay"
+        }
+        "Use a finer simulation mesh for crisp folds" => {
+            "Usa una malla de simulación más fina para pliegues definidos"
+        }
+        "Use a coarser simulation mesh for faster draping" => {
+            "Usa una malla de simulación más gruesa para simular más rápido"
+        }
+        "Place the sewn piece slightly outside its partner in 3D" => {
+            "Coloca la pieza cosida ligeramente por fuera de su pareja en 3D"
+        }
+        "Place the sewn piece slightly inside its partner in 3D" => {
+            "Coloca la pieza cosida ligeramente por dentro de su pareja en 3D"
+        }
+        "Place the sewn piece beside its partner in 3D" => {
+            "Coloca la pieza cosida junto a su pareja en 3D"
+        }
+        "Hold selected pieces rigid as colliders during simulation" => {
+            "Mantiene rígidas las piezas seleccionadas como colisionadores al simular"
+        }
+        "Let frozen pieces simulate normally again" => {
+            "Permite que las piezas congeladas vuelvan a simular con normalidad"
+        }
+        "Temporarily stiffen selected pieces to help them settle" => {
+            "Endurece temporalmente las piezas seleccionadas para ayudarlas a asentarse"
+        }
+        "Preserve the current draped shape of selected pieces" => {
+            "Conserva la forma caída actual de las piezas seleccionadas"
+        }
+        "Exclude selected pieces from simulation" => {
+            "Excluye de la simulación las piezas seleccionadas"
+        }
+        "Exclude selected pieces and their seams from simulation" => {
+            "Excluye de la simulación las piezas seleccionadas y sus costuras"
+        }
+        "Include deactivated pieces back in simulation" => {
+            "Vuelve a incluir las piezas desactivadas en la simulación"
+        }
+        "Rotate joints or apply poses to the avatar skeleton" => {
+            "Rota articulaciones o aplica poses al esqueleto del avatar"
+        }
+        "Reshape the avatar from body measurements" => {
+            "Remodela el avatar a partir de medidas corporales"
+        }
+        "Select every pattern piece on the board" => "Selecciona todas las piezas del tablero",
+        "Copy selected pattern pieces to the clipboard" => {
+            "Copia las piezas seleccionadas al portapapeles"
+        }
+        "Paste copied pattern pieces onto the board" => "Pega las piezas copiadas en el tablero",
+        "Insert a contour point on the selected segment" => {
+            "Inserta un punto de contorno en el segmento seleccionado"
+        }
+        "Round a corner or smooth the selected curve" => {
+            "Redondea una esquina o suaviza la curva seleccionada"
+        }
+        "Extend the selected internal line to meet the piece outline" => {
+            "Extiende la línea interna seleccionada hasta tocar el contorno"
+        }
+        "Trim or extend an internal line against the outline" => {
+            "Recorta o extiende una línea interna contra el contorno"
+        }
+        "Replace part of the outer contour with an internal line" => {
+            "Sustituye parte del contorno exterior por una línea interna"
+        }
+        "Drag on the 2D board to create an ellipse or circle piece" => {
+            "Arrastra en el tablero 2D para crear una elipse o círculo"
+        }
+        "Drag on the 2D board to create a circular arc sector piece" => {
+            "Arrastra en el tablero 2D para crear un sector de arco circular"
+        }
+        "Add a spiral flounce piece on the 2D board" => {
+            "Añade un volante en espiral en el tablero 2D"
+        }
+        "Add a rectangular internal shape or cutout" => {
+            "Añade una forma o recorte interno rectangular"
+        }
+        "Add an elliptical internal shape or cutout" => {
+            "Añade una forma o recorte interno elíptico"
+        }
+        "Add an internal diamond dart inside the selected piece" => {
+            "Añade una pinza romboidal interna dentro de la pieza seleccionada"
+        }
+        "Convert an internal shape into a separate pattern piece" => {
+            "Convierte una forma interna en una pieza de patrón separada"
+        }
+        "Split a piece along the selected internal line and sew both halves" => {
+            "Divide una pieza por la línea interna seleccionada y cose ambas mitades"
+        }
+        "Cut and open a piece along an internal line to add fullness" => {
+            "Corta y abre una pieza sobre una línea interna para dar amplitud"
+        }
+        "Mirror and join a half-pattern across a straight fold edge" => {
+            "Refleja y une medio patrón a través de un lomo recto"
+        }
+        "Join two sewn pieces into one along their shared seam" => {
+            "Une dos piezas cosidas en una sola por su costura compartida"
+        }
+        "Create an independent copy of the selected piece" => {
+            "Crea una copia independiente de la pieza seleccionada"
+        }
+        "Propose seams automatically from piece arrangement" => {
+            "Propone costuras automáticamente según la colocación de las piezas"
+        }
+        "Compare boundary lengths across every seam" => {
+            "Compara las longitudes de borde en cada costura"
+        }
+        "Paint shrinkage or stretch warmth onto pieces before draping" => {
+            "Pinta encogimiento o elasticidad térmica sobre las piezas antes de simular"
+        }
+        "Reinforce a boundary or seam against stretching" => {
+            "Refuerza un borde o costura contra el estiramiento"
+        }
+        "Apply stabilizing tape to the selected edge" => {
+            "Aplica cinta estabilizadora al borde seleccionado"
+        }
+        "Place an image decal onto the selected pattern piece" => {
+            "Coloca una imagen o estampado sobre la pieza seleccionada"
+        }
+        "Move, scale and rotate fabric texture UVs on pieces" => {
+            "Mueve, escala y rota los UV de la textura textil en las piezas"
+        }
+        "Fold repeated pleats across the selected edge or internal lines" => {
+            "Pliega tablas repetidas a lo largo del borde o líneas internas seleccionadas"
+        }
+        "Create a single knife or box pleat" => "Crea un pliegue o tabla individual",
+        "Sew folded pleat intervals automatically" => {
+            "Cose automáticamente los intervalos de pliegues doblados"
+        }
+        "Add decorative topstitching along a boundary" => {
+            "Añade pespunte decorativo a lo largo de un borde"
+        }
+        "Add topstitching along a sewn seam" => "Añade pespunte a lo largo de una costura",
+        "Add topstitching along a partial span of an edge" => {
+            "Añade pespunte a lo largo de un tramo parcial de un borde"
+        }
+        "Add seam gathering ripples along a boundary or internal line" => {
+            "Añade fruncido u ondulado a lo largo de un borde o línea interna"
+        }
+        "Add a corded piping trim along a boundary" => {
+            "Añade un vivo acordonado a lo largo de un borde"
+        }
+        "Click on a piece in 2D to place buttons" => {
+            "Haz clic en una pieza en 2D para colocar botones"
+        }
+        "Click on a piece in 2D to place buttonholes" => {
+            "Haz clic en una pieza en 2D para colocar ojales"
+        }
+        "Connect buttons to matching buttonholes for simulation" => {
+            "Conecta los botones con sus ojales correspondientes para la simulación"
+        }
+        "Attach a zipper trim along sewn boundaries" => {
+            "Coloca una cremallera a lo largo de bordes cosidos"
+        }
+        "Select, points and Bézier handles · 2D rotation with the round handle" => {
+            "Selección, puntos y manejadores Bézier · rotación 2D con el asa redonda"
+        }
+        "Move the selected panel's flat arrangement · G and R switch move and turn" => {
+            "Mueve la disposición plana de la pieza seleccionada · G y R alternan mover y rotar"
+        }
+        "X/Y/Z rings · Shift for 15°" => "Anillos X/Y/Z · Mayús para 15°",
+        "Drag the simulated cloth with the mouse" => "Arrastra la tela simulada con el ratón",
+        "Pause and paint problem faces; export a diagnostic report" => {
+            "Pausa y pinta las caras problemáticas; exporta un informe de diagnóstico"
+        }
+        "Click for a corner, click and drag for a curve" => {
+            "Haz clic para esquina; haz clic y arrastra para curva"
+        }
+        "Drag between two corners to create fabric" => {
+            "Arrastra entre dos esquinas para crear tela"
+        }
+        "Click a boundary to choose its panel, then draw inside; Enter to finish" => {
+            "Haz clic en un borde para elegir su pieza y luego dibuja dentro; Enter termina"
+        }
+        "Drag a graphic to move it, its corners to scale, its top handle to turn" => {
+            "Arrastra una gráfica para moverla, sus esquinas para escalar y su asa superior para girar"
+        }
+        "Click two points on the 2D board · Esc: clear" => {
+            "Haz clic en dos puntos en el tablero 2D · Esc: limpiar"
+        }
+        "Choose two boundaries in the 2D or 3D views" => "Elige dos bordes en las vistas 2D o 3D",
         _ => return None,
     })
 }

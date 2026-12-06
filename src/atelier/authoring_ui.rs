@@ -153,6 +153,8 @@ pub(super) struct AuthoringUi {
     pub target_mm: f64,
     /// Draft state for the selected boundary's manufacturing markings.
     pub markings: MarkingsDraft,
+    /// Whether the empty-board "Start a pattern" card was closed by the user.
+    pub welcome_dismissed: bool,
 }
 
 impl AuthoringUi {
@@ -204,6 +206,39 @@ impl AuthoringUi {
         self.board.center = DVec2::splat(0.5);
         self.board.scale = 400.;
         self.board.fitted = true;
+    }
+
+    /// Whether the empty-board welcome card is shown over the 2D canvas.
+    pub(super) fn should_show_welcome(&self, panels_empty: bool) -> bool {
+        panels_empty
+            && !self.welcome_dismissed
+            && self.draft.is_empty()
+            && !self.board.freehand.enabled
+            && !matches!(
+                self.tool,
+                Tool::Draw | Tool::Rectangle | Tool::Ellipse | Tool::Sector
+            )
+    }
+
+    /// Resets transient tools, history and welcome dismissal when starting a new document.
+    pub(super) fn reset_for_new_document(&mut self) {
+        self.history = Default::default();
+        self.welcome_dismissed = false;
+        self.tool = Tool::Edit;
+        self.rotate = false;
+        self.trim_placement = None;
+        self.dart = None;
+        self.drafting.line_panel = None;
+        self.measure = Default::default();
+        self.seam_walk.clear();
+        self.board.clear_preview();
+        self.board.center = DVec2::ZERO;
+        self.board.scale = 300.;
+        self.board.view_rotation = 0.;
+        self.board.fitted = false;
+        self.draft.clear();
+        self.tangents.clear();
+        self.clear_3d_modal_tools();
     }
 
     /// Toggles `mode` in 3D style lines, clearing competing modal 3D tools when turning on.
@@ -2192,6 +2227,7 @@ impl Atelier {
                 self.authoring.draft.clear();
                 self.authoring.tangents.clear();
                 self.authoring.replace = false;
+                self.authoring.board.fitted = true;
                 self.set_authoring_tool(Tool::Place, false);
             }
             return;
@@ -2212,6 +2248,7 @@ impl Atelier {
             self.authoring.draft.clear();
             self.authoring.tangents.clear();
             self.authoring.replace = false;
+            self.authoring.board.fitted = true;
             // The pen stays in hand, so the next piece can be drawn straight away.
         }
     }
@@ -3978,6 +4015,46 @@ mod transition_tests {
         assert!(authoring.draft.is_empty());
         assert!(authoring.tangents.is_empty());
         assert!(authoring.replace);
+
+        // Welcome card hides whenever drawing/shape tools or freehand are active or dismissed.
+        let mut empty = AuthoringUi::default();
+        assert!(empty.should_show_welcome(true));
+        assert!(!empty.should_show_welcome(false));
+        for draw_tool in [Tool::Draw, Tool::Rectangle, Tool::Ellipse, Tool::Sector] {
+            empty.tool = draw_tool;
+            assert!(!empty.should_show_welcome(true));
+        }
+        empty.tool = Tool::Edit;
+        empty.board.freehand.enabled = true;
+        assert!(!empty.should_show_welcome(true));
+        empty.board.freehand.enabled = false;
+        assert!(empty.should_show_welcome(true));
+        empty.welcome_dismissed = true;
+        assert!(!empty.should_show_welcome(true));
+
+        // Starting a new document restores the default tool, clears freehand/modal state,
+        // and lets the welcome card appear again on an empty sheet.
+        empty.tool = Tool::Draw;
+        empty.rotate = true;
+        empty.board.freehand.enabled = true;
+        empty.style_lines.mode = Some(StyleMode::Edit);
+        empty.draft.push(DVec2::new(0.2, 0.3));
+        empty.board.center = DVec2::new(4.0, -2.0);
+        empty.board.scale = 900.;
+        empty.board.set_view_rotation_degrees(45.);
+        empty.board.fitted = true;
+        empty.reset_for_new_document();
+        assert!(!empty.welcome_dismissed);
+        assert!(empty.tool == Tool::Edit);
+        assert!(!empty.rotate);
+        assert!(!empty.board.freehand.enabled);
+        assert!(empty.draft.is_empty());
+        assert!(!empty.has_3d_modal_tool());
+        assert_eq!(empty.board.center, DVec2::ZERO);
+        assert_eq!(empty.board.scale, 300.);
+        assert!((empty.board.view_rotation_degrees()).abs() < 1e-12);
+        assert!(!empty.board.fitted);
+        assert!(empty.should_show_welcome(true));
     }
 }
 

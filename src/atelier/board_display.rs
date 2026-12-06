@@ -10,7 +10,7 @@ use fashioncraft::{
         curves, markings,
         polygon::PolygonPattern,
         print_pdf::{PAGE_MARGIN_MM, Paper},
-        template::{CutInfo, Placement},
+        template::CutInfo,
     },
 };
 use glam::DVec2;
@@ -693,54 +693,32 @@ pub(super) fn grain_arrowheads(a: DVec2, b: DVec2, size: f64) -> [[DVec2; 3]; 2]
     [head(b, -d), head(a, d)]
 }
 
-/// Whether a placement leaves the piece facing the front camera unrotated: then its material
-/// frame and the front view of the avatar differ only by a translation and a flip of v.
-pub(super) fn is_front_aligned(placement: &Placement) -> bool {
-    placement
-        .rotation_degrees
-        .to_array()
-        .iter()
-        .all(|d| d.is_finite() && (d.rem_euclid(360.) < 0.5 || d.rem_euclid(360.) > 359.5))
-}
-
-/// Front silhouette of the avatar in a piece's local material frame (metres, v down).
+/// Front silhouette of the avatar in fixed 2D board coordinates (metres, `v` down).
 ///
-/// With a front-aligned reference placement `t`, the material point (u, v) sits at 3D
-/// (u + t.x, t.y − v), so the avatar point (x, y) lands at (x − t.x, t.y − y): the silhouette
-/// lines up with where that piece hangs on the body. Without a reference the head top sits on
-/// v = 0 and the body is centred on u = 0. Depth is dropped; triangles keep the surface indices.
-pub(super) fn silhouette_uv(surface: &SurfaceMesh, reference: Option<&Placement>) -> Vec<DVec2> {
-    let (dx, top) = silhouette_frame(surface, reference);
+/// The body is centred on `u = 0` and the top of the head sits on `v = 0`, independent of any
+/// pattern piece's 2D layout or 3D placement so moving pieces never moves the avatar.
+pub(super) fn silhouette_uv(surface: &SurfaceMesh) -> Vec<DVec2> {
+    let top = silhouette_top(surface);
     surface
         .vertices
         .iter()
-        .map(|v| DVec2::new(v.x - dx, top - v.y))
+        .map(|v| DVec2::new(v.x, top - v.y))
         .collect()
 }
 
-/// The horizontal offset and the height of v = 0 that [`silhouette_uv`] maps the avatar with.
-fn silhouette_frame(surface: &SurfaceMesh, reference: Option<&Placement>) -> (f64, f64) {
-    match reference {
-        Some(placement) => (placement.translation.x, placement.translation.y),
-        None => (
-            0.,
-            surface
-                .vertices
-                .iter()
-                .map(|v| v.y)
-                .fold(f64::NEG_INFINITY, f64::max),
-        ),
-    }
+/// Highest `y` of `surface` (metres), mapped to `v = 0` on the 2D board.
+fn silhouette_top(surface: &SurfaceMesh) -> f64 {
+    surface
+        .vertices
+        .iter()
+        .map(|v| v.y)
+        .fold(f64::NEG_INFINITY, f64::max)
 }
 
 /// The body levels (bust, waist, hip heights in metres, as the avatar's girths are taken) as
-/// v coordinates of the silhouette's frame, so each level lines up with the drawn body.
-pub(super) fn silhouette_levels(
-    surface: &SurfaceMesh,
-    reference: Option<&Placement>,
-    heights: [f64; 3],
-) -> [f64; 3] {
-    let (_, top) = silhouette_frame(surface, reference);
+/// `v` coordinates in the fixed board silhouette frame.
+pub(super) fn silhouette_levels(surface: &SurfaceMesh, heights: [f64; 3]) -> [f64; 3] {
+    let top = silhouette_top(surface);
     heights.map(|y| top - y)
 }
 
@@ -1388,20 +1366,7 @@ mod tests {
     }
 
     #[test]
-    fn front_alignment_accepts_full_turns_only() {
-        let at = |r: [f64; 3]| Placement {
-            translation: DVec3::ZERO,
-            rotation_degrees: DVec3::from_array(r),
-        };
-        assert!(is_front_aligned(&at([0., 0., 0.])));
-        assert!(is_front_aligned(&at([360., -360., 0.2])));
-        assert!(!is_front_aligned(&at([0., 180., 0.])));
-        assert!(!is_front_aligned(&at([0., 0., 90.])));
-        assert!(!is_front_aligned(&at([f64::NAN, 0., 0.])));
-    }
-
-    #[test]
-    fn silhouette_follows_the_reference_piece() {
+    fn silhouette_sits_fixed_at_the_board_origin() {
         let surface = SurfaceMesh {
             vertices: vec![
                 DVec3::new(-0.2, 1.7, 0.1),
@@ -1410,20 +1375,10 @@ mod tests {
             ],
             triangles: vec![[0, 1, 2]],
         };
-        let placement = Placement {
-            translation: DVec3::new(-0.2, 1.4, 0.15),
-            rotation_degrees: DVec3::ZERO,
-        };
-        let uv = silhouette_uv(&surface, Some(&placement));
-        // A material point maps to 3D exactly where the avatar point it overlays lies.
-        for (vertex, uv) in surface.vertices.iter().zip(&uv) {
-            let local = DVec3::new(uv.x, -uv.y, 0.);
-            let world = placement.transform(local);
-            assert!((world.x - vertex.x).abs() < 1e-12 && (world.y - vertex.y).abs() < 1e-12);
-        }
-        let free = silhouette_uv(&surface, None);
-        assert_eq!(free[0], DVec2::new(-0.2, 0.));
-        assert!((free[2].y - 1.7).abs() < 1e-12);
+        let uv = silhouette_uv(&surface);
+        assert_eq!(uv[0], DVec2::new(-0.2, 0.));
+        assert!((uv[1] - DVec2::new(0.2, 0.7)).length() < 1e-12);
+        assert!((uv[2].y - 1.7).abs() < 1e-12);
     }
 
     fn degrees_of(d: DVec2) -> f64 {
@@ -1502,18 +1457,12 @@ mod tests {
             triangles: vec![[0, 1, 2]],
         };
         let heights = [1.25, 1.05, 0.9];
-        // Without a reference the head top is v = 0: a level h below it sits at v = h.
-        let free = silhouette_levels(&surface, None, heights);
-        for (v, y) in free.iter().zip(heights) {
+        // The head top is v = 0: a level at height y sits at v = top - y.
+        let levels = silhouette_levels(&surface, heights);
+        for (v, y) in levels.iter().zip(heights) {
             assert!((v - (1.7 - y)).abs() < 1e-12);
         }
-        // With one, a level maps to the v the silhouette gives a body point at that height.
-        let placement = Placement {
-            translation: DVec3::new(-0.2, 1.4, 0.15),
-            rotation_degrees: DVec3::ZERO,
-        };
-        let levels = silhouette_levels(&surface, Some(&placement), heights);
-        let uv = silhouette_uv(&surface, Some(&placement));
+        let uv = silhouette_uv(&surface);
         assert!((levels[0] - (uv[1].y - (heights[0] - 1.0))).abs() < 1e-12);
         // Bust above waist above hip on the body: increasing v down the board.
         assert!(levels[0] < levels[1] && levels[1] < levels[2]);

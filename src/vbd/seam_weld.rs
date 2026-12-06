@@ -14,7 +14,7 @@ use crate::{
 };
 use glam::{DMat2, DVec2, DVec3};
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     sync::Arc,
 };
 
@@ -807,6 +807,7 @@ fn build_welded_runtime(
     }
 
     let mut hinges: Vec<Hinge> = Vec::with_capacity(garment.mesh.hinges.len() + added.len());
+    let mut covered_hinge_edges: HashSet<(usize, usize)> = HashSet::new();
     // Same-panel interior hinges over split triangles.
     let mut inner_edge_tri: HashMap<(usize, usize, usize), (usize, usize)> = HashMap::new();
     for (ti, t) in tris.iter().enumerate() {
@@ -843,6 +844,7 @@ fn build_welded_runtime(
                 let uv_edge = ext_uv[eb] - ext_uv[ea];
                 let len2 = uv_edge.length_squared();
                 if len2 > 1e-18 && area_sum > 1e-18 {
+                    covered_hinge_edges.insert(edge_key(gv[0], gv[1]));
                     hinges.push(Hinge {
                         vertices: gv,
                         weight: 3.0 * len2 / area_sum * fold_strength,
@@ -857,10 +859,18 @@ fn build_welded_runtime(
         }
     }
 
-    // Cross-seam fold hinges (either unsplit or conforming-split along welded seams).
-    type WeldedEdgeFacesMap = HashMap<(usize, usize), Vec<(usize, usize, usize)>>;
+    // Cross-seam fold hinges (explicit `seam_folds` first, then flat rest hinges on every normal
+    // welded seam edge so seams curve continuously instead of folding like zero-stiffness creases).
+    #[derive(Clone, Copy)]
+    struct WeldedEdgeFace {
+        panel: usize,
+        tri: usize,
+        opp: usize,
+        u: usize,
+        v: usize,
+    }
     let mut boundary_by_panel_edge: HashMap<(usize, usize, usize), (usize, usize)> = HashMap::new();
-    let mut face_by_welded_edge: WeldedEdgeFacesMap = HashMap::new();
+    let mut face_by_welded_edge: BTreeMap<(usize, usize), Vec<WeldedEdgeFace>> = BTreeMap::new();
     for (ti, t) in tris.iter().enumerate() {
         let p = tri_split_panel[ti];
         for k in 0..3 {
@@ -870,7 +880,13 @@ fn build_welded_runtime(
             face_by_welded_edge
                 .entry(edge_key(gu, gv))
                 .or_default()
-                .push((p, ti, group[c]));
+                .push(WeldedEdgeFace {
+                    panel: p,
+                    tri: ti,
+                    opp: group[c],
+                    u,
+                    v,
+                });
         }
     }
 
@@ -894,12 +910,12 @@ fn build_welded_runtime(
             let (gu, gv) = (group[u], group[v]);
             let Some(other) = face_by_welded_edge.get(&edge_key(gu, gv)).and_then(|list| {
                 list.iter()
-                    .find(|&&(p, ti, gd)| {
-                        p == sf.panel_d
-                            && ti != ta
+                    .find(|f| {
+                        f.panel == sf.panel_d
+                            && f.tri != ta
                             && (sf.panel_c != sf.panel_d
-                                || gd == group[sf.orig_d]
-                                || gd != group[sf.orig_c])
+                                || f.opp == group[sf.orig_d]
+                                || f.opp != group[sf.orig_c])
                     })
                     .copied()
             }) else {
@@ -912,6 +928,7 @@ fn build_welded_runtime(
                     && verts[1] != verts[3]
                     && verts[2] != verts[3]
                 {
+                    covered_hinge_edges.insert(edge_key(verts[0], verts[1]));
                     hinges.push(Hinge {
                         vertices: verts,
                         weight: sf.orig_weight,
@@ -922,8 +939,7 @@ fn build_welded_runtime(
                 }
                 continue;
             };
-            let (_, tb, gd) = other;
-            let verts = [gu, gv, group[ca], gd];
+            let verts = [gu, gv, group[ca], other.opp];
             if verts[0] == verts[1]
                 || verts[0] == verts[2]
                 || verts[0] == verts[3]
@@ -935,8 +951,9 @@ fn build_welded_runtime(
             }
             let uv_edge = ext_uv[v] - ext_uv[u];
             let len2 = uv_edge.length_squared();
-            let area_sum = welded_triangles[ta].area + welded_triangles[tb].area;
+            let area_sum = welded_triangles[ta].area + welded_triangles[other.tri].area;
             if len2 > 1e-18 && area_sum > 1e-18 {
+                covered_hinge_edges.insert(edge_key(verts[0], verts[1]));
                 hinges.push(Hinge {
                     vertices: verts,
                     weight: 3.0 * len2 / area_sum * sf.fold_strength,
@@ -945,6 +962,51 @@ fn build_welded_runtime(
                     rest_angle: sf.rest_angle,
                 });
             }
+        }
+    }
+
+    // Continuous flat bending hinges (`rest_angle = 0.0`) across all normal welded seam edges
+    // not already governed by an interior panel hinge or explicit `SeamFold`.
+    let bend_sum = |m: usize| garment.materials[m].bend_warp + garment.materials[m].bend_weft;
+    for (&(gu, gv), faces) in &face_by_welded_edge {
+        if covered_hinge_edges.contains(&(gu, gv)) || faces.len() != 2 {
+            continue;
+        }
+        let (fa, fb) = (faces[0], faces[1]);
+        if fa.tri == fb.tri {
+            continue;
+        }
+        let verts = [gu, gv, fa.opp, fb.opp];
+        if verts[0] == verts[1]
+            || verts[0] == verts[2]
+            || verts[0] == verts[3]
+            || verts[1] == verts[2]
+            || verts[1] == verts[3]
+            || verts[2] == verts[3]
+        {
+            continue;
+        }
+        let mat_a = welded_triangles[fa.tri].material;
+        let mat_b = welded_triangles[fb.tri].material;
+        let (material, ref_face) = if bend_sum(mat_a) <= bend_sum(mat_b) {
+            (mat_a, fa)
+        } else {
+            (mat_b, fb)
+        };
+        let len_a = ext_uv[fa.v].distance(ext_uv[fa.u]);
+        let len_b = ext_uv[fb.v].distance(ext_uv[fb.u]);
+        let len_avg = 0.5 * (len_a + len_b);
+        let len2 = len_avg * len_avg;
+        let ref_uv = ext_uv[ref_face.v] - ext_uv[ref_face.u];
+        let area_sum = welded_triangles[fa.tri].area + welded_triangles[fb.tri].area;
+        if len2 > 1e-18 && ref_uv.length_squared() > 1e-18 && area_sum > 1e-18 {
+            hinges.push(Hinge {
+                vertices: verts,
+                weight: 3.0 * len2 / area_sum,
+                across: DVec2::new(-ref_uv.y, ref_uv.x).normalize(),
+                material,
+                rest_angle: 0.0,
+            });
         }
     }
 

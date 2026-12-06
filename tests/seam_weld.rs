@@ -9,7 +9,7 @@ use fashioncraft::{
         presets::{self, GarmentKind},
         seam::{BoundaryRef, SeamSpec, Side},
         shapes::Primitive,
-        template::{Placement, SeamZipper},
+        template::{Placement, SeamFold, SeamZipper},
     },
     model::Pattern,
     vbd::{
@@ -551,4 +551,107 @@ fn convex_obstacle_sagitta_welds_safely_without_piercing_obstacle() {
     assert_eq!(metrics.max_seam_gap_m, 0.0);
     assert!(metrics.minimum_distance_m > 0.0);
     let _ = &mut template;
+}
+
+#[test]
+fn welded_seam_unfolds_origami_crease_and_preserves_explicit_seam_fold() {
+    let mean_panel_normal = |garment: &CompiledGarment, x: &[DVec3], panel: usize| {
+        garment.mesh.triangles[garment.panels[panel].triangles.clone()]
+            .iter()
+            .map(|t| {
+                let [a, b, c] = t.vertices;
+                (x[b] - x[a]).cross(x[c] - x[a]).normalize()
+            })
+            .sum::<DVec3>()
+            .normalize()
+    };
+
+    // Part A: Two panels starting in a 60° V-crease flatten out cleanly under cross-seam hinges.
+    let template = two_panel_pair(4, 4, 4, 4, 0.10, 0.002);
+    let garment = Arc::new(template.clone().compile().unwrap());
+    let floor = far_floor();
+    let mut state = garment.initial_state.clone();
+    let half_crease = 60.0_f64.to_radians();
+    let (s, c) = half_crease.sin_cos();
+    for v in garment.panels[0].vertices.clone() {
+        let dx = state.x[v].x - (-0.001);
+        state.x[v].x = -0.001 + dx * c;
+        state.x[v].z = -dx * s;
+    }
+    for v in garment.panels[1].vertices.clone() {
+        let dx = state.x[v].x - 0.001;
+        state.x[v].x = 0.001 + dx * c;
+        state.x[v].z = dx * s;
+    }
+    let initial_interior = 180.0
+        - mean_panel_normal(&garment, &state.x, 0)
+            .angle_between(mean_panel_normal(&garment, &state.x, 1))
+            .to_degrees();
+    assert!((initial_interior - 60.0).abs() < 1.0, "{initial_interior}");
+
+    let mut solver = VbdSolver::new(garment.clone(), Some(&floor), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 120.0,
+        iterations: 16,
+        gravity: DVec3::ZERO,
+        damping: 0.5,
+        weld_seams: true,
+        ..Default::default()
+    };
+    let mut metrics = Default::default();
+    for _ in 0..360 {
+        metrics = solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert_eq!(solver.welded_seam_count(), 1);
+    assert_eq!(metrics.max_seam_gap_m, 0.0);
+    let settled_interior = 180.0
+        - mean_panel_normal(&garment, &state.x, 0)
+            .angle_between(mean_panel_normal(&garment, &state.x, 1))
+            .to_degrees();
+    assert!(
+        settled_interior > 150.0,
+        "expected welded seam cross-bending to unfold 60° crease above 150°, got {settled_interior}°"
+    );
+
+    // Part B: An authored `SeamFold` at 90° is preserved and not overridden by flat cross-hinges.
+    let folded_template = authoring::apply(
+        &template,
+        Command::SetSeamFold {
+            seam: "middle".into(),
+            fold: Some(SeamFold {
+                angle: 90.0,
+                strength: 50.0,
+            }),
+        },
+    )
+    .unwrap()
+    .template;
+    let folded_garment = Arc::new(folded_template.compile().unwrap());
+    let mut folded_state = folded_garment.initial_state.clone();
+    for p in &mut folded_state.x {
+        p.z += 0.002 * p.x.abs();
+    }
+    let mut folded_solver =
+        VbdSolver::new(folded_garment.clone(), Some(&floor), &folded_state).unwrap();
+    let fold_settings = VbdSettings {
+        dt: 1.0 / 240.0,
+        iterations: 32,
+        gravity: DVec3::ZERO,
+        damping: 3.0,
+        weld_seams: true,
+        ..Default::default()
+    };
+    for _ in 0..480 {
+        folded_solver
+            .step(&mut folded_state, &fold_settings, None)
+            .unwrap();
+    }
+    assert_eq!(folded_solver.welded_seam_count(), 1);
+    let fold_angle = mean_panel_normal(&folded_garment, &folded_state.x, 0)
+        .angle_between(mean_panel_normal(&folded_garment, &folded_state.x, 1))
+        .to_degrees();
+    assert!(
+        (fold_angle - 90.0).abs() < 15.0,
+        "expected welded explicit 90° SeamFold near 90°, got {fold_angle}°"
+    );
 }

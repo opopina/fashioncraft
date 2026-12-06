@@ -176,7 +176,15 @@ impl VbdSolver {
                     )
                 })
                 .sum(),
-            sewing_j: g.seams.iter().map(|s| s.energy(&state.x)).sum(),
+            sewing_j: self
+                .stitches
+                .iter()
+                .map(|s| {
+                    let d: DVec3 =
+                        s.terms.iter().map(|&(v, w)| state.x[v] * w).sum::<DVec3>() + s.alm_shift;
+                    0.5 * s.stiffness * d.length_squared()
+                })
+                .sum(),
             gravity_j: g
                 .mesh
                 .masses

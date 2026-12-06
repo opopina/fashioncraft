@@ -545,7 +545,10 @@ fn convex_obstacle_sagitta_welds_safely_without_piercing_obstacle() {
     let mut solver = VbdSolver::new(garment, Some(&ridge), &state).unwrap();
     let settings = base_settings(true);
 
-    let metrics = solver.step(&mut state, &settings, None).unwrap();
+    let mut metrics = Default::default();
+    for _ in 0..30 {
+        metrics = solver.step(&mut state, &settings, None).unwrap();
+    }
     assert_eq!(metrics.welded_seams, 1);
     assert!(solver.is_seam_welded("middle"));
     assert_eq!(metrics.max_seam_gap_m, 0.0);
@@ -750,4 +753,183 @@ fn adaptive_weld_threshold_scales_with_mesh_edge_and_contact_radius() {
     settings.contact.radius = 0.001;
     let metrics = solver.step(&mut state, &settings, None).unwrap();
     assert_eq!(metrics.welded_seams, 0);
+}
+
+#[test]
+fn alm_tightens_high_tension_seam_below_two_mm_and_matches_finite_differences() {
+    // Stretch two stiff 100 mm panels across a seam (25 mm lateral pull) so pure penalty
+    // springs equilibrate well above tight_gap, while leaky ALM smoothly tightens the gap
+    // below 2.5 mm in Phase 1 before welding with exact energy/force consistency and SO(3) objectivity.
+    let mut template = two_panel_pair(4, 4, 4, 4, 0.10, 0.006);
+    template.fabrics[0].properties.warp = 3000.0;
+    template.fabrics[0].properties.weft = 3000.0;
+    let mut g_ref = template.clone().compile().unwrap();
+    pin_outer_edges(&mut g_ref, 0.025);
+    let g_ref = Arc::new(g_ref);
+    let floor = far_floor();
+
+    let mut state_plain = g_ref.initial_state.clone();
+    let mut solver_plain = VbdSolver::new(g_ref.clone(), Some(&floor), &state_plain).unwrap();
+    let settings_plain = base_settings(false);
+    let mut plain_gap = 0.0;
+    for _ in 0..40 {
+        plain_gap = solver_plain
+            .step(&mut state_plain, &settings_plain, None)
+            .unwrap()
+            .max_seam_gap_m;
+    }
+    assert!(
+        plain_gap > 0.003,
+        "pure penalty springs under 40 mm lateral pull should exceed 3 mm gap, got {plain_gap}"
+    );
+
+    let mut state_alm = g_ref.initial_state.clone();
+    let mut solver_alm = VbdSolver::new(g_ref.clone(), Some(&floor), &state_alm).unwrap();
+    let settings_alm = base_settings(true);
+    let mut min_phase1_gap = f64::INFINITY;
+    let mut audited_phase1 = false;
+    let mut welded = false;
+
+    for _ in 0..40 {
+        let before = state_alm.clone();
+        let m = solver_alm
+            .step(&mut state_alm, &settings_alm, None)
+            .unwrap();
+        if m.welded_seams == 0 {
+            min_phase1_gap = min_phase1_gap.min(m.max_seam_gap_m);
+            if !audited_phase1 {
+                let contacts = solver_alm
+                    .world
+                    .detect(
+                        &solver_alm.world.positions(&before.x),
+                        4.0 * settings_alm.contact.radius,
+                        &settings_alm.contact,
+                    )
+                    .unwrap();
+                let step_audit = solver_alm
+                    .audit_step(&before, &state_alm, &settings_alm, &contacts, None)
+                    .unwrap();
+                assert!(
+                    step_audit.balance_error_j.abs() < 1e-12,
+                    "ALM audit_step balance error={}",
+                    step_audit.balance_error_j
+                );
+                let free: Vec<usize> = (0..g_ref.mesh.uv.len())
+                    .filter(|&v| g_ref.mesh.pins[v].is_none())
+                    .take(6)
+                    .collect();
+                let forces = solver_alm
+                    .audit_vertex_forces(&state_alm, &settings_alm, &contacts, None, &free)
+                    .unwrap();
+                let eps = 1e-7;
+                for (&v, &f) in free.iter().zip(&forces) {
+                    for k in 0..3 {
+                        let mut plus = state_alm.clone();
+                        let mut minus = state_alm.clone();
+                        plus.x[v][k] += eps;
+                        minus.x[v][k] -= eps;
+                        let ep = solver_alm
+                            .audit_energy(&plus, &settings_alm, &contacts, None)
+                            .unwrap()
+                            .potential_j();
+                        let em = solver_alm
+                            .audit_energy(&minus, &settings_alm, &contacts, None)
+                            .unwrap()
+                            .potential_j();
+                        let fd = -(ep - em) / (2.0 * eps);
+                        assert!(
+                            (f[k] - fd).abs() < 1e-6,
+                            "ALM force mismatch vertex {v} axis {k}: analytic={}, fd={fd}",
+                            f[k]
+                        );
+                    }
+                }
+                audited_phase1 = true;
+            }
+        } else {
+            welded = true;
+            assert_eq!(m.max_seam_gap_m, 0.0);
+            break;
+        }
+    }
+    assert!(
+        audited_phase1,
+        "expected at least one Phase 1 ALM step before welding"
+    );
+    assert!(
+        min_phase1_gap < 0.0025,
+        "expected Phase 1 ALM to tighten high-tension seam below 2.5 mm before welding, got {min_phase1_gap}"
+    );
+    assert!(
+        welded,
+        "expected ALM-tightened seam to transition to zero-gap weld"
+    );
+
+    // Verify SO(3) rigid rotation + translation equivariance through ALM tightening.
+    let rot = DQuat::from_axis_angle(DVec3::new(0.4, 0.7, -0.5).normalize(), 0.9);
+    let rmat = DMat3::from_quat(rot);
+    let shift = DVec3::new(0.7, -0.3, 1.1);
+    let mut g_rot = template.compile().unwrap();
+    pin_outer_edges(&mut g_rot, 0.025);
+    for p in &mut g_rot.initial_state.x {
+        *p = rmat * *p + shift;
+    }
+    for pin in g_rot.mesh.pins.iter_mut().flatten() {
+        *pin = rmat * *pin + shift;
+    }
+    let g_rot = Arc::new(g_rot);
+    let mut s_base = g_ref.initial_state.clone();
+    let mut sol_base = VbdSolver::new(g_ref.clone(), Some(&floor), &s_base).unwrap();
+    let mut s_rot = g_rot.initial_state.clone();
+    let mut sol_rot = VbdSolver::new(g_rot, Some(&floor), &s_rot).unwrap();
+    let obj_settings = VbdSettings {
+        dt: 1.0 / 120.0,
+        iterations: 32,
+        gravity: DVec3::ZERO,
+        damping: 1.0,
+        weld_seams: true,
+        ..Default::default()
+    };
+    for _ in 0..10 {
+        let mb = sol_base.step(&mut s_base, &obj_settings, None).unwrap();
+        let mr = sol_rot.step(&mut s_rot, &obj_settings, None).unwrap();
+        assert_eq!(mb.welded_seams, mr.welded_seams);
+    }
+    let max_obj_err = s_base
+        .x
+        .iter()
+        .zip(&s_rot.x)
+        .map(|(a, b)| (rmat * *a + shift).distance(*b))
+        .fold(0.0, f64::max);
+    assert!(
+        max_obj_err < 1e-4,
+        "ALM trajectory should preserve SO(3) objectivity within Gershgorin SPD margin, err={max_obj_err}"
+    );
+}
+
+#[test]
+fn alm_backs_off_when_obstacle_blocks_seam() {
+    let template = two_panel_pair(4, 4, 4, 4, 0.10, 0.008);
+    let mut garment = template.compile().unwrap();
+    pin_outer_edges(&mut garment, 0.0);
+    let garment = Arc::new(garment);
+    let barrier = SurfaceMesh {
+        vertices: vec![
+            DVec3::new(0.0, 0.85, -0.15),
+            DVec3::new(0.0, 1.20, -0.15),
+            DVec3::new(0.0, 1.02, 0.15),
+        ],
+        triangles: vec![[0, 1, 2]],
+    };
+    let mut state = garment.initial_state.clone();
+    let mut solver = VbdSolver::new(garment, Some(&barrier), &state).unwrap();
+    let settings = base_settings(true);
+
+    let mut last = Default::default();
+    for _ in 0..30 {
+        last = solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert_eq!(last.welded_seams, 0);
+    assert!(last.minimum_distance_m > 0.0);
+    assert!(state.x.iter().all(|p| p.is_finite()));
 }

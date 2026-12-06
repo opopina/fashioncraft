@@ -400,9 +400,13 @@ pub struct VbdMetrics {
     pub residual_rms_n: Option<f64>,
 }
 #[derive(Clone)]
-struct Stitch {
-    terms: Vec<(usize, f64)>,
-    stiffness: f64,
+pub(crate) struct Stitch {
+    pub(crate) seam_index: usize,
+    pub(crate) terms: Vec<(usize, f64)>,
+    pub(crate) stiffness: f64,
+    /// Scaled ALM dual multiplier `shift = lambda / rho` (metres, world space).
+    /// Strictly zero whenever ALM is inactive (`weld_seams == false` or ineligible seam).
+    pub(crate) alm_shift: DVec3,
 }
 #[derive(Clone)]
 pub struct VbdSolver {
@@ -421,7 +425,7 @@ pub struct VbdSolver {
     pub world: OgcWorld,
     triangles: Vec<Vec<usize>>,
     hinges: Vec<Vec<usize>>,
-    stitches: Vec<Stitch>,
+    pub(crate) stitches: Vec<Stitch>,
     vertex_stitches: Vec<Vec<usize>>,
     /// Elastic and tape springs touching each vertex (indices into `garment.lines`).
     pub(crate) vertex_lines: Vec<Vec<usize>>,
@@ -450,6 +454,9 @@ pub struct VbdSolver {
     pub(crate) unweldable_seams: BTreeSet<String>,
     pub(crate) weld_step_counter: u64,
     pub(crate) weld_retry_after: Vec<u64>,
+    pub(crate) alm_override: bool,
+    pub(crate) weld_close_steps: Vec<u32>,
+    pub(crate) weld_last_gap: Vec<f64>,
 }
 impl VbdSolver {
     /// Exclude `ids` from topological seam welding (used for breakable seams so they keep
@@ -489,6 +496,13 @@ impl VbdSolver {
         self.welded
             .as_ref()
             .map(seam_weld::WeldedRuntime::mass_and_momentum)
+    }
+
+    /// Number of boundary split vertices introduced at runtime when welding seams.
+    pub fn welded_added_splits(&self) -> usize {
+        self.welded
+            .as_ref()
+            .map_or(0, |rt| rt.map.added_splits.len())
     }
 
     /// Move the obstacle (the avatar, with the floor when it has one) to `obstacle`, the same
@@ -543,6 +557,11 @@ impl VbdSolver {
         self.garment = garment;
         self.welded = None;
         self.weld_retry_after.clear();
+        self.weld_close_steps.clear();
+        self.weld_last_gap.clear();
+        for s in &mut self.stitches {
+            s.alm_shift = DVec3::ZERO;
+        }
         Ok(())
     }
 
@@ -575,7 +594,7 @@ impl VbdSolver {
         }
         let mut excluded = BTreeSet::new();
         let mut stitches = Vec::new();
-        for seam in &garment.seams {
+        for (seam_index, seam) in garment.seams.iter().enumerate() {
             for sample in &seam.samples {
                 for (a, wa) in &sample.point.terms {
                     for (b, wb) in &sample.point.terms {
@@ -585,8 +604,10 @@ impl VbdSolver {
                     }
                 }
                 stitches.push(Stitch {
+                    seam_index,
                     terms: sample.point.terms.clone(),
                     stiffness: seam.stiffness * sample.weight_m,
+                    alm_shift: DVec3::ZERO,
                 });
             }
         }
@@ -665,6 +686,9 @@ impl VbdSolver {
             unweldable_seams: BTreeSet::new(),
             weld_step_counter: 0,
             weld_retry_after: vec![],
+            alm_override: false,
+            weld_close_steps: vec![],
+            weld_last_gap: vec![],
         };
         let mut collision = vec![None; n];
         let mut fabric_friction = vec![None; n];
@@ -901,7 +925,7 @@ impl VbdSolver {
         }
         for i in &self.vertex_stitches[v] {
             let s = &self.stitches[*i];
-            let mut d = [S::c(0.0); 3];
+            let mut d = s.alm_shift.to_array().map(S::c);
             for (j, w) in &s.terms {
                 let q = get(*j);
                 for k in 0..3 {
@@ -1122,6 +1146,7 @@ impl VbdSolver {
                 clipped += usize::from(b);
             }
         }
+        let mut vertex_truncated = vec![false; n];
         for sweep in 0..settings.iterations {
             if clipped > 0 && clipped as f64 >= settings.contact.refresh_fraction * n as f64 {
                 let detect = Instant::now();
@@ -1163,6 +1188,7 @@ impl VbdSolver {
                 metrics.contact_profile += contacts.profile;
             }
             clipped = 0;
+            vertex_truncated.fill(false);
             let mut residual = 0.0;
             for color in &colors {
                 let updates: Vec<_> = color
@@ -1186,6 +1212,7 @@ impl VbdSolver {
                 for (v, p, c, r) in updates {
                     x[v] = p;
                     clipped += usize::from(c);
+                    vertex_truncated[v] |= c;
                     residual += r;
                 }
             }
@@ -1205,6 +1232,7 @@ impl VbdSolver {
             state.x[i] = *position;
         }
         state.time += dt;
+        self.update_seam_alm(&state.x, &vertex_truncated, settings);
         self.prediction.record(&old_velocity, state, settings);
         metrics.motion = Some(self.motion.record(&old_velocity, state, dt, &self.garment));
         metrics.time_s = state.time;

@@ -65,6 +65,17 @@ pub fn seam_close_gap_m(
     ((0.75 * h).max(2.5 * r)).clamp(WELD_MIN_CLOSE_GAP_M, WELD_MAX_CLOSE_GAP_M)
 }
 
+/// Tight gap threshold (metres) below which Phase 2 welding commits immediately without waiting
+/// for additional augmented Lagrangian (ALM) tightening iterations.
+pub fn seam_tight_gap_m(contact_radius_m: f64) -> f64 {
+    let r = if contact_radius_m.is_finite() {
+        contact_radius_m.clamp(0.0005, 0.020)
+    } else {
+        0.003
+    };
+    (0.75 * r).clamp(0.0015, 0.0025)
+}
+
 /// Minimum parametric fraction from either edge endpoint before snapping a partner station to
 /// that endpoint, preventing degenerate sliver sub-triangles during conforming splits.
 const MIN_SPLIT_FRACTION: f64 = 0.05;
@@ -1205,6 +1216,8 @@ fn build_welded_runtime(
         inner.world.experimental_primitive_distances =
             parent.world.experimental_primitive_distances;
         inner.seam_block_sweeps = parent.seam_block_sweeps;
+        inner.unweldable_seams = parent.unweldable_seams.clone();
+        inner.alm_override = !inner.garment.seams.is_empty();
         Ok((welded_state, inner))
     };
 
@@ -1391,6 +1404,72 @@ fn lift_merged_seam_vertices_off_obstacle(
 }
 
 impl VbdSolver {
+    /// Update bounded leaky augmented Lagrangian (ALM) dual multipliers for eligible unwelded
+    /// seams so high-tension seams close within `~1-2 mm` before topological welding without
+    /// increasing local Hessian stiffness. Backs off when OGC movement bounds actively clip a
+    /// seam vertex or when a seam is beyond near-field range.
+    pub(crate) fn update_seam_alm(
+        &mut self,
+        x: &[DVec3],
+        vertex_truncated: &[bool],
+        settings: &VbdSettings,
+    ) {
+        let active = settings.weld_seams || self.alm_override;
+        if !active || self.garment.seams.is_empty() {
+            for s in &mut self.stitches {
+                s.alm_shift = DVec3::ZERO;
+            }
+            return;
+        }
+        let eligible = eligible_seams(&self.garment, &self.unweldable_seams);
+        let seam_count = self.garment.seams.len();
+        let mut close_gaps = Vec::with_capacity(seam_count);
+        let mut engage = Vec::with_capacity(seam_count);
+        let mut max_gaps = Vec::with_capacity(seam_count);
+        let mut limits = Vec::with_capacity(seam_count);
+        for seam in &self.garment.seams {
+            let cg = seam_close_gap_m(&self.garment, seam, settings.contact.radius);
+            close_gaps.push(cg);
+            engage.push((3.0 * cg).clamp(0.030, 0.080));
+            max_gaps.push(seam.max_gap(x));
+            limits.push((2.0 * cg).clamp(0.015, 0.050));
+        }
+        for s in &mut self.stitches {
+            let si = s.seam_index;
+            if si >= seam_count || !eligible[si] {
+                s.alm_shift = DVec3::ZERO;
+                continue;
+            }
+            if max_gaps[si] > engage[si] {
+                s.alm_shift *= 0.5;
+                continue;
+            }
+            let any_truncated = s
+                .terms
+                .iter()
+                .any(|&(v, _)| vertex_truncated.get(v).copied().unwrap_or(false));
+            if any_truncated {
+                s.alm_shift *= 0.85;
+                continue;
+            }
+            let gap: DVec3 = s.terms.iter().map(|&(v, w)| x[v] * w).sum();
+            if !gap.is_finite() {
+                s.alm_shift = DVec3::ZERO;
+                continue;
+            }
+            let next = s.alm_shift * 0.98 + gap * 0.5;
+            let limit = limits[si];
+            let len = next.length();
+            s.alm_shift = if !len.is_finite() {
+                DVec3::ZERO
+            } else if len > limit {
+                next * (limit / len)
+            } else {
+                next
+            };
+        }
+    }
+
     /// Update `self.welded` for the current `settings.weld_seams` flag and `state`, transitioning
     /// any newly closed statically eligible seam into shared solver degrees of freedom when
     /// transactional OGC validation accepts it.
@@ -1407,14 +1486,28 @@ impl VbdSolver {
             if self.welded.take().is_some() {
                 self.weld_retry_after.fill(0);
             }
+            self.weld_close_steps.fill(0);
+            self.weld_last_gap.fill(f64::INFINITY);
+            if !self.alm_override {
+                for s in &mut self.stitches {
+                    s.alm_shift = DVec3::ZERO;
+                }
+            }
             return;
         }
         if self.garment.seams.is_empty() {
             return;
         }
         self.weld_step_counter = self.weld_step_counter.saturating_add(1);
-        if self.weld_retry_after.len() != self.garment.seams.len() {
-            self.weld_retry_after.resize(self.garment.seams.len(), 0);
+        let seam_count = self.garment.seams.len();
+        if self.weld_retry_after.len() != seam_count {
+            self.weld_retry_after.resize(seam_count, 0);
+        }
+        if self.weld_close_steps.len() != seam_count {
+            self.weld_close_steps.resize(seam_count, 0);
+        }
+        if self.weld_last_gap.len() != seam_count {
+            self.weld_last_gap.resize(seam_count, f64::INFINITY);
         }
 
         let eligible = eligible_seams(&self.garment, &self.unweldable_seams);
@@ -1424,12 +1517,13 @@ impl VbdSolver {
             .iter()
             .map(|seam| seam_close_gap_m(&self.garment, seam, settings.contact.radius))
             .collect();
+        let tight_gap = seam_tight_gap_m(settings.contact.radius);
         // Handle external state edits/resets or newly marked unweldable seams cleanly.
         let mut need_rebuild_existing = false;
         let mut reset_detected = false;
         if let Some(rt) = &mut self.welded {
             if !rt.matches_author(state) {
-                let torn_open = (0..self.garment.seams.len()).any(|si| {
+                let torn_open = (0..seam_count).any(|si| {
                     rt.seam_mask[si]
                         && self.garment.seams[si].max_gap(&state.x) > 2.0 * close_gaps[si]
                 });
@@ -1453,6 +1547,11 @@ impl VbdSolver {
         if reset_detected {
             self.welded = None;
             self.weld_retry_after.fill(0);
+            self.weld_close_steps.fill(0);
+            self.weld_last_gap.fill(f64::INFINITY);
+            for s in &mut self.stitches {
+                s.alm_shift = DVec3::ZERO;
+            }
         } else if need_rebuild_existing {
             let mut reduced_mask = self.welded.as_ref().unwrap().seam_mask.clone();
             for (flag, &is_eligible) in reduced_mask.iter_mut().zip(&eligible) {
@@ -1481,19 +1580,36 @@ impl VbdSolver {
             }
         }
 
-        let current_mask = self.welded.as_ref().map_or_else(
-            || vec![false; self.garment.seams.len()],
-            |rt| rt.seam_mask.clone(),
-        );
+        let current_mask = self
+            .welded
+            .as_ref()
+            .map_or_else(|| vec![false; seam_count], |rt| rt.seam_mask.clone());
 
-        let ready: Vec<usize> = (0..self.garment.seams.len())
-            .filter(|&si| {
-                eligible[si]
-                    && !current_mask[si]
-                    && self.weld_step_counter >= self.weld_retry_after[si]
-                    && self.garment.seams[si].max_gap(&state.x) <= close_gaps[si]
-            })
-            .collect();
+        let mut ready = Vec::new();
+        for si in 0..seam_count {
+            if !eligible[si]
+                || current_mask[si]
+                || self.weld_step_counter < self.weld_retry_after[si]
+            {
+                continue;
+            }
+            let gap = self.garment.seams[si].max_gap(&state.x);
+            if gap <= tight_gap {
+                ready.push(si);
+            } else if gap <= close_gaps[si] {
+                self.weld_close_steps[si] = self.weld_close_steps[si].saturating_add(1);
+                let prev = self.weld_last_gap[si];
+                self.weld_last_gap[si] = gap;
+                if self.weld_close_steps[si] >= 12
+                    && (gap >= 0.97 * prev || self.weld_close_steps[si] >= 24)
+                {
+                    ready.push(si);
+                }
+            } else {
+                self.weld_close_steps[si] = 0;
+                self.weld_last_gap[si] = f64::INFINITY;
+            }
+        }
 
         if ready.is_empty() {
             return;
@@ -1758,5 +1874,59 @@ mod tests {
             "welded forces not SO(3) equivariant: max_err={max_f_err}"
         );
         let _ = &mut state;
+    }
+
+    #[test]
+    fn build_welded_runtime_lifts_convex_obstacle_sagitta_safely() {
+        let mut template = GarmentTemplate::two_panel_demo();
+        template.seams.clear();
+        for (idx, tx) in [-0.105, 0.005].into_iter().enumerate() {
+            template.panels[idx].pins.clear();
+            template.panels[idx].pattern = Pattern {
+                width: 0.10,
+                height: 0.10,
+                nx: 4,
+                ny: 4,
+            };
+            template.panels[idx].placement = Placement {
+                translation: DVec3::new(tx, 1.0, 0.0),
+                rotation_degrees: DVec3::ZERO,
+            };
+        }
+        let r = |panel: &str, side, range: [f64; 2]| BoundaryRef {
+            reversed: false,
+            panel: panel.into(),
+            side,
+            edge: None,
+            range,
+        };
+        template.seams.push(SeamSpec {
+            id: "middle".into(),
+            a: r(&template.panels[0].id, Side::Right, [0.0, 1.0]),
+            b: r(&template.panels[1].id, Side::Left, [0.0, 1.0]),
+            a_tail: vec![],
+            b_tail: vec![],
+            reverse_b: true,
+            notches: vec![],
+            stiffness: 50_000.0,
+            allow_ease: false,
+        });
+        let garment = Arc::new(template.compile().unwrap());
+        let ridge = SurfaceMesh {
+            vertices: vec![
+                DVec3::new(-0.04, 0.85, -0.008),
+                DVec3::new(0.0, 0.85, 0.0002),
+                DVec3::new(0.0, 1.05, 0.0002),
+                DVec3::new(-0.04, 1.05, -0.008),
+                DVec3::new(0.04, 0.85, -0.008),
+                DVec3::new(0.04, 1.05, -0.008),
+            ],
+            triangles: vec![[0, 1, 2], [0, 2, 3], [1, 4, 5], [1, 5, 2]],
+        };
+        let state = garment.initial_state.clone();
+        let solver = VbdSolver::new(garment, Some(&ridge), &state).unwrap();
+        let rt = build_welded_runtime(&solver, &[true], &state, None, 0.003)
+            .expect("sagitta helper should lift same-side midpoint cleanly above convex ridge");
+        assert!(rt.state.x.iter().all(|p| p.x.abs() > 1e-6 || p.z > 0.0002));
     }
 }

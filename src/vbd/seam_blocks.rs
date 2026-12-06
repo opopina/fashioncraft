@@ -119,7 +119,7 @@ impl Problem<'_> {
         }
         for &i in &block.stitches {
             let s = &self.solver.stitches[i];
-            let mut gap = [S::c(0.); 3];
+            let mut gap = s.alm_shift.to_array().map(S::c);
             for &(v, w) in &s.terms {
                 let q = get(v);
                 for k in 0..3 {

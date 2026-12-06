@@ -14,7 +14,7 @@ use fashioncraft::{
     model::Pattern,
     vbd::{
         EDITOR_WELD_SEAMS, FinalDiagnosticsBackend, VbdSettings, VbdSolver,
-        seam_weld::WELD_CLOSE_GAP_M,
+        seam_weld::{WELD_CLOSE_GAP_M, seam_close_gap_m},
     },
 };
 use glam::{DMat3, DQuat, DVec2, DVec3};
@@ -423,7 +423,7 @@ fn ineligible_seams_stay_on_springs_without_error() {
 
 #[test]
 fn transactional_rollback_when_obstacle_blocks_seam_closing() {
-    // Two panels 4 mm apart (< WELD_CLOSE_GAP_M = 8 mm) with an obstacle triangle standing
+    // Two panels 4 mm apart (within close gap) with an obstacle triangle standing
     // between them at x = 0 so merging across x = 0 intersects the obstacle.
     let initial_gap = 0.004;
     assert!(initial_gap < WELD_CLOSE_GAP_M);
@@ -654,4 +654,100 @@ fn welded_seam_unfolds_origami_crease_and_preserves_explicit_seam_fold() {
         (fold_angle - 90.0).abs() < 15.0,
         "expected welded explicit 90° SeamFold near 90°, got {fold_angle}°"
     );
+}
+
+#[test]
+fn adaptive_weld_threshold_scales_with_mesh_edge_and_contact_radius() {
+    let make_polygon_pair = |edge_m: f64, initial_gap: f64| {
+        let mut t = authoring::apply(
+            &presets::basic(GarmentKind::Tshirt, 0),
+            Command::Polygon {
+                points: vec![
+                    DVec2::ZERO,
+                    DVec2::new(0.08, 0.0),
+                    DVec2::new(0.08, 0.08),
+                    DVec2::new(0.0, 0.08),
+                ],
+                tangents: vec![],
+                meshing: MeshingSettings {
+                    target_edge_m: edge_m,
+                    ..Default::default()
+                },
+                fabric: "woven-reference".into(),
+                replace: true,
+            },
+        )
+        .unwrap()
+        .template;
+        t.panels[0].placement = Placement {
+            translation: DVec3::new(-0.08 - 0.5 * initial_gap, 1.0, 0.0),
+            rotation_degrees: DVec3::ZERO,
+        };
+        t = authoring::apply(
+            &t,
+            Command::Duplicate {
+                panel: t.panels[0].id.clone(),
+            },
+        )
+        .unwrap()
+        .template;
+        t.panels[1].placement = Placement {
+            translation: DVec3::new(0.5 * initial_gap, 1.0, 0.0),
+            rotation_degrees: DVec3::ZERO,
+        };
+        t.seams.push(SeamSpec {
+            id: "middle".into(),
+            a: BoundaryRef {
+                reversed: false,
+                panel: t.panels[0].id.clone(),
+                side: Side::Right,
+                edge: Some("edge_2".into()),
+                range: [0.0, 1.0],
+            },
+            b: BoundaryRef {
+                reversed: false,
+                panel: t.panels[1].id.clone(),
+                side: Side::Left,
+                edge: Some("edge_4".into()),
+                range: [0.0, 1.0],
+            },
+            a_tail: vec![],
+            b_tail: vec![],
+            reverse_b: true,
+            notches: vec![],
+            stiffness: 50_000.0,
+            allow_ease: false,
+        });
+        t
+    };
+
+    let fine_garment = Arc::new(make_polygon_pair(0.006, 0.012).compile().unwrap());
+    let coarse_garment = Arc::new(make_polygon_pair(0.040, 0.012).compile().unwrap());
+
+    let fine_gap_1mm = seam_close_gap_m(&fine_garment, &fine_garment.seams[0], 0.001);
+    let fine_gap_4mm = seam_close_gap_m(&fine_garment, &fine_garment.seams[0], 0.004);
+    let coarse_gap_3mm = seam_close_gap_m(&coarse_garment, &coarse_garment.seams[0], 0.003);
+
+    assert!(
+        fine_gap_1mm < 0.006,
+        "fine 6 mm mesh with 1 mm contact radius should gate below 6 mm, got {fine_gap_1mm}"
+    );
+    assert!(
+        coarse_gap_3mm > 0.020,
+        "coarse 40 mm mesh should scale above nominal 20 mm, got {coarse_gap_3mm}"
+    );
+    assert!(
+        (fine_gap_4mm / 0.004 - 2.5).abs() < 1e-6,
+        "larger contact radius should dominate 2.5*r, got {fine_gap_4mm}"
+    );
+
+    // At 12 mm initial gap with r = 1 mm, the fine 6 mm mesh stays unwelded on step 1 rather
+    // than snapping across two full triangles prematurely.
+    let floor = far_floor();
+    let mut state = fine_garment.initial_state.clone();
+    let mut solver = VbdSolver::new(fine_garment, Some(&floor), &state).unwrap();
+    let mut settings = base_settings(true);
+    settings.contact.radius = 0.001;
+    let metrics = solver.step(&mut state, &settings, None).unwrap();
+    assert_eq!(metrics.welded_seams, 0);
 }

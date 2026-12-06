@@ -2213,10 +2213,6 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         "Snap to" => "吸附到",
         "Lock in 2D" => "在 2D 中锁定",
         "Full-speed falls" => "全速下落",
-        "Weld closed seams" => "焊接闭合缝线",
-        "Merge closed seam boundaries into shared vertices so seams stay tightly closed under tension without penalty-spring gaps. Breakable seams, torn seams, partial zippers and internal-line seams remain on springs" => {
-            "将闭合后的缝线边界合并为共享顶点，消除拉力下的惩罚弹簧缝隙。可断裂缝线、撕裂处、未闭合拉链与内部线缝线仍保留弹簧"
-        }
         "Welded seams: {}" => "已焊接缝线：{}",
         "Pause at rest" => "静止时暂停",
         "Tool names under the icons" => "图标下显示工具名称",

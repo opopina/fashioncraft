@@ -1,14 +1,15 @@
 //! Two-phase topological seam welding for `VbdSolver` and `GpuVbd`.
 //!
 //! Seams start separated in 3D and assemble under the existing penalty-spring objective
-//! (Phase 1). Once an eligible seam's gap closes within [`WELD_CLOSE_GAP_M`], its boundary
-//! edges are conforming-split in 2D material coordinates and corresponding vertices are merged
-//! into shared simulation degrees of freedom (Phase 2). Each split triangle retains its own
+//! (Phase 1). Once an eligible seam's gap closes within [`seam_close_gap_m`] (scaled by local
+//! seam edge length and contact radius, nominally [`WELD_CLOSE_GAP_M`]), its boundary edges
+//! are conforming-split in 2D material coordinates and corresponding vertices are merged into
+//! shared simulation degrees of freedom (Phase 2). Each split triangle retains its own
 //! independent 2D rest shape (`Triangle.rest`, `inv_dm`, `area`), conserving rest area,
 //! pre-shrink cut mass and linear momentum without any post-Newton position projection.
 use crate::{
     avatar::SurfaceMesh,
-    garment::{CompiledGarment, template::CompiledLine},
+    garment::{CompiledGarment, seam::CompiledSeam, template::CompiledLine},
     model::{Hinge, Mesh, State, Triangle},
     vbd::{Grab, VbdSettings, VbdSolver, grab::PatchAttachment},
 };
@@ -18,8 +19,51 @@ use std::{
     sync::Arc,
 };
 
-/// Maximum probe gap (metres) below which a statically eligible seam may weld.
+/// Nominal reference probe gap (metres) used as fallback when no seam edges can be measured.
 pub const WELD_CLOSE_GAP_M: f64 = 0.020;
+
+/// Lower and upper safety clamps (metres) for [`seam_close_gap_m`].
+const WELD_MIN_CLOSE_GAP_M: f64 = 0.003;
+const WELD_MAX_CLOSE_GAP_M: f64 = 0.030;
+
+/// Compute the median 2D material edge length (metres) along both sides of `seam`.
+pub fn seam_characteristic_edge_m(garment: &CompiledGarment, seam: &CompiledSeam) -> f64 {
+    let n = garment.mesh.uv.len();
+    let mut seen: BTreeSet<(usize, usize)> = BTreeSet::new();
+    let mut lengths = Vec::with_capacity(seam.pairs.len() * 2);
+    for &[a, b] in &seam.pairs {
+        for side in [a, b] {
+            let (u, v) = (side[0].0, side[1].0);
+            if u < n && v < n && u != v && seen.insert(edge_key(u, v)) {
+                let len = garment.mesh.uv[u].distance(garment.mesh.uv[v]);
+                if len.is_finite() && len > 1e-12 {
+                    lengths.push(len);
+                }
+            }
+        }
+    }
+    if lengths.is_empty() {
+        return WELD_CLOSE_GAP_M;
+    }
+    lengths.sort_by(f64::total_cmp);
+    lengths[lengths.len() / 2]
+}
+
+/// Adaptive seam-closing gap threshold (metres) scaled by local seam edge length and contact
+/// radius, clamped to `[WELD_MIN_CLOSE_GAP_M, WELD_MAX_CLOSE_GAP_M]`.
+pub fn seam_close_gap_m(
+    garment: &CompiledGarment,
+    seam: &CompiledSeam,
+    contact_radius_m: f64,
+) -> f64 {
+    let r = if contact_radius_m.is_finite() {
+        contact_radius_m.clamp(0.0005, 0.020)
+    } else {
+        0.003
+    };
+    let h = seam_characteristic_edge_m(garment, seam);
+    ((0.75 * h).max(2.5 * r)).clamp(WELD_MIN_CLOSE_GAP_M, WELD_MAX_CLOSE_GAP_M)
+}
 
 /// Minimum parametric fraction from either edge endpoint before snapping a partner station to
 /// that endpoint, preventing degenerate sliver sub-triangles during conforming splits.
@@ -380,6 +424,7 @@ fn build_welded_runtime(
     seam_mask: &[bool],
     author_state: &State,
     prev_runtime: Option<&WeldedRuntime>,
+    contact_radius_m: f64,
 ) -> Result<WeldedRuntime, String> {
     let garment = &parent.garment;
     let n = garment.mesh.uv.len();
@@ -1175,6 +1220,7 @@ fn build_welded_runtime(
                 &group_members,
                 &solver_pins,
                 obs,
+                contact_radius_m,
             ) else {
                 return Err(first_err);
             };
@@ -1276,15 +1322,22 @@ fn build_welded_runtime(
 
 /// When a merged seam lies on the exterior side of a convex obstacle (`d > 0` for all merged
 /// members with consistent obstacle normals), its straight chord midpoint can dip slightly below
-/// the surface by sagitta `g^2 / (8 R)`. Lift only those same-side merged vertices just outside the
-/// skin (capped at 5 mm) so transactional `OgcWorld::validate_start` can re-verify separation.
+/// the surface by sagitta `g^2 / (8 R)`. Lift only those same-side merged vertices outside the
+/// skin by a margin scaled to `contact_radius_m` and the local member spread so transactional
+/// `OgcWorld::validate_start` can re-verify separation.
 fn lift_merged_seam_vertices_off_obstacle(
     x_solver: &[DVec3],
     ext_x: &[DVec3],
     group_members: &[Vec<usize>],
     solver_pins: &[Option<DVec3>],
     obstacle: &SurfaceMesh,
+    contact_radius_m: f64,
 ) -> Option<Vec<DVec3>> {
+    let r = if contact_radius_m.is_finite() {
+        contact_radius_m.clamp(0.0005, 0.020)
+    } else {
+        0.003
+    };
     let collider = crate::avatar::MeshCollider::new(Arc::new(obstacle.clone()), 1.0).ok()?;
     let mut x_lifted = x_solver.to_vec();
     let mut any_lifted = false;
@@ -1295,8 +1348,12 @@ fn lift_merged_seam_vertices_off_obstacle(
         let mut min_d = f64::INFINITY;
         let mut first_normal: Option<DVec3> = None;
         let mut same_exterior_side = true;
-        for &k in members {
+        let mut member_spread = 0.0_f64;
+        for (idx_a, &k) in members.iter().enumerate() {
             let p = ext_x[k];
+            for &m_other in &members[idx_a + 1..] {
+                member_spread = member_spread.max(p.distance(ext_x[m_other]));
+            }
             let d = collider.signed_distance(p);
             if !d.is_finite() || d <= 0.0 {
                 same_exterior_side = false;
@@ -1321,10 +1378,11 @@ fn lift_merged_seam_vertices_off_obstacle(
         if !same_exterior_side {
             continue;
         }
-        let margin = min_d.clamp(0.0015, 0.003);
+        let margin = min_d.clamp(0.5 * r, 1.5 * r);
+        let max_lift = (0.5 * member_spread).max(r).min(2.5 * r);
         let lifted = collider.lift_outside(x_solver[g], margin);
         let shift = lifted.distance(x_solver[g]);
-        if lifted.is_finite() && shift > 1e-9 && shift <= 0.005 {
+        if lifted.is_finite() && shift > 1e-9 && shift <= max_lift {
             x_lifted[g] = lifted;
             any_lifted = true;
         }
@@ -1360,6 +1418,12 @@ impl VbdSolver {
         }
 
         let eligible = eligible_seams(&self.garment, &self.unweldable_seams);
+        let close_gaps: Vec<f64> = self
+            .garment
+            .seams
+            .iter()
+            .map(|seam| seam_close_gap_m(&self.garment, seam, settings.contact.radius))
+            .collect();
         // Handle external state edits/resets or newly marked unweldable seams cleanly.
         let mut need_rebuild_existing = false;
         let mut reset_detected = false;
@@ -1367,7 +1431,7 @@ impl VbdSolver {
             if !rt.matches_author(state) {
                 let torn_open = (0..self.garment.seams.len()).any(|si| {
                     rt.seam_mask[si]
-                        && self.garment.seams[si].max_gap(&state.x) > 2.0 * WELD_CLOSE_GAP_M
+                        && self.garment.seams[si].max_gap(&state.x) > 2.0 * close_gaps[si]
                 });
                 if torn_open {
                     reset_detected = true;
@@ -1397,7 +1461,13 @@ impl VbdSolver {
                 }
             }
             if reduced_mask.iter().any(|w| *w) {
-                match build_welded_runtime(self, &reduced_mask, state, self.welded.as_ref()) {
+                match build_welded_runtime(
+                    self,
+                    &reduced_mask,
+                    state,
+                    self.welded.as_ref(),
+                    settings.contact.radius,
+                ) {
                     Ok(mut rt) => {
                         rt.record_author(state);
                         self.welded = Some(rt);
@@ -1421,7 +1491,7 @@ impl VbdSolver {
                 eligible[si]
                     && !current_mask[si]
                     && self.weld_step_counter >= self.weld_retry_after[si]
-                    && self.garment.seams[si].max_gap(&state.x) <= WELD_CLOSE_GAP_M
+                    && self.garment.seams[si].max_gap(&state.x) <= close_gaps[si]
             })
             .collect();
 
@@ -1434,7 +1504,13 @@ impl VbdSolver {
         for &si in &ready {
             combined[si] = true;
         }
-        if let Ok(mut rt) = build_welded_runtime(self, &combined, state, self.welded.as_ref()) {
+        if let Ok(mut rt) = build_welded_runtime(
+            self,
+            &combined,
+            state,
+            self.welded.as_ref(),
+            settings.contact.radius,
+        ) {
             rt.record_author(state);
             self.welded = Some(rt);
             return;
@@ -1450,7 +1526,13 @@ impl VbdSolver {
         for si in ready {
             let mut trial = accepted_mask.clone();
             trial[si] = true;
-            if let Ok(mut rt) = build_welded_runtime(self, &trial, state, self.welded.as_ref()) {
+            if let Ok(mut rt) = build_welded_runtime(
+                self,
+                &trial,
+                state,
+                self.welded.as_ref(),
+                settings.contact.radius,
+            ) {
                 accepted_mask = trial;
                 rt.record_author(state);
                 self.welded = Some(rt);
@@ -1545,7 +1627,7 @@ mod tests {
             .sum();
 
         let solver = VbdSolver::new(garment, Some(&floor), &state).unwrap();
-        let rt = build_welded_runtime(&solver, &[true], &state, None).unwrap();
+        let rt = build_welded_runtime(&solver, &[true], &state, None, 0.003).unwrap();
         let (mass_after, momentum_after) = rt.mass_and_momentum();
 
         assert!(
@@ -1563,7 +1645,7 @@ mod tests {
         let (garment, floor) = test_pair(0.002);
         let mut state = garment.initial_state.clone();
         let solver = VbdSolver::new(garment, Some(&floor), &state).unwrap();
-        let mut rt = build_welded_runtime(&solver, &[true], &state, None).unwrap();
+        let mut rt = build_welded_runtime(&solver, &[true], &state, None, 0.003).unwrap();
 
         // Deform in 3D (in-plane stretch + out-of-plane ripple) so membrane and bending act on
         // merged seam vertices, conforming split vertices, and interior vertices alike.

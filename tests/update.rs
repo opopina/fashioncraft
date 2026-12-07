@@ -1117,6 +1117,18 @@ fn automatic_checks_stay_out_of_demos_evaluations_and_the_preview() {
     let preview =
         Path::new("/Applications/FashionCraft UX Preview.app/Contents/MacOS/fashioncraft");
     assert!(!up::automatic_check_allowed(&env_of(&[]), Some(preview)));
+    let versioned_preview = Path::new(
+        "/Users/a/Desktop/FashionCraft 0.2.7 Preview.app/Contents/MacOS/fashioncraft-cli",
+    );
+    assert!(up::is_ux_preview(&env_of(&[]), Some(versioned_preview)));
+    assert!(!up::automatic_check_allowed(
+        &env_of(&[]),
+        Some(versioned_preview)
+    ));
+    assert_eq!(
+        up::detect(&env_of(&[]), Some(versioned_preview), Os::MacOs).kind,
+        InstallKind::Manual
+    );
     assert_eq!(up::manifest_url(&env_of(&[])), up::DEFAULT_URL);
     assert_eq!(
         up::manifest_url(&env_of(&[(
@@ -1567,82 +1579,86 @@ fn the_portable_zip_is_staged_and_escapes_are_refused() {
 }
 
 #[cfg(feature = "desktop")]
-#[test]
-fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
+use std::net::TcpListener;
+
+#[cfg(feature = "desktop")]
+#[derive(Debug, Clone)]
+struct RecordedReq {
+    target: String,
+    if_none_match: Option<String>,
+}
+
+#[cfg(feature = "desktop")]
+#[derive(Clone)]
+struct HttpReply {
+    status: &'static str,
+    headers: Vec<(&'static str, String)>,
+    body: Vec<u8>,
+}
+
+#[cfg(feature = "desktop")]
+fn spawn_server(replies: Vec<HttpReply>) -> (u16, std::thread::JoinHandle<Vec<RecordedReq>>) {
     use std::io::{BufRead, BufReader};
-    use std::net::TcpListener;
-    use std::thread;
     use std::time::Duration;
 
-    #[derive(Debug, Clone)]
-    struct RecordedReq {
-        target: String,
-        if_none_match: Option<String>,
-    }
-
-    #[derive(Clone)]
-    struct HttpReply {
-        status: &'static str,
-        headers: Vec<(&'static str, String)>,
-        body: Vec<u8>,
-    }
-
-    fn spawn_server(replies: Vec<HttpReply>) -> (u16, thread::JoinHandle<Vec<RecordedReq>>) {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let handle = thread::spawn(move || {
-            let mut seen = Vec::with_capacity(replies.len());
-            for reply in replies {
-                let (stream, _) = listener.accept().unwrap();
-                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                let mut writer = stream.try_clone().unwrap();
-                let mut reader = BufReader::new(stream);
-                let mut request_line = String::new();
-                reader.read_line(&mut request_line).unwrap();
-                let target = request_line
-                    .split_whitespace()
-                    .nth(1)
-                    .unwrap_or("")
-                    .to_owned();
-                let mut if_none_match = None;
-                loop {
-                    let mut line = String::new();
-                    if reader.read_line(&mut line).unwrap_or(0) == 0 {
-                        break;
-                    }
-                    let trimmed = line.trim_end_matches(['\r', '\n']);
-                    if trimmed.is_empty() {
-                        break;
-                    }
-                    if let Some((name, value)) = trimmed.split_once(':')
-                        && name.trim().eq_ignore_ascii_case("if-none-match")
-                    {
-                        if_none_match = Some(value.trim().to_owned());
-                    }
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let handle = std::thread::spawn(move || {
+        let mut seen = Vec::with_capacity(replies.len());
+        for reply in replies {
+            let (stream, _) = listener.accept().unwrap();
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+            let mut writer = stream.try_clone().unwrap();
+            let mut reader = BufReader::new(stream);
+            let mut request_line = String::new();
+            reader.read_line(&mut request_line).unwrap();
+            let target = request_line
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or("")
+                .to_owned();
+            let mut if_none_match = None;
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                    break;
                 }
-                seen.push(RecordedReq {
-                    target,
-                    if_none_match,
-                });
-                write!(
-                    writer,
-                    "HTTP/1.1 {}\r\nContent-Length: {}\r\nConnection: close\r\n",
-                    reply.status,
-                    reply.body.len()
-                )
-                .unwrap();
-                for (name, value) in reply.headers {
-                    write!(writer, "{name}: {value}\r\n").unwrap();
+                let trimmed = line.trim_end_matches(['\r', '\n']);
+                if trimmed.is_empty() {
+                    break;
                 }
-                writer.write_all(b"\r\n").unwrap();
-                writer.write_all(&reply.body).unwrap();
-                writer.flush().unwrap();
+                if let Some((name, value)) = trimmed.split_once(':')
+                    && name.trim().eq_ignore_ascii_case("if-none-match")
+                {
+                    if_none_match = Some(value.trim().to_owned());
+                }
             }
-            seen
-        });
-        (port, handle)
-    }
+            seen.push(RecordedReq {
+                target,
+                if_none_match,
+            });
+            write!(
+                writer,
+                "HTTP/1.1 {}\r\nContent-Length: {}\r\nConnection: close\r\n",
+                reply.status,
+                reply.body.len()
+            )
+            .unwrap();
+            for (name, value) in reply.headers {
+                write!(writer, "{name}: {value}\r\n").unwrap();
+            }
+            writer.write_all(b"\r\n").unwrap();
+            writer.write_all(&reply.body).unwrap();
+            writer.flush().unwrap();
+        }
+        seen
+    });
+    (port, handle)
+}
 
+#[cfg(feature = "desktop")]
+#[test]
+fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     let dir = tempfile::tempdir().unwrap();
     let appimage = dir.path().join("FashionCraft.AppImage");
     std::fs::write(&appimage, b"old").unwrap();
@@ -1951,4 +1967,196 @@ fn production_fetcher_handles_redirects_fragments_etags_and_legacy_cache() {
     );
     let reqs_m = handle_m.join().unwrap();
     assert_eq!(reqs_m[0].if_none_match.as_deref(), Some("\"m1\""));
+}
+
+#[cfg(feature = "desktop")]
+#[test]
+fn release_latest_404_falls_back_to_release_tag_redirect() {
+    let dir = tempfile::tempdir().unwrap();
+    let appimage = dir.path().join("FashionCraft.AppImage");
+    std::fs::write(&appimage, b"old").unwrap();
+    let installation = linux_appimage(&appimage);
+
+    // 1. `releases/latest/download/update.json` redirects to an older release without update.json
+    // and returns 404; `releases/latest` redirects to `releases/tag/v0.2.6`. Current 0.2.7 reports
+    // up-to-date with no error.
+    let (port_old, handle_old) = spawn_server(vec![
+        HttpReply {
+            status: "302 Found",
+            headers: vec![("Location", "/releases/download/v0.2.6/update.json".into())],
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "404 Not Found",
+            headers: Vec::new(),
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "302 Found",
+            headers: vec![("Location", "/releases/tag/v0.2.6".into())],
+            body: Vec::new(),
+        },
+    ]);
+    let check_old = up::check(
+        &format!("http://127.0.0.1:{port_old}/releases/latest/download/update.json"),
+        &dir.path().join("cache-old.json"),
+        1000,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(check_old.check_status, CheckStatus::Fetched);
+    assert_eq!(check_old.error, None);
+    assert!(!check_old.update_available);
+    assert_eq!(check_old.latest_version.as_deref(), Some("0.2.6"));
+    let reqs_old = handle_old.join().unwrap();
+    assert_eq!(
+        reqs_old
+            .iter()
+            .map(|r| r.target.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "/releases/latest/download/update.json",
+            "/releases/download/v0.2.6/update.json",
+            "/releases/latest",
+        ]
+    );
+
+    // 2. Newer tag without update.json surfaces `update_available = true`, `can_install_in_place = false`,
+    // and `notes_url` pointing to the tagged release page.
+    let (port_new, handle_new) = spawn_server(vec![
+        HttpReply {
+            status: "404 Not Found",
+            headers: Vec::new(),
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "302 Found",
+            headers: vec![(
+                "Location",
+                "/opopina/fashioncraft/releases/tag/v99.0.0".into(),
+            )],
+            body: Vec::new(),
+        },
+    ]);
+    let check_new = up::check(
+        &format!(
+            "http://127.0.0.1:{port_new}/opopina/fashioncraft/releases/latest/download/update.json"
+        ),
+        &dir.path().join("cache-new.json"),
+        2000,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(check_new.check_status, CheckStatus::Fetched);
+    assert_eq!(check_new.error, None);
+    assert!(check_new.update_available);
+    assert!(!check_new.can_install_in_place);
+    assert_eq!(check_new.latest_version.as_deref(), Some("99.0.0"));
+    assert_eq!(
+        check_new.notes_url.as_deref(),
+        Some(
+            format!("http://127.0.0.1:{port_new}/opopina/fashioncraft/releases/tag/v99.0.0")
+                .as_str()
+        )
+    );
+    let _ = handle_new.join().unwrap();
+
+    // 3. Non-release URLs that return 404 still surface the HTTP 404 error.
+    let (port_other, handle_other) = spawn_server(vec![HttpReply {
+        status: "404 Not Found",
+        headers: Vec::new(),
+        body: Vec::new(),
+    }]);
+    let check_other = up::check(
+        &format!("http://127.0.0.1:{port_other}/other/update.json"),
+        &dir.path().join("cache-other.json"),
+        3000,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(check_other.check_status, CheckStatus::Offline);
+    assert!(
+        check_other
+            .error
+            .as_deref()
+            .is_some_and(|e| e.contains("HTTP 404")),
+        "{:?}",
+        check_other.error
+    );
+    let _ = handle_other.join().unwrap();
+
+    // 4. Double 404 (`/releases/latest` also returns 404) surfaces HTTP 404 rather than synthesizing
+    // an up-to-date manifest.
+    let (port_double_404, handle_double_404) = spawn_server(vec![
+        HttpReply {
+            status: "404 Not Found",
+            headers: Vec::new(),
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "404 Not Found",
+            headers: Vec::new(),
+            body: Vec::new(),
+        },
+    ]);
+    let check_double_404 = up::check(
+        &format!("http://127.0.0.1:{port_double_404}/releases/latest/download/update.json"),
+        &dir.path().join("cache-double-404.json"),
+        4000,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(check_double_404.check_status, CheckStatus::Offline);
+    assert_eq!(check_double_404.latest_version, None);
+    assert!(
+        check_double_404
+            .error
+            .as_deref()
+            .is_some_and(|e| e.contains("HTTP 404")),
+        "{:?}",
+        check_double_404.error
+    );
+    let _ = handle_double_404.join().unwrap();
+
+    // 5. A cross-origin redirect from `/releases/latest` is rejected by the fallback.
+    let (port_cross, handle_cross) = spawn_server(vec![
+        HttpReply {
+            status: "404 Not Found",
+            headers: Vec::new(),
+            body: Vec::new(),
+        },
+        HttpReply {
+            status: "302 Found",
+            headers: vec![(
+                "Location",
+                "http://localhost:9999/opopina/fashioncraft/releases/tag/v99.0.0".into(),
+            )],
+            body: Vec::new(),
+        },
+    ]);
+    let check_cross = up::check(
+        &format!(
+            "http://127.0.0.1:{port_cross}/opopina/fashioncraft/releases/latest/download/update.json"
+        ),
+        &dir.path().join("cache-cross.json"),
+        5000,
+        CheckMode::Revalidate,
+        &installation,
+        &mut up::Fetcher,
+    );
+    assert_eq!(check_cross.check_status, CheckStatus::Offline);
+    assert_eq!(check_cross.latest_version, None);
+    assert!(
+        check_cross
+            .error
+            .as_deref()
+            .is_some_and(|e| e.contains("HTTP 404")),
+        "{:?}",
+        check_cross.error
+    );
+    let _ = handle_cross.join().unwrap();
 }

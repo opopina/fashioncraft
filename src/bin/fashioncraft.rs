@@ -51,86 +51,7 @@ fn assets_beside(exe: &Path) -> Option<PathBuf> {
     .find(|dir| dir.join(MANNEQUIN).is_file())
 }
 
-/// The platform family [`data_dir`] resolves folders for.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Platform {
-    MacOs,
-    Windows,
-    Unix,
-}
-
-impl Platform {
-    fn current() -> Self {
-        if cfg!(target_os = "macos") {
-            Self::MacOs
-        } else if cfg!(windows) {
-            Self::Windows
-        } else {
-            Self::Unix
-        }
-    }
-}
-
-/// Whether this program is the side-by-side UX preview build: `FASHIONCRAFT_UX_PREVIEW` is set,
-/// or the program's path names it (`FashionCraft UX Preview.app`), in any letter case.
-fn is_ux_preview(env: &dyn Fn(&str) -> Option<OsString>, exe: Option<&Path>) -> bool {
-    env("FASHIONCRAFT_UX_PREVIEW").is_some()
-        || exe.is_some_and(|exe| exe.to_string_lossy().to_lowercase().contains("ux preview"))
-}
-
-/// The application-data base folder of a platform, `preview` choosing the UX preview's own
-/// folder so that it never shares recovery files or preferences with the installed app.
-fn platform_base(
-    env: &dyn Fn(&str) -> Option<OsString>,
-    platform: Platform,
-    preview: bool,
-) -> PathBuf {
-    let (mac, win, unix) = if preview {
-        (
-            "FashionCraft-UX-Preview",
-            "FashionCraft-UX-Preview",
-            "fashioncraft-ux-preview",
-        )
-    } else {
-        ("FashionCraft", "FashionCraft", "fashioncraft")
-    };
-    let base: Option<PathBuf> = match platform {
-        Platform::MacOs => env("HOME").map(|home| {
-            PathBuf::from(home)
-                .join("Library/Application Support")
-                .join(mac)
-        }),
-        Platform::Windows => env("APPDATA").map(|dir| PathBuf::from(dir).join(win)),
-        Platform::Unix => env("XDG_DATA_HOME")
-            .filter(|dir| !dir.is_empty())
-            .map(|dir| PathBuf::from(dir).join(unix))
-            .or_else(|| {
-                env("HOME").map(|home| PathBuf::from(home).join(".local/share").join(unix))
-            }),
-    };
-    base.unwrap_or_else(|| PathBuf::from(mac))
-}
-
-/// Where the work goes, and the production session folder to seed preferences from when this
-/// is the UX preview. `FASHIONCRAFT_DATA_DIR` overrides both.
-fn resolve_data_dir(
-    env: &dyn Fn(&str) -> Option<OsString>,
-    exe: Option<&Path>,
-    platform: Platform,
-) -> (PathBuf, Option<PathBuf>) {
-    if let Some(dir) = env("FASHIONCRAFT_DATA_DIR").filter(|dir| !dir.is_empty()) {
-        return (PathBuf::from(dir).join("session"), None);
-    }
-    let production = platform_base(env, platform, false).join("session");
-    if is_ux_preview(env, exe) {
-        (
-            platform_base(env, platform, true).join("session"),
-            Some(production),
-        )
-    } else {
-        (production, None)
-    }
-}
+use fashioncraft::agent::{SessionPlatform as Platform, resolve_session_dir};
 
 /// Copies the production `preferences.json` into a fresh preview session once, so language,
 /// theme and assistant settings carry over. Best effort: a missing source or a failed copy is
@@ -148,8 +69,14 @@ fn seed_preview_preferences(preview: &Path, production: &Path) -> bool {
 /// preview's own folder (seeded once with the installed app's preferences).
 fn data_dir() -> PathBuf {
     let env = |key: &str| std::env::var_os(key);
-    let exe = std::env::current_exe().ok();
-    let (dir, production) = resolve_data_dir(&env, exe.as_deref(), Platform::current());
+    let exe = std::env::current_exe().ok().map(|exe| {
+        if cfg!(windows) {
+            exe
+        } else {
+            exe.canonicalize().unwrap_or(exe)
+        }
+    });
+    let (dir, production) = resolve_session_dir(&env, exe.as_deref(), Platform::current());
     if let Some(production) = production {
         seed_preview_preferences(&dir, &production);
     }
@@ -417,7 +344,7 @@ mod tests {
     #[test]
     fn the_ux_preview_has_its_own_data_folder() {
         let home = fake_env(&[("HOME", "/Users/a"), ("APPDATA", "C:/AppData")]);
-        let (prod, seed) = resolve_data_dir(&home, None, Platform::MacOs);
+        let (prod, seed) = resolve_session_dir(&home, None, Platform::MacOs);
         assert_eq!(
             prod,
             Path::new("/Users/a/Library/Application Support/FashionCraft/session")
@@ -426,7 +353,7 @@ mod tests {
 
         let bundle =
             Path::new("/Applications/FashionCraft UX Preview.app/Contents/MacOS/fashioncraft");
-        let (dir, seed) = resolve_data_dir(&home, Some(bundle), Platform::MacOs);
+        let (dir, seed) = resolve_session_dir(&home, Some(bundle), Platform::MacOs);
         assert_eq!(
             dir,
             Path::new("/Users/a/Library/Application Support/FashionCraft-UX-Preview/session")
@@ -434,25 +361,25 @@ mod tests {
         assert_eq!(seed.as_deref(), Some(prod.as_path()));
         let lower = Path::new("/tmp/fashioncraft ux preview/fashioncraft");
         assert!(
-            resolve_data_dir(&home, Some(lower), Platform::MacOs)
+            resolve_session_dir(&home, Some(lower), Platform::MacOs)
                 .1
                 .is_some()
         );
 
         let flagged = fake_env(&[("HOME", "/home/a"), ("FASHIONCRAFT_UX_PREVIEW", "1")]);
-        let (dir, _) = resolve_data_dir(&flagged, None, Platform::Unix);
+        let (dir, _) = resolve_session_dir(&flagged, None, Platform::Unix);
         assert_eq!(
             dir,
             Path::new("/home/a/.local/share/fashioncraft-ux-preview/session")
         );
         let xdg = fake_env(&[("XDG_DATA_HOME", "/x"), ("FASHIONCRAFT_UX_PREVIEW", "1")]);
         assert_eq!(
-            resolve_data_dir(&xdg, None, Platform::Unix).0,
+            resolve_session_dir(&xdg, None, Platform::Unix).0,
             Path::new("/x/fashioncraft-ux-preview/session")
         );
         let win = fake_env(&[("APPDATA", "C:/AppData"), ("FASHIONCRAFT_UX_PREVIEW", "1")]);
         assert_eq!(
-            resolve_data_dir(&win, None, Platform::Windows).0,
+            resolve_session_dir(&win, None, Platform::Windows).0,
             Path::new("C:/AppData/FashionCraft-UX-Preview/session")
         );
 
@@ -462,11 +389,11 @@ mod tests {
             ("FASHIONCRAFT_DATA_DIR", "/data/fc"),
         ]);
         assert_eq!(
-            resolve_data_dir(&explicit, Some(bundle), Platform::MacOs),
+            resolve_session_dir(&explicit, Some(bundle), Platform::MacOs),
             (PathBuf::from("/data/fc/session"), None)
         );
         let empty = fake_env(&[("HOME", "/Users/a"), ("FASHIONCRAFT_DATA_DIR", "")]);
-        assert_eq!(resolve_data_dir(&empty, None, Platform::MacOs).0, prod);
+        assert_eq!(resolve_session_dir(&empty, None, Platform::MacOs).0, prod);
     }
 
     /// Preferences are copied once, never over the preview's own, and production is untouched.

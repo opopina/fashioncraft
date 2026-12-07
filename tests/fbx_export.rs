@@ -253,3 +253,31 @@ fn array_len_any(node: &Node) -> usize {
     assert!(matches!(node.props[0], b'i' | b'd' | b'l' | b'f'));
     u32::from_le_bytes(node.props[1..5].try_into().unwrap()) as usize
 }
+
+#[test]
+fn duplicate_fbx_extension_is_collapsed_when_writing() {
+    let project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin());
+    let scene = project.compile().unwrap();
+    let export = FbxScene {
+        template: &project.template,
+        garment: &scene.garment,
+        state: &scene.state,
+        images: &[],
+        avatar: None,
+        take: None,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let doubled = dir.path().join("qa027.fbx.fbx");
+    let expected = dir.path().join("qa027.fbx");
+    fbx_export::write(&export, &doubled).unwrap();
+    assert!(
+        expected.is_file(),
+        "expected {} to exist",
+        expected.display()
+    );
+    assert!(
+        !doubled.exists(),
+        "did not expect {} to be created",
+        doubled.display()
+    );
+}

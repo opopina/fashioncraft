@@ -2488,10 +2488,6 @@ impl HeadlessSession {
 
     fn export_garment(&mut self, args: &Value) -> Result<ToolResult, String> {
         let name = agent::plain_name(args.get("name").and_then(Value::as_str).unwrap_or(""))?;
-        let name = name
-            .trim_end_matches(".obj")
-            .trim_end_matches(".glb")
-            .to_owned();
         let dir = self.options.documents_dir.clone();
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let images: Vec<(String, PathBuf)> = self
@@ -2502,7 +2498,8 @@ impl HeadlessSession {
             .collect();
         let path = match args.get("format").and_then(Value::as_str) {
             Some("obj") => {
-                let path = dir.join(format!("{name}.obj"));
+                let stem = agent::strip_case_insensitive_suffix(&name, ".obj");
+                let path = dir.join(format!("{stem}.obj"));
                 let scene = crate::obj_export::ObjScene {
                     template: &self.project.template,
                     garment: &self.scene.garment,
@@ -2515,7 +2512,8 @@ impl HeadlessSession {
                 path
             }
             Some("glb") => {
-                let path = dir.join(format!("{name}.glb"));
+                let stem = agent::strip_case_insensitive_suffix(&name, ".glb");
+                let path = dir.join(format!("{stem}.glb"));
                 let scene = crate::gltf_export::GltfScene {
                     template: &self.project.template,
                     garment: &self.scene.garment,

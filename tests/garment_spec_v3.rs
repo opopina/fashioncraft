@@ -197,9 +197,8 @@ fn styles_named_as_the_kind_fill_in_their_fields() {
     assert_eq!(hoodie.collar, Some(Collar::Hood));
     assert_eq!(hoodie.fabric.as_deref(), Some("jersey"));
     assert_eq!(hoodie.front_opening, Some(FrontOpening::Closed));
-    for coat in ["coat", "blazer"] {
-        assert_eq!(spec(json!({"kind": coat})).length, Some(Length::Knee));
-    }
+    assert_eq!(spec(json!({"kind": "coat"})).length, Some(Length::Knee));
+    assert_eq!(spec(json!({"kind": "blazer"})).length, Some(Length::Hip));
     let shorts = spec(json!({"kind": "shorts"}));
     assert_eq!(
         (shorts.kind, shorts.length),

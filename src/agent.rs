@@ -20,24 +20,129 @@ pub const CONNECTION_FILE: &str = "agent-connection.json";
 /// The MCP protocol version this server speaks when a client asks for one it does not know.
 pub const MCP_VERSION: &str = "2025-06-18";
 
-/// Where FashionCraft keeps its work: the platform's folder for application data, `session`.
-/// The window and the CLI both find the connection file here.
-pub fn session_dir() -> PathBuf {
-    let base: Option<PathBuf> = if cfg!(target_os = "macos") {
-        std::env::var_os("HOME")
-            .map(|home| PathBuf::from(home).join("Library/Application Support/FashionCraft"))
-    } else if cfg!(windows) {
-        std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("FashionCraft"))
-    } else {
-        std::env::var_os("XDG_DATA_HOME")
-            .map(|dir| PathBuf::from(dir).join("fashioncraft"))
+/// Target platform family for resolving FashionCraft's session directory.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SessionPlatform {
+    MacOs,
+    Windows,
+    Unix,
+}
+
+impl SessionPlatform {
+    pub fn current() -> Self {
+        if cfg!(target_os = "macos") {
+            Self::MacOs
+        } else if cfg!(windows) {
+            Self::Windows
+        } else {
+            Self::Unix
+        }
+    }
+}
+
+fn platform_base_for(
+    env: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    platform: SessionPlatform,
+    mac_win: &str,
+    unix: &str,
+) -> PathBuf {
+    let base: Option<PathBuf> = match platform {
+        SessionPlatform::MacOs => env("HOME").map(|home| {
+            PathBuf::from(home)
+                .join("Library/Application Support")
+                .join(mac_win)
+        }),
+        SessionPlatform::Windows => env("APPDATA").map(|dir| PathBuf::from(dir).join(mac_win)),
+        SessionPlatform::Unix => env("XDG_DATA_HOME")
+            .filter(|dir| !dir.is_empty())
+            .map(|dir| PathBuf::from(dir).join(unix))
             .or_else(|| {
-                std::env::var_os("HOME")
-                    .map(|home| PathBuf::from(home).join(".local/share/fashioncraft"))
-            })
+                env("HOME").map(|home| PathBuf::from(home).join(".local/share").join(unix))
+            }),
     };
-    base.unwrap_or_else(|| PathBuf::from("FashionCraft"))
-        .join("session")
+    base.unwrap_or_else(|| PathBuf::from(mac_win))
+}
+
+fn bundle_data_dir(exe: &Path) -> Option<PathBuf> {
+    let app = crate::update::bundle_of(exe)?;
+    let xml = std::fs::read_to_string(app.join("Contents/Info.plist")).ok()?;
+    crate::update::plist_strings(&xml, "FASHIONCRAFT_DATA_DIR")
+        .into_iter()
+        .find(|dir| !dir.trim().is_empty())
+        .map(PathBuf::from)
+}
+
+fn preview_bundle_stem(exe: &Path) -> Option<String> {
+    let app = crate::update::bundle_of(exe)?;
+    let stem = app.file_stem()?.to_string_lossy();
+    stem.to_lowercase()
+        .contains("preview")
+        .then(|| stem.split_whitespace().collect::<Vec<_>>().join("-"))
+        .filter(|slug| !slug.is_empty())
+}
+
+/// Resolves the active session folder and (for preview builds) the production session folder
+/// from which user preferences may be seeded once.
+///
+/// Precedence:
+/// 1. Explicit non-empty `FASHIONCRAFT_DATA_DIR` environment variable
+/// 2. `FASHIONCRAFT_DATA_DIR` in the enclosing macOS `.app/Contents/Info.plist`
+/// 3. `FASHIONCRAFT_UX_PREVIEW` env var or `"ux preview"` in `exe`
+/// 4. An enclosing `<Stem>.app` bundle whose `<Stem>` contains `"preview"`
+/// 5. Standard production session directory
+pub fn resolve_session_dir(
+    env: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    exe: Option<&Path>,
+    platform: SessionPlatform,
+) -> (PathBuf, Option<PathBuf>) {
+    if let Some(dir) = env("FASHIONCRAFT_DATA_DIR").filter(|dir| !dir.is_empty()) {
+        return (PathBuf::from(dir).join("session"), None);
+    }
+    let production =
+        platform_base_for(env, platform, "FashionCraft", "fashioncraft").join("session");
+    if let Some(dir) = exe.and_then(bundle_data_dir) {
+        return (dir.join("session"), Some(production));
+    }
+    if env("FASHIONCRAFT_UX_PREVIEW").is_some()
+        || exe.is_some_and(|p| p.to_string_lossy().to_lowercase().contains("ux preview"))
+    {
+        return (
+            platform_base_for(
+                env,
+                platform,
+                "FashionCraft-UX-Preview",
+                "fashioncraft-ux-preview",
+            )
+            .join("session"),
+            Some(production),
+        );
+    }
+    if let Some(slug) = exe.and_then(preview_bundle_stem) {
+        return (
+            platform_base_for(env, platform, &slug, &slug.to_lowercase()).join("session"),
+            Some(production),
+        );
+    }
+    (production, None)
+}
+
+/// Where FashionCraft keeps its work: the active session folder (honoring `FASHIONCRAFT_DATA_DIR`,
+/// macOS bundle `Info.plist`, and preview bundle names). Both the window and `fashioncraft-cli`
+/// find [`CONNECTION_FILE`] here.
+pub fn session_dir() -> PathBuf {
+    let exe = std::env::current_exe().ok().map(|exe| {
+        if cfg!(windows) {
+            exe
+        } else {
+            exe.canonicalize().unwrap_or(exe)
+        }
+    });
+    resolve_session_dir(
+        &|key| std::env::var_os(key),
+        exe.as_deref(),
+        SessionPlatform::current(),
+    )
+    .0
 }
 
 /// Where an open window listens for agents.
@@ -782,11 +887,24 @@ pub fn plain_name(name: &str) -> Result<String, String> {
     Ok(name.to_owned())
 }
 
+/// Strip `suffix` from the end of `text` ASCII case-insensitively, returning `text` if absent.
+pub fn strip_case_insensitive_suffix<'a>(text: &'a str, suffix: &str) -> &'a str {
+    let at = text.len().saturating_sub(suffix.len());
+    if text
+        .get(at..)
+        .is_some_and(|tail| tail.eq_ignore_ascii_case(suffix))
+    {
+        &text[..at]
+    } else {
+        text
+    }
+}
+
 /// Where save_project writes `name` in `dir`: `<name>.json`, refused when a file is there
 /// already unless `overwrite`.
 pub fn project_copy_path(dir: &Path, name: &str, overwrite: bool) -> Result<PathBuf, String> {
     let name = plain_name(name)?;
-    let name = name.strip_suffix(".json").unwrap_or(&name);
+    let name = strip_case_insensitive_suffix(&name, ".json");
     let path = dir.join(format!("{name}.json"));
     if !overwrite && path.exists() {
         return Err(format!(

@@ -1,7 +1,7 @@
 //! The agent tools, the window's connection file and the MCP server of `fashioncraft-cli mcp`.
 use fashioncraft::agent::{
-    AppLink, Connection, Content, ToolResult, handle_mcp, plain_name, project_copy_path,
-    same_token, serve_mcp, tools,
+    AppLink, Connection, Content, SessionPlatform, ToolResult, handle_mcp, plain_name,
+    project_copy_path, resolve_session_dir, same_token, serve_mcp, tools,
 };
 use serde_json::{Value, json};
 
@@ -265,4 +265,67 @@ fn save_project_never_replaces_a_file_unless_told() {
         "boolean"
     );
     assert_eq!(save.input_schema["required"], json!(["name"]));
+}
+
+#[test]
+fn resolve_session_dir_honors_bundle_plist_and_preview_app_names() {
+    use std::ffi::OsString;
+    use std::path::{Path, PathBuf};
+
+    let fake_env = |pairs: &[(&str, &str)]| {
+        let pairs: Vec<(String, OsString)> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), OsString::from(v)))
+            .collect();
+        move |key: &str| pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone())
+    };
+    let home = fake_env(&[("HOME", "/Users/a"), ("APPDATA", "C:/AppData")]);
+    let prod = PathBuf::from("/Users/a/Library/Application Support/FashionCraft/session");
+
+    // 1. Real macOS Preview bundle with Info.plist LSEnvironment FASHIONCRAFT_DATA_DIR is picked up
+    // by fashioncraft-cli even when launched outside LaunchServices.
+    let tmp = tempfile::tempdir().unwrap();
+    let app = tmp.path().join("FashionCraft 0.2.7 Preview.app");
+    let macos = app.join("Contents/MacOS");
+    std::fs::create_dir_all(&macos).unwrap();
+    let cli = macos.join("fashioncraft-cli");
+    std::fs::write(&cli, b"").unwrap();
+    std::fs::write(
+        app.join("Contents/Info.plist"),
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>LSEnvironment</key>
+  <dict>
+    <key>FASHIONCRAFT_DATA_DIR</key><string>/Users/a/Library/Application Support/Custom-Preview</string>
+  </dict>
+</dict></plist>"#,
+    )
+    .unwrap();
+    assert_eq!(
+        resolve_session_dir(&home, Some(&cli), SessionPlatform::MacOs),
+        (
+            PathBuf::from("/Users/a/Library/Application Support/Custom-Preview/session"),
+            Some(prod.clone())
+        )
+    );
+
+    // 2. Env var takes precedence over Info.plist.
+    let env_override = fake_env(&[("HOME", "/Users/a"), ("FASHIONCRAFT_DATA_DIR", "/override")]);
+    assert_eq!(
+        resolve_session_dir(&env_override, Some(&cli), SessionPlatform::MacOs),
+        (PathBuf::from("/override/session"), None)
+    );
+
+    // 3. Preview bundle without Info.plist slugifies `<Stem>.app` cleanly.
+    let preview_no_plist =
+        Path::new("/Applications/FashionCraft 0.2.7 Preview.app/Contents/MacOS/fashioncraft-cli");
+    assert_eq!(
+        resolve_session_dir(&home, Some(preview_no_plist), SessionPlatform::MacOs),
+        (
+            PathBuf::from(
+                "/Users/a/Library/Application Support/FashionCraft-0.2.7-Preview/session"
+            ),
+            Some(prod)
+        )
+    );
 }

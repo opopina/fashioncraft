@@ -1395,6 +1395,25 @@ pub fn fbx_with_options(
     Ok((out, textures))
 }
 
+/// Collapses repeated trailing `.fbx` extensions (such as `coat.fbx.fbx` added by a native
+/// save panel when `.fbx` has no system UTI) while keeping interior dots intact.
+pub fn normalize_fbx_path(path: &Path) -> PathBuf {
+    let mut out = path.to_path_buf();
+    while out
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("fbx"))
+        && let Some(stem) = out.file_stem()
+        && Path::new(stem)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("fbx"))
+    {
+        out.set_extension("");
+    }
+    out
+}
+
 /// Write `path` and copy the fabric texture images next to it.
 pub fn write(scene: &FbxScene, path: &Path) -> Result<(), String> {
     write_with_options(scene, &FbxOptions::default(), path)
@@ -1407,6 +1426,7 @@ pub fn write_with_options(
     options: &FbxOptions,
     path: &Path,
 ) -> Result<(), String> {
+    let path = normalize_fbx_path(path);
     let stem = path
         .file_stem()
         .ok_or("The file needs a name")?
@@ -1417,5 +1437,5 @@ pub fn write_with_options(
     for (name, file) in textures {
         file.write(&dir.join(&name))?;
     }
-    std::fs::write(path, bytes).map_err(|e| e.to_string())
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())
 }

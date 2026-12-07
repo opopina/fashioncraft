@@ -137,10 +137,6 @@ fn nodes(items: &[Item], language: Language, keymap: KeymapName) -> Vec<Node> {
                 Custom::ToolRail => item(tr("Tool rail"), Action::ToolRail),
                 Custom::Presentation => item(tr("Presentation…"), Action::Presentation),
                 Custom::Profiles => item(tr("Workspace profiles…"), Action::Profiles),
-                Custom::Coverage => {
-                    let (done, all) = super::menus::coverage();
-                    Node::Note(i18n::coverage_line(language, done, all))
-                }
                 Custom::Keymap => Node::Sub {
                     title: tr("Keyboard map"),
                     items: KeymapName::ALL
@@ -257,6 +253,7 @@ impl super::Atelier {
             }
             Action::Language(language) => {
                 self.prefs.language = language;
+                i18n::Language::show(language);
                 self.prefs_dirty = true;
             }
             Action::OpenUrl(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),

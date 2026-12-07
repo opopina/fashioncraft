@@ -276,8 +276,7 @@ fn trench_blazer_and_peacoat_fill_in_their_tailoring() {
     let b = spec(json!({"kind": "blazer"}));
     assert_eq!(b.front_opening, Some(FrontOpening::SingleBreasted));
     assert_eq!(b.collar, Some(Collar::Lapel));
-    // As before tailoring, a blazer is knee length unless the spec says otherwise.
-    assert_eq!(b.length, Some(Length::Knee));
+    assert_eq!(b.length, Some(Length::Hip));
     // What the spec says wins: a trench without its belt, peaked lapels.
     let plain = spec(json!({"kind": "trench", "belt": false, "lapel": "peaked"}));
     assert_eq!(
@@ -440,11 +439,11 @@ fn peaked_lapels_rise_past_the_gorge_and_notched_ones_do_not() {
 
 /// Each coat compiles on both avatars, is sewn cleanly (the lapels to the fronts, the upper
 /// collar to the gorges and the back neckline, the welts to their stitching lines and the
-/// belt's ends exactly), has its folds, buttons fastened by tacks and layers, and starts clear:
-/// no initial OGC intersection, the over front at least 8 mm outside the under front, its lapel
-/// 8 mm outside it, the under front's lapel 4 mm or more (over the 3 mm contact radius) from
-/// both fronts, the welts and the
-/// belt outside the fronts, and nothing within 8 mm of the avatar.
+/// belt's three pieces' ends exactly), has its folds, buttons fastened by tacks and layers,
+/// and starts clear: no initial OGC intersection, the over front at least 8 mm outside the
+/// under front, its lapel 8 mm outside it, the under front's lapel 4 mm or more (over the 3 mm
+/// contact radius) from both fronts, the welts and the belt's pieces outside the fronts, and
+/// nothing within 8 mm of the avatar.
 #[test]
 fn coats_compile_sew_and_start_clear_on_both_avatars() {
     let cases: [(&str, Value, usize, bool, bool); 3] = [
@@ -492,8 +491,16 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
                 assert!(!t.panels.iter().any(|p| p.id.starts_with("welt")), "{what}");
             }
             if *belted {
-                exact(&report, "belt-closing", &what);
-                for loop_id in ["belt-loop-back", "belt-loop-right", "belt-loop-left"] {
+                for seam in ["belt-closing", "belt-side-right", "belt-side-left"] {
+                    exact(&report, seam, &what);
+                }
+                for loop_id in [
+                    "belt-loop-back",
+                    "belt-loop-right",
+                    "belt-loop-left",
+                    "belt-loop-front-right",
+                    "belt-loop-front-left",
+                ] {
                     assert!(t.tacks.iter().any(|k| k.id == loop_id), "{what}: {loop_id}");
                 }
             } else {
@@ -546,7 +553,9 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
                 assert_eq!(layer(piece), l, "{what}: {piece}");
             }
             if *belted {
-                assert_eq!(layer("belt"), 4, "{what}");
+                for belt in ["belt", "belt-right", "belt-left"] {
+                    assert_eq!(layer(belt), 4, "{what}: {belt}");
+                }
             }
             if *welts {
                 assert_eq!(layer("welt-right"), 3, "{what}");
@@ -581,17 +590,18 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
                     let gap = panel_gap(&garment, x, &format!("welt-{side}"), &host);
                     assert!(gap >= 0.006, "{what}: welt-{side} starts {gap:.4} m out");
                 }
-                if *belted {
-                    let gap = panel_gap(&garment, x, "belt", &host);
-                    assert!(
-                        gap >= 0.008,
-                        "{what}: the belt starts {gap:.4} m from {host}"
-                    );
+                // The belt's three pieces: the back's and the fronts' halves.
+                for belt in ["belt", "belt-right", "belt-left"]
+                    .into_iter()
+                    .filter(|_| *belted)
+                {
+                    let gap = panel_gap(&garment, x, belt, &host);
+                    assert!(gap >= 0.008, "{what}: {belt} starts {gap:.4} m from {host}");
                     for sleeve in ["sleeve-right", "sleeve-left"] {
-                        let gap = panel_gap(&garment, x, "belt", sleeve);
+                        let gap = panel_gap(&garment, x, belt, sleeve);
                         assert!(
                             gap >= 0.008,
-                            "{what}: the belt starts {gap:.4} m from {sleeve}"
+                            "{what}: {belt} starts {gap:.4} m from {sleeve}"
                         );
                     }
                 }
@@ -828,4 +838,120 @@ fn a_trench_coat_holds_its_lapels_and_its_overlap_on_the_cpu() {
         "the belt starts {start_gap:.4} m from the body"
     );
     assert!(lowest > 0., "the belt is {lowest:.4} m from the body");
+
+    // The belt closing closes cleanly and the upper collar sits without a gorge hairpin crease.
+    let belt_closing = garment
+        .seams
+        .iter()
+        .find(|s| s.id == "belt-closing")
+        .unwrap();
+    let belt_gap = belt_closing.max_gap(&state.x);
+    eprintln!("belt-closing: {:.1} mm open", belt_gap * 1000.);
+    assert!(
+        belt_gap < 0.025,
+        "belt-closing remained {:.1} mm open",
+        belt_gap * 1000.
+    );
+    let collar = garment
+        .panels
+        .iter()
+        .find(|p| p.id == "collar-upper")
+        .unwrap();
+    let mut collar_max_strain = 0f64;
+    for tri in &garment.mesh.triangles[collar.triangles.clone()] {
+        let [v0, v1, v2] = tri.vertices;
+        let u = [
+            garment.mesh.uv[v0],
+            garment.mesh.uv[v1],
+            garment.mesh.uv[v2],
+        ];
+        let x3 = [state.x[v0], state.x[v1], state.x[v2]];
+        for (a, b) in [(0, 1), (1, 2), (2, 0)] {
+            let rest = u[a].distance(u[b]);
+            if rest > 1e-6 {
+                let strain = (x3[a].distance(x3[b]) / rest - 1.).abs();
+                collar_max_strain = collar_max_strain.max(strain);
+            }
+        }
+    }
+    eprintln!(
+        "collar-upper max edge strain: {:.1} %",
+        collar_max_strain * 100.
+    );
+    assert!(
+        collar_max_strain < 0.35,
+        "collar-upper max edge strain was {:.1} %",
+        collar_max_strain * 100.
+    );
+}
+
+#[test]
+fn blazer_drapes_to_hip_length_with_wrist_length_sleeves() {
+    let avatar = mannequin();
+    let body = Body::measure(&avatar.0, &avatar.1).unwrap();
+    let spec = spec(json!({"kind": "blazer"}));
+    let built = garment_spec::compile(&spec, &body, Some(&avatar.0.vertices)).unwrap();
+    let mut project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin_path());
+    project.template = built.template;
+    let scene = project.compile().unwrap();
+    let garment = scene.garment.clone();
+    let mut state = scene.state.clone();
+    let mut solver =
+        VbdSolver::new(garment.clone(), Some(&scene.collider.surface), &state).unwrap();
+    let settings = VbdSettings::default();
+    while state.time < 0.35 {
+        solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert!(state.x.iter().chain(&state.v).all(|q| q.is_finite()));
+
+    // Body falls to hip height, well above the knees (~0.49 m on the 1.75 m mannequin).
+    let back = garment
+        .panels
+        .iter()
+        .find(|p| p.id == "bodice-back")
+        .unwrap();
+    let hem_y = back
+        .vertices
+        .clone()
+        .map(|v| state.x[v].y)
+        .fold(f64::INFINITY, f64::min);
+    let body_drop = body.shoulder_y - hem_y;
+    eprintln!(
+        "blazer hip-length back drop: {:.1} cm (hem y={hem_y:.3})",
+        body_drop * 100.
+    );
+    assert!(
+        body_drop < 0.80,
+        "blazer back drop {:.1} cm is too long for hip length",
+        body_drop * 100.
+    );
+
+    // Sleeves stay near the wrist after draping rather than riding up to mid-forearm.
+    for (k, side) in [(0, "right"), (1, "left")] {
+        let [shoulder, _] = body.arms[k];
+        let wrist = body.wrists[k];
+        let along = (wrist - shoulder).normalize();
+        let to_wrist = wrist.distance(shoulder);
+        let sleeve = garment
+            .panels
+            .iter()
+            .find(|p| p.id == format!("sleeve-{side}"))
+            .unwrap();
+        let reach = sleeve
+            .vertices
+            .clone()
+            .map(|i| (state.x[i] - shoulder).dot(along))
+            .fold(f64::NEG_INFINITY, f64::max);
+        eprintln!(
+            "blazer sleeve-{side}: reaches {:.1} cm of {:.1} cm to wrist",
+            reach * 100.,
+            to_wrist * 100.
+        );
+        assert!(
+            reach > to_wrist - 0.06,
+            "blazer sleeve-{side} rode up to {:.1} cm (wrist {:.1} cm)",
+            reach * 100.,
+            to_wrist * 100.
+        );
+    }
 }

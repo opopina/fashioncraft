@@ -1105,6 +1105,13 @@ const FITTED_SLEEVE_GROWTH: [f64; 6] = [1.0, 1.12, 1.25, 1.4, 1.55, 1.7];
 const FITTED_SLEEVE_LIFT_M: [f64; 4] = [0.0, 0.01, 0.02, 0.035];
 /// Grid step of the points of a sleeve checked against the body, metres.
 const SLEEVE_SAMPLE_M: f64 = 0.015;
+/// Distance a fitted sleeve keeps from cloth already placed (a jacket's shell round its
+/// armhole) when it starts, metres: less than from the body, as both are cloth the contact
+/// keeps apart, but enough that no triangle of one starts through the other.
+pub const SLEEVE_CLOTH_CLEARANCE_M: f64 = 0.008;
+/// How far from the arm's axis cloth is checked against a fitted sleeve, metres: beyond the
+/// widest, most lifted tube searched.
+const SLEEVE_CLOTH_REACH_M: f64 = 0.30;
 
 /// Where a sleeve of fixed rest geometry starts round its arm (`arm`: shoulder joint and the
 /// point its tube runs toward, the elbow or the wrist; `plus_x`: the arm on the +x side).
@@ -1134,6 +1141,24 @@ pub fn sleeve_on_arm_fitted(
     gaps: f64,
     body: Option<&[DVec3]>,
 ) -> Result<(Placement, super::template::PanelWrap), String> {
+    sleeve_on_arm_fitted_clear(arm, plus_x, outline, below, hem, gaps, body, &[])
+}
+
+/// [`sleeve_on_arm_fitted`], also keeping every point of the sleeve
+/// [`SLEEVE_CLOTH_CLEARANCE_M`] from `cloth`: points sampled on pieces already placed in 3D
+/// (a jacket's wrapped shell round the armhole). The avatar's clearance is unchanged; the cloth
+/// is only searched when `body` is given.
+#[allow(clippy::too_many_arguments)]
+pub fn sleeve_on_arm_fitted_clear(
+    arm: [DVec3; 2],
+    plus_x: bool,
+    outline: &[DVec2],
+    below: Option<(f64, f64, f64)>,
+    hem: Option<(f64, f64)>,
+    gaps: f64,
+    body: Option<&[DVec3]>,
+    cloth: &[DVec3],
+) -> Result<(Placement, super::template::PanelWrap), String> {
     use super::template::PanelWrap;
     if outline.len() < 3 {
         return Err("A sleeve needs an outline".into());
@@ -1162,7 +1187,9 @@ pub fn sleeve_on_arm_fitted(
         .iter()
         .filter(|p| {
             let along = (**p - joint).dot(down);
-            along > -0.12 && along < length + 0.12 && (**p - joint - down * along).length() < 0.35
+            along > -0.12 - gaps
+                && along < length + 0.12
+                && (**p - joint - down * along).length() < 0.35
         })
         .copied()
         .collect();
@@ -1233,11 +1260,26 @@ pub fn sleeve_on_arm_fitted(
         };
         (placement, wrap)
     };
+    // The cloth that may come near the tube: within reach of the arm's axis along its length.
+    let cloth_near: Vec<DVec3> = cloth
+        .iter()
+        .filter(|p| {
+            let along = (**p - joint).dot(down);
+            along > -0.12 - gaps
+                && along < length + 0.12
+                && (**p - joint - down * along).length() < SLEEVE_CLOTH_REACH_M
+        })
+        .copied()
+        .collect();
     let clear = |(placement, wrap): &(Placement, PanelWrap)| {
         let least = SLEEVE_CLEARANCE_M * SLEEVE_CLEARANCE_M;
+        let least_cloth = SLEEVE_CLOTH_CLEARANCE_M * SLEEVE_CLOTH_CLEARANCE_M;
         samples.iter().all(|s| {
             let p = placement.transform(wrap.bend(DVec3::new(s.x, -s.y, 0.)));
             near.iter().all(|b| b.distance_squared(p) >= least)
+                && cloth_near
+                    .iter()
+                    .all(|c| c.distance_squared(p) >= least_cloth)
         })
     };
     if body.is_none() {

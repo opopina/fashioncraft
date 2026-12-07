@@ -790,11 +790,16 @@ fn flag(env: &dyn Fn(&str) -> Option<OsString>, key: &str) -> bool {
     env(key).is_some_and(|v| !v.is_empty() && v != "0")
 }
 
-/// Whether this program is the side-by-side UX preview build: `FASHIONCRAFT_UX_PREVIEW` is
-/// set, or the program's path names it, in any letter case.
+/// Whether this program is a side-by-side preview build: `FASHIONCRAFT_UX_PREVIEW` is set,
+/// the program's path names `ux preview`, or it lives inside a `*Preview*.app` bundle.
 pub fn is_ux_preview(env: &dyn Fn(&str) -> Option<OsString>, exe: Option<&Path>) -> bool {
     env("FASHIONCRAFT_UX_PREVIEW").is_some()
-        || exe.is_some_and(|exe| exe.to_string_lossy().to_lowercase().contains("ux preview"))
+        || exe.is_some_and(|exe| {
+            exe.to_string_lossy().to_lowercase().contains("ux preview")
+                || bundle_of(exe)
+                    .and_then(|app| app.file_stem().map(|s| s.to_string_lossy().to_lowercase()))
+                    .is_some_and(|stem| stem.contains("preview"))
+        })
 }
 
 /// Whether FashionCraft may check for updates by itself at start: not in a scripted demo, an
@@ -927,7 +932,7 @@ pub fn detect(env: &dyn Fn(&str) -> Option<OsString>, exe: Option<&Path>, os: Os
 }
 
 /// The `.app` bundle whose program `exe` is: `<X>.app/Contents/MacOS/<program>`.
-fn bundle_of(exe: &Path) -> Option<PathBuf> {
+pub(crate) fn bundle_of(exe: &Path) -> Option<PathBuf> {
     let macos = exe.parent()?;
     let contents = macos.parent()?;
     let app = contents.parent()?;
@@ -958,13 +963,10 @@ pub fn manifest_url(env: &dyn Fn(&str) -> Option<OsString>) -> String {
         .unwrap_or_else(|| DEFAULT_URL.to_owned())
 }
 
-/// The session folder of the installed app: `FASHIONCRAFT_DATA_DIR/session` when set, the
-/// platform's folder otherwise.
+/// The session folder of the installed app (honoring `FASHIONCRAFT_DATA_DIR`, bundle
+/// `Info.plist`, and preview bundle naming).
 pub fn session_dir() -> PathBuf {
-    match std::env::var_os("FASHIONCRAFT_DATA_DIR").filter(|d| !d.is_empty()) {
-        Some(dir) => PathBuf::from(dir).join("session"),
-        None => crate::agent::session_dir(),
-    }
+    crate::agent::session_dir()
 }
 
 /// Seconds since 1970.
@@ -1126,6 +1128,52 @@ fn get_following_redirects(
     Err(format!("{url}: too many redirects"))
 }
 
+/// When `.../releases/latest/download/update.json` returns 404 because the latest GitHub release
+/// predates `update.json`, probe `.../releases/latest` without following redirects to read the
+/// latest tag from its `Location: .../releases/tag/<tag>` header on the same origin.
+#[cfg(feature = "desktop")]
+fn fallback_latest_release_manifest(requested_url: &str) -> Option<Result<Fetched, String>> {
+    let canon = canonicalize_http_url(requested_url)?;
+    let is_https = allowed_http_url(&canon)?;
+    let latest_url = canon.strip_suffix("/download/update.json")?;
+    if !latest_url.ends_with("/releases/latest") {
+        return None;
+    }
+    let response = http_agent(false, is_https).get(latest_url).call().ok()?;
+    let status = response.status().as_u16();
+    if !matches!(status, 301 | 302 | 303 | 307 | 308) {
+        return None;
+    }
+    let location = response.headers().get("location")?.to_str().ok()?;
+    let tag_url = resolve_redirect_url(latest_url, location).ok()?;
+    if url_origin(&tag_url) != url_origin(latest_url) {
+        return None;
+    }
+    let (_, after_tag) = tag_url.split_once("/releases/tag/")?;
+    let tag = after_tag.split(['/', '?', '#']).next()?;
+    if tag.is_empty() {
+        return None;
+    }
+    Version::parse(tag)?;
+    let version = tag
+        .strip_prefix('v')
+        .or_else(|| tag.strip_prefix('V'))
+        .unwrap_or(tag);
+    let manifest = UpdateManifest {
+        version: version.to_owned(),
+        tag: tag.to_owned(),
+        notes_url: tag_url,
+        assets: Vec::new(),
+    };
+    serde_json::to_vec(&manifest).ok().map(|body| {
+        Ok(Fetched::Modified {
+            body,
+            etag: None,
+            etag_url: None,
+        })
+    })
+}
+
 #[cfg(feature = "desktop")]
 fn http_manifest(url: &str, validator: Option<Validator<'_>>) -> Result<Fetched, String> {
     let (final_url, response) = get_following_redirects(false, url, validator)?;
@@ -1137,6 +1185,11 @@ fn http_manifest(url: &str, validator: Option<Validator<'_>>) -> Result<Fetched,
         return Err(format!(
             "{final_url}: unexpected HTTP 304 Not Modified without matching If-None-Match"
         ));
+    }
+    if status == 404
+        && let Some(fallback) = fallback_latest_release_manifest(url)
+    {
+        return fallback;
     }
     if !(200..300).contains(&status) {
         return Err(format!("{final_url}: HTTP {status}"));

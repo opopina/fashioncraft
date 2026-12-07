@@ -307,9 +307,15 @@ fn files_only_text(earlier: &[&str], window: i18n::Language) -> &'static str {
 /// The file a step that leaves the project writes, as the card shows it; else its details.
 fn asked_detail(tool: &str, arguments: &Value) -> Option<String> {
     let name = arguments["name"].as_str().unwrap_or("");
+    let format = arguments["format"].as_str().unwrap_or("obj");
+    let dot_format = format!(".{format}");
+    let export_stem = fashioncraft::agent::strip_case_insensitive_suffix(name, &dot_format);
     let file = match tool {
-        "save_project" => format!("{}.json", name.trim_end_matches(".json")),
-        "export_garment" => format!("{name}.{}", arguments["format"].as_str().unwrap_or("obj")),
+        "save_project" => format!(
+            "{}.json",
+            fashioncraft::agent::strip_case_insensitive_suffix(name, ".json")
+        ),
+        "export_garment" => format!("{export_stem}.{format}"),
         "render" => format!("{name}.png"),
         _ => return None,
     };

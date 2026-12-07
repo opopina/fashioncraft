@@ -4848,22 +4848,595 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
             "Haz clic en dos puntos en el tablero 2D · Esc: limpiar"
         }
         "Choose two boundaries in the 2D or 3D views" => "Elige dos bordes en las vistas 2D o 3D",
+        // Complete coverage for wrapped tr_ui/trf!, tr(), and exact status/UI strings.
+        "{:.0} steps/s · {:.2}×" => "{} pasos/s · {}×",
+        "Simulate the selected pieces {}× stiffer so they hold their shape while the garment settles; click again to return them to normal" => {
+            "Simula las piezas seleccionadas {}× más rígidas para que mantengan su forma mientras se asienta la prenda; haz clic de nuevo para devolverlas a su rigidez normal"
+        }
+        "Capture could not be saved: {}" => "No se pudo guardar la captura: {}",
+        "3D view saved as {} ({} × {} px)" => "Vista 3D guardada como {} ({} × {} px)",
+        "Frames saved in {}; install ffmpeg to have them encoded as a video" => {
+            "Fotogramas guardados en {}; instala ffmpeg para codificarlos como vídeo"
+        }
+        "{} of the focused point" => "{} del punto enfocado",
+        "{} of the selected points" => "{} de los puntos seleccionados",
+        "Line pieces up with {name}" => "Alinear piezas con {name}",
+        "{} edge or centre of {name}" => "{} (borde o centro) de {name}",
+        "Anchors not loaded: {e}" => "Anclajes no cargados: {e}",
+        "The clipboard could not be read: {e}" => "No se pudo leer el portapapeles: {e}",
+        "The picture on the clipboard could not be read: {e}" => {
+            "No se pudo leer la imagen del portapapeles: {e}"
+        }
+        "A new conversation with {}." => "Una nueva conversación con {}.",
+        "Could not save the key: {e}" => "No se pudo guardar la clave: {e}",
+        "Could not remove the key: {e}" => "No se pudo quitar la clave: {e}",
+        "Allowance must be in (0, {} mm]" => "El margen debe estar en (0, {} mm]",
+        "Cutting line: {} points" => "Línea de corte: {} puntos",
+        "Slit" => "Ranura",
+        "Boundary has no measurable length" => "El borde no tiene longitud medible",
+        "#{} at {:.1} mm · {:.1} mm · {}" => "#{} a {} mm · {} mm · {}",
+        "slit" => "ranura",
+        "→ Reference A" => "→ Referencia A",
+        "→ Reference" => "→ Referencia",
+        "→ Reference B" => "→ Referencia B",
+        "○ Current" => "○ Actual",
+        "● Proposed" => "● Propuesta",
+        "Auto-scaled board view · Apply still validates the contour and seams." => {
+            "Vista del tablero autoescalada · Aplicar sigue validando el contorno y las costuras."
+        }
+        "Choose a straight edge" => "Elige un borde recto",
+        "Reference A · start → end" => "Referencia A · inicio → fin",
+        "Reference B · start → end" => "Referencia B · inicio → fin",
+        "Project onto the infinite line; endpoints do not clamp it." => {
+            "Proyectar sobre la recta infinita; los extremos no la limitan."
+        }
+        "Signed distance from the reference start toward its end." => {
+            "Distancia con signo desde el inicio de la referencia hacia su fin."
+        }
+        "Intersection of two infinite straight lines; not clamped to edge endpoints." => {
+            "Intersección de dos rectas infinitas; no limitada a los extremos de los bordes."
+        }
+        "Offset from the projection; + follows a 90° turn in board coordinates." => {
+            "Desplazamiento respecto a la proyección; + sigue un giro de 90° en coordenadas del tablero."
+        }
+        "Local result: X {:.2} mm · Y {:.2} mm" => "Resultado local: X {} mm · Y {} mm",
+        "Boundary {name}" => "Borde {name}",
+        "Measured {:.1} mm · deviation from target {:+.2} mm" => {
+            "Medido {} mm · desviación respecto al objetivo {} mm"
+        }
+        "Rest area {:.3} m² · {} triangles" => "Área en reposo {} m² · {} triángulos",
+        "Point {} · Construction" => "Punto {} · Construcción",
+        "Could not start inspection: {}" => "No se pudo iniciar la inspección: {}",
+        "Inspect collision mesh" => "Inspeccionar malla de colisión",
+        "Check current initialization" => "Comprobar inicialización actual",
+        "Static triangle surface used by collisions. Cosmetic visibility does not remove collision geometry." => {
+            "Superficie estática de triángulos usada para colisiones. Ocultarla no quita su geometría de colisión."
+        }
+        "Pause simulation before checking initialization." => {
+            "Pausa la simulación antes de comprobar la inicialización."
+        }
+        "VBD / OGC contact radius: {:.3} mm" => "Radio de contacto VBD / OGC: {} mm",
+        "Reference penalty collider only: clearance {:.3} mm · stiffness {:.3e} N/m" => {
+            "Solo colisionador de penalización de referencia: holgura {} mm · rigidez {} N/m"
+        }
+        "Inspecting a captured snapshot on CPU…" => {
+            "Inspeccionando una instantánea capturada en CPU…"
+        }
+        "Current snapshot" => "Instantánea actual",
+        "Stale snapshot — inspect again after editing or simulation" => {
+            "Instantánea desactualizada: vuelve a inspeccionar tras editar o simular"
+        }
+        "Generation {} · captured at {:.6} s · CPU {:.2} ms" => {
+            "Generación {} · capturada en {} s · CPU {} ms"
+        }
+        "{} vertices ({} referenced) · {} triangles" => {
+            "{} vértices ({} referenciados) · {} triángulos"
+        }
+        "Size: {:.3} × {:.3} × {:.3} m" => "Tamaño: {} × {} × {} m",
+        "Min: {:.3}, {:.3}, {:.3} m" => "Mín.: {}, {}, {} m",
+        "Max: {:.3}, {:.3}, {:.3} m" => "Máx.: {}, {}, {} m",
+        "Open edges: {} · nonmanifold edges: {}" => {
+            "Bordes abiertos: {} · bordes no múltiples: {}"
+        }
+        "Inconsistent two-face edges: {} · duplicate faces: {}" => {
+            "Bordes de dos caras incoherentes: {} · caras duplicadas: {}"
+        }
+        "Order-sensitive geometry fingerprint, not a security hash or collision certificate." => {
+            "Huella geométrica sensible al orden, no un hash criptográfico ni certificado de colisión."
+        }
+        "Cloth initialization: not checked." => "Inicialización de la tela: sin comprobar.",
+        "Captured state passed the existing VBD initialization checks." => {
+            "El estado capturado superó las comprobaciones de inicialización VBD."
+        }
+        "The old captured state passed; the current state has not been checked." => {
+            "La instantánea anterior pasó; el estado actual aún no se ha comprobado."
+        }
+        "Captured initialization failed: {}" => "Falló la inicialización capturada: {}",
+        "No inspection yet. Analysis runs only when requested." => {
+            "Aún sin inspección. El análisis solo se ejecuta cuando se solicita."
+        }
+        "Indexed topology only; no welding or avatar self-intersection test. Start checks use production sewing exclusions and do not certify global inside/outside containment. No repairs or solver changes." => {
+            "Solo topología indexada; sin soldadura ni prueba de autointersección del avatar. Las comprobaciones iniciales usan exclusiones de costura y no certifican contención global interior/exterior. Sin reparaciones ni cambios en el solver."
+        }
+        "Free · snap off" => "Libre · imán desactivado",
+        "Free" => "Libre",
+        "Midpoint" => "Punto medio",
+        "On edge · {:.1} mm" => "Sobre borde · {} mm",
+        "Angle {:.1}°" => "Ángulo {}°",
+        "Grid {:.1} mm" => "Rejilla {} mm",
+        "Guide" => "Guía",
+        "Aligned" => "Alineado",
+        "Boundary: {}" => "Borde: {}",
+        "{:.1} mm · same selection in 2D / 3D" => "{} mm · misma selección en 2D / 3D",
+        "Snap to {} mm" => "Imán a {} mm",
+        "Click a panel or boundary" => "Haz clic en una pieza o borde",
+        "Internal line → {target} · Enter: finish · Esc: cancel" => {
+            "Línea interna → {target} · Intro: terminar · Esc: cancelar"
+        }
+        "This panel has no editable points" => "Esta pieza no tiene puntos editables",
+        "That point no longer exists" => "Ese punto ya no existe",
+        "A contour needs at least three points" => "Un contorno necesita al menos tres puntos",
+        "A seam uses this point's boundaries; delete the seam first" => {
+            "Una costura usa los bordes de este punto; borra antes la costura"
+        }
+        "{edge} has a stored target; clear it first" => {
+            "{edge} tiene un objetivo guardado; bórralo primero"
+        }
+        "{edge} is curved; make the corner sharp first" => {
+            "{edge} es curvo; haz primero la esquina en ángulo"
+        }
+        "Perimeter {:.1} mm · {} corners" => "Perímetro {} mm · {} esquinas",
+        "Insert point on {} · {:.1} mm" => "Insertar punto en {} · {} mm",
+        "{name} · {:.1} mm true · {:.1} mm chord" => "{name} · {} mm real · {} mm cuerda",
+        "{} guide · {}" => "Guía ({}) · {}",
+        "Step {:.2} ms · detection {:.2} ms · seam gap {:.2} mm" => {
+            "Paso {} ms · detección {} ms · hueco de costura {} mm"
+        }
+        "Extension: 95% of rest area ≤ {:.1}% · max {:.1}%" => {
+            "Extensión: 95 % del área en reposo ≤ {} % · máx. {} %"
+        }
+        "High-pass RMS {:.3} mm · max {:.3} mm" => "RMS paso alto {} mm · máx. {} mm",
+        "{} vertices with persistent oscillation" => "{} vértices con oscilación persistente",
+        "Sample final state" => "Muestrear estado final",
+        "Run a one-shot CPU audit after the next accepted step. If paused, this advances one step. It does not change contact coverage, the predictor or the rejection policy." => {
+            "Ejecuta una auditoría única en CPU tras el siguiente paso aceptado. En pausa, avanza un paso. No cambia la cobertura de contacto, el predictor ni el criterio de rechazo."
+        }
+        "Sampling after the next accepted step…" => {
+            "Muestreando tras el siguiente paso aceptado…"
+        }
+        "Final sample failed: {error}" => "Falló la muestra final: {error}",
+        "Sampling is opt-in; no final-state sample has been accepted yet." => {
+            "El muestreo es opcional; aún no se ha aceptado ninguna muestra de estado final."
+        }
+        "No final-state sample yet. Sampling is opt-in and runs after the next accepted step." => {
+            "Aún no hay muestra de estado final. El muestreo es opcional y corre tras el siguiente paso aceptado."
+        }
+        "Import native garment template" => "Importar plantilla nativa de prenda",
+        "Unsaved garment" => "Prenda sin guardar",
+        "Save committed changes before continuing?" => {
+            "¿Guardar los cambios confirmados antes de continuar?"
+        }
+        "Unfinished drawing/sewing drafts are not saved." => {
+            "Los borradores sin terminar de dibujo o costura no se guardan."
+        }
+        "Yes: save · No: discard · Cancel: stay here." => {
+            "Sí: guardar · No: descartar · Cancelar: quedarse aquí."
+        }
+        "Locate missing avatar OBJ" => "Localizar el OBJ del avatar que falta",
+        "Open a recovery-*.json snapshot" => "Abrir una instantánea recovery-*.json",
+        "Linked mirror {:?} · {partner}" => "Espejo enlazado {} · {partner}",
+        "Select a panel before using Internal line" => {
+            "Selecciona una pieza antes de usar Línea interna"
+        }
+        "The target panel no longer exists; select a piece and activate Internal line again" => {
+            "La pieza de destino ya no existe; selecciona otra pieza y vuelve a activar Línea interna"
+        }
+        "Internal line · {name}" => "Línea interna · {name}",
+        "{:.1} mm · sew in 2D / 3D · draggable points and tangents" => {
+            "{} mm · cose en 2D / 3D · puntos y tangentes arrastrables"
+        }
+        "{} · step {:.1} ms · {} iterations" => "{} · paso {} ms · {} iteraciones",
+        "Step {:.1} ms · {} iterations" => "Paso {} ms · {} iteraciones",
+        " % of limit" => " % del límite",
+        "{name} · stretch {elongation:+.1} % · {:.0} % of limit" => {
+            "{name} · estiramiento {} % · {} % del límite"
+        }
+        "{name} · stretch {elongation:+.1} %" => "{name} · estiramiento {} %",
+        "{name} · stretch {elongation:+.1} % · tension {:.0} N/m" => {
+            "{name} · estiramiento {} % · tensión {} N/m"
+        }
+        "Save the garment" => "Guardar la prenda",
+        "Add a garment" => "Añadir una prenda",
+        "Save the avatar" => "Guardar el avatar",
+        "Save the pose" => "Guardar la pose",
+        "Open a pose" => "Abrir una pose",
+        "{} faces marked" => "{} caras marcadas",
+        "Put the {} layered pieces back on 0" => "Devolver las {} piezas con capa a 0",
+        "Back to none" => "Volver a ninguna",
+        "Double-click: {}" => "Doble clic: {}",
+        "Click the first point · then click the second point" => {
+            "Haz clic en el primer punto · luego haz clic en el segundo punto"
+        }
+        "Palette" => "Paleta",
+        "Save the current colour in the project palette" => {
+            "Guardar el color actual en la paleta del proyecto"
+        }
+        "Import DXF patterns" => "Importar patrones DXF",
+        "Generic planar DXF · no AAMA/ASTM, automatic holes or sewing inference" => {
+            "DXF plano genérico · sin AAMA/ASTM, huecos automáticos ni inferencia de costuras"
+        }
+        "mm per DXF unit (blank = file units)" => {
+            "mm por unidad DXF (vacío = unidades del archivo)"
+        }
+        "Curve chord error (mm)" => "Error de cuerda en curvas (mm)",
+        "Update preview" => "Actualizar vista previa",
+        "Scale changed — update preview and review again" => {
+            "Cambió la escala: actualiza la vista previa y revísala otra vez"
+        }
+        "{} paths · {} unsupported entities · {:.6} mm/unit{}" => {
+            "{} trazos · {} entidades no compatibles · {} mm/unidad{}"
+        }
+        " (override)" => " (anulación)",
+        " (file units)" => " (unidades del archivo)",
+        "Preview shows up to 128 paths with display-only sampling. Select closed outlines below." => {
+            "La vista previa muestra hasta 128 trazos con muestreo solo visual. Selecciona abajo los contornos cerrados."
+        }
+        "Layer: {}\nEntity: {}\n{}" => "Capa: {}\nEntidad: {}\n{}",
+        "Closed panel outline" => "Contorno cerrado de pieza",
+        "Unsupported entities ({})" => "Entidades no compatibles ({})",
+        "Choose fabric" => "Elegir tela",
+        "Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild." => {
+            "Hilo: 90°. Las piezas nuevas se colocan a la derecha del avatar y la tela. Las piezas existentes sin cambios conservan su drapeado; las cachés de simulación se reconstruyen."
+        }
+        "Import only selected outlines; ignore all remaining paths and unsupported entities" => {
+            "Importar solo los contornos seleccionados; ignorar el resto de trazos y entidades no compatibles"
+        }
+        "Add {} panel(s)" => "Añadir {} pieza(s)",
+        "Individual authored pins" => "Alfileres individuales definidos",
+        "Pins and freeze" => "Alfileres y congelado",
+        "Selection: {points} contour points | Active panel: {pins} authored pins" => {
+            "Selección: {points} puntos de contorno | Pieza activa: {pins} alfileres definidos"
+        }
+        "Pause simulation and finish placement before editing holds." => {
+            "Pausa la simulación y termina la colocación antes de editar sujeciones."
+        }
+        "Unfreeze selected panels before editing their individual pins." => {
+            "Descongela las piezas seleccionadas antes de editar sus alfileres individuales."
+        }
+        "Unfreeze all selected panels before releasing their pins together." => {
+            "Descongela todas las piezas seleccionadas antes de soltar sus alfileres juntas."
+        }
+        "Unfreeze keeps individual pins. Legacy template pins are unchanged." => {
+            "Descongelar conserva los alfileres individuales. Los alfileres heredados de la plantilla no cambian."
+        }
+        "Moving into the pose… {}" => "Pasando a la pose… {}",
+        "Esc · cancel" => "Esc · cancelar",
+        "Add avatar" => "Añadir avatar",
+        "Preview A ↔ B" => "Vista previa A ↔ B",
+        "boundary" => "borde",
+        "From point {} to point {} · {:.1} mm" => "Del punto {} al punto {} · {} mm",
+        "Group {name} · {members} lines" => "Grupo {name} · {members} líneas",
+        "unresolved boundary" => "borde sin resolver",
+        "Difference {:.1} mm" => "Diferencia {} mm",
+        "Editing {id} · apply to commit" => "Editando {id} · pulsa Aplicar para confirmar",
+        "edge" => "borde",
+        "Outer edge {:.1} mm · {:.2} turns" => "Borde exterior {} mm · {} vueltas",
+        "Hole {} · {} points" => "Agujero {} · {} puntos",
+        "Presentation saved to {}" => "Presentación guardada en {}",
+        "Presentation restored · camera, lighting, background and floor" => {
+            "Presentación restaurada · cámara, iluminación, fondo y suelo"
+        }
+        "World-space lighting · presentation only" => {
+            "Iluminación en espacio del mundo · solo presentación"
+        }
+        "Reset lighting" => "Restablecer iluminación",
+        "Save replaces presentation.json in this session folder. Restore leaves the garment and simulation unchanged." => {
+            "Guardar reemplaza presentation.json en esta carpeta de sesión. Restaurar deja la prenda y la simulación sin cambios."
+        }
+        "Import SVG patterns" => "Importar patrones SVG",
+        "Choose SVG…" => "Elegir SVG…",
+        "Physical units required · +Y down · no automatic holes or sewing" => {
+            "Requiere unidades físicas · +Y hacia abajo · sin huecos ni costuras automáticas"
+        }
+        "Update preview and review the outlines again" => {
+            "Actualiza la vista previa y revisa de nuevo los contornos"
+        }
+        "{} closed outlines · dimensions in millimetres" => {
+            "{} contornos cerrados · medidas en milímetros"
+        }
+        "Display-only sampling; full geometry is used on Apply." => {
+            "Muestreo solo visual; al Aplicar se usa la geometría completa."
+        }
+        "Conversion losses" => "Pérdidas de conversión",
+        "New pieces are arranged to the right of the avatar and cloth. Existing panels keep their drape; caches rebuild. No seams are inferred." => {
+            "Las piezas nuevas se colocan a la derecha del avatar y la tela. Las piezas existentes conservan su drapeado; las cachés se reconstruyen. No se infieren costuras."
+        }
+        "Accept these losses and import only the selected outlines" => {
+            "Aceptar estas pérdidas e importar solo los contornos seleccionados"
+        }
+        "Open template as a new project?" => "¿Abrir plantilla como proyecto nuevo?",
+        "Garment templates" => "Plantillas de prendas",
+        "The current garment will be replaced. Your avatar and simulation settings will be kept." => {
+            "La prenda actual se sustituirá. Tu avatar y ajustes de simulación se conservarán."
+        }
+        "The new project has no saved path. Its first save will ask for a filename." => {
+            "El proyecto nuevo no tiene ruta guardada. Al guardarlo por primera vez se pedirá un nombre."
+        }
+        "Saving keeps committed geometry and placement. Unfinished drawing and sewing drafts are not saved." => {
+            "Guardar conserva la geometría y colocación confirmadas. Los borradores sin terminar de dibujo y costura no se guardan."
+        }
+        "The current document has unsaved changes or unfinished edits." => {
+            "El documento actual tiene cambios sin guardar o ediciones sin terminar."
+        }
+        "Save current, then open" => "Guardar el actual y abrir",
+        "Discard changes and open" => "Descartar cambios y abrir",
+        "Open template" => "Abrir plantilla",
+        "Original examples · metres · uncalibrated fabrics · not production patterns" => {
+            "Ejemplos originales · metros · telas sin calibrar · no son patrones de producción"
+        }
+        "{} panels · {} seams · units: metres" => "{} piezas · {} costuras · unidades: metros",
+        "License: {}" => "Licencia: {}",
+        "Choose an example or import a native template JSON file." => {
+            "Elige un ejemplo o importa un archivo JSON de plantilla nativa."
+        }
+        "Import template JSON…" => "Importar JSON de plantilla…",
+        "Use this template…" => "Usar esta plantilla…",
+        "Open trim" => "Abrir avío",
+        "View" => "Vista",
+        "Look at the model from the {} direction" => "Ver el modelo desde la dirección {}",
+        "Frame the garment and the mannequin" => "Encuadrar la prenda y el maniquí",
+        "Frame the selected piece" => "Encuadrar la pieza seleccionada",
+        "Swap back to the view from before the last preset or frame" => {
+            "Volver a la vista anterior al último encuadre o vista predefinida"
+        }
+        "Switch between the matched perspective and orthographic projections" => {
+            "Alternar entre las proyecciones perspectiva y ortográfica emparejadas"
+        }
+        "distance {:.2} m" => "distancia {} m",
+        "Board view" => "Vista del tablero",
+        "Rotate -90°" => "Rotar -90°",
+        "Turn the board a quarter turn anticlockwise" => {
+            "Girar el tablero un cuarto de vuelta en sentido antihorario"
+        }
+        "Rotate +90°" => "Rotar +90°",
+        "Turn the board a quarter turn clockwise" => {
+            "Girar el tablero un cuarto de vuelta en sentido horario"
+        }
+        "Board view angle in degrees" => "Ángulo de vista del tablero en grados",
+        "Fit all" => "Encajar todo",
+        "Fit every piece in the window" => "Encajar todas las piezas en la ventana",
+        "Reset view" => "Restablecer vista",
+        "Reset the rotation and fit the pieces again" => {
+            "Restablecer la rotación y volver a encajar las piezas"
+        }
+        // Remaining tr() calls and exact UI/status strings.
+        "Import a point cache" => "Importar una caché de puntos",
+        "Folder for the OBJ sequence" => "Carpeta para la secuencia OBJ",
+        "The video encoder stopped unexpectedly" => {
+            "El codificador de vídeo se detuvo inesperadamente"
+        }
+        "Capture stopped: the 3D view is not on screen" => {
+            "Captura detenida: la vista 3D no está en pantalla"
+        }
+        "Encoding the video…" => "Codificando el vídeo…",
+        "the active piece" => "la pieza activa",
+        "Horizontal" => "Horizontal",
+        "Vertical" => "Vertical",
+        "Choose B" => "Elegir B",
+        "Subtract" => "Restar",
+        "through" => "a través",
+        "visible" => "visible",
+        "lasso" => "lazo",
+        "box" => "caja",
+        " · too complex" => " · demasiado complejo",
+        "Width of the image on the piece" => "Ancho de la imagen en la pieza",
+        "Height of the image on the piece" => "Alto de la imagen en la pieza",
+        "Centre across the piece" => "Centro a lo ancho de la pieza",
+        "Centre along the piece" => "Centro a lo largo de la pieza",
+        "add" => "añadir",
+        "subtract" => "restar",
+        "replace" => "reemplazar",
+        "visible surface samples" => "muestras de superficie visible",
+        "left hand" => "mano izquierda",
+        "right hand" => "mano derecha",
+        "left foot" => "pie izquierdo",
+        "right foot" => "pie derecho",
+        "Iso" => "Isométrica",
+        "3/4 left" => "3/4 izquierda",
+        "3/4 right" => "3/4 derecha",
+        "Ambient" => "Ambiente",
+        "Save presentation" => "Guardar presentación",
+        "Restore presentation" => "Restaurar presentación",
+        "Fast" => "Rápido",
+        "Accurate" => "Preciso",
+        "Quick previews; may need a final Accurate pass" => {
+            "Vistas previas rápidas; puede requerir una pasada final en Preciso"
+        }
+        "The default balance of speed and accuracy" => {
+            "El equilibrio predeterminado de velocidad y precisión"
+        }
+        "Smaller steps and more iterations: slower, for fitting" => {
+            "Pasos más cortos y más iteraciones: más lento, para ajuste"
+        }
+        "Cotton" => "Algodón",
+        "Grippy" => "Adherente",
+        "Arc" => "Arco",
+        "Measure" => "Medir",
+        "Flip X" => "Voltear X",
+        "Flip Y" => "Voltear Y",
+        "Union" => "Unión",
+        "Intersect" => "Intersección",
+        "Teagan · T-shirt" => "Teagan · camiseta",
+        "Titan · trouser block" => "Titan · patrón base de pantalón",
+        "Jett · bomber" => "Jett · cazadora bomber",
+        "Portrait 1080 × 1350" => "Retrato 1080 × 1350",
+        "Vertical 1080 × 1920" => "Vertical 1080 × 1920",
+        "Square 2048 × 2048" => "Cuadrado 2048 × 2048",
+        "Cubic boundary example for editing and sewing experiments." => {
+            "Ejemplo de borde cúbico para experimentos de edición y costura."
+        }
+        "Curved panels" => "Piezas curvas",
+        "Local easing" => "Embebido local",
+        "Nonuniform seam correspondence example with explicit easing." => {
+            "Ejemplo de correspondencia de costura no uniforme con embebido explícito."
+        }
+        "Partial and chained seams" => "Costuras parciales y encadenadas",
+        "Simple nonmatching seam example. Panels may be pinned; inspect before simulating." => {
+            "Ejemplo sencillo de costura de distinta longitud. Las piezas pueden llevar alfileres; revisa antes de simular."
+        }
+        "Small fixture illustrating partial boundaries and ordered seam chains." => {
+            "Ejemplo pequeño que ilustra bordes parciales y cadenas ordenadas de costuras."
+        }
+        "Two rectangles" => "Dos rectángulos",
+        "Two-panel dress fixture for the 1.75 m MakeHuman mannequin. Check placement on other avatars." => {
+            "Ejemplo de vestido de dos piezas para el maniquí MakeHuman de 1,75 m. Comprueba la colocación en otros avatares."
+        }
+        "Two-panel engineering fixture for the 1.75 m MakeHuman mannequin. Not a graded sewing pattern." => {
+            "Ejemplo técnico de dos piezas para el maniquí MakeHuman de 1,75 m. No es un patrón graduado."
+        }
+        "Export DXF-AAMA / ASTM patterns" => "Exportar patrones DXF-AAMA / ASTM",
+        "These edges have different lengths. Click Sew with easing to gather the longer side, or adjust the ranges." => {
+            "Estos bordes tienen longitudes distintas. Pulsa Coser con embebido para fruncir el lado más largo, o ajusta los tramos."
+        }
+        "Move 3D" => "Mover en 3D",
+        "Rotate 3D" => "Rotar en 3D",
+        "Mark issue" => "Marcar problema",
+        "Project" => "Proyectar",
+        "Perpendicular" => "Perpendicular",
+        "Intersection" => "Intersección",
+        "Pin selected" => "Fijar lo seleccionado",
+        "Unpin selected" => "Soltar lo seleccionado",
+        "Release panel pins" => "Soltar alfileres de la pieza",
+        "Freeze panel" => "Congelar pieza",
+        "Unfreeze panel" => "Descongelar pieza",
+        "Freeze selected panels" => "Congelar piezas seleccionadas",
+        "Release selected panel pins" => "Soltar alfileres de piezas seleccionadas",
+        "Unfreeze selected panels" => "Descongelar piezas seleccionadas",
+        "End" => "Fin",
+        "Click the segment to match lengths with · Esc cancels" => {
+            "Haz clic en el segmento con el que igualar el largo · Esc cancela"
+        }
+        "Click a segment of the piece to bring here · Esc cancels" => {
+            "Haz clic en un segmento de la pieza a traer aquí · Esc cancela"
+        }
+        "Click the internal line to group with · Esc cancels" => {
+            "Haz clic en la línea interna con la que agrupar · Esc cancela"
+        }
+        "Mirror X" => "Espejo X",
+        "Mirror Y" => "Espejo Y",
+        "Inner length" => "Largo interior",
+        "Inner width" => "Ancho interior",
+        "Outer width" => "Ancho exterior",
+        "Offset per turn" => "Desplazamiento por vuelta",
+        "Stroke exceeds 4096 samples. Draw a shorter outline." => {
+            "El trazo supera las 4096 muestras. Dibuja un contorno más corto."
+        }
+        "TOOLS" => "HERRAMIENTAS",
+        "Choose a tool · click or press 1–8" => "Elige una herramienta · haz clic o pulsa 1–8",
+        "Select pieces, points and handles" => "Selecciona piezas, puntos y asas",
+        "Click corners · drag to draw curves" => "Haz clic en las esquinas · arrastra para curvas",
+        "Drag opposite corners to create cloth" => {
+            "Arrastra entre dos esquinas opuestas para crear tela"
+        }
+        "Connect named edges in 2D or 3D" => "Conecta bordes con nombre en 2D o 3D",
+        "Arrange the active panel · G" => "Coloca la pieza activa · G",
+        "Rotate the active panel · R" => "Rota la pieza activa · R",
+        "Pull the simulated cloth" => "Tira de la tela simulada",
+        "Click a panel boundary, then draw inside" => {
+            "Haz clic en el borde de una pieza y luego dibuja dentro"
+        }
+        "Middle" => "Centro",
+        "To X" => "A X",
+        "To Y" => "A Y",
+        "Center" => "Centrar",
+        "To point X" => "Al punto X",
+        "To point Y" => "Al punto Y",
+        "Across" => "A lo ancho",
+        "Down" => "Hacia abajo",
+        "Fabric limit · tension ÷ limit tension" => "Límite textil · tensión ÷ tensión límite",
+        "Strain |stretch − 1|" => "Deformación |estiramiento − 1|",
+        "Building from a description" => "Creando desde una descripción",
+        "Early alpha · built on ClothCraft by erythrofr and contributors" => {
+            "Alfa temprana · basada en ClothCraft por erythrofr y colaboradores"
+        }
+        "over" => "encima",
+        "under" => "debajo",
+        "rectangle" => "rectángulo",
+        "ellipse" => "elipse",
+        "Topstitching" => "Pespunte",
+        "Saves the JSON project, the patterns, the OBJ garment and the previews into the session folder." => {
+            "Guarda el proyecto JSON, los patrones, la prenda OBJ y las vistas previas en la carpeta de sesión."
+        }
+        "Strengthened · simulated stiffer until released" => {
+            "Reforzado · se simula más rígido hasta soltarlo"
+        }
+        "Back to the fabric's own stiffness" => "De vuelta a la rigidez propia de la tela",
+        "Diamond dart (30 × 150 mm) added at the middle of the piece and sewn" => {
+            "Pinza romboidal (30 × 150 mm) añadida en el centro de la pieza y cosida"
+        }
+        "Simulation paused · paint problem faces, then Export report" => {
+            "Simulación en pausa · pinta las caras problemáticas y luego Exportar informe"
+        }
+        "Move mode · simulation paused · moved pieces keep their drape" => {
+            "Modo mover · simulación en pausa · las piezas movidas conservan su drapeado"
+        }
+        "Edit mode · simulation paused" => "Modo edición · simulación en pausa",
+        "Target length cleared" => "Longitud objetivo borrada",
+        "Internal line: click inside a panel, or click its boundary to select it" => {
+            "Línea interna: haz clic dentro de una pieza, o en su borde para seleccionarla"
+        }
+        "Finish or cancel the current internal line before choosing another panel" => {
+            "Termina o cancela la línea interna actual antes de elegir otra pieza"
+        }
+        "All pieces unlocked in 2D" => "Todas las piezas desbloqueadas en 2D",
+        "Internal lines locked in 2D: clicks and boxes now select only pieces" => {
+            "Líneas internas bloqueadas en 2D: clics y cajas ahora solo seleccionan piezas"
+        }
+        "Internal lines unlocked in 2D" => "Líneas internas desbloqueadas en 2D",
+        "Recovery opened · Save As to keep it" => {
+            "Recuperación abierta · Guardar como para conservarla"
+        }
+        "Project opened" => "Proyecto abierto",
+        "Internal line created · Sew to a boundary or add a ruffle in the inspector" => {
+            "Línea interna creada · Cósela a un borde o añade un volante en el inspector"
+        }
+        "Ruffle created with ease · adjust its 3D placement before simulation" => {
+            "Volante creado con embebido · ajusta su colocación 3D antes de simular"
+        }
+        "Eyedropper: click a piece in the 3D view" => {
+            "Cuentagotas: haz clic en una pieza en la vista 3D"
+        }
+        "Isolating an empty selection: the 3D view stays empty until Shift+I" => {
+            "Aislamiento de una selección vacía: la vista 3D queda vacía hasta Mayús+I"
+        }
+        "Library folder created" => "Carpeta de biblioteca creada",
+        "Select cloth first: 3D Garment › Select mesh (brush, box or lasso)" => {
+            "Selecciona tela primero: Prenda 3D › Seleccionar malla (pincel, caja o lazo)"
+        }
+        "Buttons fastened to their buttonholes" => "Botones abrochados en sus ojales",
+        "Buttons unfastened" => "Botones desabrochados",
+        "Frozen pieces are held already; unfreeze them to pin single points" => {
+            "Las piezas congeladas ya están sujetas; descongélalas para fijar puntos sueltos"
+        }
+        "Those points are pinned already" => "Esos puntos ya están fijados",
+        "No pins there" => "No hay alfileres ahí",
+        "Click another internal line of this piece · Esc cancels" => {
+            "Haz clic en otra línea interna de esta pieza · Esc cancela"
+        }
+        "Click a segment of a piece outline · Esc cancels" => {
+            "Haz clic en un segmento del contorno de la pieza · Esc cancela"
+        }
+        "Lengths matched" => "Longitudes igualadas",
+        "Piece matched up" => "Pieza emparejada",
+        "Lines grouped · they move together" => "Líneas agrupadas · se mueven juntas",
+        "First edge selected · click the second edge in either view" => {
+            "Primer borde seleccionado · haz clic en el segundo borde en cualquiera de las vistas"
+        }
+        "Seam preview ready · click Sew beside the cursor or press Enter" => {
+            "Vista previa de costura lista · haz clic en Coser junto al cursor o pulsa Intro"
+        }
         _ => return None,
     })
-}
-
-/// "Menu coverage" line of the Help menu.
-pub(super) fn coverage_line(language: Language, done: usize, all: usize) -> String {
-    let percent = done * 100 / all.max(1);
-    match language {
-        Language::English => format!("Menu coverage: {done} of {all} items work ({percent} %)"),
-        Language::Spanish => {
-            format!("Cobertura del menú: funcionan {done} de {all} elementos ({percent} %)")
-        }
-        Language::Chinese => {
-            format!("菜单覆盖率：{done}/{all} 项可用（{percent}%）")
-        }
-    }
 }
 
 #[cfg(test)]
@@ -5252,5 +5825,21 @@ mod tests {
         );
         let width = 2;
         assert_eq!(trf!("{width:.0} mm"), "2 mm");
+    }
+
+    #[test]
+    fn grid_badge_and_board_controls_switch_cleanly_between_languages() {
+        Language::show(Language::Chinese);
+        assert_eq!(trf!("Grid {:.1} mm", 10.0), "网格 10.0 mm");
+        Language::show(Language::Spanish);
+        assert_eq!(trf!("Grid {:.1} mm", 10.0), "Rejilla 10.0 mm");
+        assert_eq!(tr_ui("Board view"), "Vista del tablero");
+        assert_eq!(tr_ui("Rotate -90°"), "Rotar -90°");
+        assert_eq!(tr_ui("Fit all"), "Encajar todo");
+        assert_eq!(tr_ui("Reset view"), "Restablecer vista");
+        assert_eq!(tr_ui("Garment templates"), "Plantillas de prendas");
+        assert_eq!(tr_ui("Import SVG patterns"), "Importar patrones SVG");
+        Language::show(Language::English);
+        assert_eq!(trf!("Grid {:.1} mm", 10.0), "Grid 10.0 mm");
     }
 }

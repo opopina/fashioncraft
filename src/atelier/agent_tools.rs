@@ -1303,12 +1303,14 @@ impl Atelier {
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let path = match args.get("format").and_then(Value::as_str) {
             Some("obj") => {
-                let path = dir.join(format!("{name}.obj"));
+                let stem = fashioncraft::agent::strip_case_insensitive_suffix(&name, ".obj");
+                let path = dir.join(format!("{stem}.obj"));
                 self.export_obj_to(ctx, &path)?;
                 path
             }
             Some("glb") => {
-                let path = dir.join(format!("{name}.glb"));
+                let stem = fashioncraft::agent::strip_case_insensitive_suffix(&name, ".glb");
+                let path = dir.join(format!("{stem}.glb"));
                 self.export_gltf_to(&path)?;
                 path
             }

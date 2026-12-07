@@ -58,7 +58,7 @@ canonical kind with those fields:
 | `bomber` | `jacket`, `length: crop`, `front_opening: zip`, `collar: band_rib`, `cuffs: rib`, `hem_band: rib`, `straps: long_sleeves` |
 | `hoodie` | `jacket`, `collar: hood`, `cuffs: rib`, `hem_band: rib`, `fabric: jersey`, `front_opening: closed`, `straps: long_sleeves` |
 | `coat` | `jacket`, `length: knee`, `front_opening: zip`, `straps: long_sleeves` |
-| `blazer` | `jacket`, `length: knee` (as before tailoring was built; `length: hip` for a suit jacket), `front_opening: single_breasted`, `collar: lapel`, `lapel: notched`, `pockets: welt`, `fabric: wool`, `straps: long_sleeves` |
+| `blazer` | `jacket`, `length: hip`, `front_opening: single_breasted`, `collar: lapel`, `lapel: notched`, `pockets: welt`, `fabric: wool`, `straps: long_sleeves` |
 | `trench` | `jacket`, `length: knee`, `front_opening: double_breasted`, `collar: lapel`, `lapel: notched`, `belt: true`, `pockets: welt`, `fabric: cotton`, `straps: long_sleeves` |
 | `peacoat` | `jacket`, `length: hip`, `front_opening: double_breasted`, `collar: lapel`, `lapel: notched`, `fabric: wool`, `straps: long_sleeves` |
 | `blazer`, `trench`, `peacoat` asking for a zipped, closed or open front, another collar, raglan sleeves or a hem band | `jacket`, their length and fabric, `front_opening: zip` and `collar: none` unless given, `straps: long_sleeves`; no lapels, welt pockets or belt |
@@ -710,8 +710,14 @@ extension); nothing was taken from any program's code or data.
   front's gorge, the back's neckline, the over front's gorge and its lapel's gorge, from notch to
   notch: the back's neckline is redrawn as three straight chords of each half's curve and the
   gorges are straight, since a curve is measured on the mesh and a straight collar cannot match
-  it exactly. A 3 cm stand and a 4 cm fall (scaled) with a `roll-line` folded at 330° (strength
-  5), its free edge a tenth longer than its seam. It starts as an upright ring round the neck
+  it exactly. Its sewn edge is three segments: `attach` along the neckline (as long as the
+  gorges and the back's neckline between the lapels) and, at each end, a wing (`attach-right`,
+  `attach-left`) exactly as long as that lapel's gorge, rising from the seam across the roll line
+  to the stand's height plus 8 mm (scaled; at most 82 % of the gorge), so the collar's ends follow
+  the lapels' folded gorges instead of creasing into a hairpin at the stand's corners. A 3 cm
+  stand and a 4 cm fall (scaled) with a `roll-line` folded at 330° (strength 5) that stops 1 cm
+  inside the wings (3 mm left sliver triangles at the wings that stretched 55–70 %), its free
+  edge reaching 5 % of the seam's length past each wing's top. It starts as an upright ring round the neck
   above the highest point of the shell and the lapels, clear of the avatar and the sleeves by
   12 mm, as a polo collar does, so its seam starts far open at the notches (388 mm on the
   trench coat) and closes as it drapes.
@@ -722,18 +728,42 @@ extension); nothing was taken from any program's code or data.
   that much larger and a simulation layer above it, is stitched along its ends and bottom to an
   internal line on the front (`welt-*-stitch`, exactly as long), and tacked down at three points
   along its top.
-- **Belt** (`belt: true`): `belt`, 4.8 cm (scaled) wide and as long as the waist plus 2π × (the
-  shell's 2 cm off the body and two layers' gaps) of ease (the overlap and buckle are not
-  modelled: it is closed edge to edge, `belt-closing`), interfaced like a waistband, on the layer
-  above everything else. It starts as an upright elliptical ring round the coat at the waist
-  (its middle at the centre back, its ends apart at the front), grown from round the over front
-  and the back until every point of the shell's wrapped pieces and of the avatar's torso near its
-  height is inside it and every point of the sleeves, the cuffs and the rest of the avatar (the
-  arms) outside it, each 15 mm from it (sampled every centimetre, so at least 8 mm as the test
-  measures the meshes; the sleeves are sampled whether or not the avatar's vertices are given).
-  A ring that closed round a sleeve would trap the arm: where an arm leaves no room, the belt is
-  left out with a note. It is tacked to the back at the centre and near the side seams
-  (`belt-loop-*`).
+- **Belt** (`belt: true`): 4.8 cm (scaled) wide and as long as the closed shell is round at its
+  middle line (the back's and the fronts' half widths there, twice: the coat has no waist
+  shaping, 107.5 cm on the 1.75 m mannequin) plus 2π × the 1.2 cm layer gap for the over front
+  it rides on (115.0 cm). Its middle line is at the waist or, on a buttoned front, midway between
+  the two rows of buttons round the waist where it clears both buttons by 1 cm (scaled): on the
+  double-breasted trench coat 1.2 cm over the waist. Lying on the middle row's buttons, its edge
+  pried a button's layers apart (a rim tack ended 10.3–11.5 mm open in three of ten exploratory
+  runs; laid between the rows, 7.3–8.4 mm in five of five). It is cut in three pieces: the
+  back's (`belt`, interfaced like a waistband), its middle at the centre back, and a half for each
+  front (`belt-right`, `belt-left`; the compiler interfaces only the piece named `belt`, so these
+  are the coat's cloth), each as long as the shell is round under it with its share of the ease.
+  The halves are closed edge to edge at the centre front (`belt-closing`; the overlap and buckle
+  are not modelled) and sewn to the back's piece at the sides (`belt-side-right`,
+  `belt-side-left`), all three seams as stiff as the lapels' roll seams, on the layer above
+  everything else. The pieces start on an upright elliptical ring round the coat at that height,
+  grown from round the over front and the back until every point of the shell's wrapped pieces
+  and of the avatar's torso near its height is inside it and every point of the sleeves, the
+  cuffs and the rest of the avatar (the arms) outside it, each 15 mm from it (sampled every
+  centimetre, so at least 8 mm as the test measures the meshes; the sleeves are sampled whether
+  or not the avatar's vertices are given): the back's piece from the ring's back, the halves from
+  its front, 1 cm apart at the centre. The shell starts far wider than its waist (its fronts'
+  centre 0.38 m and its back's −0.31 m in z, the avatar 0.2 m deep there; the ring is about
+  1.86 m round), and the pieces cover the ring's front and back, so the start's gaps are at the
+  sides, where the ring runs outside the shell's open side seams; the belt's side seams close
+  outside the coat's. Cut in one piece, its middle at the centre back, the belt left its ends
+  some 42 cm apart at the front, and its closing pulled them in through the shell's side
+  openings within 20–30 ms, before the side seams had closed (in 20–25 ms), whatever the ring's
+  width or depth or the closing's stiffness (two or eight times a new seam's): the belt's front
+  ended under the coat's fronts and pinched in its side seams, its closing 70–255 mm open. A ring
+  that closed round a sleeve would trap the arm: where an arm leaves no room, the belt is left out
+  with a note. Five belt loops tack the belt's middle line to the coat: to the back at the centre
+  and 0.8 of the back's half width out on each side (`belt-loop-back`, `belt-loop-right`,
+  `belt-loop-left`), and to each front 0.7 of its half width out from the centre line, well
+  outside the 7 cm double-breasted overlap (`belt-loop-front-right` on `bodice-front-right`,
+  `belt-loop-front-left` on `bodice-front-left`), each where the belt has gone as far from the
+  centre back (or the centre front) as the shell has, its ease shared out evenly.
 - `hem_band` is refused under a tailored front; patch and cargo pockets are drawn as on any
   jacket. A `blazer`, `trench` or `peacoat` whose spec asks for a zipped, closed or open front,
   another collar, raglan sleeves or a hem band is not tailored: it is the zipped coat a blazer
@@ -747,30 +777,37 @@ sewing audit (no length mismatch on a seam not allowed to ease; the lapels', the
 welts' and the belt's seams exact), starts with no OGC intersection (`check_vbd_initialization`),
 its fronts at least 8 mm apart, the over front's lapel 8 mm outside it, the under front's lapel
 4 mm or more from both fronts, its welts 6 mm and its belt 8 mm or more outside the fronts and
-from the sleeves, and no cloth within 8 mm of the body. The default (knee-length) blazer and the
+from the sleeves, and no cloth within 8 mm of the body. The default (hip-length) blazer and the
 peacoat load in a fitting project and pass the audit there; four blazers asked for a zip, a
 stand collar, raglan sleeves or a rib hem compile untailored and start clear. The trench coat is
 then draped on the CPU for 0.45 simulated seconds (VBD, the spec bench's scene and settings, dt
-1/120 s, 24 iterations). On this branch's run (debug test profile, two threads, 104 s; the same
-numbers on a second run):
+1/120 s, 24 iterations). On this branch's run of 6 December 2026 (debug test profile, two
+threads, 70 s), all eight tests pass:
 
 | Measured at 0.46 s | Start | End | The test asks |
 |---|---|---|---|
-| `lapel-right`'s opening from its chest about the roll seam | 20° | 57° | under 90° (180 is standing out flat, as cut) |
-| `lapel-left`'s | 27° | 35° | under 90° |
-| `lapel-right`'s point over its front | 11.8 mm | 45.2 mm | positive (turned out, not under) |
-| `lapel-left`'s point over its front | 6.0 mm | 21.3 mm | positive |
+| `lapel-right`'s opening from its chest about the roll seam | 20° | 9° | under 90° (180 is standing out flat, as cut) |
+| `lapel-left`'s | 27° | 6° | under 90° |
+| `lapel-right`'s point over its front | 11.8 mm | 6.1 mm | positive (turned out, not under) |
+| `lapel-left`'s point over its front | 6.0 mm | 11.1 mm | positive |
 | `lapel-right-roll` / `lapel-left-roll` open | 13.2 / 6.7 mm | 0.1 / 0.7 mm | under 10 mm |
-| `collar-upper-attach` open | 388.4 mm | 1.6 mm | under 10 mm |
-| button tacks open: the 6 centres, the 24 rims | 12.1–13.4 mm | at most 3.6, 8.4 mm | centres under 6 mm; each under 10 mm and a third closer |
-| the belt's nearest point to the body | 85.1 mm | 1.0 mm | 30 mm or more at the start; outside the body after |
+| `collar-upper-attach` open | 388.5 mm | 0.8 mm | under 10 mm |
+| button tacks open: the 6 centres, the 24 rims | 12.1–13.4 mm | at most 3.4, 7.8 mm | centres under 6 mm; each under 10 mm and a quarter closer |
+| the belt's back piece's nearest point to the body | 151.5 mm | 7.2 mm | 30 mm or more at the start; outside the body after |
+| `belt-closing` open | 10 mm | 0.1 mm | under 25 mm |
+| `collar-upper`'s largest edge strain | — | 16.3 % | under 35 % |
 
-The rims that stay most open are the top row's, at the break point, where the lapels' roll pulls
-on the fronts. The belt is cut to the waist plus ease, shorter round than the coat, and pulls it
-in: its nearest point ended at the wearer's right side of the waist, the back piece's cloth
-5.5 mm from it there and 3.4 mm from the body. No cloth vertex was inside the body. Not measured
-yet: the release spec bench to rest, the GPU, the
-blazer's and the peacoat's drapes, and the check's strain report.
+The back piece's nearest point to the body ended at (−0.100, 1.127, 0.006) m, over the back:
+`bodice-back`'s cloth 8.2 mm from it there and 4.7 mm from the body. No cloth vertex was inside
+the body. Exploratory runs of the same drape (not tests) with the three-piece belt between the
+rows varied the ease from one to two layer gaps (2π × 1.2 to 2π × 2.4 cm) and the front loops
+from 0.7 to 0.8 of the front's half width: in all five the worst rim tack ended 7.3–8.4 mm open,
+the closing under 0.5 mm and the belt's side seams under 1 mm. In an earlier run with the
+three pieces at the waist, the five loops' tacks ended under 10 mm and the halves lay over the
+fronts, 37–190 mm from the body. With the roll line stopped 3 mm inside the collar's wings its largest edge strain was
+60–71 % in every run that reached it; stopped 1 cm (or 1.2 cm) inside, 9–52 %, under 35 % in 45
+of 50 runs. Not measured yet: the release spec bench to rest, the GPU, the blazer's and the
+peacoat's drapes, and the check's strain report.
 
 What is not built yet: the lapels' and collar's undersides (facings, an under collar) and
 interfacing, a lapel's buttonhole, flap and breast pockets, a belt's buckle and overlap, belted

@@ -2257,6 +2257,7 @@ impl eframe::App for Atelier {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.begin_demo_frame(&ctx);
+        i18n::Language::show(self.prefs.language);
         ctx.data_mut(|d| d.insert_temp(egui::Id::new(i18n::LANGUAGE_KEY), self.prefs.language));
         // Size and center the startup window inside ~90% of the active monitor's work area
         // (capped at 1500 × 940) so it never starts cramped or overflows under the taskbar/dock.

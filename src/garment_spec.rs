@@ -628,8 +628,8 @@ impl Serialize for GarmentSpec {
 ///   sleeves;
 /// - `hoodie`: a pullover with a hood, ribbed cuffs and hem, long sleeves, cut from jersey;
 /// - `coat`: a jacket to the knee, zipped, long sleeves;
-/// - `blazer`: a jacket to the knee (as before tailoring was built; give `length: hip` for a
-///   suit jacket), single-breasted with notched lapels, welt pockets, long sleeves, wool;
+/// - `blazer`: a hip-length suit jacket, single-breasted with notched lapels, welt pockets,
+///   long sleeves, wool;
 /// - `trench`: a coat to the knee, double-breasted with notched lapels, belted at the waist,
 ///   welt pockets, long sleeves, cotton;
 /// - `peacoat`: a hip-length coat, double-breasted with notched lapels, long sleeves, wool;
@@ -693,7 +693,11 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
                 && given("collar").is_none_or(|c| c == "lapel")
                 && given("sleeve_style").is_none_or(|v| v == "set_in")
                 && given("hem_band").is_none_or(|h| h == "none");
-            let length = if word == "peacoat" { "hip" } else { "knee" };
+            let length = if matches!(word.as_str(), "blazer" | "peacoat") {
+                "hip"
+            } else {
+                "knee"
+            };
             let fabric = if word == "trench" { "cotton" } else { "wool" };
             let mut defaults = vec![("length", length), ("fabric", fabric)];
             if tailored {
@@ -812,7 +816,7 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
 /// tool's).
 pub fn schema_properties() -> Value {
     json!({
-        "kind": {"type": "string", "enum": ["dress", "top", "skirt", "bodysuit", "jacket", "bomber", "hoodie", "coat", "blazer", "trousers", "pants", "cargo", "shorts", "jumpsuit", "overalls", "cape", "cloak", "underwear", "boxer_briefs", "boxers", "trunks", "briefs", "panties", "bikini_bottom", "bralette", "bra", "bikini_top", "bikini", "underwear_set", "polo", "polo_shirt", "shirt", "button_up", "trench", "peacoat"], "description": "polo (polo_shirt): a knit polo with set-in sleeves, a ribbed collar folded at its roll line (collar polo_rib) and a buttoned placket (front_opening placket), short sleeves and jersey unless given; shirt (button_up): the same block with a two-piece shirt collar (stand and fall) buttoned all down the front (single_breasted), long sleeves, cotton. underwear (stretch knit): boxer_briefs (boxers, trunks: short legs, gusset, waistband, a contoured pouch unless pouch flat), briefs (panties, bikini_bottom: leg_cut low, classic or high), bralette (bra, bikini_top: cups on an underbust band, straps to the back band), bikini (underwear_set: bralette and briefs). bodysuit: a close one-piece from the shoulders to the crotch, legs bare (bodysuits, gymnastics and dance leotards, one-piece swimsuits); cut from stretch knit unless fabric is given. jacket: split front, set-in or raglan sleeves; bomber (cropped, zip, ribbed neck band, cuffs and hem), hoodie (hood, ribbed cuffs and hem, jersey), coat (knee length, zip), blazer (knee length unless given, single_breasted with notched lapels, welt pockets, wool), trench (knee length, double_breasted with notched lapels, belt, welt pockets, cotton) and peacoat (hip length, double_breasted with notched lapels, wool) fill in their usual fields where the spec says nothing. trousers: four leg panels; shorts (mini length), cargo (cargo pockets). jumpsuit: an upper body sewn to trousers at the waist (with sleeves or wide_straps), bib overalls otherwise. cape: hangs from the shoulders, open at the front"},
+        "kind": {"type": "string", "enum": ["dress", "top", "skirt", "bodysuit", "jacket", "bomber", "hoodie", "coat", "blazer", "trousers", "pants", "cargo", "shorts", "jumpsuit", "overalls", "cape", "cloak", "underwear", "boxer_briefs", "boxers", "trunks", "briefs", "panties", "bikini_bottom", "bralette", "bra", "bikini_top", "bikini", "underwear_set", "polo", "polo_shirt", "shirt", "button_up", "trench", "peacoat"], "description": "polo (polo_shirt): a knit polo with set-in sleeves, a ribbed collar folded at its roll line (collar polo_rib) and a buttoned placket (front_opening placket), short sleeves and jersey unless given; shirt (button_up): the same block with a two-piece shirt collar (stand and fall) buttoned all down the front (single_breasted), long sleeves, cotton. underwear (stretch knit): boxer_briefs (boxers, trunks: short legs, gusset, waistband, a contoured pouch unless pouch flat), briefs (panties, bikini_bottom: leg_cut low, classic or high), bralette (bra, bikini_top: cups on an underbust band, straps to the back band), bikini (underwear_set: bralette and briefs). bodysuit: a close one-piece from the shoulders to the crotch, legs bare (bodysuits, gymnastics and dance leotards, one-piece swimsuits); cut from stretch knit unless fabric is given. jacket: split front, set-in or raglan sleeves; bomber (cropped, zip, ribbed neck band, cuffs and hem), hoodie (hood, ribbed cuffs and hem, jersey), coat (knee length, zip), blazer (hip length unless given, single_breasted with notched lapels, welt pockets, wool), trench (knee length, double_breasted with notched lapels, belt, welt pockets, cotton) and peacoat (hip length, double_breasted with notched lapels, wool) fill in their usual fields where the spec says nothing. trousers: four leg panels; shorts (mini length), cargo (cargo pockets). jumpsuit: an upper body sewn to trousers at the waist (with sleeves or wide_straps), bib overalls otherwise. cape: hangs from the shoulders, open at the front"},
         "silhouette": {"type": "string", "enum": ["fitted", "a_line", "fit_and_flare", "shift"], "description": "fitted: close, straight skirt; a_line (default); fit_and_flare: full skirt; shift: loose"},
         "length": {"type": "string", "enum": ["crop", "waist", "hip", "mini", "knee", "midi", "ankle", "floor"], "description": "crop/waist/hip for tops and jackets (hip by default); knee by default for dresses and skirts; trousers: mini (shorts), knee, midi or ankle (default)"},
         "length_cm": {"type": "number", "description": "Instead of length: the skirt or trousers from the waist down, or a top, jacket or cape from the shoulder"},
@@ -1289,6 +1293,9 @@ pub struct Compiled {
 
 /// How far above the wrist joint a full-length sleeve (with its cuff) ends, metres.
 pub const WRIST_GAP: f64 = 0.02;
+/// Grid step of the shell's points a set-in sleeve is started clear of, metres: finer than
+/// [`presets::SLEEVE_CLOTH_CLEARANCE_M`], so no triangle of the shell passes between them.
+const SLEEVE_CLOTH_STEP: f64 = 0.006;
 /// How deep a polo's round neckline drops at the centre front, metres (on a 1.75 m body).
 const POLO_NECK_DEPTH: f64 = 0.045;
 /// How much longer round than the neck a polo's neckline is at the least, metres.
@@ -2998,8 +3005,24 @@ fn add_sleeves(
             body.arms[k]
         }
     };
+    // Set-in shoulder seams sit `cap_rise` above-and-inward of the shoulder joint along the arm
+    // axis; including it in both rest length and `gaps` starts the cap at the shoulder seam and
+    // prevents the armhole from pulling long sleeves up into mid-forearm during draping.
+    let cap_rise = if long {
+        let rise = (0..2)
+            .map(|k| {
+                let [joint, wrist] = [body.arms[k][0], body.wrists[k]];
+                let down = (wrist - joint).normalize_or_zero();
+                let acromion = DVec3::new(joint.x, body.shoulder_y - 0.025 * body.scale(), joint.z);
+                (joint - acromion).dot(down).clamp(0., 0.07)
+            })
+            .fold(f64::INFINITY, f64::min);
+        if rise.is_finite() { rise } else { 0. }
+    } else {
+        0.
+    };
     let whole = if long {
-        (body.arm_length(0).min(body.arm_length(1)) - WRIST_GAP).max(cap + 0.05)
+        (body.arm_length(0).min(body.arm_length(1)) + cap_rise - WRIST_GAP).max(cap + 0.05)
     } else {
         short
     };
@@ -3036,16 +3059,26 @@ fn add_sleeves(
         width / 2. + hem / 2.,
         cuff_drop + cuff_depth,
     ));
+    // The shell already drafted (a jacket's fronts and back, wrapped round the torso) is cloth
+    // the sleeve must also start clear of: at the shoulder joint a wrapped front's armhole can
+    // lie where the cap would start.
+    let cloth: Vec<DVec3> = d
+        .pieces
+        .iter()
+        .filter(|p| p.id.starts_with("bodice-"))
+        .flat_map(|p| outerwear::world_points(d, &p.id, SLEEVE_CLOTH_STEP))
+        .collect();
     let mut placed = Vec::new();
     for k in 0..2 {
-        placed.push(presets::sleeve_on_arm_fitted(
+        placed.push(presets::sleeve_on_arm_fitted_clear(
             axis(k),
             k == 0,
             &points,
             strip,
             taper,
-            if strip.is_some() { cuff_drop } else { 0. },
+            cap_rise + if strip.is_some() { cuff_drop } else { 0. },
             vertices,
+            &cloth,
         )?);
     }
     for (side, (placement, wrap)) in ["right", "left"].into_iter().zip(placed) {

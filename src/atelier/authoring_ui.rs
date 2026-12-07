@@ -1704,13 +1704,22 @@ impl Atelier {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::A)) {
             self.select_all_pieces();
         }
-        // In the 3D move tool G and R switch between moving and turning, whatever the map.
-        if self.authoring.tool == Tool::Place && !self.has_3d_modal_tool() {
+        // In 3D (or while already using the 3D move/rotate gizmo outside the 2D board), G and R
+        // activate 3D Move and Rotate rather than falling through to Compatible 2D Internal Line.
+        let hover = ctx.input(|i| i.pointer.hover_pos());
+        if gizmo_shortcuts_apply(
+            self.prefs.workspace.mode,
+            self.authoring.tool,
+            self.has_3d_modal_tool(),
+            self.authoring.selection.board_rect,
+            self.authoring.selection.garment_rect,
+            hover,
+        ) {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::R)) {
-                self.set_authoring_tool(Tool::Place, true);
+                self.invoke_command(super::commands::CommandId::ToolRotate, ctx);
             }
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::G)) {
-                self.set_authoring_tool(Tool::Place, false);
+                self.invoke_command(super::commands::CommandId::ToolMove, ctx);
             }
         }
         for id in super::keymap::pressed(self.prefs.keymap, ctx) {
@@ -4056,6 +4065,96 @@ mod transition_tests {
         assert!(!empty.board.fitted);
         assert!(empty.should_show_welcome(true));
     }
+
+    #[test]
+    fn gizmo_shortcuts_route_by_hovered_viewport() {
+        use super::super::layout::ViewMode;
+
+        let board = Some(egui::Rect::from_min_max(
+            egui::pos2(0., 30.),
+            egui::pos2(600., 800.),
+        ));
+        let garment = Some(egui::Rect::from_min_max(
+            egui::pos2(600., 30.),
+            egui::pos2(1200., 800.),
+        ));
+        let in_2d = Some(egui::pos2(200., 300.));
+        let in_3d = Some(egui::pos2(850., 300.));
+
+        // Hovering the 3D viewport always lets G/R trigger Move/Rotate in 3D, even from Grab,
+        // Edit, or while a 3D modal tool is open.
+        for tool in [Tool::Edit, Tool::Grab, Tool::Place, Tool::Sew] {
+            for modal_3d in [false, true] {
+                assert!(
+                    gizmo_shortcuts_apply(ViewMode::Split, tool, modal_3d, board, garment, in_3d,),
+                    "3D hover should claim G/R even with modal_3d={modal_3d}"
+                );
+            }
+        }
+        assert!(gizmo_shortcuts_apply(
+            ViewMode::Garment,
+            Tool::Grab,
+            true,
+            board,
+            garment,
+            None,
+        ));
+
+        // Hovering the 2D board or viewing Patterns alone lets keymap::pressed handle G -> Internal line.
+        assert!(!gizmo_shortcuts_apply(
+            ViewMode::Split,
+            Tool::Place,
+            false,
+            board,
+            garment,
+            in_2d,
+        ));
+        assert!(!gizmo_shortcuts_apply(
+            ViewMode::Patterns,
+            Tool::Place,
+            false,
+            board,
+            garment,
+            in_3d,
+        ));
+
+        // Outside both rects in Split mode keeps the Tool::Place fallback without overriding 2D tools.
+        assert!(gizmo_shortcuts_apply(
+            ViewMode::Split,
+            Tool::Place,
+            false,
+            board,
+            garment,
+            None,
+        ));
+        assert!(!gizmo_shortcuts_apply(
+            ViewMode::Split,
+            Tool::Grab,
+            false,
+            board,
+            garment,
+            None,
+        ));
+    }
+}
+
+/// Whether `G` and `R` activate 3D Move/Rotate directly instead of falling through to the
+/// 2D keymap (which maps `G` to Internal line in the Compatible map).
+pub(super) fn gizmo_shortcuts_apply(
+    mode: super::layout::ViewMode,
+    tool: Tool,
+    modal_3d: bool,
+    board_rect: Option<egui::Rect>,
+    garment_rect: Option<egui::Rect>,
+    hover: Option<egui::Pos2>,
+) -> bool {
+    use super::layout::ViewMode;
+
+    let in_2d = mode == ViewMode::Patterns
+        || (mode == ViewMode::Split && board_rect.zip(hover).is_some_and(|(r, p)| r.contains(p)));
+    let in_3d = mode == ViewMode::Garment
+        || (mode == ViewMode::Split && garment_rect.zip(hover).is_some_and(|(r, p)| r.contains(p)));
+    in_3d || (tool == Tool::Place && !modal_3d && !in_2d)
 }
 
 /// The registry command that selects a toolbar tool, if it has a menu/keymap binding.

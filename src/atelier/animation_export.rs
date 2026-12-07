@@ -346,6 +346,23 @@ fn encode(ffmpeg: &Path, frames: &Path, fps: f64, video: &Path) -> Result<String
     }
 }
 
+/// Collapse duplicate extensions appended by native save dialogs (for example
+/// `garment.fbx.fbx` -> `garment.fbx` on macOS where `.fbx` has no system UTI).
+pub(super) fn dedup_save_extension(path: &Path, allowed: &[&str]) -> PathBuf {
+    let is_allowed = |ext: Option<&std::ffi::OsStr>| {
+        ext.and_then(|e| e.to_str())
+            .is_some_and(|e| allowed.iter().any(|a| e.eq_ignore_ascii_case(a)))
+    };
+    let mut out = path.to_path_buf();
+    while is_allowed(out.extension())
+        && let Some(stem) = out.file_stem()
+        && is_allowed(Path::new(stem).extension())
+    {
+        out.set_extension("");
+    }
+    out
+}
+
 impl Atelier {
     pub(super) fn export_point_cache(&mut self) -> Result<(), String> {
         let take = self.current_take().ok_or(NO_TAKE)?;
@@ -356,6 +373,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["pc2"]);
         take.write_pc2(&path)?;
         self.status = format!(
             "Point cache saved: {} frames in {}",
@@ -413,6 +431,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["glb", "gltf"]);
         self.export_gltf_to(&path)
     }
 
@@ -493,6 +512,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["usdz", "usda"]);
         let take = self.current_take();
         let bodies = match (take, &self.project.avatar_animation) {
             (Some(take), Some(animation)) => Some(
@@ -541,13 +561,15 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["fbx"]);
         self.export_fbx_to(&path)
     }
 
     /// The FBX export to `path` with the export window's options, without a dialog. Until the
     /// window first opens, the avatar goes with the garment when the 3D view shows it.
     pub(super) fn export_fbx_to(&mut self, path: &std::path::Path) -> Result<(), String> {
-        self.status = write_fbx(&self.export_source(), &self.authoring.media3d.fbx, path)?;
+        let path = fashioncraft::fbx_export::normalize_fbx_path(path);
+        self.status = write_fbx(&self.export_source(), &self.authoring.media3d.fbx, &path)?;
         Ok(())
     }
 
@@ -597,6 +619,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["abc"]);
         let take = self.current_take();
         let bodies = match (take, &self.project.avatar_animation) {
             (Some(take), Some(animation)) => Some(
@@ -772,6 +795,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["pdf"]);
         let bytes =
             fashioncraft::garment::print_pdf::printer_check_pdf(options.paper, options.language);
         std::fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -800,6 +824,7 @@ impl Atelier {
         else {
             return Ok(false);
         };
+        let path = dedup_save_extension(&path, &[extension]);
         let template = &self.project.template;
         let (bytes, pages) = if pdf {
             let (bytes, summary) = fashioncraft::garment::print_pdf::print_pattern_pdf(
@@ -839,6 +864,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["obj"]);
         self.export_obj_to(ctx, &path)
     }
 
@@ -1028,6 +1054,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["mdd"]);
         take.write_mdd(&path, z_up)?;
         self.status = format!(
             "MDD cache saved: {} frames in {}",
@@ -1046,6 +1073,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let path = dedup_save_extension(&path, &["png"]);
         self.begin_capture(path, None, 1, 30.);
         Ok(())
     }
@@ -1061,6 +1089,7 @@ impl Atelier {
         else {
             return Ok(());
         };
+        let video = dedup_save_extension(&video, &["mp4"]);
         let stem = video
             .file_stem()
             .map_or("take".into(), |s| s.to_string_lossy().into_owned());
@@ -1515,5 +1544,29 @@ mod tests {
         assert_eq!(json["meshes"].as_array().unwrap().len(), 1);
         assert!(json.get("skins").is_none());
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn dedup_save_extension_collapses_duplicate_save_panel_suffixes() {
+        assert_eq!(
+            dedup_save_extension(Path::new("/tmp/qa027.fbx.fbx"), &["fbx"]),
+            PathBuf::from("/tmp/qa027.fbx")
+        );
+        assert_eq!(
+            dedup_save_extension(Path::new("/tmp/qa027.FBX.fbx"), &["fbx"]),
+            PathBuf::from("/tmp/qa027.FBX")
+        );
+        assert_eq!(
+            dedup_save_extension(Path::new("/tmp/my.coat.v2.fbx"), &["fbx"]),
+            PathBuf::from("/tmp/my.coat.v2.fbx")
+        );
+        assert_eq!(
+            dedup_save_extension(Path::new("/tmp/look.glb.gltf"), &["glb", "gltf"]),
+            PathBuf::from("/tmp/look.glb")
+        );
+        assert_eq!(
+            dedup_save_extension(Path::new("/tmp/pattern.pdf.pdf"), &["pdf"]),
+            PathBuf::from("/tmp/pattern.pdf")
+        );
     }
 }

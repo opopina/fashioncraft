@@ -1,7 +1,7 @@
 //! The menu bar, laid out the way garment designers expect from desktop cloth tools: File,
 //! Edit, 3D Garment, 2D Pattern, Sewing, Materials, Avatar, Render, Display, Settings,
 //! Window and Help. Every item runs a registry command; items not built yet stay visible
-//! but disabled, and [`coverage`] counts how many of them work.
+//! but disabled.
 use super::commands::CommandId;
 use super::*;
 
@@ -13,7 +13,6 @@ pub(super) enum Custom {
     ToolRail,
     Presentation,
     Profiles,
-    Coverage,
     Keymap,
     Language,
 }
@@ -479,8 +478,6 @@ const WINDOW: &[Item] = &[
 ];
 
 const HELP: &[Item] = &[
-    X(Custom::Coverage),
-    S,
     Run("Keyboard shortcuts", C::KeyboardShortcuts),
     Run("User manual", C::OpenUserManual),
     Run("What's new", C::OpenWhatsNew),
@@ -504,6 +501,7 @@ pub(super) const MENUS: &[(&str, &[Item])] = &[
     ("Help", HELP),
 ];
 
+#[cfg(test)]
 fn count(items: &[Item], done: &mut usize, all: &mut usize) {
     for item in items {
         match item {
@@ -523,6 +521,7 @@ pub(super) const HIGH_RESOLUTION_MM: f64 = 10.;
 pub(super) const LOW_RESOLUTION_MM: f64 = 30.;
 
 /// Menu items that work, out of all the menu items the bar lays out.
+#[cfg(test)]
 pub(super) fn coverage() -> (usize, usize) {
     let (mut done, mut all) = (0, 0);
     for (_, items) in MENUS {
@@ -758,15 +757,12 @@ impl Atelier {
                             .clicked()
                         {
                             self.prefs.language = choice;
+                            i18n::Language::show(choice);
                             self.prefs_dirty = true;
                             ui.close();
                         }
                     }
                 });
-            }
-            Custom::Coverage => {
-                let (done, all) = coverage();
-                ui.label(i18n::coverage_line(self.prefs.language, done, all));
             }
         }
     }

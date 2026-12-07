@@ -22,8 +22,8 @@
 //! and fronts' gorges and the back neckline, all drawn in straight lines so the seam's lengths
 //! agree exactly; buttons and buttonholes are fastened by tacks below the break point. Welt
 //! pockets are narrow welts stitched on the lower fronts along internal lines, and a belt starts
-//! as a ring round the coat at the waist (inside the arms), closed at the front and tacked to
-//! the back.
+//! in three pieces on a ring round the coat at the waist (inside the arms), sewn together at
+//! the sides, closed at the front and held by five belt loops on the back and the fronts.
 //!
 //! A cape is a jacket shell without sleeves or armholes whose shoulder line runs on down the
 //! arm to the hem: front and back are sewn along it, the front left open.
@@ -1840,7 +1840,7 @@ fn jacket(
         welt_pockets(d, body, tailoring.as_ref());
     }
     if spec.belt == Some(true) {
-        belt(d, body, &b, vertices, &torso);
+        belt(d, body, &b, vertices, &torso, tailoring.as_ref());
     }
     Ok(())
 }
@@ -1972,6 +1972,11 @@ const LAPEL_FOLD_STRENGTH: f64 = 8.;
 /// The upper collar's stand and fall, and its crease.
 const TAILORED_STAND: f64 = 0.03;
 const TAILORED_FALL: f64 = 0.04;
+/// How far inside the upper collar's wings its roll line stops, metres: most of a 12 mm mesh
+/// edge. Stopped 3 mm inside, the fold met the sewn wing through sliver triangles a few
+/// millimetres long that stretched 55–70 % on the trench coat's CPU drape; at 10 mm the
+/// collar's largest edge strain stayed under 30 % in the same runs.
+const ROLL_LINE_INSET: f64 = 0.01;
 const COLLAR_FOLD_STRENGTH: f64 = 5.;
 /// How far the upper collar starts from the avatar, metres (a polo collar's).
 const COLLAR_CLEAR: f64 = 0.012;
@@ -1989,6 +1994,13 @@ const WELT_OFFSET: f64 = 0.008;
 /// piece round it.
 const BELT_WIDTH: f64 = 0.048;
 const BELT_CLEAR: f64 = 0.015;
+/// How far a belt laid between two rows of buttons stays clear of each (on a 1.75 m body).
+const BELT_BUTTON_CLEAR: f64 = 0.01;
+/// How far apart the belt's front halves start at the centre front, metres.
+const BELT_CENTRE_GAP: f64 = 0.01;
+/// How far out a front's belt loop is, as a share of the front's half width at the waist:
+/// well clear of a double-breasted overlap, short of the side seam.
+const FRONT_LOOP: f64 = 0.7;
 
 /// What cutting a tailored front decided, for the pieces drafted on it.
 pub(super) struct Tailoring {
@@ -1996,6 +2008,8 @@ pub(super) struct Tailoring {
     ext: f64,
     /// How far from the centre line the buttons reach.
     button_reach: f64,
+    /// The rows of buttons, down the front's frame from the shoulder line.
+    rows: Vec<f64>,
 }
 
 /// Whether a closed ring of points crosses itself.
@@ -2028,7 +2042,7 @@ fn seg_ends(d: &Draft, piece: &str, edge: &str) -> (DVec2, DVec2) {
 
 /// Points of a drafted piece in the world, where it starts: its outline every `step` and a
 /// grid over its inside, bent by its wrap and placed by its placement.
-fn world_points(d: &Draft, id: &str, step: f64) -> Vec<DVec3> {
+pub(super) fn world_points(d: &Draft, id: &str, step: f64) -> Vec<DVec3> {
     let p = d.piece(id);
     let ring = style::ring(&p.outline);
     let n = ring.len();
@@ -2321,6 +2335,7 @@ fn tailor_fronts(
     Ok(Tailoring {
         ext,
         button_reach: if double { c + COAT_BUTTON / 2. } else { ext },
+        rows,
     })
 }
 
@@ -2527,10 +2542,22 @@ fn lapel_collar(
         d.reversed.insert(r("lapel-right", "lapel-gorge-right"));
     }
     let length = chain_length(d, &chain);
+    let lg_l = chain_length(d, &[r("lapel-left", "lapel-gorge-left")]);
+    let lg_r = chain_length(d, &[r("lapel-right", "lapel-gorge-right")]);
+    let neck_len = (length - lg_l - lg_r).max(0.01);
     let (stand, fall) = (TAILORED_STAND * s, TAILORED_FALL * s);
     let depth = stand + fall;
     let flare = 0.05 * length;
-    let width = length + 2. * flare;
+    // Angle the lapel-gorge attach wings across the roll line toward the fall side so they
+    // follow the pre-folded lapel gorges without a sharp hairpin crease at the stand corners.
+    let wing_rise = (stand + 0.008 * s)
+        .min(0.82 * lg_l.min(lg_r))
+        .min(depth - 1e-3);
+    let dx_l = (lg_l * lg_l - wing_rise * wing_rise).max(1e-8).sqrt();
+    let dx_r = (lg_r * lg_r - wing_rise * wing_rise).max(1e-8).sqrt();
+    let x_r = flare + dx_r;
+    let x_l = x_r + neck_len;
+    let width = x_l + dx_l + flare;
     let top = [fr, fl, bk, "lapel-right", "lapel-left"]
         .iter()
         .map(|id| {
@@ -2548,33 +2575,47 @@ fn lapel_collar(
         .collect();
     let (placement, wrap) = collar_ring(body, vertices, &others, width, depth, top);
     let id = "collar-upper";
+    let y_wing = depth - wing_rise;
     d.pieces.push(Piece::new(
         id,
         "upper collar",
         vec![
             seg(0., 0., "free"),
             seg(width, 0., "end-b"),
-            seg(width - flare, depth, "attach"),
-            seg(flare, depth, "end-a"),
+            seg(x_l + dx_l, y_wing, "attach-left"),
+            seg(x_l, depth, "attach"),
+            seg(x_r, depth, "attach-right"),
+            seg(x_r - dx_r, y_wing, "end-a"),
         ],
         DVec3::ZERO,
     ));
     d.sleeves.push((id.into(), placement, Some(wrap)));
-    // Its attach edge runs from its +x end, which the ring brings round to the pattern's left
-    // (−x), as the chain does.
+    // Its attach segments run from +x (`attach-left`) round the neck (`attach`) to −x
+    // (`attach-right`), matching `chain`.
     d.sew(
         &format!("{id}-attach"),
         chain,
-        vec![r(id, "attach")],
+        vec![r(id, "attach-left"), r(id, "attach"), r(id, "attach-right")],
         false,
         false,
     );
-    let inset = flare * fall / depth + 0.002;
+    let (x0, x1) = if wing_rise > stand {
+        (
+            x_r - dx_r * (stand / wing_rise) + ROLL_LINE_INSET,
+            x_l + dx_l * (stand / wing_rise) - ROLL_LINE_INSET,
+        )
+    } else {
+        let t = fall / y_wing.max(1e-6);
+        (
+            flare * t + ROLL_LINE_INSET,
+            width - flare * t - ROLL_LINE_INSET,
+        )
+    };
     d.lines.push((
         id.into(),
         InternalLine {
             id: "roll-line".into(),
-            points: vec![DVec2::new(inset, fall), DVec2::new(width - inset, fall)],
+            points: vec![DVec2::new(x0, fall), DVec2::new(x1, fall)],
             tangents: vec![DVec2::ZERO; 2],
             closed: false,
             group: None,
@@ -2718,19 +2759,62 @@ fn welt_pockets(d: &mut Draft, body: &Body, t: Option<&Tailoring>) {
     }
 }
 
-/// A belt round the coat at the waist: as long as the waist with the ease the layers under it
-/// take (`2π` times how far the shell starts off the body and two layers' gaps), [`BELT_WIDTH`]
-/// wide and interfaced. It starts as an upright elliptical ring round the coat (its middle at
-/// the centre back, its ends stopping apart at the front, where they are sewn to each other),
-/// grown from round the outermost front and the back until it is [`BELT_CLEAR`] from the
-/// avatar and from every piece drafted (sleeves and cuffs too), on the simulation layer above
-/// the fronts, and tacked to the back at its centre and near its sides (belt loops). Where the
-/// arms leave no room for it, it is left out with a note.
-fn belt(d: &mut Draft, body: &Body, b: &Block, vertices: Option<&[DVec3]>, torso: &TorsoWrap) {
+/// A belt round the coat at the waist: as long as the closed shell is round there (the back's
+/// and the fronts' half widths, twice) plus `2π` × [`LAYER_GAP`] for the over front it rides
+/// on, [`BELT_WIDTH`] wide, at the waist or, on a buttoned front, midway between the two rows
+/// of buttons round it. It is cut in three interfaced pieces: the back's (`belt`), its middle
+/// at the centre back, and a half for each front, closed at the centre front
+/// (`belt-closing`) and sewn to the back's piece at the sides (`belt-side-*`), each piece as
+/// long as the shell is round under it. They start on an upright elliptical ring round the
+/// coat, grown from round the outermost front and the back until it is [`BELT_CLEAR`] from
+/// the avatar and from every piece drafted (sleeves and cuffs too), on the simulation layer
+/// above the fronts: the shell starts far wider than its waist, and a belt cut to the waist
+/// covers the ring's front and back but not its sides, so its gaps are there, outside the
+/// shell's open side seams. (Cut in one piece, its middle at the centre back, its closing
+/// pulled its ends across the front through the side seams before they closed, and the belt
+/// ended under the fronts.) It is tacked to the back at its centre and near its sides and to
+/// each front outside the overlap (belt loops). Where the arms leave no room for it, it is
+/// left out with a note.
+fn belt(
+    d: &mut Draft,
+    body: &Body,
+    b: &Block,
+    vertices: Option<&[DVec3]>,
+    torso: &TorsoWrap,
+    t: Option<&Tailoring>,
+) {
     let s = body.scale();
     let w = BELT_WIDTH * s;
-    let length = body.waist + std::f64::consts::TAU * (SIDE_CLEARANCE + 2. * LAYER_GAP);
-    let top = body.waist_y + w / 2.;
+    // Its middle line, down the fronts' frame from the shoulder line: at the waist, or midway
+    // between the two rows of buttons round it where the belt clears both buttons by
+    // [`BELT_BUTTON_CLEAR`] (lying on a button's edge, it pried that button's layers apart).
+    let waist = body.shoulder_y - body.waist_y;
+    let room = w + COAT_BUTTON + 2. * BELT_BUTTON_CLEAR * s;
+    let yf = t
+        .into_iter()
+        .flat_map(|t| t.rows.windows(2))
+        .filter(|r| r[1] - r[0] >= room && r[0] <= waist && waist <= r[1])
+        .map(|r| (r[0] + r[1]) / 2.)
+        .next()
+        .unwrap_or(waist);
+    let top = body.shoulder_y - yf + w / 2.;
+    // A piece's half width at the belt's middle line: how far out its `side-right` edge is.
+    let half_width = |id: &str| {
+        let o = &d.piece(id).outline;
+        o.iter()
+            .position(|q| q.name == "side-right")
+            .map_or(b.chest, |i| {
+                let (p, q) = (o[i].at, o[(i + 1) % o.len()].at);
+                let u = ((yf - p.y) / (q.y - p.y)).clamp(0., 1.);
+                (p.x + (q.x - p.x) * u).abs()
+            })
+    };
+    let (xs, xf) = (half_width("bodice-back"), half_width("bodice-front-right"));
+    // Round the closed shell at the waist (the back's and the fronts' half widths there, twice:
+    // the coat has no waist shaping) with one layer's gap of ease, as the belt rides over the
+    // over front.
+    let shell_waist = 2. * (xs + xf);
+    let length = shell_waist + std::f64::consts::TAU * LAYER_GAP;
     let (lo, hi) = (top - w - BELT_CLEAR - 0.01, top + BELT_CLEAR + 0.01);
     let fr = "bodice-front-right";
     let front_z = d.piece(fr).origin.z;
@@ -2835,89 +2919,135 @@ fn belt(d: &mut Draft, body: &Body, b: &Block, vertices: Option<&[DVec3]>, torso
         );
         return;
     }
-    let placement = Placement {
-        translation: DVec3::new(length / 2., top, zm - bz),
-        rotation_degrees: DVec3::new(0., 180., 0.),
-    };
-    let wrap = PanelWrap {
-        axis_x_m: length / 2.,
+    // Three pieces on the ring: the back's, its middle at the centre back, and a half for each
+    // front, their ends [`BELT_CENTRE_GAP`] apart at the centre front. Each is as long as the shell is round
+    // under it (its share of the ease with it), so the start's gaps are at the sides, where the
+    // ring runs outside the shell's open side seams and the belt's own side seams close along
+    // the outside of the coat's.
+    let ease = length / shell_waist;
+    let (back_len, half_len) = (ease * 2. * xs, ease * xf);
+    let gap = BELT_CENTRE_GAP / 2.;
+    let layer = d.pieces.iter().map(|p| p.layer).max().unwrap_or(0) + 1;
+    let ring = |axis: f64| PanelWrap {
+        axis_x_m: axis,
         radius_m: bz,
         max_angle_degrees: 180.,
         half_width_m: Some(a),
         taper_per_m: None,
     };
-    let id = "belt";
-    let mut piece = Piece::new(
-        id,
-        "belt",
-        vec![
-            seg(0., 0., "top"),
-            seg(length, 0., "end-b"),
-            seg(length, w, "bottom"),
-            seg(0., w, "end-a"),
-        ],
-        DVec3::ZERO,
-    );
-    piece.layer = d.pieces.iter().map(|p| p.layer).max().unwrap_or(0) + 1;
-    d.pieces.push(piece);
-    d.sleeves.push((id.into(), placement.clone(), Some(wrap)));
-    d.meshing_edge.insert(id.into(), 0.012);
-    d.sew(
-        "belt-closing",
-        vec![r(id, "end-b")],
-        vec![r(id, "end-a")],
-        true,
-        false,
-    );
-    // Belt loops: tacked to the back at its centre and near its side seams, at the belt's
-    // middle line.
-    let back = d.piece("bodice-back").clone();
-    let bwrap = d
-        .wraps
-        .iter()
-        .find(|(p, _)| p == "bodice-back")
-        .map(|w| w.1);
-    let yf = body.shoulder_y - (top - w / 2.);
-    let xs = back
-        .outline
-        .iter()
-        .position(|q| q.name == "side-right")
-        .map_or(b.chest, |i| {
-            let (p, q) = (
-                back.outline[i].at,
-                back.outline[(i + 1) % back.outline.len()].at,
-            );
-            let u = ((yf - p.y) / (q.y - p.y)).clamp(0., 1.);
-            (p.x + (q.x - p.x) * u).abs()
-        });
-    for (name, x) in [
-        ("belt-loop-back", 0.),
-        ("belt-loop-right", 0.8 * xs),
-        ("belt-loop-left", -0.8 * xs),
+    let (id, right, left) = ("belt", "belt-right", "belt-left");
+    for (piece_id, name, outline, placement, axis) in [
+        (
+            id,
+            "belt",
+            vec![
+                seg(0., 0., "top"),
+                seg(back_len, 0., "end-b"),
+                seg(back_len, w, "bottom"),
+                seg(0., w, "end-a"),
+            ],
+            Placement {
+                translation: DVec3::new(back_len / 2., top, zm - bz),
+                rotation_degrees: DVec3::new(0., 180., 0.),
+            },
+            back_len / 2.,
+        ),
+        (
+            right,
+            "belt right",
+            vec![
+                seg(gap, 0., "top"),
+                seg(gap + half_len, 0., "end-side"),
+                seg(gap + half_len, w, "bottom"),
+                seg(gap, w, "end-front"),
+            ],
+            Placement {
+                translation: DVec3::new(0., top, zm + bz),
+                rotation_degrees: DVec3::ZERO,
+            },
+            0.,
+        ),
+        (
+            left,
+            "belt left",
+            vec![
+                seg(0., 0., "top"),
+                seg(half_len, 0., "end-front"),
+                seg(half_len, w, "bottom"),
+                seg(0., w, "end-side"),
+            ],
+            Placement {
+                translation: DVec3::new(-half_len - gap, top, zm + bz),
+                rotation_degrees: DVec3::ZERO,
+            },
+            half_len + gap,
+        ),
     ] {
-        let local = DVec3::new(x, -yf, 0.);
-        let target = back.origin + bwrap.map_or(local, |w| w.bend(local));
-        let n = 400;
-        let u = (0..=n)
-            .map(|k| length * k as f64 / n as f64)
-            .min_by(|u, v| {
-                let at = |x: f64| {
-                    placement
-                        .transform(wrap.bend(DVec3::new(x, -w / 2., 0.)))
-                        .distance_squared(target)
-                };
-                at(*u).total_cmp(&at(*v))
-            })
-            .unwrap_or(length / 2.);
+        let mut piece = Piece::new(piece_id, name, outline, DVec3::ZERO);
+        piece.layer = layer;
+        d.pieces.push(piece);
+        d.sleeves
+            .push((piece_id.into(), placement, Some(ring(axis))));
+        d.meshing_edge.insert(piece_id.into(), 0.012);
+    }
+    // The fronts' halves closed at the centre front, and the halves sewn to the back's piece at
+    // the sides, each pair of ends running opposite ways.
+    for (seam, a_ref, b_ref) in [
+        ("belt-closing", r(right, "end-front"), r(left, "end-front")),
+        ("belt-side-right", r(right, "end-side"), r(id, "end-a")),
+        ("belt-side-left", r(left, "end-side"), r(id, "end-b")),
+    ] {
+        d.sew(seam, vec![a_ref], vec![b_ref], true, false);
+        d.held.insert(seam.into());
+    }
+    // Belt loops: tacked to the back at its centre and near its side seams, and to each front
+    // well outside the overlap (held only at the back, the belt's front sagged), each at the
+    // belt's middle line where the belt has gone as far from the centre back (or the centre
+    // front) as the shell has, its ease shared out evenly. The back's piece runs toward the
+    // pattern's left (−x) from its right end and the left half toward the centre front; the
+    // back's and the right front's x run toward the pattern's right, the left front's
+    // (mirrored) toward its left.
+    let x_front = FRONT_LOOP * xf;
+    for (name, piece_id, u, host, x) in [
+        ("belt-loop-back", id, back_len / 2., "bodice-back", 0.),
+        (
+            "belt-loop-right",
+            id,
+            back_len / 2. - ease * 0.8 * xs,
+            "bodice-back",
+            0.8 * xs,
+        ),
+        (
+            "belt-loop-left",
+            id,
+            back_len / 2. + ease * 0.8 * xs,
+            "bodice-back",
+            -0.8 * xs,
+        ),
+        (
+            "belt-loop-front-right",
+            right,
+            gap + ease * x_front,
+            fr,
+            x_front,
+        ),
+        (
+            "belt-loop-front-left",
+            left,
+            half_len - ease * x_front,
+            "bodice-front-left",
+            -x_front,
+        ),
+    ] {
         d.named_tacks.push((
             name.into(),
-            (id.into(), DVec2::new(u, w / 2.)),
-            ("bodice-back".into(), DVec2::new(x, yf)),
+            (piece_id.into(), DVec2::new(u, w / 2.)),
+            (host.into(), DVec2::new(x, yf)),
         ));
     }
     d.built.push(format!(
         "a belt {:.0} cm long and {:.1} cm wide round the waist, closed at the front and held by \
-         three belt loops",
+         five belt loops",
         length * 100.,
         w * 100.
     ));

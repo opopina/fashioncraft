@@ -47,6 +47,256 @@ impl Language {
     pub(super) fn show(self) {
         SHOWN.with(|shown| shown.set(self));
     }
+
+    /// Maps a single POSIX/BCP-47 locale tag to a supported interface language, returning
+    /// `None` for unrecognized tags (`fr_FR`, `ja_JP`, Traditional Chinese, etc.) and never
+    /// selecting `Chinese` unless `chinese_available` is true.
+    ///
+    /// Explicit POSIX `C` / `POSIX` locales (including `C.UTF-8`) map to `Some(Self::English)`
+    /// so `LC_ALL=C` or `LC_MESSAGES=C` forces English instead of falling through to `LANG` or
+    /// OS GUI language lists.
+    pub(super) fn from_locale_tag(tag: &str, chinese_available: bool) -> Option<Self> {
+        let base = tag.trim().split(['.', '@']).next().unwrap_or("");
+        let mut parts = base
+            .split(['-', '_'])
+            .filter(|part| !part.is_empty())
+            .map(str::to_ascii_lowercase);
+        let primary = parts.next()?;
+        match primary.as_str() {
+            "c" | "posix" | "en" => Some(Self::English),
+            "es" => Some(Self::Spanish),
+            "zh" => {
+                // Stop before BCP-47 singleton extensions (`-u-`, `-t-`, `-x-`).
+                let rest: Vec<String> = parts.take_while(|part| part.len() > 1).collect();
+                // Map only Simplified Chinese (`zh`, `zh-cn`, `zh-sg`, or `hans` script); reject
+                // Traditional Chinese (`hant`, `tw`, `hk`, `mo`) so those locales fall back to
+                // the next preferred language or English.
+                let simplified = if rest.iter().any(|part| part == "hans") {
+                    true
+                } else if rest
+                    .iter()
+                    .any(|part| matches!(part.as_str(), "hant" | "tw" | "hk" | "mo"))
+                {
+                    false
+                } else {
+                    rest.is_empty() || rest.iter().any(|part| matches!(part.as_str(), "cn" | "sg"))
+                };
+                (simplified && chinese_available).then_some(Self::Chinese)
+            }
+            _ => None,
+        }
+    }
+
+    /// Picks the first supported language from an ordered sequence of locale tags or
+    /// colon-separated `LANGUAGE` lists, defaulting to `English`.
+    pub(super) fn from_locale_tags<'a>(
+        tags: impl IntoIterator<Item = &'a str>,
+        chinese_available: bool,
+    ) -> Self {
+        for entry in tags {
+            for tag in entry.split(':') {
+                if let Some(lang) = Self::from_locale_tag(tag, chinese_available) {
+                    return lang;
+                }
+            }
+        }
+        Self::English
+    }
+
+    /// Best-effort startup language inferred from the host OS UI locale, falling back to
+    /// `English` when unsupported or when Simplified Chinese lacks its on-disk font.
+    pub(super) fn system_default(chinese_available: bool) -> Self {
+        let tags = system_locale_tags();
+        Self::from_locale_tags(tags.iter().map(String::as_str), chinese_available)
+    }
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn windows_ui_language_tag(ui_lang: u16) -> Option<&'static str> {
+    if ui_lang == 0 {
+        return None;
+    }
+    let primary = ui_lang & 0x03ff;
+    let sublang = ui_lang >> 10;
+    Some(match primary {
+        0x09 => "en",
+        0x0a => "es",
+        // `LANG_CHINESE` (0x04): Simplified neutral (0x00), PRC (0x02), Singapore (0x04);
+        // Traditional Taiwan (0x01), Hong Kong (0x03), Macau (0x05), and other sublanguages.
+        0x04 => match sublang {
+            0x00 | 0x02 | 0x04 => "zh-CN",
+            _ => "zh-Hant",
+        },
+        // Any other non-zero display language is unsupported; emit `"und"` instead of falling
+        // through to the regional format locale.
+        _ => "und",
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn system_locale_tags() -> Vec<String> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+        fn GetUserDefaultLocaleName(locale_name: *mut u16, cch_locale_name: i32) -> i32;
+    }
+    let mut tags = Vec::new();
+    // Active Windows display language takes precedence; only query the regional format locale
+    // when no UI language ID is reported (`0`).
+    let ui_lang = unsafe { GetUserDefaultUILanguage() };
+    if let Some(tag) = windows_ui_language_tag(ui_lang) {
+        tags.push(tag.to_owned());
+        return tags;
+    }
+    let mut buf = [0u16; 85];
+    let len = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
+    if len > 1 && (len as usize) <= buf.len() {
+        let name = String::from_utf16_lossy(&buf[..(len as usize - 1)]);
+        if !name.is_empty() {
+            tags.push(name);
+        }
+    }
+    tags
+}
+
+#[cfg(any(not(target_os = "windows"), test))]
+fn non_empty_env(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|s| !s.is_empty())
+}
+
+#[cfg(any(not(target_os = "windows"), test))]
+fn is_posix_c_locale(tag: &str) -> bool {
+    let base = tag.trim().split(['.', '@']).next().unwrap_or("");
+    base.eq_ignore_ascii_case("c") || base.eq_ignore_ascii_case("posix")
+}
+
+#[cfg(any(not(target_os = "windows"), test))]
+fn push_language_list(tags: &mut Vec<String>, language: Option<&str>) {
+    if let Some(list) = non_empty_env(language) {
+        for entry in list.split(':') {
+            let entry = entry.trim();
+            if !entry.is_empty() {
+                tags.push(entry.to_owned());
+            }
+        }
+    }
+}
+
+#[cfg(any(not(target_os = "windows"), test))]
+fn collect_posix_locale_tags(
+    lc_all: Option<&str>,
+    language: Option<&str>,
+    lc_messages: Option<&str>,
+    lang: Option<&str>,
+    os_preferred: Vec<String>,
+    os_before_lang: bool,
+) -> Vec<String> {
+    let mut tags = Vec::new();
+    if let Some(lc_all) = non_empty_env(lc_all) {
+        if is_posix_c_locale(lc_all) {
+            tags.push("C".to_owned());
+            return tags;
+        }
+        tags.push(lc_all.to_owned());
+        push_language_list(&mut tags, language);
+        return tags;
+    }
+    if let Some(lc_messages) = non_empty_env(lc_messages) {
+        if is_posix_c_locale(lc_messages) {
+            tags.push("C".to_owned());
+            return tags;
+        }
+        push_language_list(&mut tags, language);
+        tags.push(lc_messages.to_owned());
+    } else {
+        push_language_list(&mut tags, language);
+    }
+    if os_before_lang {
+        tags.extend(os_preferred);
+        if let Some(lang) = non_empty_env(lang) {
+            tags.push(lang.to_owned());
+        }
+    } else {
+        if let Some(lang) = non_empty_env(lang) {
+            tags.push(lang.to_owned());
+        }
+        tags.extend(os_preferred);
+    }
+    tags
+}
+
+#[cfg(not(target_os = "windows"))]
+fn system_locale_tags() -> Vec<String> {
+    let lc_all = std::env::var("LC_ALL").ok();
+    let language = std::env::var("LANGUAGE").ok();
+    let lc_messages = std::env::var("LC_MESSAGES").ok();
+    let lang = std::env::var("LANG").ok();
+    #[cfg(target_os = "macos")]
+    let (os_preferred, os_before_lang) = (macos_preferred_languages(), true);
+    #[cfg(not(target_os = "macos"))]
+    let (os_preferred, os_before_lang) = (Vec::new(), false);
+    collect_posix_locale_tags(
+        lc_all.as_deref(),
+        language.as_deref(),
+        lc_messages.as_deref(),
+        lang.as_deref(),
+        os_preferred,
+        os_before_lang,
+    )
+}
+
+#[cfg(target_os = "macos")]
+fn macos_preferred_languages() -> Vec<String> {
+    use std::ffi::{CStr, c_char, c_void};
+    const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFLocaleCopyPreferredLanguages() -> *const c_void;
+        fn CFArrayGetCount(the_array: *const c_void) -> isize;
+        fn CFArrayGetValueAtIndex(the_array: *const c_void, idx: isize) -> *const c_void;
+        fn CFStringGetCString(
+            the_string: *const c_void,
+            buffer: *mut c_char,
+            buffer_size: isize,
+            encoding: u32,
+        ) -> u8;
+        fn CFRelease(cf: *const c_void);
+    }
+    struct CfReleaseGuard(*const c_void);
+    impl Drop for CfReleaseGuard {
+        fn drop(&mut self) {
+            unsafe {
+                CFRelease(self.0);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    unsafe {
+        let langs = CFLocaleCopyPreferredLanguages();
+        if langs.is_null() {
+            return out;
+        }
+        let _guard = CfReleaseGuard(langs);
+        let count = CFArrayGetCount(langs);
+        for i in 0..count {
+            let cf_str = CFArrayGetValueAtIndex(langs, i);
+            if cf_str.is_null() {
+                continue;
+            }
+            let mut buf = [0 as c_char; 128];
+            if CFStringGetCString(
+                cf_str,
+                buf.as_mut_ptr(),
+                buf.len() as isize,
+                K_CF_STRING_ENCODING_UTF8,
+            ) != 0
+                && let Ok(s) = CStr::from_ptr(buf.as_ptr()).to_str()
+            {
+                out.push(s.to_owned());
+            }
+        }
+    }
+    out
 }
 
 /// Where [`super::settings::apply`] leaves the interface language in the egui context, for
@@ -104,6 +354,10 @@ const STATUS_TEMPLATES: &[(&str, &str)] = &[
     (
         "Piece made, but it cannot start on the body ({}); it starts in front",
         "Pieza creada, pero no puede empezar sobre el cuerpo ({}); empieza delante",
+    ),
+    (
+        "Patterns at 1:1 saved: 1 pages in {}",
+        "Patrones a 1:1 guardados: 1 página en {}",
     ),
     (
         "Patterns at 1:1 saved: {} pages in {}",
@@ -5435,6 +5689,44 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
         "Seam preview ready · click Sew beside the cursor or press Enter" => {
             "Vista previa de costura lista · haz clic en Coser junto al cursor o pulsa Intro"
         }
+        "Export: {}" => "Exportación: {}",
+        "Notch position must be inside the boundary" => {
+            "La posición del piquete debe estar dentro del borde"
+        }
+        "Rotate mode · simulation paused · moved pieces keep their drape" => {
+            "Modo rotar · simulación en pausa · las piezas movidas conservan su drapeado"
+        }
+        "Close shape" => "Cerrar forma",
+        "Shared by {} pieces" => "Compartido por {} piezas",
+        "This piece only" => "Solo esta pieza",
+        "Clone this fabric for the selected piece so other pieces keep their current look" => {
+            "Clona este tejido para la pieza seleccionada para que las demás conserven su aspecto actual"
+        }
+        "Rename…" => "Renombrar…",
+        "Rename piece" => "Renombrar pieza",
+        "Internal shape created · Cut as a hole or sew in the inspector" => {
+            "Forma interna creada · Recórtala como hueco o cósela en el inspector"
+        }
+        "An internal shape needs at least 3 points" => {
+            "Una forma interna necesita al menos 3 puntos"
+        }
+        "Internal shape tangents must match its points" => {
+            "Las tangentes de la forma interna deben coincidir con sus puntos"
+        }
+        "Internal shapes require a drafted panel" => {
+            "Las formas internas requieren una pieza trazada"
+        }
+        "Select at least one panel" => "Selecciona al menos una pieza",
+        "Panel not found" => "Pieza no encontrada",
+        "Fabric not found" => "Tejido no encontrado",
+        "Piece name cannot be empty" => "El nombre de la pieza no puede estar vacío",
+        "Piece name must be 80 characters or fewer" => {
+            "El nombre de la pieza debe tener 80 caracteres o menos"
+        }
+        "Piece name contains control characters" => {
+            "El nombre de la pieza contiene caracteres de control"
+        }
+        "Piece already has this name" => "La pieza ya tiene este nombre",
         _ => return None,
     })
 }
@@ -5841,5 +6133,267 @@ mod tests {
         assert_eq!(tr_ui("Import SVG patterns"), "Importar patrones SVG");
         Language::show(Language::English);
         assert_eq!(trf!("Grid {:.1} mm", 10.0), "Grid 10.0 mm");
+    }
+
+    #[test]
+    fn locale_tags_map_to_supported_languages_and_require_chinese_font() {
+        for tag in [
+            "zh",
+            "zh-CN",
+            "zh_CN.UTF-8",
+            "zh-SG",
+            "zh_SG.UTF-8",
+            "zh-Hans",
+            "zh-Hans-CN",
+            "zh-Hans-HK",
+        ] {
+            assert_eq!(
+                Language::from_locale_tag(tag, true),
+                Some(Language::Chinese),
+                "{tag}"
+            );
+            assert_eq!(Language::from_locale_tag(tag, false), None, "{tag}");
+        }
+        for tag in [
+            "zh-TW",
+            "zh_TW.UTF-8",
+            "zh-HK",
+            "zh_HK@euro",
+            "zh-MO",
+            "zh-Hant",
+            "zh-Hant-TW",
+            "zh-Hant-CN",
+        ] {
+            assert_eq!(Language::from_locale_tag(tag, true), None, "{tag}");
+            assert_eq!(Language::from_locale_tag(tag, false), None, "{tag}");
+            assert_eq!(
+                Language::from_locale_tags([tag], true),
+                Language::English,
+                "{tag}"
+            );
+        }
+        for tag in ["es", "es-ES", "es_MX.UTF-8", "es-419"] {
+            assert_eq!(
+                Language::from_locale_tag(tag, false),
+                Some(Language::Spanish),
+                "{tag}"
+            );
+        }
+        for tag in ["en", "en-US", "en_GB.UTF-8", "EN", "C", "POSIX", "C.UTF-8"] {
+            assert_eq!(
+                Language::from_locale_tag(tag, true),
+                Some(Language::English),
+                "{tag}"
+            );
+        }
+        for tag in ["fr-FR", "ja-JP", "und", ""] {
+            assert_eq!(Language::from_locale_tag(tag, true), None, "{tag}");
+        }
+        assert_eq!(
+            Language::from_locale_tags(["fr_FR:zh_CN:en_US"], true),
+            Language::Chinese
+        );
+        assert_eq!(
+            Language::from_locale_tags(["zh_CN:es_ES"], false),
+            Language::Spanish
+        );
+        assert_eq!(
+            Language::from_locale_tags(["zh-TW:es_ES"], true),
+            Language::Spanish
+        );
+        assert_eq!(
+            Language::from_locale_tags(["C", "zh_CN.UTF-8"], true),
+            Language::English
+        );
+        assert_eq!(
+            Language::from_locale_tags(["C.UTF-8", "es_ES.UTF-8"], true),
+            Language::English
+        );
+        assert_eq!(
+            Language::from_locale_tags(["POSIX", "zh_CN"], true),
+            Language::English
+        );
+        assert_eq!(
+            Language::from_locale_tags(["C:zh_CN:en_US"], true),
+            Language::English
+        );
+    }
+
+    #[test]
+    fn posix_and_macos_locale_precedence_honors_overrides_and_gui_order() {
+        let pick = |tags: Vec<String>, zh_font: bool| {
+            Language::from_locale_tags(tags.iter().map(String::as_str), zh_font)
+        };
+        // `LC_ALL=C` / `POSIX` / `C.UTF-8` forces English and ignores `LANGUAGE`, `LANG`, and OS.
+        for c_tag in ["C", "POSIX", "C.UTF-8"] {
+            let tags = collect_posix_locale_tags(
+                Some(c_tag),
+                Some("zh_CN:es_ES"),
+                Some("zh_CN.UTF-8"),
+                Some("es_ES.UTF-8"),
+                vec!["zh-Hans-CN".into()],
+                true,
+            );
+            assert_eq!(pick(tags, true), Language::English, "{c_tag}");
+        }
+        // Non-C `LC_ALL` is preferred, with `LANGUAGE` fallback if `LC_ALL` is unsupported.
+        let lc_all_es = collect_posix_locale_tags(
+            Some("es_ES.UTF-8"),
+            Some("zh_CN"),
+            None,
+            Some("en_US.UTF-8"),
+            vec!["zh-Hans-CN".into()],
+            true,
+        );
+        assert_eq!(pick(lc_all_es, true), Language::Spanish);
+        let lc_all_fr_fallback = collect_posix_locale_tags(
+            Some("fr_FR.UTF-8"),
+            Some("zh_CN:es_ES"),
+            None,
+            Some("en_US.UTF-8"),
+            vec![],
+            false,
+        );
+        assert_eq!(pick(lc_all_fr_fallback.clone(), true), Language::Chinese);
+        assert_eq!(pick(lc_all_fr_fallback, false), Language::Spanish);
+
+        // `LC_MESSAGES=C` forces English and ignores `LANGUAGE`.
+        let lc_messages_c = collect_posix_locale_tags(
+            None,
+            Some("zh_CN:es_ES"),
+            Some("C.UTF-8"),
+            Some("es_ES.UTF-8"),
+            vec!["zh-Hans-CN".into()],
+            true,
+        );
+        assert_eq!(pick(lc_messages_c, true), Language::English);
+
+        // Otherwise `LANGUAGE` overrides `LC_MESSAGES`.
+        let language_over_messages = collect_posix_locale_tags(
+            None,
+            Some("es_ES:en_US"),
+            Some("zh_CN.UTF-8"),
+            Some("en_US.UTF-8"),
+            vec![],
+            false,
+        );
+        assert_eq!(pick(language_over_messages, true), Language::Spanish);
+
+        // On macOS, System Settings languages take precedence over shell `LANG=en_US.UTF-8`,
+        // while explicit `LC_MESSAGES` / `LANGUAGE` overrides both.
+        let macos_gui_over_lang = collect_posix_locale_tags(
+            None,
+            None,
+            None,
+            Some("en_US.UTF-8"),
+            vec!["zh-Hans-CN".into(), "en-US".into()],
+            true,
+        );
+        assert_eq!(pick(macos_gui_over_lang, true), Language::Chinese);
+        let macos_trad_falls_back = collect_posix_locale_tags(
+            None,
+            None,
+            None,
+            Some("en_US.UTF-8"),
+            vec!["zh-Hant-TW".into(), "es-ES".into()],
+            true,
+        );
+        assert_eq!(pick(macos_trad_falls_back, true), Language::Spanish);
+        let macos_explicit_messages = collect_posix_locale_tags(
+            None,
+            None,
+            Some("es_ES.UTF-8"),
+            Some("en_US.UTF-8"),
+            vec!["zh-Hans-CN".into()],
+            true,
+        );
+        assert_eq!(pick(macos_explicit_messages, true), Language::Spanish);
+
+        // On non-macOS Unix, `LANG` applies after `LC_MESSAGES`.
+        let unix_lang =
+            collect_posix_locale_tags(None, None, None, Some("es_ES.UTF-8"), vec![], false);
+        assert_eq!(pick(unix_lang, true), Language::Spanish);
+    }
+
+    #[test]
+    fn windows_ui_language_distinguishes_simplified_traditional_and_unsupported() {
+        assert_eq!(windows_ui_language_tag(0x0409), Some("en"));
+        assert_eq!(windows_ui_language_tag(0x0c0a), Some("es"));
+        for simplified in [0x0004, 0x0804, 0x1004] {
+            let tag = windows_ui_language_tag(simplified).unwrap();
+            assert_eq!(tag, "zh-CN", "{simplified:#06x}");
+            assert_eq!(Language::from_locale_tags([tag], true), Language::Chinese);
+        }
+        for traditional in [0x0404, 0x0c04, 0x1404] {
+            let tag = windows_ui_language_tag(traditional).unwrap();
+            assert_eq!(tag, "zh-Hant", "{traditional:#06x}");
+            assert_eq!(Language::from_locale_tags([tag], true), Language::English);
+        }
+        for unsupported in [0x040c, 0x0411] {
+            let tag = windows_ui_language_tag(unsupported).unwrap();
+            assert_eq!(tag, "und", "{unsupported:#06x}");
+            assert_eq!(Language::from_locale_tags([tag], true), Language::English);
+        }
+        assert_eq!(windows_ui_language_tag(0), None);
+    }
+
+    #[test]
+    fn system_default_never_picks_chinese_without_font() {
+        assert_ne!(Language::system_default(false), Language::Chinese);
+    }
+
+    #[test]
+    fn polish_strings_and_single_page_print_status_translate_cleanly() {
+        assert_eq!(
+            status(Language::Spanish, "Patterns at 1:1 saved: 1 pages in a.svg"),
+            "Patrones a 1:1 guardados: 1 página en a.svg"
+        );
+        assert_eq!(
+            status(Language::Spanish, "Patterns at 1:1 saved: 4 pages in a.pdf"),
+            "Patrones a 1:1 guardados: 4 páginas en a.pdf"
+        );
+        assert_eq!(
+            tr(
+                Language::Spanish,
+                "Notch position must be inside the boundary"
+            ),
+            "La posición del piquete debe estar dentro del borde"
+        );
+        assert_eq!(
+            tr(
+                Language::Spanish,
+                "Rotate mode · simulation paused · moved pieces keep their drape"
+            ),
+            "Modo rotar · simulación en pausa · las piezas movidas conservan su drapeado"
+        );
+        Language::show(Language::Spanish);
+        assert_eq!(trf!("Export: {}", "/tmp/out"), "Exportación: /tmp/out");
+        assert_eq!(trf!("Shared by {} pieces", 3), "Compartido por 3 piezas");
+        assert_eq!(tr(Language::Spanish, "Close shape"), "Cerrar forma");
+        assert_eq!(tr(Language::Spanish, "Rename…"), "Renombrar…");
+        assert_eq!(tr(Language::Spanish, "Rename piece"), "Renombrar pieza");
+        assert_eq!(
+            status(
+                Language::Spanish,
+                "Internal shape created · Cut as a hole or sew in the inspector"
+            ),
+            "Forma interna creada · Recórtala como hueco o cósela en el inspector"
+        );
+        assert_eq!(
+            status(Language::Spanish, "Piece name cannot be empty"),
+            "El nombre de la pieza no puede estar vacío"
+        );
+        Language::show(Language::Chinese);
+        assert_eq!(
+            status(Language::Chinese, "Patterns at 1:1 saved: 1 pages in a.svg"),
+            "1:1 纸样已保存：1 页，位于 a.svg"
+        );
+        assert_eq!(trf!("Export: {}", "/tmp/out"), "导出：/tmp/out");
+        assert_eq!(trf!("Shared by {} pieces", 3), "由 3 个裁片共享");
+        assert_eq!(tr(Language::Chinese, "Close shape"), "闭合形状");
+        assert_eq!(tr(Language::Chinese, "Rename…"), "重命名…");
+        assert_eq!(tr(Language::Chinese, "Rename piece"), "重命名裁片");
+        Language::show(Language::English);
+        assert_eq!(trf!("Export: {}", "/tmp/out"), "Export: /tmp/out");
     }
 }

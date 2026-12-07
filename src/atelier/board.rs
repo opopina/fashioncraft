@@ -1975,13 +1975,16 @@ impl Atelier {
         } else {
             i18n::tr(ui_lang, "portrait")
         };
+        let total = grid.rows * grid.columns;
         let pages = match ui_lang {
             i18n::Language::Spanish => {
-                format!("{used_pages} de {} páginas", grid.rows * grid.columns)
+                let unit = if total == 1 { "página" } else { "páginas" };
+                format!("{used_pages} de {total} {unit}")
             }
-            i18n::Language::Chinese => format!("{used_pages}/{} 页", grid.rows * grid.columns),
+            i18n::Language::Chinese => format!("{used_pages}/{total} 页"),
             i18n::Language::English => {
-                format!("{used_pages} of {} pages", grid.rows * grid.columns)
+                let unit = if total == 1 { "page" } else { "pages" };
+                format!("{used_pages} of {total} {unit}")
             }
         };
         paint_pill(
@@ -2057,7 +2060,7 @@ impl Atelier {
                     .map(|line| (line.axis, line.position_m)),
             );
         }
-        if self.authoring.replace {
+        if self.authoring.replace || self.authoring.tool == Tool::InternalLine {
             return geometry;
         }
         for (i, panel) in self.project.template.panels.iter().enumerate() {
@@ -2489,6 +2492,14 @@ impl Atelier {
                     .drafting
                     .line_panel
                     .as_deref()
+                    .map(|id| {
+                        self.project
+                            .template
+                            .panels
+                            .iter()
+                            .find(|p| p.id == id)
+                            .map_or(id, |p| p.name.as_str())
+                    })
                     .unwrap_or(i18n::tr_ui("Click a panel or boundary"));
                 ui.small(i18n::trf!(
                     "Internal line → {target} · Enter: finish · Esc: cancel",
@@ -2519,13 +2530,32 @@ impl Atelier {
                             self.create_polygon();
                         }
                     }
+                    if internal
+                        && ui
+                            .add_enabled(
+                                self.authoring.draft.len() >= 3,
+                                egui::Button::new(i18n::tr(ui_lang, "Close shape")),
+                            )
+                            .clicked()
+                    {
+                        self.finish_internal_line_closed(true);
+                    }
                     if ui.small_button(i18n::tr(ui_lang, "Cancel")).clicked() {
                         self.authoring.draft.clear();
                         self.authoring.tangents.clear();
                         self.authoring.replace = false;
+                        self.authoring.error = None;
                         self.authoring.board.clear_preview();
                     }
                 });
+            }
+            if matches!(self.authoring.tool, Tool::Draw | Tool::InternalLine)
+                && let Some(err) = &self.authoring.error
+            {
+                ui.colored_label(
+                    ui.visuals().error_fg_color,
+                    i18n::status(ui_lang, err).as_ref(),
+                );
             }
             self.arrange_toolbar(ui);
             self.sewing_strip(ui, false);
@@ -3042,6 +3072,7 @@ impl Atelier {
                         let k = self.authoring.draft.len();
                         self.authoring.draft.push(p);
                         self.authoring.tangents.push(DVec2::ZERO);
+                        self.authoring.error = None;
                         self.authoring.board.drag = Some(Drag::Draft(k));
                     }
                 } else {
@@ -3628,8 +3659,14 @@ impl Atelier {
                 {
                     return;
                 }
-                let close = self.authoring.tool == Tool::Draw
-                    && self.authoring.draft.len() >= 3
+                if self.authoring.tool == Tool::InternalLine
+                    && response.double_clicked()
+                    && self.authoring.draft.len() >= 2
+                {
+                    self.finish_internal_line();
+                    return;
+                }
+                let close = self.authoring.draft.len() >= 3
                     && self
                         .authoring
                         .board
@@ -3637,7 +3674,11 @@ impl Atelier {
                         .distance(pos)
                         < 10.;
                 if close {
-                    self.create_polygon();
+                    if self.authoring.tool == Tool::InternalLine {
+                        self.finish_internal_line_closed(true);
+                    } else {
+                        self.create_polygon();
+                    }
                 } else if self.authoring.draft.len() < 64 {
                     let (angle_lock, suspended) = response
                         .ctx
@@ -3652,6 +3693,7 @@ impl Atelier {
                     if self.authoring.draft.last() != Some(&p) {
                         self.authoring.draft.push(p);
                         self.authoring.tangents.push(DVec2::ZERO);
+                        self.authoring.error = None;
                     }
                 }
             } else if let Some(hit) = self.board_hit(rect, pos) {
@@ -3723,6 +3765,7 @@ impl Atelier {
                 self.authoring.draft.clear();
                 self.authoring.tangents.clear();
                 self.authoring.replace = false;
+                self.authoring.error = None;
             }
             if !self.authoring.draft.is_empty()
                 && response
@@ -3731,6 +3774,7 @@ impl Atelier {
             {
                 self.authoring.draft.pop();
                 self.authoring.tangents.pop();
+                self.authoring.error = None;
             }
             if matches!(self.authoring.tool, Tool::Draw | Tool::InternalLine)
                 && response
@@ -3802,7 +3846,8 @@ impl Atelier {
                 self.edit(Command::RemovePoint { panel, point: k });
             }
         }
-        if let Some(pos) = response.hover_pos()
+        if !self.authoring.replace
+            && let Some(pos) = response.hover_pos()
             && let Some(hit) = self.board_hit(rect, pos)
         {
             let panel = &self.project.template.panels[hit.index];
@@ -4630,17 +4675,20 @@ impl Atelier {
             );
         }
         // Discreet notices, read from the same rules as the chips and the pieces panel.
-        let mismatched = self
-            .project
-            .template
-            .seams
-            .iter()
-            .filter(|seam| {
-                seam_lengths.get(&seam.id).is_some_and(|lengths| {
-                    super::board_display::seam_mismatched(*lengths, seam.allow_ease)
+        let mismatched = if self.authoring.replace {
+            0
+        } else {
+            self.project
+                .template
+                .seams
+                .iter()
+                .filter(|seam| {
+                    seam_lengths.get(&seam.id).is_some_and(|lengths| {
+                        super::board_display::seam_mismatched(*lengths, seam.allow_ease)
+                    })
                 })
-            })
-            .count();
+                .count()
+        };
         let mut notices = vec![];
         if mismatched > 0 {
             notices.push(super::board_display::sew_status(ui_lang, mismatched));
@@ -4744,6 +4792,18 @@ impl Atelier {
                 0.,
                 Stroke::new(1.5, colors.selection),
                 egui::StrokeKind::Middle,
+            );
+        }
+        if matches!(self.authoring.tool, Tool::Draw | Tool::InternalLine)
+            && self.authoring.draft.len() >= 3
+            && response
+                .hover_pos()
+                .is_some_and(|pos| point(self.authoring.draft[0]).distance(pos) < 10.)
+        {
+            painter.circle_stroke(
+                point(self.authoring.draft[0]),
+                9.,
+                Stroke::new(1.5, colors.selection),
             );
         }
         if matches!(self.authoring.tool, Tool::Ellipse | Tool::Sector)
@@ -4864,11 +4924,12 @@ impl Atelier {
                 ),
             )
             .bottom();
-            if let Some(panel) = self
-                .authoring
-                .selected
-                .as_ref()
-                .and_then(|id| self.project.template.panels.iter().find(|p| &p.id == id))
+            if !self.authoring.replace
+                && let Some(panel) = self
+                    .authoring
+                    .selected
+                    .as_ref()
+                    .and_then(|id| self.project.template.panels.iter().find(|p| &p.id == id))
             {
                 let (lo, hi) = outline_bounds(panel);
                 let galley = painter.layout_no_wrap(
@@ -4921,11 +4982,13 @@ impl Atelier {
         }
         // Drawn last so the snap indicator, the live measurements and the insert
         // marker sit above the geometry.
-        if display.measurements {
-            self.paint_measurements_2d(&painter, rect, response.hover_pos());
-            self.paint_grading_2d(&painter, rect);
+        if !self.authoring.replace {
+            if display.measurements {
+                self.paint_measurements_2d(&painter, rect, response.hover_pos());
+                self.paint_grading_2d(&painter, rect);
+            }
+            self.paint_steam(&painter, rect, response.hover_pos());
         }
-        self.paint_steam(&painter, rect, response.hover_pos());
         for [a, b] in &self.authoring.board.smart_lines {
             painter.extend(egui::Shape::dashed_line(
                 &[
@@ -4942,7 +5005,9 @@ impl Atelier {
         if !self.authoring.board.media.capturing() {
             self.paint_drafting(&painter, rect, response);
         }
-        self.paint_sewing_ranges(ui, rect, false);
+        if !self.authoring.replace {
+            self.paint_sewing_ranges(ui, rect, false);
+        }
         if welcome {
             self.welcome_card(ui.ctx(), rect);
         }
@@ -5161,7 +5226,8 @@ impl Atelier {
         }
         // Persistent dimension on the selected boundary: true sampled length, and
         // the chord beside it whenever a curved boundary makes them differ.
-        if let Some(edge) = &self.authoring.edge
+        if !self.authoring.replace
+            && let Some(edge) = &self.authoring.edge
             && let Some(name) = &edge.edge
             && let Some(i) = self
                 .project

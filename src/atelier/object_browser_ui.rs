@@ -281,6 +281,14 @@ impl Atelier {
                 .map_or(id.to_string(), |p| p.name.clone())
         };
         let mut pick = None;
+        let rename_state_id = egui::Id::new("browser-rename-piece");
+        let raw_renaming = ui.data(|d| d.get_temp::<(String, String)>(rename_state_id));
+        let mut renaming: Option<(String, String)> = raw_renaming
+            .as_ref()
+            .filter(|(id, _)| t.panels.iter().any(|p| &p.id == id))
+            .cloned();
+        let mut rename_commit: Option<(String, String)> = None;
+        let mut rename_changed = raw_renaming.is_some() && renaming.is_none();
         // The fabric last picked in the Fabrics tab: what Copy and Assign act on.
         let fabric_id = egui::Id::new("object-browser-fabric");
         let current_fabric: Option<String> = ui
@@ -302,6 +310,37 @@ impl Atelier {
                 match tab {
                     BrowserTab::Pieces => {
                         for p in &t.panels {
+                            if renaming.as_ref().is_some_and(|(id, _)| id == &p.id) {
+                                let mut draft = renaming.as_ref().unwrap().1.clone();
+                                let edit_id =
+                                    ui.make_persistent_id(("browser-rename-input", &p.id));
+                                let resp = ui.add(
+                                    egui::TextEdit::singleline(&mut draft)
+                                        .id(edit_id)
+                                        .char_limit(80)
+                                        .desired_width(ui.available_width()),
+                                );
+                                if !resp.has_focus() && !resp.lost_focus() {
+                                    resp.request_focus();
+                                }
+                                let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
+                                let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+                                if escape {
+                                    renaming = None;
+                                    rename_changed = true;
+                                } else if enter || resp.lost_focus() {
+                                    let trimmed = draft.trim().to_owned();
+                                    if !trimmed.is_empty() && trimmed != p.name {
+                                        rename_commit = Some((p.id.clone(), trimmed));
+                                    }
+                                    renaming = None;
+                                    rename_changed = true;
+                                } else {
+                                    renaming = Some((p.id.clone(), draft));
+                                    rename_changed = true;
+                                }
+                                continue;
+                            }
                             let fabric = t
                                 .fabrics
                                 .iter()
@@ -344,6 +383,13 @@ impl Atelier {
                             if row.clicked() {
                                 pick = Some(Pick::Piece(p.id.clone()));
                             }
+                            row.context_menu(|ui| {
+                                if ui.button(i18n::tr(ui_lang, "Rename…")).clicked() {
+                                    renaming = Some((p.id.clone(), p.name.clone()));
+                                    rename_changed = true;
+                                    ui.close();
+                                }
+                            });
                         }
                     }
                     BrowserTab::Fabrics => {
@@ -464,12 +510,22 @@ impl Atelier {
                     }
                 }
             });
+        if rename_changed {
+            if let Some(state) = renaming {
+                ui.data_mut(|d| d.insert_temp(rename_state_id, state));
+            } else {
+                ui.data_mut(|d| d.remove::<(String, String)>(rename_state_id));
+            }
+        }
         if let Some(id) = &chose_fabric {
             ui.data_mut(|d| d.insert_temp(fabric_id, id.clone()));
         }
         let current_fabric = chose_fabric.or(current_fabric);
         let shift = ui.input(|i| i.modifiers.shift);
         self.pick_object(pick, shift);
+        if let Some((panel, name)) = rename_commit {
+            self.edit(fashioncraft::authoring::Command::RenamePanel { panel, name });
+        }
         match avatar_pick {
             Some(AvatarPick::Body) => {
                 self.dock.avatar_tab = super::dock::AvatarTab::Pose;

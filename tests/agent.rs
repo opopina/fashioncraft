@@ -329,3 +329,40 @@ fn resolve_session_dir_honors_bundle_plist_and_preview_app_names() {
         )
     );
 }
+
+#[test]
+fn agent_piece_edit_rename_dispatches_rename_panel_preserving_physics() {
+    use fashioncraft::{
+        agent_ops,
+        authoring::{self, Command},
+        garment::presets::{self, GarmentKind},
+    };
+    let template = presets::basic(GarmentKind::Tshirt, 0);
+    let id = template.panels[0].id.clone();
+    let plan = agent_ops::plan(
+        &template,
+        "piece_edit",
+        &json!({
+            "piece": id,
+            "operation": "rename",
+            "name": "  Front Bodice  "
+        }),
+    )
+    .unwrap();
+    match &plan.command {
+        Command::RenamePanel { panel, name } => {
+            assert_eq!(panel, &template.panels[0].id);
+            assert_eq!(name, "Front Bodice");
+        }
+        other => panic!("expected Command::RenamePanel, got {}", other.name()),
+    }
+    assert_eq!(plan.command.name(), "Rename piece");
+    let edit = authoring::apply(&template, plan.command).unwrap();
+    assert_eq!(edit.template.panels[0].name, "Front Bodice");
+    assert!(!edit.reset_simulation);
+    assert!(authoring::same_physics(&template, &edit.template));
+    assert!(authoring::only_appearance_changed(
+        &template,
+        &edit.template
+    ));
+}

@@ -248,6 +248,9 @@ impl Atelier {
         });
     }
     pub(super) fn finish_internal_line(&mut self) {
+        self.finish_internal_line_closed(false);
+    }
+    pub(super) fn finish_internal_line_closed(&mut self, mut closed: bool) {
         let Some(id) = self.authoring.drafting.line_panel.clone() else {
             self.authoring.error =
                 Some(i18n::tr_ui("Select a panel before using Internal line").into());
@@ -261,20 +264,42 @@ impl Atelier {
         };
         let origin = authoring::layout(&self.project.template, i);
         let angle = self.project.template.panels[i].layout_rotation_degrees;
-        let command = Command::InternalLine {
-            panel: id,
-            points: self
-                .authoring
-                .draft
-                .iter()
-                .map(|p| authoring::rotate_2d(*p - origin, -angle))
-                .collect(),
-            tangents: self
+        let mut pts: Vec<DVec2> = Vec::with_capacity(self.authoring.draft.len());
+        let mut tangents: Vec<DVec2> = Vec::with_capacity(self.authoring.draft.len());
+        for (idx, p) in self.authoring.draft.iter().enumerate() {
+            let local = authoring::rotate_2d(*p - origin, -angle);
+            let tangent = self
                 .authoring
                 .tangents
-                .iter()
-                .map(|p| authoring::rotate_2d(*p, -angle))
-                .collect(),
+                .get(idx)
+                .copied()
+                .map_or(DVec2::ZERO, |t| authoring::rotate_2d(t, -angle));
+            if pts.last().is_some_and(|prev| local.distance(*prev) < 1e-9) {
+                continue;
+            }
+            pts.push(local);
+            tangents.push(tangent);
+        }
+        if !closed && pts.len() >= 4 && pts[0].distance(*pts.last().unwrap()) < 1e-6 {
+            pts.pop();
+            tangents.pop();
+            closed = true;
+        } else if !closed && pts.len() == 3 && pts[0].distance(pts[2]) < 1e-6 {
+            pts.pop();
+            tangents.pop();
+        }
+        let command = if closed {
+            Command::InternalPolygon {
+                panel: id,
+                points: pts,
+                tangents,
+            }
+        } else {
+            Command::InternalLine {
+                panel: id,
+                points: pts,
+                tangents,
+            }
         };
         if self.edit(command) {
             let panel = self.authoring.selected.clone().unwrap();
@@ -301,8 +326,12 @@ impl Atelier {
                 side: fashioncraft::garment::seam::Side::Top,
                 range: [0., 1.],
             });
-            self.status =
-                "Internal line created · Sew to a boundary or add a ruffle in the inspector".into();
+            self.status = if closed {
+                "Internal shape created · Cut as a hole or sew in the inspector"
+            } else {
+                "Internal line created · Sew to a boundary or add a ruffle in the inspector"
+            }
+            .into();
         }
     }
     /// Slash and spread along the selected straight internal line, with the inspector's angle

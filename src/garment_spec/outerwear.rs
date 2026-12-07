@@ -1719,7 +1719,24 @@ fn jacket(
         return Err("A raglan jacket has sleeves: give short_sleeves or long_sleeves".into());
     }
     let top = shell_top(d, spec, straps);
-    let (b, sleeve_width) = block(body, 0.14, has_sleeves);
+    let (mut b, sleeve_width) = block(body, 0.14, has_sleeves);
+    // Widen the neckline modestly when the avatar's neck is broader than the shoulder-scaled
+    // block default (e.g. adult male builds), keeping the shoulder seam at least 5.5 cm wide.
+    if let Some(verts) = vertices {
+        let neck_half_x = verts
+            .iter()
+            .filter(|v| {
+                v.y >= body.shoulder_y + 0.015 * s
+                    && v.y <= body.shoulder_y + 0.030 * s
+                    && v.x.abs() < 0.14 * s
+            })
+            .map(|v| v.x.abs())
+            .fold(0f64, f64::max);
+        if neck_half_x > 0. {
+            let max_neck = (b.shoulder - 0.055 * s).max(b.neck);
+            b.neck = b.neck.max(neck_half_x + 0.015 * s).min(max_neck);
+        }
+    }
     let length = spec.length.unwrap_or(Length::Hip);
     // The finished hem, below the shoulder line.
     let finished = match spec.length_cm {
@@ -2576,7 +2593,7 @@ fn lapel_collar(
     let (placement, wrap) = collar_ring(body, vertices, &others, width, depth, top);
     let id = "collar-upper";
     let y_wing = depth - wing_rise;
-    d.pieces.push(Piece::new(
+    let mut collar = Piece::new(
         id,
         "upper collar",
         vec![
@@ -2588,7 +2605,11 @@ fn lapel_collar(
             seg(x_r - dx_r, y_wing, "end-a"),
         ],
         DVec3::ZERO,
-    ));
+    );
+    // Keep the collar's fall outside the over front (layer 2) and flush with the outer lapel
+    // (layer 3) so the closing shoulder seam does not trap its right wing under the over front.
+    collar.layer = 3;
+    d.pieces.push(collar);
     d.sleeves.push((id.into(), placement, Some(wrap)));
     // Its attach segments run from +x (`attach-left`) round the neck (`attach`) to −x
     // (`attach-right`), matching `chain`.
@@ -2647,10 +2668,11 @@ fn lapel_collar(
 
 /// Welt pockets on the lower fronts, a little above the hip: each welt ([`WELT`]) is cut in
 /// the front's frame where it lies, starts [`WELT_OFFSET`] outside it on its wrap made that
-/// much larger and on the simulation layer above it, and is stitched along its ends and bottom
-/// to an internal line on the front (exactly as long), its top tacked down at three points.
-/// Clear of the buttons and the over front's edge, and 3 cm in from the side seam; a front
-/// with no room is left without one, with a note.
+/// much larger and on the simulation layer above it, is stitched along its ends and bottom
+/// to an internal line on the front (exactly as long), and is meshed near its own height
+/// (one row of triangles, open at the top like a patch pocket). Clear of the buttons and the
+/// over front's edge, and 3 cm in from the side seam; a front with no room is left without
+/// one, with a note.
 fn welt_pockets(d: &mut Draft, body: &Body, t: Option<&Tailoring>) {
     let s = body.scale();
     let (ww, wh) = (WELT.0 * s, WELT.1 * s);
@@ -2740,12 +2762,11 @@ fn welt_pockets(d: &mut Draft, body: &Body, t: Option<&Tailoring>) {
             false,
             false,
         );
-        for k in 1..=3 {
-            let q = DVec2::new(x0 + ww * f64::from(k) / 4., y0 + 0.002);
-            d.named_tacks
-                .push((format!("{id}-top-{k}"), (id.clone(), q), (host.into(), q)));
-        }
-        d.meshing_edge.insert(id, 0.007);
+        // Mesh the welt near its own height (one row of triangles, no interior vertices) and
+        // leave its top edge open like a patch pocket: at 7 mm with top tacks the fine interior
+        // vertices fought OGC self-contact against the coarser front and rolled hip-length
+        // blazer fronts upward onto the chest.
+        d.meshing_edge.insert(id, 0.018);
         made += 1;
     }
     if made > 0 {

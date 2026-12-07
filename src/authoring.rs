@@ -110,6 +110,13 @@ pub enum Command {
         points: Vec<DVec2>,
         tangents: Vec<DVec2>,
     },
+    /// Add a closed internal polygon/shape to a drafted panel. One undo step.
+    InternalPolygon {
+        panel: String,
+        points: Vec<DVec2>,
+        #[serde(default)]
+        tangents: Vec<DVec2>,
+    },
     RemoveLine {
         panel: String,
         line: String,
@@ -464,6 +471,16 @@ pub enum Command {
         fabric: String,
         appearance: Option<crate::garment::appearance::FabricAppearance>,
     },
+    /// Set appearance for one or more panels, cloning a shared fabric if other panels still use it.
+    PanelFabricAppearance {
+        panels: Vec<String>,
+        appearance: Option<crate::garment::appearance::FabricAppearance>,
+    },
+    /// Rename a pattern piece (display name only; piece ID and physics stay unchanged).
+    RenamePanel {
+        panel: String,
+        name: String,
+    },
     /// Add closed internal rectangles or ellipses to a panel: `count` copies whose centres are
     /// `interval_m` apart along `angle_degrees` (0° up, 90° right), starting at `center`
     /// (material coordinates). One undo step.
@@ -758,6 +775,7 @@ impl Command {
             Self::UnlinkMirror { .. } => "Unlink mirror",
             Self::Boolean { .. } => "Boolean",
             Self::InternalLine { .. } => "Internal line",
+            Self::InternalPolygon { .. } => "Internal shape",
             Self::RemoveLine { .. } => "Remove line",
             Self::Ruffle { .. } => "Ruffle",
             Self::Polygon { .. } => "Draw piece",
@@ -820,6 +838,8 @@ impl Command {
             Self::SetSeamsActive { active: true, .. } => "Activate seams",
             Self::SetSeamsActive { active: false, .. } => "Deactivate seams",
             Self::FabricAppearance { .. } => "Fabric appearance",
+            Self::PanelFabricAppearance { .. } => "Fabric appearance",
+            Self::RenamePanel { .. } => "Rename piece",
             Self::InternalShape { .. } => "Internal shape",
             Self::ConvertToHole { .. } => "Cut hole",
             Self::ConvertToInternalShape { .. } => "Fill hole",
@@ -1822,6 +1842,40 @@ pub fn prune_simulation_settings(template: &mut GarmentTemplate) {
     template.uv_layout.retain(|id, _| panels.contains(id));
 }
 
+/// Strip panel display names and canonicalize per-panel fabric identities into a
+/// deterministic sequence holding each panel's resolved `FabricProperties`.
+/// `CompiledGarment::compile` and `appearance::bind` depend only on each panel's
+/// resolved `FabricProperties` and `grain_degrees`, never on `Panel.name`,
+/// `Fabric.id`, or `Fabric.name`.
+fn canonicalize_nonphysical_panel_metadata(t: &mut GarmentTemplate) {
+    for p in &mut t.panels {
+        p.name.clear();
+    }
+    let resolved: Option<Vec<FabricProperties>> = t
+        .panels
+        .iter()
+        .map(|p| {
+            t.fabrics
+                .iter()
+                .find(|f| f.id == p.fabric)
+                .map(|f| f.properties.clone())
+        })
+        .collect();
+    if let Some(resolved) = resolved {
+        let mut canonical_fabrics = Vec::with_capacity(resolved.len());
+        for (idx, (p, properties)) in t.panels.iter_mut().zip(resolved).enumerate() {
+            let id = format!("panel_fabric_{idx}");
+            p.fabric = id.clone();
+            canonical_fabrics.push(Fabric {
+                id,
+                name: String::new(),
+                properties,
+            });
+        }
+        t.fabrics = canonical_fabrics;
+    }
+}
+
 pub fn same_physics(a: &GarmentTemplate, b: &GarmentTemplate) -> bool {
     let without_layout = |t: &GarmentTemplate| {
         // What is simulated is the garment in the sizes on show, not its grading.
@@ -1864,6 +1918,7 @@ pub fn same_physics(a: &GarmentTemplate, b: &GarmentTemplate) -> bool {
                 polygon.corner_treatments.clear();
             }
         }
+        canonicalize_nonphysical_panel_metadata(&mut t);
         serde_json::to_vec(&t).unwrap()
     };
     without_layout(a) == without_layout(b)
@@ -1901,6 +1956,14 @@ pub fn only_appearance_changed(a: &GarmentTemplate, b: &GarmentTemplate) -> bool
         && a.texture_offsets == b.texture_offsets
         && a.uv_layout == b.uv_layout
         && a.seam_strengths == b.seam_strengths
+        && a.fabrics
+            .iter()
+            .map(|f| (&f.id, &f.name, &f.properties))
+            .eq(b.fabrics.iter().map(|f| (&f.id, &f.name, &f.properties)))
+        && a.panels
+            .iter()
+            .map(|p| (&p.name, &p.fabric))
+            .eq(b.panels.iter().map(|p| (&p.name, &p.fabric)))
     {
         return false;
     }
@@ -1924,6 +1987,7 @@ pub fn only_appearance_changed(a: &GarmentTemplate, b: &GarmentTemplate) -> bool
                 polygon.corner_treatments.clear();
             }
         }
+        canonicalize_nonphysical_panel_metadata(&mut t);
         serde_json::to_vec(&t).unwrap()
     };
     strip(a) == strip(b)
@@ -2709,6 +2773,40 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 points,
                 tangents,
                 closed: false,
+                group: None,
+            });
+            selected = Some(panel);
+        }
+        Command::InternalPolygon {
+            panel,
+            points,
+            tangents,
+        } => {
+            if points.len() < 3 {
+                return Err("An internal shape needs at least 3 points".into());
+            }
+            let tangents = if tangents.is_empty() {
+                vec![DVec2::ZERO; points.len()]
+            } else if tangents.len() != points.len() {
+                return Err("Internal shape tangents must match its points".into());
+            } else {
+                tangents
+            };
+            let p = template
+                .panels
+                .iter_mut()
+                .find(|p| p.id == panel)
+                .ok_or("Panel not found")?;
+            let poly = p
+                .polygon
+                .as_mut()
+                .ok_or("Internal shapes require a drafted panel")?;
+            let id = unused_id("shape", poly.paths()?.into_iter().map(|(name, _)| name));
+            poly.lines.push(crate::garment::domain::InternalLine {
+                id,
+                points,
+                tangents,
+                closed: true,
                 group: None,
             });
             selected = Some(panel);
@@ -3859,6 +3957,110 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 .iter()
                 .find(|p| p.fabric == fabric)
                 .map(|p| p.id.clone());
+        }
+        Command::PanelFabricAppearance { panels, appearance } => {
+            if panels.is_empty() {
+                return Err("Select at least one panel".into());
+            }
+            if let Some(a) = &appearance {
+                a.validate()?;
+            }
+            let mut target_panels: Vec<String> = Vec::new();
+            for id in &panels {
+                if !template.panels.iter().any(|p| p.id == *id) {
+                    return Err("Panel not found".into());
+                }
+                if !target_panels.contains(id) {
+                    target_panels.push(id.clone());
+                }
+            }
+            let mut distinct_fabrics: Vec<String> = Vec::new();
+            for id in &target_panels {
+                let fabric_id = template
+                    .panels
+                    .iter()
+                    .find(|p| p.id == *id)
+                    .unwrap()
+                    .fabric
+                    .clone();
+                if !distinct_fabrics.contains(&fabric_id) {
+                    distinct_fabrics.push(fabric_id);
+                }
+            }
+            for old_id in distinct_fabrics {
+                let original = template
+                    .fabrics
+                    .iter()
+                    .find(|f| f.id == old_id)
+                    .cloned()
+                    .ok_or("Fabric not found")?;
+                let all_users_selected = template
+                    .panels
+                    .iter()
+                    .filter(|p| p.fabric == old_id)
+                    .all(|p| target_panels.contains(&p.id));
+                let target_fabric_id = if all_users_selected {
+                    old_id
+                } else {
+                    let first_panel_name = target_panels
+                        .iter()
+                        .find_map(|id| {
+                            template
+                                .panels
+                                .iter()
+                                .find(|p| p.id == *id && p.fabric == old_id)
+                        })
+                        .map(|p| {
+                            if p.name.is_empty() {
+                                p.id.as_str()
+                            } else {
+                                p.name.as_str()
+                            }
+                        })
+                        .unwrap_or("Piece")
+                        .to_owned();
+                    let new_id = unused_id("fabric", template.fabrics.iter().map(|f| f.id.clone()));
+                    template.fabrics.push(Fabric {
+                        id: new_id.clone(),
+                        name: format!("{} ({})", original.name, first_panel_name),
+                        properties: original.properties,
+                    });
+                    for p in &mut template.panels {
+                        if p.fabric == old_id && target_panels.contains(&p.id) {
+                            p.fabric = new_id.clone();
+                        }
+                    }
+                    new_id
+                };
+                if let Some(a) = appearance.clone() {
+                    template.fabric_appearance.insert(target_fabric_id, a);
+                } else {
+                    template.fabric_appearance.remove(&target_fabric_id);
+                }
+            }
+            selected = target_panels.first().cloned();
+        }
+        Command::RenamePanel { panel, name } => {
+            let trimmed = name.trim();
+            if trimmed.is_empty() {
+                return Err("Piece name cannot be empty".into());
+            }
+            if trimmed.chars().count() > 80 {
+                return Err("Piece name must be 80 characters or fewer".into());
+            }
+            if trimmed.chars().any(|c| c.is_control()) {
+                return Err("Piece name contains control characters".into());
+            }
+            let p = template
+                .panels
+                .iter_mut()
+                .find(|p| p.id == panel)
+                .ok_or("Panel not found")?;
+            if p.name == trimmed {
+                return Err("Piece already has this name".into());
+            }
+            p.name = trimmed.to_owned();
+            selected = Some(panel);
         }
         Command::Fabric {
             panel,

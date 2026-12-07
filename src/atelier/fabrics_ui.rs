@@ -17,6 +17,7 @@ pub(super) struct FabricDraft {
     extension: [f64; 2],
     preset: Option<usize>,
     all_panels: bool,
+    this_piece_only: bool,
     pub(super) appearance: Option<fashioncraft::garment::appearance::FabricAppearance>,
     /// Texture sets found in the last folder or files picked, when there was more than one to
     /// choose from.
@@ -54,6 +55,7 @@ impl Atelier {
                     .iter()
                     .position(|p| p.properties() == fabric.properties),
                 all_panels: false,
+                this_piece_only: false,
                 appearance: self
                     .project
                     .template
@@ -91,26 +93,68 @@ impl Atelier {
                     .collect()
             })
             .unwrap_or_default();
-        let mut extras = AppearanceExtras {
-            texture_name,
-            pick_texture: false,
-            pick_map: None,
-            pick_set: None,
-            set_names,
-            chosen_set: None,
-            palette: Some(&mut self.project.color_palette),
-            eyedropper: self.authoring.eyedropper,
-            language: ui_lang,
+        let shared_count = self
+            .project
+            .template
+            .panels
+            .iter()
+            .filter(|p| p.fabric == fabric.id)
+            .count();
+        let mut target_panels: Vec<String> = self
+            .selected_panels()
+            .into_iter()
+            .filter(|id| {
+                self.project
+                    .template
+                    .panels
+                    .iter()
+                    .any(|p| &p.id == id && p.fabric == fabric.id)
+            })
+            .collect();
+        if target_panels.is_empty() {
+            target_panels.push(panel.id.clone());
+        }
+        let can_isolate = shared_count > 1 && target_panels.len() < shared_count;
+        let eyedropper_before = self.authoring.eyedropper;
+        let (
+            appearance_action,
+            pick_texture,
+            pick_map,
+            eyedropper,
+            pick_set,
+            chosen_set,
+            isolate_piece,
+        ) = {
+            let draft = self.authoring.fabric_draft.as_mut().unwrap();
+            let mut extras = AppearanceExtras {
+                texture_name,
+                pick_texture: false,
+                pick_map: None,
+                pick_set: None,
+                set_names,
+                chosen_set: None,
+                palette: Some(&mut self.project.color_palette),
+                eyedropper: eyedropper_before,
+                language: ui_lang,
+                shared_count,
+                this_piece_only: can_isolate.then_some(&mut draft.this_piece_only),
+            };
+            let action = appearance_controls(
+                ui,
+                &mut draft.appearance,
+                &mut appearance_targets,
+                &mut extras,
+            );
+            let flags = (
+                extras.pick_texture,
+                extras.pick_map,
+                extras.eyedropper,
+                extras.pick_set,
+                extras.chosen_set,
+            );
+            let isolate = extras.this_piece_only.as_deref().copied().unwrap_or(false);
+            (action, flags.0, flags.1, flags.2, flags.3, flags.4, isolate)
         };
-        let appearance_action = appearance_controls(
-            ui,
-            &mut self.authoring.fabric_draft.as_mut().unwrap().appearance,
-            &mut appearance_targets,
-            &mut extras,
-        );
-        let (pick_texture, pick_map, eyedropper) =
-            (extras.pick_texture, extras.pick_map, extras.eyedropper);
-        let (pick_set, chosen_set) = (extras.pick_set, extras.chosen_set);
         if eyedropper != self.authoring.eyedropper {
             if eyedropper {
                 self.clear_3d_modal_tools();
@@ -148,11 +192,20 @@ impl Atelier {
         }
         if let Some(appearance) = appearance_action {
             let fabric = fabric.id.clone();
-            if self.project.template.fabric_appearance.get(&fabric) == appearance.as_ref() {
+            if !isolate_piece
+                && self.project.template.fabric_appearance.get(&fabric) == appearance.as_ref()
+            {
                 self.status = i18n::tr(ui_lang, "Fabric appearance is unchanged").into();
                 return;
             }
-            self.edit(Command::FabricAppearance { fabric, appearance });
+            if isolate_piece {
+                self.edit(Command::PanelFabricAppearance {
+                    panels: target_panels,
+                    appearance,
+                });
+            } else {
+                self.edit(Command::FabricAppearance { fabric, appearance });
+            }
             return;
         }
         let panel_mass: f64 = self
@@ -562,6 +615,10 @@ struct AppearanceExtras<'a> {
     eyedropper: bool,
     /// Interface language of the labels.
     language: super::i18n::Language,
+    /// Number of pieces currently sharing this fabric.
+    shared_count: usize,
+    /// Optional checkbox toggle to clone the shared fabric for the selected piece(s) only.
+    this_piece_only: Option<&'a mut bool>,
 }
 
 /// What the Texture set button does, and why `.sbsar` files are not on the list.
@@ -864,6 +921,21 @@ fn appearance_controls(
                     _ => {}
                 }
             }
+        }
+    }
+    if extras.shared_count > 1 {
+        ui.small(tr("Shared by {} pieces").replace("{}", &extras.shared_count.to_string()));
+        if let Some(only) = extras.this_piece_only.as_deref_mut() {
+            let checkbox = ui.checkbox(only, tr("This piece only")).on_hover_text(tr(
+                "Clone this fabric for the selected piece so other pieces keep their current look",
+            ));
+            #[cfg(test)]
+            super::authoring_smoke::widget_harness::named(
+                ui,
+                &checkbox,
+                "appearance.this_piece_only",
+            );
+            targets.push(("appearance.this_piece_only", checkbox.rect));
         }
     }
     let apply = ui.button(tr("Apply appearance"));

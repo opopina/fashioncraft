@@ -4743,6 +4743,32 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         "Click on a piece in 2D to place buttonholes" => "在 2D 裁片上单击放置扣眼",
         "Connect buttons to matching buttonholes for simulation" => "将纽扣与对应扣眼扣合用于模拟",
         "Attach a zipper trim along sewn boundaries" => "沿已缝合边界添加拉链辅料",
+        "Export: {}" => "导出：{}",
+        "Notch position must be inside the boundary" => "剪口位置必须位于边界内部",
+        "Rotate mode · simulation paused · moved pieces keep their drape" => {
+            "旋转模式 · 模拟已暂停 · 移动的裁片保持原有垂坠"
+        }
+        "Close shape" => "闭合形状",
+        "Shared by {} pieces" => "由 {} 个裁片共享",
+        "This piece only" => "仅此裁片",
+        "Clone this fabric for the selected piece so other pieces keep their current look" => {
+            "为所选裁片复制此面料，使其他裁片保持当前外观"
+        }
+        "Rename…" => "重命名…",
+        "Rename piece" => "重命名裁片",
+        "Internal shape created · Cut as a hole or sew in the inspector" => {
+            "内部形状已创建 · 可在属性面板中剪出为孔或进行缝合"
+        }
+        "An internal shape needs at least 3 points" => "内部形状至少需要 3 个点",
+        "Internal shape tangents must match its points" => "内部形状的切线数量必须与点数一致",
+        "Internal shapes require a drafted panel" => "内部形状需要绘制的裁片",
+        "Select at least one panel" => "请至少选择一个裁片",
+        "Panel not found" => "未找到裁片",
+        "Fabric not found" => "未找到面料",
+        "Piece name cannot be empty" => "裁片名称不能为空",
+        "Piece name must be 80 characters or fewer" => "裁片名称不能超过 80 个字符",
+        "Piece name contains control characters" => "裁片名称包含控制字符",
+        "Piece already has this name" => "裁片已使用此名称",
         _ => return None,
     })
 }
@@ -4905,6 +4931,10 @@ pub(super) const STATUS_TEMPLATES: &[(&str, &str)] = &[
     (
         "Exported {} with the take as an animation",
         "已导出 {}（含录制的动画）",
+    ),
+    (
+        "Patterns at 1:1 saved: 1 pages in {}",
+        "1:1 纸样已保存：1 页，位于 {}",
     ),
 ];
 

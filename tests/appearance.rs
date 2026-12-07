@@ -225,3 +225,143 @@ fn look_thickness_is_bounded_and_absent_by_default() {
     let text = serde_json::to_string(&FabricAppearance::default()).unwrap();
     assert!(!text.contains("render_thickness"));
 }
+
+#[test]
+fn panel_fabric_appearance_isolates_one_piece_without_resetting_drape() {
+    let source = GarmentTemplate::two_panel_demo();
+    assert_eq!(source.panels.len(), 2);
+    assert_eq!(source.panels[0].fabric, source.panels[1].fabric);
+    assert!(!authoring::only_appearance_changed(&source, &source));
+
+    let shared_id = source.panels[0].fabric.clone();
+    let shared_props = source.fabrics[0].properties.clone();
+    let compiled_before = source.compile().unwrap();
+    let before_bytes = serde_json::to_vec(&source).unwrap();
+
+    let red = FabricAppearance {
+        color_srgb: [210, 40, 60],
+        roughness: 0.35,
+        ..Default::default()
+    };
+    let edit = authoring::apply(
+        &source,
+        Command::PanelFabricAppearance {
+            panels: vec![source.panels[0].id.clone()],
+            appearance: Some(red.clone()),
+        },
+    )
+    .unwrap();
+
+    // Physics and compiled mesh stay identical; drape is preserved.
+    assert!(!edit.reset_simulation);
+    assert!(authoring::same_physics(&source, &edit.template));
+    assert!(authoring::only_appearance_changed(&source, &edit.template));
+    assert!(!authoring::only_appearance_changed(
+        &edit.template,
+        &edit.template
+    ));
+    assert_eq!(edit.garment.mesh.uv, compiled_before.mesh.uv);
+    assert_eq!(edit.garment.mesh.masses, compiled_before.mesh.masses);
+    assert_eq!(
+        edit.garment.initial_state.x,
+        compiled_before.initial_state.x
+    );
+
+    // Panel 0 gets a cloned fabric with identical FabricProperties and isolated optics;
+    // panel 1 keeps the original shared fabric untouched.
+    let cloned_id = &edit.template.panels[0].fabric;
+    assert_ne!(cloned_id, &shared_id);
+    assert_eq!(edit.template.panels[1].fabric, shared_id);
+    let cloned_fabric = edit
+        .template
+        .fabrics
+        .iter()
+        .find(|f| &f.id == cloned_id)
+        .unwrap();
+    assert_eq!(cloned_fabric.properties, shared_props);
+    assert_eq!(edit.template.fabric_appearance.get(cloned_id), Some(&red));
+    assert_eq!(edit.template.fabric_appearance.get(&shared_id), None);
+
+    // appearance::bind reflects the isolated look directly against the retained compiled garment.
+    let bound = appearance::bind(&edit.template, &compiled_before);
+    assert_eq!(bound[compiled_before.panels[0].material], Some(red.clone()));
+    assert_eq!(bound[compiled_before.panels[1].material], None);
+
+    // 1-step undo restores the original shared fabric and bytes exactly.
+    let mut history = authoring::History::default();
+    history.record(source.clone());
+    let undone = history.restore(&edit.template, false).unwrap();
+    assert_eq!(serde_json::to_vec(&undone.template).unwrap(), before_bytes);
+
+    // Targeting all panels sharing the fabric updates it in place without cloning.
+    let all_edit = authoring::apply(
+        &source,
+        Command::PanelFabricAppearance {
+            panels: source.panels.iter().map(|p| p.id.clone()).collect(),
+            appearance: Some(red.clone()),
+        },
+    )
+    .unwrap();
+    assert_eq!(all_edit.template.fabrics.len(), source.fabrics.len());
+    assert_eq!(all_edit.template.panels[0].fabric, shared_id);
+    assert_eq!(all_edit.template.panels[1].fabric, shared_id);
+    assert_eq!(
+        all_edit.template.fabric_appearance.get(&shared_id),
+        Some(&red)
+    );
+
+    // Validation rejects empty panels, missing panels, and invalid appearance.
+    assert!(
+        authoring::apply(
+            &source,
+            Command::PanelFabricAppearance {
+                panels: vec![],
+                appearance: Some(red.clone()),
+            },
+        )
+        .is_err()
+    );
+    assert!(
+        authoring::apply(
+            &source,
+            Command::PanelFabricAppearance {
+                panels: vec!["missing_panel".into()],
+                appearance: Some(red),
+            },
+        )
+        .is_err()
+    );
+    assert!(
+        authoring::apply(
+            &source,
+            Command::PanelFabricAppearance {
+                panels: vec![source.panels[0].id.clone()],
+                appearance: Some(FabricAppearance {
+                    roughness: f64::NAN,
+                    ..Default::default()
+                }),
+            },
+        )
+        .is_err()
+    );
+
+    // Changing actual mechanical FabricProperties still invalidates physics/drape.
+    let mut heavier = shared_props;
+    heavier.density *= 2.0;
+    let mech_edit = authoring::apply(
+        &source,
+        Command::Fabric {
+            panel: source.panels[0].id.clone(),
+            name: "Heavier".into(),
+            properties: heavier,
+            all_panels: false,
+        },
+    )
+    .unwrap();
+    assert!(mech_edit.reset_simulation);
+    assert!(!authoring::same_physics(&source, &mech_edit.template));
+    assert!(!authoring::only_appearance_changed(
+        &source,
+        &mech_edit.template
+    ));
+}

@@ -202,6 +202,13 @@ impl AuthoringUi {
         self.board.clear_preview();
         self.draft.clear();
         self.tangents.clear();
+        self.ends.clear();
+        self.ends_t.clear();
+        self.edge = None;
+        self.anchor = None;
+        self.selection.seam = None;
+        self.hover = Default::default();
+        self.error = None;
         self.replace = true;
         self.board.center = DVec2::splat(0.5);
         self.board.scale = 400.;
@@ -1672,7 +1679,11 @@ impl Atelier {
             self.status = if tool == Tool::Inspect {
                 "Simulation paused · paint problem faces, then Export report"
             } else if tool == Tool::Place {
-                "Move mode · simulation paused · moved pieces keep their drape"
+                if rotate {
+                    "Rotate mode · simulation paused · moved pieces keep their drape"
+                } else {
+                    "Move mode · simulation paused · moved pieces keep their drape"
+                }
             } else {
                 "Edit mode · simulation paused"
             }
@@ -1760,6 +1771,7 @@ impl Atelier {
             {
                 self.authoring.draft.pop();
                 self.authoring.tangents.pop();
+                self.authoring.error = None;
             } else {
                 self.undo_edit(false);
             }
@@ -1845,7 +1857,10 @@ impl Atelier {
             self.sewing_controls(ui);
         }
         if let Some(error) = &self.authoring.error {
-            ui.colored_label(ui.visuals().error_fg_color, error);
+            ui.colored_label(
+                ui.visuals().error_fg_color,
+                i18n::status(ui_lang, error).as_ref(),
+            );
         }
         self.edge_properties(ui);
         self.dart_properties(ui);
@@ -1868,9 +1883,56 @@ impl Atelier {
             self.sewing_audit_controls(ui);
             return;
         };
-        super::workspace::prop_row(ui, i18n::tr(ui_lang, "Name"), |ui| {
-            ui.label(&panel.name);
-        });
+        let rename_id = ui.make_persistent_id(("piece-name-edit", &panel.id));
+        let rename_draft_id = egui::Id::new("piece-name-draft");
+        let mut name_draft = ui
+            .data(|d| d.get_temp::<(String, String)>(rename_draft_id))
+            .filter(|(id, _)| id == &panel.id)
+            .map(|(_, draft)| draft)
+            .unwrap_or_else(|| panel.name.clone());
+        let mut commit_rename: Option<String> = None;
+        let name_response = super::workspace::prop_row(ui, i18n::tr(ui_lang, "Name"), |ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut name_draft)
+                    .id(rename_id)
+                    .char_limit(80)
+                    .desired_width(f32::INFINITY),
+            )
+        })
+        .inner;
+        let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
+        let cancelled = (name_response.has_focus() || name_response.lost_focus()) && escape;
+        if cancelled {
+            name_draft = panel.name.clone();
+            if name_response.has_focus() {
+                name_response.surrender_focus();
+            }
+        } else {
+            let enter = (name_response.lost_focus() || name_response.has_focus())
+                && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if name_response.lost_focus() || enter {
+                let trimmed = name_draft.trim();
+                if !trimmed.is_empty() && trimmed != panel.name {
+                    commit_rename = Some(trimmed.to_owned());
+                } else {
+                    name_draft = panel.name.clone();
+                }
+                if enter && name_response.has_focus() {
+                    name_response.surrender_focus();
+                }
+            }
+        }
+        if name_response.has_focus() {
+            ui.data_mut(|d| d.insert_temp(rename_draft_id, (panel.id.clone(), name_draft)));
+        } else {
+            ui.data_mut(|d| d.remove::<(String, String)>(rename_draft_id));
+        }
+        if let Some(new_name) = commit_rename {
+            self.edit(Command::RenamePanel {
+                panel: panel.id.clone(),
+                name: new_name,
+            });
+        }
         if let Some(fabric) = self
             .project
             .template

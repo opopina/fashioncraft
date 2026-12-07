@@ -340,3 +340,169 @@ fn closed_flag_is_omitted_for_open_lines() {
     let back: InternalLine = serde_json::from_str(&text).unwrap();
     assert!(!back.closed);
 }
+
+#[test]
+fn internal_polygon_creates_closed_shape_validates_and_undoes() {
+    let t = square(1.0);
+    let id = t.panels[0].id.clone();
+    let before = serde_json::to_vec(&t).unwrap();
+
+    // Closed triangle with empty tangents normalized to sharp corners.
+    let tri_edit = authoring::apply(
+        &t,
+        Command::InternalPolygon {
+            panel: id.clone(),
+            points: vec![
+                DVec2::new(0.2, 0.2),
+                DVec2::new(0.5, 0.2),
+                DVec2::new(0.35, 0.45),
+            ],
+            tangents: vec![],
+        },
+    )
+    .unwrap();
+    let tri_poly = tri_edit.template.panels[0].polygon.as_ref().unwrap();
+    assert_eq!(tri_poly.lines.len(), 1);
+    let tri = &tri_poly.lines[0];
+    assert!(tri.closed, "InternalPolygon must create a closed loop");
+    assert!(tri.id.starts_with("shape"), "unexpected id: {}", tri.id);
+    assert_eq!(tri.tangents, vec![DVec2::ZERO; 3]);
+    assert!(
+        tri_poly
+            .paths()
+            .unwrap()
+            .iter()
+            .any(|(name, pts)| name == &tri.id && pts.first() == pts.last()),
+        "closed internal polygon must appear as a closed selectable path"
+    );
+    assert!(
+        tri_edit.garment.panels[0].boundaries.contains_key(&tri.id),
+        "closed internal polygon must compile into a named boundary"
+    );
+
+    // Closed quad added beside the triangle gets a unique shape ID and can be sewn.
+    let quad_edit = authoring::apply(
+        &tri_edit.template,
+        Command::InternalPolygon {
+            panel: id.clone(),
+            points: vec![
+                DVec2::new(0.6, 0.6),
+                DVec2::new(0.8, 0.6),
+                DVec2::new(0.8, 0.8),
+                DVec2::new(0.6, 0.8),
+            ],
+            tangents: vec![DVec2::ZERO; 4],
+        },
+    )
+    .unwrap();
+    let quad_poly = quad_edit.template.panels[0].polygon.as_ref().unwrap();
+    assert_eq!(quad_poly.lines.len(), 2);
+    let quad_id = quad_poly.lines[1].id.clone();
+    assert!(quad_poly.lines[1].closed);
+    assert_ne!(quad_id, tri.id);
+
+    // Sewing onto the closed internal shape's boundary path compiles cleanly.
+    let with_second = authoring::apply(
+        &quad_edit.template,
+        Command::Primitive {
+            kind: Primitive::Rectangle,
+            size: DVec2::new(0.2, 0.2),
+            sweep_degrees: 180.,
+            origin: DVec2::new(1.2, 0.),
+            meshing: MeshingSettings {
+                target_edge_m: 0.05,
+                ..Default::default()
+            },
+            fabric: "woven-reference".into(),
+            replace: false,
+        },
+    )
+    .unwrap();
+    let second_id = with_second.template.panels[1].id.clone();
+    let sewn = authoring::apply(
+        &with_second.template,
+        Command::Sew {
+            a: fashioncraft::garment::seam::BoundaryRef {
+                reversed: false,
+                panel: id.clone(),
+                edge: Some(quad_id.clone()),
+                side: fashioncraft::garment::seam::Side::Top,
+                range: [0., 1.],
+            },
+            b: fashioncraft::garment::seam::BoundaryRef {
+                reversed: false,
+                panel: second_id,
+                edge: Some("edge_1".into()),
+                side: fashioncraft::garment::seam::Side::Top,
+                range: [0., 1.],
+            },
+            reverse: false,
+            ease: true,
+        },
+    )
+    .unwrap();
+    assert_eq!(sewn.garment.seams.len(), 1);
+
+    // Rejects < 3 points, mismatched tangents, self-intersection, and outside/touching outline.
+    for bad in [
+        Command::InternalPolygon {
+            panel: id.clone(),
+            points: vec![DVec2::new(0.2, 0.2), DVec2::new(0.4, 0.2)],
+            tangents: vec![],
+        },
+        Command::InternalPolygon {
+            panel: id.clone(),
+            points: vec![
+                DVec2::new(0.2, 0.2),
+                DVec2::new(0.5, 0.2),
+                DVec2::new(0.35, 0.45),
+            ],
+            tangents: vec![DVec2::ZERO; 2],
+        },
+        // Bowtie self-intersection.
+        Command::InternalPolygon {
+            panel: id.clone(),
+            points: vec![
+                DVec2::new(0.2, 0.2),
+                DVec2::new(0.5, 0.5),
+                DVec2::new(0.5, 0.2),
+                DVec2::new(0.2, 0.5),
+            ],
+            tangents: vec![],
+        },
+        // Extends outside the 1x1 outline.
+        Command::InternalPolygon {
+            panel: id.clone(),
+            points: vec![
+                DVec2::new(0.8, 0.2),
+                DVec2::new(1.2, 0.2),
+                DVec2::new(0.9, 0.5),
+            ],
+            tangents: vec![],
+        },
+        // Touches the outer outline at x = 0.
+        Command::InternalPolygon {
+            panel: id.clone(),
+            points: vec![
+                DVec2::new(0.0, 0.2),
+                DVec2::new(0.3, 0.2),
+                DVec2::new(0.2, 0.5),
+            ],
+            tangents: vec![],
+        },
+    ] {
+        assert!(authoring::apply(&t, bad).is_err());
+    }
+    assert_eq!(serde_json::to_vec(&t).unwrap(), before);
+
+    // 1-step undo/redo restores exact document state.
+    let mut history = authoring::History::default();
+    history.record(t.clone());
+    let undone = history.restore(&tri_edit.template, false).unwrap();
+    assert_eq!(serde_json::to_vec(&undone.template).unwrap(), before);
+    let redone = history.restore(&undone.template, true).unwrap();
+    assert_eq!(
+        serde_json::to_vec(&redone.template).unwrap(),
+        serde_json::to_vec(&tri_edit.template).unwrap()
+    );
+}

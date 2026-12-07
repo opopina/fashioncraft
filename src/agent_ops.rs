@@ -898,18 +898,14 @@ fn piece_edit(template: &GarmentTemplate, args: &Value) -> Result<Plan, String> 
     let operation = text(args, "operation")?;
     Ok(match operation {
         "rename" => {
-            let name = text(args, "name")?.to_owned();
-            let mut t = template.clone();
-            if let Some(p) = t.panels.iter_mut().find(|p| p.id == id) {
-                p.name = name.clone();
-            }
-            Plan {
-                command: Command::RunScript {
-                    template: Box::new(t),
+            let name = text(args, "name")?.trim().to_owned();
+            Plan::new(
+                Command::RenamePanel {
+                    panel: id.clone(),
+                    name: name.clone(),
                 },
-                done: format!("Renamed {id} to '{name}'"),
-                history_name: Some("Rename piece"),
-            }
+                format!("Renamed {id} to '{name}'"),
+            )
         }
         "duplicate" => Plan::new(
             Command::Duplicate { panel: id.clone() },

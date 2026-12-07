@@ -544,3 +544,66 @@ fn numeric_anchor_moves_are_exact_and_atomic() {
     );
     assert_eq!(bytes, serde_json::to_vec(&start).unwrap());
 }
+
+#[test]
+fn rename_panel_preserves_physics_validates_and_undoes() {
+    let start = presets::basic(GarmentKind::Tshirt, 0);
+    let id = start.panels[0].id.clone();
+    let old_name = start.panels[0].name.clone();
+    let before = serde_json::to_vec(&start).unwrap();
+    assert!(!authoring::only_appearance_changed(&start, &start));
+
+    let edit = authoring::apply(
+        &start,
+        Command::RenamePanel {
+            panel: id.clone(),
+            name: "  Front Bodice  ".into(),
+        },
+    )
+    .unwrap();
+    assert_eq!(edit.template.panels[0].id, id);
+    assert_eq!(edit.template.panels[0].name, "Front Bodice");
+    assert_eq!(edit.template.seams.len(), start.seams.len());
+    assert!(!edit.reset_simulation);
+    assert!(authoring::same_physics(&start, &edit.template));
+    assert!(authoring::only_appearance_changed(&start, &edit.template));
+    assert!(!authoring::only_appearance_changed(
+        &edit.template,
+        &edit.template
+    ));
+
+    // Rejects empty, >80 chars, control chars, unknown panel, and no-op rename.
+    for bad in [
+        Command::RenamePanel {
+            panel: id.clone(),
+            name: "   ".into(),
+        },
+        Command::RenamePanel {
+            panel: id.clone(),
+            name: "x".repeat(81),
+        },
+        Command::RenamePanel {
+            panel: id.clone(),
+            name: "Front\nBodice".into(),
+        },
+        Command::RenamePanel {
+            panel: "missing_panel".into(),
+            name: "Collar".into(),
+        },
+        Command::RenamePanel {
+            panel: id.clone(),
+            name: old_name,
+        },
+    ] {
+        assert!(authoring::apply(&start, bad).is_err());
+    }
+    assert_eq!(serde_json::to_vec(&start).unwrap(), before);
+
+    // 1-step undo/redo.
+    let mut history = History::default();
+    history.record(start.clone());
+    let undone = history.restore(&edit.template, false).unwrap();
+    assert_eq!(serde_json::to_vec(&undone.template).unwrap(), before);
+    let redone = history.restore(&undone.template, true).unwrap();
+    assert_eq!(redone.template.panels[0].name, "Front Bodice");
+}

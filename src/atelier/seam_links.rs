@@ -46,7 +46,7 @@ impl Atelier {
         .ok()
     }
     pub(super) fn paint_seam_links(&self, painter: &egui::Painter, rect: egui::Rect, in_3d: bool) {
-        if !in_3d && self.authoring.replace {
+        if self.authoring.replace {
             return;
         }
         let matrix = self.camera.matrix(rect.width() / rect.height());

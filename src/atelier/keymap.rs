@@ -116,6 +116,11 @@ pub(super) fn label(map: KeymapName, command: CommandId) -> Option<String> {
         .iter()
         .find(|b| b.command == command)
         .map(|b| format!("{}{}", b.mods.prefix(), b.key.name()))
+        .or_else(|| match command {
+            C::ToolMove => Some("G".into()),
+            C::ToolRotate => Some("R".into()),
+            _ => None,
+        })
 }
 
 /// The active key string for `command` in `map`, falling back to its shared descriptor shortcut.
@@ -321,6 +326,14 @@ mod tests {
             Some("K")
         );
         assert_eq!(label(KeymapName::Classic, C::FreezePieces), None);
+        assert_eq!(
+            label(KeymapName::Compatible, C::ToolMove).as_deref(),
+            Some("G")
+        );
+        assert_eq!(
+            label(KeymapName::Compatible, C::ToolRotate).as_deref(),
+            Some("R")
+        );
         // The compatible map is the default for new preferences.
         assert_eq!(KeymapName::default(), KeymapName::Compatible);
     }

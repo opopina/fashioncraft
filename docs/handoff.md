@@ -1,5 +1,21 @@
 # Repository handoff
 
+## v0.2.7 community polish pack and tailoring stabilization — 7 December 2026
+
+Follow-up integration on `feature/v0.2.7-unified` (from `cf05d92`) combining community usability fixes, first-run OS locale detection, and tailored outerwear stabilization:
+
+- **2D authoring & workspace community fixes:**
+  - `#45` — internal polygon closing and double-click finish on the 2D pattern board.
+  - `#43` — per-piece shared fabric appearance isolation (cloning the shared fabric entry for selected pieces without resetting the active 3D drape).
+  - `#47` — piece renaming in place without resetting the active drape or physics state.
+- **First-run OS locale default (`PR #40`, contributed by `yuCheng-ai` / `sxding`, review-hardened):**
+  - When no `preferences.json` exists yet (`ErrorKind::NotFound`) and no smoke/drag/perf/authoring test, scripted demo (`demo::window_size()`), or Assistant evaluation (`FASHIONCRAFT_ASSISTANT_EVAL`) is running, `settings::load_for_startup` infers the initial UI language from the host OS locale via `Language::system_default(workspace::has_chinese_font())` with zero new crate dependencies; `Preferences::default()` and saved preferences remain unchanged.
+  - **POSIX / macOS precedence:** `LC_ALL` / `LC_MESSAGES` `C`/`POSIX`/`C.*` force `English` and ignore `LANGUAGE`; non-C `LC_ALL` takes priority (with `LANGUAGE` fallback), otherwise colon-separated `LANGUAGE` precedes `LC_MESSAGES`; on macOS, `CFLocaleCopyPreferredLanguages` (`CoreFoundation`, 128-byte UTF-8 buffer with RAII `CFRelease` guard) precedes shell `LANG` while staying overridden by `LC_ALL`/`LANGUAGE`/`LC_MESSAGES`.
+  - **Windows & Chinese script policy:** `GetUserDefaultUILanguage` inspects both primary and sublanguage IDs so only Simplified Chinese (`zh`, `zh-CN`, `zh-SG`, `zh-Hans`, Windows sublangs `0x00`/`0x02`/`0x04`) selects `Language::Chinese` (and only when `NotoSansSC-Regular.otf` is present on disk); Traditional Chinese (`zh-Hant`/`zh-TW`/`zh-HK`/`zh-MO`) and unsupported display languages (`und`) fall back to the next preferred language or `English` instead of adopting the regional format locale; `GetUserDefaultLocaleName` runs only when `ui_lang == 0` with explicit slice bounds checking.
+- **Minor i18n polish:** localized quick-export status (`Export: {}`), added singular 1-page Spanish status template (`Patterns at 1:1 saved: 1 pages in {}`), and added Spanish entries for notch-boundary and rotate-mode status messages.
+- **Tailoring stabilization:** stabilized `blazer` front hem, welt pocket, and lapel drape and refined `Man · medium` `trench` fit.
+- **Verification:** Passed `cargo fmt --check`, `clippy -D warnings` (`--features desktop` and `--no-default-features`), strict i18n check (`3367 / 3367` Spanish and Chinese entries, `0` fallback), and CPU test suites (`-j 2`, `--test-threads=2`: `222` `--no-default-features` lib tests, `905` desktop bin/lib tests, and `100` integration and tailoring physics tests).
+
 ## v0.2.7 unified integration (`feature/v0.2.7-unified`) — 3 December 2026
 
 From `c887aff`, merging in order `85ed854` (updater, fast-forward), `63461ec` (2D workshop),

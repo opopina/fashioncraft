@@ -209,11 +209,16 @@ impl Atelier {
                         i18n::tr(ui_lang, "Matched notches added"),
                         walked_m * 1000.,
                         i18n::tr(ui_lang, "Ctrl+Z to undo")
+                            .replace("Ctrl+Z", &super::super::keymap::shown("Cmd+Z"))
                     );
+                } else if let Some(err) = self.authoring.error.as_deref() {
+                    self.authoring.seam_walk.note =
+                        Some(i18n::tr_any(self.prefs.language, err).to_owned());
                 }
             }
             Err(err) => {
-                self.authoring.seam_walk.note = Some(err);
+                self.authoring.seam_walk.note =
+                    Some(i18n::tr_any(self.prefs.language, &err).to_owned());
             }
         }
     }

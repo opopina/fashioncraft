@@ -717,17 +717,25 @@ extension); nothing was taken from any program's code or data.
   the lapels' folded gorges instead of creasing into a hairpin at the stand's corners. A 3 cm
   stand and a 4 cm fall (scaled) with a `roll-line` folded at 330° (strength 5) that stops 1 cm
   inside the wings (3 mm left sliver triangles at the wings that stretched 55–70 %), its free
-  edge reaching 5 % of the seam's length past each wing's top. It starts as an upright ring round the neck
-  above the highest point of the shell and the lapels, clear of the avatar and the sleeves by
-  12 mm, as a polo collar does, so its seam starts far open at the notches (388 mm on the
-  trench coat) and closes as it drapes.
+  edge reaching 5 % of the seam's length past each wing's top. It starts on simulation layer 3
+  (outside the over front on layer 2, flush with its lapel on layer 3, so the closing right
+  shoulder seam does not trap the collar's right wing under the over front against the trapezius)
+  as an upright ring round the neck above the highest point of the shell and the lapels, clear of
+  the avatar and the sleeves by 12 mm, as a polo collar does, so its seam starts far open at the
+  notches (388 mm on the trench coat) and closes as it drapes. On broad-necked avatars (e.g.
+  adult male builds) the jacket block's neckline is widened from the avatar's neck half-width
+  plus 1.5 cm (scaled), keeping the shoulder seam at least 5.5 cm wide, so the collar and
+  shoulders do not pinch the neck.
 - **Welt pockets** (`pockets: welt`): `welt-right` and `welt-left`, 14 × 2.2 cm (scaled), cut in
   their front's frame 2 cm over the hip (at least 7 cm over the hem), 3 cm in from the side seam
   and 4 cm clear of the buttons and the over front's edge (a welt 6 mm from that edge held it,
   and the buttons by it, off the under front). Each starts 8 mm outside its front on its wrap made
   that much larger and a simulation layer above it, is stitched along its ends and bottom to an
-  internal line on the front (`welt-*-stitch`, exactly as long), and tacked down at three points
-  along its top.
+  internal line on the front (`welt-*-stitch`, exactly as long), and is meshed near its own
+  height (18 mm, one row of triangles with no interior vertices) with its top edge left open like
+  a patch pocket (meshed at 7 mm with three top tacks, fine interior vertices fought OGC
+  self-contact against the coarser front and rolled hip-length blazer fronts upward toward the
+  chest).
 - **Belt** (`belt: true`): 4.8 cm (scaled) wide and as long as the closed shell is round at its
   middle line (the back's and the fronts' half widths there, twice: the coat has no waist
   shaping, 107.5 cm on the 1.75 m mannequin) plus 2π × the 1.2 cm layer gap for the over front

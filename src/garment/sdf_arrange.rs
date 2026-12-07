@@ -1296,19 +1296,8 @@ impl ExcludedPairs {
                 by_min[lo].push(hi_u32);
             }
         };
-        for seam in &garment.seams {
-            for sample in &seam.samples {
-                for &(a, wa) in &sample.point.terms {
-                    for &(b, wb) in &sample.point.terms {
-                        if wa * wb < 0.0 {
-                            push_pair(a, b);
-                        }
-                    }
-                }
-            }
-            for [a, b] in seam.contact_exclusions() {
-                push_pair(a, b);
-            }
+        for [a, b] in garment.seam_contact_exclusions() {
+            push_pair(a, b);
         }
         for row in &mut by_min {
             row.sort_unstable();

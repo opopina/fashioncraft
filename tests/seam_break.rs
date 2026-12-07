@@ -80,6 +80,7 @@ fn run(template: &GarmentTemplate, steps: usize) -> Run {
         iterations: 16,
         damping: 3.,
         gravity: DVec3::ZERO,
+        weld_seams: !t.seam_strengths.is_empty(),
         ..Default::default()
     };
     let mut breaker = SeamBreaker::default();

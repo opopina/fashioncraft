@@ -55,7 +55,10 @@ pub struct VbdSettings {
     /// Topologically merge closed seams into shared degrees of freedom once their boundaries
     /// meet, eliminating the elastic penalty-spring gap under tension while keeping each
     /// triangle's independent 2D material rest geometry.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(
+        default = "default_weld_seams",
+        skip_serializing_if = "is_default_weld_seams"
+    )]
     pub weld_seams: bool,
 }
 /// Most parts a step is split into by default: at 1/60 s with the 3 mm contact distance,
@@ -67,10 +70,12 @@ pub const CAPPED_MAX_SUBSTEPS: usize = 4;
 /// Friction of the editor's new documents: a typical value for cotton on skin and on cotton.
 /// [`VbdSettings::default`] keeps none, as the solvers' fixtures and probes expect.
 pub const EDITOR_FRICTION: f64 = 0.3;
-/// Seam-welding policy of the editor's new documents: merge closed seams into shared DOFs so
-/// draped seams hold zero gap under tension. [`VbdSettings::default`] keeps `false`, as
-/// historical solver fixtures and penalty-based seam-break tests expect.
-pub const EDITOR_WELD_SEAMS: bool = true;
+fn default_weld_seams() -> bool {
+    true
+}
+fn is_default_weld_seams(v: &bool) -> bool {
+    *v
+}
 fn default_max_substeps() -> usize {
     DEFAULT_MAX_SUBSTEPS
 }
@@ -256,7 +261,7 @@ impl Default for VbdSettings {
             wind: None,
             floor: None,
             max_substeps: DEFAULT_MAX_SUBSTEPS,
-            weld_seams: false,
+            weld_seams: true,
         }
     }
 }
@@ -455,6 +460,7 @@ pub struct VbdSolver {
     pub(crate) weld_step_counter: u64,
     pub(crate) weld_retry_after: Vec<u64>,
     pub(crate) alm_override: bool,
+    pub(crate) alm_blocked_seams: BTreeSet<String>,
     pub(crate) weld_close_steps: Vec<u32>,
     pub(crate) weld_last_gap: Vec<f64>,
 }
@@ -557,6 +563,7 @@ impl VbdSolver {
         self.garment = garment;
         self.welded = None;
         self.weld_retry_after.clear();
+        self.alm_blocked_seams.clear();
         self.weld_close_steps.clear();
         self.weld_last_gap.clear();
         for s in &mut self.stitches {
@@ -592,17 +599,10 @@ impl VbdSolver {
             x.extend_from_slice(&a.vertices);
             faces.extend(a.triangles.iter().map(|t| t.map(|i| i + n)));
         }
-        let mut excluded = BTreeSet::new();
+        let excluded = garment.seam_contact_exclusions();
         let mut stitches = Vec::new();
         for (seam_index, seam) in garment.seams.iter().enumerate() {
             for sample in &seam.samples {
-                for (a, wa) in &sample.point.terms {
-                    for (b, wb) in &sample.point.terms {
-                        if wa * wb < 0.0 {
-                            excluded.insert([(*a).min(*b), (*a).max(*b)]);
-                        }
-                    }
-                }
                 stitches.push(Stitch {
                     seam_index,
                     terms: sample.point.terms.clone(),
@@ -611,8 +611,6 @@ impl VbdSolver {
                 });
             }
         }
-        // Torn stretches keep their sides out of each other's contacts, as when sewn.
-        excluded.extend(garment.seams.iter().flat_map(|s| s.contact_exclusions()));
         let mut world = OgcWorld::new(&x, faces, n, excluded)?;
         world.set_inert(garment.inert.clone())?;
         world.validate_start(&x)?;
@@ -687,6 +685,7 @@ impl VbdSolver {
             weld_step_counter: 0,
             weld_retry_after: vec![],
             alm_override: false,
+            alm_blocked_seams: BTreeSet::new(),
             weld_close_steps: vec![],
             weld_last_gap: vec![],
         };

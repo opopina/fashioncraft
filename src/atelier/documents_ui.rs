@@ -781,7 +781,6 @@ impl Atelier {
             dt: self.prefs.dt,
             iterations: self.prefs.iterations,
             friction: super::environment_ui::DEFAULT_FRICTION,
-            weld_seams: fashioncraft::vbd::EDITOR_WELD_SEAMS,
             ..Default::default()
         });
         if let Some(poly) = project

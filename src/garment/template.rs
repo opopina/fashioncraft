@@ -7,7 +7,7 @@ use crate::{
 use glam::{DQuat, DVec2, DVec3, EulerRot};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     fs,
     ops::Range,
     path::Path,
@@ -943,6 +943,133 @@ pub struct CompiledGarment {
     pub warnings: Vec<String>,
 }
 
+impl CompiledGarment {
+    /// Vertex pairs kept out of OGC contact checks along sewn/torn seams, including
+    /// transitive multi-seam vertex-junction equivalence classes and T-junction split
+    /// endpoints so draped welded corners remain OGC-valid across re-initialization.
+    pub fn seam_contact_exclusions(&self) -> BTreeSet<[usize; 2]> {
+        let mut excluded: BTreeSet<[usize; 2]> = self
+            .seams
+            .iter()
+            .flat_map(|s| s.contact_exclusions())
+            .collect();
+        let n = self.mesh.uv.len();
+        if n == 0 || self.seams.is_empty() {
+            return excluded;
+        }
+        let mut mesh_edges: HashSet<(usize, usize)> =
+            HashSet::with_capacity(self.mesh.triangles.len() * 3);
+        for t in &self.mesh.triangles {
+            let [a, b, c] = t.vertices;
+            mesh_edges.insert((a.min(b), a.max(b)));
+            mesh_edges.insert((b.min(c), b.max(c)));
+            mesh_edges.insert((c.min(a), c.max(a)));
+        }
+
+        let endpoint_of = |pt: [(usize, f64); 2], tol: f64| -> Option<usize> {
+            let [(u, wu), (v, wv)] = pt;
+            if wv <= tol && u < n {
+                Some(u)
+            } else if wu <= tol && v < n {
+                Some(v)
+            } else {
+                None
+            }
+        };
+        let find_root = |parent: &mut [usize], mut i: usize| -> usize {
+            while parent[i] != i {
+                parent[i] = parent[parent[i]];
+                i = parent[i];
+            }
+            i
+        };
+        let build_classes = |tol: f64| -> Vec<usize> {
+            let mut parent: Vec<usize> = (0..n).collect();
+            for seam in &self.seams {
+                if seam.id.starts_with("tack:") || seam.pairs.is_empty() {
+                    continue;
+                }
+                for &[a, b] in &seam.pairs {
+                    if let (Some(ua), Some(ub)) = (endpoint_of(a, tol), endpoint_of(b, tol)) {
+                        let ra = find_root(&mut parent, ua);
+                        let rb = find_root(&mut parent, ub);
+                        if ra != rb {
+                            parent[ra.max(rb)] = ra.min(rb);
+                        }
+                    }
+                }
+            }
+            for i in 0..n {
+                let _ = find_root(&mut parent, i);
+            }
+            parent
+        };
+
+        const SPLIT_SNAP_TOL: f64 = 0.05;
+        const EXACT_SNAP_TOL: f64 = 1e-6;
+        let mut active_tol = SPLIT_SNAP_TOL;
+        let mut root_of = build_classes(active_tol);
+        let collapses_triangle = self.mesh.triangles.iter().any(|t| {
+            let [ra, rb, rc] = t.vertices.map(|v| root_of[v]);
+            ra == rb || rb == rc || rc == ra
+        });
+        if collapses_triangle {
+            active_tol = EXACT_SNAP_TOL;
+            root_of = build_classes(active_tol);
+        }
+
+        let mut classes: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (v, &r) in root_of.iter().enumerate() {
+            classes.entry(r).or_default().push(v);
+        }
+        classes.retain(|_, members| members.len() >= 2);
+
+        // Rule A: all pairwise members within each multi-seam vertex junction class.
+        for members in classes.values() {
+            for i in 0..members.len() {
+                for j in (i + 1)..members.len() {
+                    let (u, v) = (members[i], members[j]);
+                    if u != v {
+                        excluded.insert([u.min(v), u.max(v)]);
+                    }
+                }
+            }
+        }
+
+        // Rule B: T-junctions where a junction corner meets an interior split seam edge.
+        for seam in &self.seams {
+            if seam.id.starts_with("tack:") || seam.pairs.is_empty() {
+                continue;
+            }
+            for &[a, b] in &seam.pairs {
+                for (pt_end, pt_edge) in [(a, b), (b, a)] {
+                    let Some(u) = endpoint_of(pt_end, active_tol) else {
+                        continue;
+                    };
+                    let [(v0, w0), (v1, w1)] = pt_edge;
+                    if w0 <= active_tol || w1 <= active_tol || v0 >= n || v1 >= n {
+                        continue;
+                    }
+                    let Some(members) = classes.get(&root_of[u]) else {
+                        continue;
+                    };
+                    for &u_eq in members {
+                        for v_end in [v0, v1] {
+                            if u_eq != v_end
+                                && !mesh_edges.contains(&(u_eq.min(v_end), u_eq.max(v_end)))
+                            {
+                                excluded.insert([u_eq.min(v_end), u_eq.max(v_end)]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        excluded
+    }
+}
+
 fn valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 80
@@ -1497,7 +1624,7 @@ impl GarmentTemplate {
             if closed <= 1e-9 {
                 continue;
             }
-            let seam = CompiledSeam::compile_until(
+            let mut seam = CompiledSeam::compile_until(
                 spec,
                 BoundaryCurve::concatenate(
                     spec.side(false)
@@ -1514,6 +1641,7 @@ impl GarmentTemplate {
                 closed,
                 self.seam_tears.get(&spec.id).map_or(&[][..], |t| t),
             )?;
+            seam.breakable = self.seam_strengths.contains_key(&spec.id);
             if (seam.lengths[0] - seam.lengths[1]).abs()
                 > 1e-8 * seam.lengths[0].max(seam.lengths[1])
                 || seam.notches.iter().any(|k| (k[0] - k[1]).abs() > 1e-8)
@@ -1618,6 +1746,7 @@ impl GarmentTemplate {
                 lengths: [0.01, 0.01],
                 notches: vec![],
                 partial: false,
+                breakable: false,
                 torn: vec![],
             });
         }

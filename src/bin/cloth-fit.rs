@@ -80,9 +80,13 @@ struct Args {
     /// Compare contacts and movement balls with the full f64 detector every step (slow).
     #[arg(long, requires = "gpu_sim")]
     check_gpu_contacts: bool,
-    /// Topologically weld closed eligible seams into shared degrees of freedom.
+    /// Topologically weld closed eligible seams into shared degrees of freedom (enabled by
+    /// default; retained for compatibility).
     #[arg(long)]
     weld_seams: bool,
+    /// Disable topological seam welding and keep eligible seams on penalty springs.
+    #[arg(long, conflicts_with = "weld_seams")]
+    no_weld_seams: bool,
 }
 fn run_ogc(
     args: &Args,
@@ -116,7 +120,9 @@ fn run_ogc(
     if let Some(parts) = args.max_substeps {
         settings.max_substeps = parts;
     }
-    if args.weld_seams {
+    if args.no_weld_seams {
+        settings.weld_seams = false;
+    } else if args.weld_seams {
         settings.weld_seams = true;
     }
     settings.validate()?;

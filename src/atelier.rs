@@ -411,7 +411,6 @@ pub fn run(
                 dt,
                 iterations,
                 friction: environment_ui::DEFAULT_FRICTION,
-                weld_seams: fashioncraft::vbd::EDITOR_WELD_SEAMS,
                 ..Default::default()
             });
             let mut authoring = AuthoringUi {

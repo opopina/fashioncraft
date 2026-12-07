@@ -13,7 +13,7 @@ use fashioncraft::{
     },
     model::Pattern,
     vbd::{
-        EDITOR_WELD_SEAMS, FinalDiagnosticsBackend, VbdSettings, VbdSolver,
+        FinalDiagnosticsBackend, VbdSettings, VbdSolver,
         seam_weld::{WELD_CLOSE_GAP_M, seam_close_gap_m},
     },
 };
@@ -419,6 +419,19 @@ fn ineligible_seams_stay_on_springs_without_error() {
     let mut sol_internal = VbdSolver::new(g_internal, Some(&floor), &s_internal).unwrap();
     let m_internal = sol_internal.step(&mut s_internal, &settings, None).unwrap();
     assert_eq!(m_internal.welded_seams, 0);
+
+    // 4. Finite breaking strength (`seam_strengths`) sets `CompiledSeam::breakable` and stays on
+    //    penalty springs automatically under `VbdSettings::default()` without manual overrides.
+    let mut breakable_t = two_panel_pair(4, 4, 4, 4, 0.10, 0.002);
+    breakable_t.seam_strengths.insert("middle".into(), 500.0);
+    let g_breakable = Arc::new(breakable_t.compile().unwrap());
+    assert!(g_breakable.seams[0].breakable);
+    let mut s_breakable = g_breakable.initial_state.clone();
+    let mut sol_breakable = VbdSolver::new(g_breakable, Some(&floor), &s_breakable).unwrap();
+    let m_breakable = sol_breakable
+        .step(&mut s_breakable, &VbdSettings::default(), None)
+        .unwrap();
+    assert_eq!(m_breakable.welded_seams, 0);
 }
 
 #[test]
@@ -461,7 +474,6 @@ fn tshirt_preset_welds_closed_seams_on_mannequin_and_eliminates_gap() {
     let settings = VbdSettings {
         dt: 1.0 / 60.0,
         iterations: 16,
-        weld_seams: EDITOR_WELD_SEAMS,
         ..Default::default()
     };
 
@@ -482,11 +494,20 @@ fn tshirt_preset_welds_closed_seams_on_mannequin_and_eliminates_gap() {
 }
 
 #[test]
-fn toggling_weld_seams_off_unwelds_cleanly_and_serde_defaults_false() {
+fn toggling_weld_seams_off_unwelds_cleanly_and_serde_defaults_true() {
+    assert!(VbdSettings::default().weld_seams);
     let mut raw = serde_json::to_value(VbdSettings::default()).unwrap();
     raw.as_object_mut().unwrap().remove("weld_seams");
-    let decoded: VbdSettings = serde_json::from_value(raw).unwrap();
-    assert!(!decoded.weld_seams);
+    let decoded: VbdSettings = serde_json::from_value(raw.clone()).unwrap();
+    assert!(decoded.weld_seams);
+
+    let mut off_raw = raw;
+    off_raw
+        .as_object_mut()
+        .unwrap()
+        .insert("weld_seams".into(), serde_json::json!(false));
+    let decoded_off: VbdSettings = serde_json::from_value(off_raw).unwrap();
+    assert!(!decoded_off.weld_seams);
 
     let template = two_panel_pair(4, 4, 4, 4, 0.10, 0.002);
     let mut garment = template.compile().unwrap();
@@ -883,18 +904,20 @@ fn alm_tightens_high_tension_seam_below_two_mm_and_matches_finite_differences() 
     let mut s_rot = g_rot.initial_state.clone();
     let mut sol_rot = VbdSolver::new(g_rot, Some(&floor), &s_rot).unwrap();
     let obj_settings = VbdSettings {
-        dt: 1.0 / 120.0,
+        dt: 1.0 / 60.0,
         iterations: 32,
         gravity: DVec3::ZERO,
         damping: 1.0,
         weld_seams: true,
         ..Default::default()
     };
+    let mut mb = Default::default();
     for _ in 0..10 {
-        let mb = sol_base.step(&mut s_base, &obj_settings, None).unwrap();
+        mb = sol_base.step(&mut s_base, &obj_settings, None).unwrap();
         let mr = sol_rot.step(&mut s_rot, &obj_settings, None).unwrap();
         assert_eq!(mb.welded_seams, mr.welded_seams);
     }
+    assert_eq!(mb.welded_seams, 1);
     let max_obj_err = s_base
         .x
         .iter()
@@ -1096,7 +1119,6 @@ fn conformal_2d_meshing_aligns_mismatched_and_curved_polygon_seams_with_zero_run
     let settings = VbdSettings {
         dt: 1.0 / 60.0,
         iterations: 16,
-        weld_seams: EDITOR_WELD_SEAMS,
         ..Default::default()
     };
     let mut metrics = Default::default();
@@ -1109,4 +1131,40 @@ fn conformal_2d_meshing_aligns_mismatched_and_curved_polygon_seams_with_zero_run
         0,
         "conformal T-shirt preset should weld closed seams with zero runtime edge splits"
     );
+}
+
+#[test]
+fn welded_multi_panel_draped_state_reinitializes_vbd_cleanly() {
+    let project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin());
+    let scene = project.compile().unwrap();
+    let mut state = scene.state.clone();
+    let mut solver =
+        VbdSolver::new(scene.garment.clone(), Some(&scene.collider.surface), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 10,
+        ..Default::default()
+    };
+    let mut metrics = solver.step(&mut state, &settings, None).unwrap();
+    while state.time < 0.8 && metrics.welded_seams < 4 {
+        metrics = solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert!(
+        metrics.welded_seams >= 4,
+        "expected >= 4 welded seams during drape, got {}",
+        metrics.welded_seams
+    );
+
+    let mut reopened = VbdSolver::new(scene.garment.clone(), Some(&scene.collider.surface), &state)
+        .expect("draped welded multi-panel state must reinitialize VBD cleanly");
+    let m1 = reopened
+        .step(&mut state, &VbdSettings::default(), None)
+        .unwrap();
+    assert!(m1.welded_seams > 0);
+    assert_eq!(m1.max_seam_gap_m, 0.0);
+    let m2 = reopened
+        .step(&mut state, &VbdSettings::default(), None)
+        .unwrap();
+    assert!(m2.welded_seams > 0);
+    assert_eq!(m2.max_seam_gap_m, 0.0);
 }

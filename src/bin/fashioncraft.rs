@@ -191,7 +191,6 @@ fn start(source: Option<PathBuf>) -> Result<(), String> {
     project.simulation.get_or_insert_with(|| VbdSettings {
         dt: 1. / 60.,
         friction: fashioncraft::vbd::EDITOR_FRICTION,
-        weld_seams: fashioncraft::vbd::EDITOR_WELD_SEAMS,
         ..Default::default()
     });
     let scene = project.compile()?;

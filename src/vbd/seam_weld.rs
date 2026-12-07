@@ -315,6 +315,7 @@ fn eligible_seams(garment: &CompiledGarment, unweldable: &BTreeSet<String>) -> V
                 || seam.pairs.len() < 2
                 || !seam.torn.is_empty()
                 || seam.partial
+                || seam.breakable
                 || unweldable.contains(&seam.id)
             {
                 return false;
@@ -1114,11 +1115,29 @@ fn build_welded_runtime(
             .filter(|(_, c)| c.abs() > 1e-15)
             .collect()
     };
+    let remap_guide =
+        |guides: &[crate::garment::seam::StitchGuide]| -> Vec<crate::garment::seam::StitchGuide> {
+            let remap_ep = |ep: [(usize, f64); 2]| -> [(usize, f64); 2] {
+                let g0 = group[ep[0].0];
+                let g1 = group[ep[1].0];
+                if g0 == g1 {
+                    [(g0, 1.0), (g0, 0.0)]
+                } else {
+                    [(g0, ep[0].1), (g1, ep[1].1)]
+                }
+            };
+            guides
+                .iter()
+                .map(|g| [remap_ep(g[0]), remap_ep(g[1])])
+                .collect()
+        };
     for (si, seam) in garment.seams.iter().enumerate() {
         if seam_mask[si] {
             continue;
         }
         let mut remapped = seam.clone();
+        remapped.guides = remap_guide(&seam.guides);
+        remapped.pairs = remap_guide(&seam.pairs);
         remapped.samples = seam
             .samples
             .iter()
@@ -1217,6 +1236,7 @@ fn build_welded_runtime(
             parent.world.experimental_primitive_distances;
         inner.seam_block_sweeps = parent.seam_block_sweeps;
         inner.unweldable_seams = parent.unweldable_seams.clone();
+        inner.alm_blocked_seams = parent.alm_blocked_seams.clone();
         inner.alm_override = !inner.garment.seams.is_empty();
         Ok((welded_state, inner))
     };
@@ -1423,16 +1443,19 @@ impl VbdSolver {
         }
         let eligible = eligible_seams(&self.garment, &self.unweldable_seams);
         let seam_count = self.garment.seams.len();
+        let dt_scale = (settings.dt * 60.0).clamp(0.1, 1.0);
+        let leak = 0.98_f64.powf(dt_scale);
+        let gain = 0.45 * dt_scale;
         let mut close_gaps = Vec::with_capacity(seam_count);
-        let mut engage = Vec::with_capacity(seam_count);
+        let mut engage_outer = Vec::with_capacity(seam_count);
         let mut max_gaps = Vec::with_capacity(seam_count);
         let mut limits = Vec::with_capacity(seam_count);
         for seam in &self.garment.seams {
             let cg = seam_close_gap_m(&self.garment, seam, settings.contact.radius);
             close_gaps.push(cg);
-            engage.push((3.0 * cg).clamp(0.030, 0.080));
+            engage_outer.push((2.0 * cg).clamp(0.020, 0.045));
             max_gaps.push(seam.max_gap(x));
-            limits.push((2.0 * cg).clamp(0.015, 0.050));
+            limits.push((1.5 * cg).clamp(0.006, 0.025));
         }
         for s in &mut self.stitches {
             let si = s.seam_index;
@@ -1440,16 +1463,19 @@ impl VbdSolver {
                 s.alm_shift = DVec3::ZERO;
                 continue;
             }
-            if max_gaps[si] > engage[si] {
+            if max_gaps[si] >= engage_outer[si] {
                 s.alm_shift *= 0.5;
                 continue;
             }
+            let blocked = self.weld_step_counter
+                < self.weld_retry_after.get(si).copied().unwrap_or(0)
+                || self.alm_blocked_seams.contains(&self.garment.seams[si].id);
             let any_truncated = s
                 .terms
                 .iter()
                 .any(|&(v, _)| vertex_truncated.get(v).copied().unwrap_or(false));
-            if any_truncated {
-                s.alm_shift *= 0.85;
+            if blocked || any_truncated {
+                s.alm_shift *= 0.5;
                 continue;
             }
             let gap: DVec3 = s.terms.iter().map(|&(v, w)| x[v] * w).sum();
@@ -1457,7 +1483,10 @@ impl VbdSolver {
                 s.alm_shift = DVec3::ZERO;
                 continue;
             }
-            let next = s.alm_shift * 0.98 + gap * 0.5;
+            let w_engage = ((engage_outer[si] - max_gaps[si])
+                / (engage_outer[si] - close_gaps[si]).max(1e-9))
+            .clamp(0.0, 1.0);
+            let next = s.alm_shift * leak + gap * (gain * w_engage);
             let limit = limits[si];
             let len = next.length();
             s.alm_shift = if !len.is_finite() {
@@ -1486,6 +1515,7 @@ impl VbdSolver {
             if self.welded.take().is_some() {
                 self.weld_retry_after.fill(0);
             }
+            self.alm_blocked_seams.clear();
             self.weld_close_steps.fill(0);
             self.weld_last_gap.fill(f64::INFINITY);
             if !self.alm_override {
@@ -1547,6 +1577,7 @@ impl VbdSolver {
         if reset_detected {
             self.welded = None;
             self.weld_retry_after.fill(0);
+            self.alm_blocked_seams.clear();
             self.weld_close_steps.fill(0);
             self.weld_last_gap.fill(f64::INFINITY);
             for s in &mut self.stitches {
@@ -1611,51 +1642,53 @@ impl VbdSolver {
             }
         }
 
-        if ready.is_empty() {
-            return;
-        }
-
-        // Fast path: weld all newly closed seams in one rebuild.
-        let mut combined = current_mask.clone();
-        for &si in &ready {
-            combined[si] = true;
-        }
-        if let Ok(mut rt) = build_welded_runtime(
-            self,
-            &combined,
-            state,
-            self.welded.as_ref(),
-            settings.contact.radius,
-        ) {
-            rt.record_author(state);
-            self.welded = Some(rt);
-            return;
-        }
-
-        // Fallback: try seams individually when a single obstacle-pinched seam blocks the batch.
-        if ready.len() == 1 {
-            self.weld_retry_after[ready[0]] =
-                self.weld_step_counter.saturating_add(RETRY_COOLDOWN_STEPS);
-            return;
-        }
-        let mut accepted_mask = current_mask;
-        for si in ready {
-            let mut trial = accepted_mask.clone();
-            trial[si] = true;
+        if !ready.is_empty() {
+            // Fast path: weld all newly closed seams in one rebuild.
+            let mut combined = current_mask.clone();
+            for &si in &ready {
+                combined[si] = true;
+            }
             if let Ok(mut rt) = build_welded_runtime(
                 self,
-                &trial,
+                &combined,
                 state,
                 self.welded.as_ref(),
                 settings.contact.radius,
             ) {
-                accepted_mask = trial;
                 rt.record_author(state);
                 self.welded = Some(rt);
-            } else {
-                self.weld_retry_after[si] =
+            } else if ready.len() == 1 {
+                self.weld_retry_after[ready[0]] =
                     self.weld_step_counter.saturating_add(RETRY_COOLDOWN_STEPS);
+            } else {
+                // Fallback: try seams individually when a single obstacle-pinched seam blocks the batch.
+                let mut accepted_mask = current_mask;
+                for si in ready {
+                    let mut trial = accepted_mask.clone();
+                    trial[si] = true;
+                    if let Ok(mut rt) = build_welded_runtime(
+                        self,
+                        &trial,
+                        state,
+                        self.welded.as_ref(),
+                        settings.contact.radius,
+                    ) {
+                        accepted_mask = trial;
+                        rt.record_author(state);
+                        self.welded = Some(rt);
+                    } else {
+                        self.weld_retry_after[si] =
+                            self.weld_step_counter.saturating_add(RETRY_COOLDOWN_STEPS);
+                    }
+                }
             }
+        }
+        self.alm_blocked_seams = (0..seam_count)
+            .filter(|&si| self.weld_step_counter < self.weld_retry_after[si])
+            .map(|si| self.garment.seams[si].id.clone())
+            .collect();
+        if let Some(rt) = &mut self.welded {
+            rt.inner.alm_blocked_seams = self.alm_blocked_seams.clone();
         }
     }
 }

@@ -342,6 +342,108 @@ pub struct TriangulatedContour {
     pub boundaries: BTreeMap<String, Vec<usize>>,
 }
 
+pub(crate) struct BaseTriangulation {
+    pub(crate) uv: Vec<DVec2>,
+    pub(crate) faces: Vec<[usize; 3]>,
+    points: Vec<DVec2>,
+    names: Vec<String>,
+    paths: Vec<(String, Vec<DVec2>)>,
+    settings: MeshingSettings,
+}
+
+fn recover_contour_map(
+    uv: &[DVec2],
+    points: &[DVec2],
+    names: &[String],
+) -> Result<BTreeMap<String, Vec<usize>>, String> {
+    let mut boundaries = BTreeMap::new();
+    for i in 0..points.len() {
+        let a = points[i];
+        let d = points[(i + 1) % points.len()] - a;
+        let mut edge: Vec<_> = uv
+            .iter()
+            .enumerate()
+            .filter_map(|(j, p)| {
+                let t = (*p - a).dot(d) / d.length_squared();
+                ((-1e-9..=1.0 + 1e-9).contains(&t) && (*p - a - t * d).length() < 1e-9)
+                    .then_some((t, j))
+            })
+            .collect();
+        edge.sort_by(|a, b| a.0.total_cmp(&b.0));
+        if edge.len() < 2 {
+            return Err("Missing refined contour edge".into());
+        }
+        boundaries.insert(names[i].clone(), edge.into_iter().map(|(_, j)| j).collect());
+    }
+    Ok(boundaries)
+}
+
+impl BaseTriangulation {
+    pub(crate) fn recover_contour_boundaries(
+        &self,
+    ) -> Result<BTreeMap<String, Vec<usize>>, String> {
+        recover_contour_map(&self.uv, &self.points, &self.names)
+    }
+
+    pub(crate) fn finish(mut self) -> Result<TriangulatedContour, String> {
+        // Finer zones: split there, before the named edges are recovered, so their new points on
+        // outlines and lines join those edges.
+        if !self.settings.refine.is_empty() {
+            let zones: Vec<Zone> = self.settings.refine.iter().map(Zone::new).collect();
+            refine_longest_edge(
+                &mut self.uv,
+                &mut self.faces,
+                |t| {
+                    let centre = (t[0] + t[1] + t[2]) / 3.;
+                    let longest = (0..3)
+                        .map(|k| t[k].distance(t[(k + 1) % 3]))
+                        .fold(0., f64::max);
+                    zones
+                        .iter()
+                        .any(|z| longest > z.edge_m * (1. + 1e-9) && z.contains(centre))
+                },
+                self.settings.max_vertices,
+            )?;
+        }
+        let mut boundaries = recover_contour_map(&self.uv, &self.points, &self.names)?;
+        for (name, path) in self.paths {
+            let mut chain = vec![];
+            for pair in path.windows(2) {
+                let (a, d) = (pair[0], pair[1] - pair[0]);
+                let mut edge: Vec<_> = self
+                    .uv
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, p)| {
+                        let t = (*p - a).dot(d) / d.length_squared();
+                        ((-1e-9..=1. + 1e-9).contains(&t) && (*p - a - t * d).length() < 1e-9)
+                            .then_some((t, i))
+                    })
+                    .collect();
+                edge.sort_by(|a, b| a.0.total_cmp(&b.0));
+                if edge.len() < 2 {
+                    return Err("Missing internal constraint segment".into());
+                }
+                let ids: Vec<_> = edge.into_iter().map(|(_, i)| i).collect();
+                if chain.is_empty() {
+                    chain.extend(ids);
+                } else {
+                    if chain.last() != ids.first() {
+                        return Err("Disconnected internal constraint".into());
+                    }
+                    chain.extend_from_slice(&ids[1..]);
+                }
+            }
+            boundaries.insert(name, chain);
+        }
+        Ok(TriangulatedContour {
+            uv: self.uv,
+            faces: self.faces,
+            boundaries,
+        })
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct MeshQuality {
     pub triangles: usize,
@@ -413,6 +515,17 @@ pub fn triangulate_domain(
     lines: &[super::domain::InternalLine],
     settings: &MeshingSettings,
 ) -> Result<TriangulatedContour, String> {
+    triangulate_base_with_stations(points, names, holes, lines, settings, None)?.finish()
+}
+
+pub(crate) fn triangulate_base_with_stations(
+    points: &[DVec2],
+    names: &[String],
+    holes: &[super::domain::Hole],
+    lines: &[super::domain::InternalLine],
+    settings: &MeshingSettings,
+    segment_stations: Option<&[Vec<f64>]>,
+) -> Result<BaseTriangulation, String> {
     settings.validate()?;
     let metric: Vec<_> = points.iter().map(|p| settings.to_metric(*p)).collect();
     let mut cdt = ConstrainedDelaunayTriangulation::<Point2<f64>>::new();
@@ -420,20 +533,61 @@ pub fn triangulate_domain(
     for i in 0..points.len() {
         let a = metric[i];
         let b = metric[(i + 1) % points.len()];
-        let count = a.distance(b).ceil().max(1.0) as usize;
-        if handles.len().saturating_add(count) > settings.max_vertices {
-            return Err("Contour exceeds meshing vertex budget".into());
-        }
-        for k in 0..count {
-            let p = a.lerp(b, k as f64 / count as f64);
-            handles.push(
-                cdt.insert(Point2::new(p.x, p.y))
-                    .map_err(|e| e.to_string())?,
-            );
+        let extra = segment_stations
+            .and_then(|s| s.get(i))
+            .filter(|v| !v.is_empty());
+        if let Some(stations) = extra {
+            let mut knots = Vec::with_capacity(stations.len() + 2);
+            knots.push(0.0);
+            for &t in stations {
+                if t.is_finite() && t > 1e-7 && t < 1.0 - 1e-7 {
+                    knots.push(t);
+                }
+            }
+            knots.push(1.0);
+            knots.sort_by(f64::total_cmp);
+            knots.dedup_by(|x, y| (*x - *y).abs() <= 1e-7);
+            for pair in knots.windows(2) {
+                let (t0, t1) = (pair[0], pair[1]);
+                let qa = a.lerp(b, t0);
+                let qb = a.lerp(b, t1);
+                let count = qa.distance(qb).ceil().max(1.0) as usize;
+                if handles.len().saturating_add(count) > settings.max_vertices {
+                    return Err("Contour exceeds meshing vertex budget".into());
+                }
+                for k in 0..count {
+                    let t = t0 + (t1 - t0) * (k as f64 / count as f64);
+                    let p = a.lerp(b, t);
+                    let h = cdt
+                        .insert(Point2::new(p.x, p.y))
+                        .map_err(|e| e.to_string())?;
+                    if handles.last().copied() != Some(h) {
+                        handles.push(h);
+                    }
+                }
+            }
+        } else {
+            let count = a.distance(b).ceil().max(1.0) as usize;
+            if handles.len().saturating_add(count) > settings.max_vertices {
+                return Err("Contour exceeds meshing vertex budget".into());
+            }
+            for k in 0..count {
+                let p = a.lerp(b, k as f64 / count as f64);
+                let h = cdt
+                    .insert(Point2::new(p.x, p.y))
+                    .map_err(|e| e.to_string())?;
+                if handles.last().copied() != Some(h) {
+                    handles.push(h);
+                }
+            }
         }
     }
     for i in 0..handles.len() {
-        cdt.add_constraint(handles[i], handles[(i + 1) % handles.len()]);
+        let h0 = handles[i];
+        let h1 = handles[(i + 1) % handles.len()];
+        if h0 != h1 {
+            cdt.add_constraint(h0, h1);
+        }
     }
     let mut paths: Vec<(String, Vec<DVec2>)> = vec![];
     for hole in holes {
@@ -587,80 +741,16 @@ pub fn triangulate_domain(
             uv.push(settings.material_point(DVec2::new(p.x, p.y)));
         }
     }
-    let mut faces: Vec<[usize; 3]> = raw_faces
+    let faces: Vec<[usize; 3]> = raw_faces
         .into_iter()
         .map(|f| f.map(|i| remap[&i]))
         .collect();
-    // Finer zones: split there, before the named edges are recovered, so their new points on
-    // outlines and lines join those edges.
-    if !settings.refine.is_empty() {
-        let zones: Vec<Zone> = settings.refine.iter().map(Zone::new).collect();
-        refine_longest_edge(
-            &mut uv,
-            &mut faces,
-            |t| {
-                let centre = (t[0] + t[1] + t[2]) / 3.;
-                let longest = (0..3)
-                    .map(|k| t[k].distance(t[(k + 1) % 3]))
-                    .fold(0., f64::max);
-                zones
-                    .iter()
-                    .any(|z| longest > z.edge_m * (1. + 1e-9) && z.contains(centre))
-            },
-            settings.max_vertices,
-        )?;
-    }
-    let mut boundaries = BTreeMap::new();
-    for i in 0..points.len() {
-        let a = points[i];
-        let d = points[(i + 1) % points.len()] - a;
-        let mut edge: Vec<_> = uv
-            .iter()
-            .enumerate()
-            .filter_map(|(j, p)| {
-                let t = (*p - a).dot(d) / d.length_squared();
-                ((-1e-9..=1.0 + 1e-9).contains(&t) && (*p - a - t * d).length() < 1e-9)
-                    .then_some((t, j))
-            })
-            .collect();
-        edge.sort_by(|a, b| a.0.total_cmp(&b.0));
-        if edge.len() < 2 {
-            return Err("Missing refined contour edge".into());
-        }
-        boundaries.insert(names[i].clone(), edge.into_iter().map(|(_, j)| j).collect());
-    }
-    for (name, path) in paths {
-        let mut chain = vec![];
-        for pair in path.windows(2) {
-            let (a, d) = (pair[0], pair[1] - pair[0]);
-            let mut edge: Vec<_> = uv
-                .iter()
-                .enumerate()
-                .filter_map(|(i, p)| {
-                    let t = (*p - a).dot(d) / d.length_squared();
-                    ((-1e-9..=1. + 1e-9).contains(&t) && (*p - a - t * d).length() < 1e-9)
-                        .then_some((t, i))
-                })
-                .collect();
-            edge.sort_by(|a, b| a.0.total_cmp(&b.0));
-            if edge.len() < 2 {
-                return Err("Missing internal constraint segment".into());
-            }
-            let ids: Vec<_> = edge.into_iter().map(|(_, i)| i).collect();
-            if chain.is_empty() {
-                chain.extend(ids);
-            } else {
-                if chain.last() != ids.first() {
-                    return Err("Disconnected internal constraint".into());
-                }
-                chain.extend_from_slice(&ids[1..]);
-            }
-        }
-        boundaries.insert(name, chain);
-    }
-    Ok(TriangulatedContour {
+    Ok(BaseTriangulation {
         uv,
         faces,
-        boundaries,
+        points: points.to_vec(),
+        names: names.to_vec(),
+        paths,
+        settings: settings.clone(),
     })
 }

@@ -933,3 +933,180 @@ fn alm_backs_off_when_obstacle_blocks_seam() {
     assert!(last.minimum_distance_m > 0.0);
     assert!(state.x.iter().all(|p| p.is_finite()));
 }
+
+#[test]
+fn conformal_2d_meshing_aligns_mismatched_and_curved_polygon_seams_with_zero_runtime_splits() {
+    use fashioncraft::garment::meshing;
+
+    let make_curved_pair = |edge_a: f64, edge_b: f64, ease_b: bool| {
+        let h_b = if ease_b { 0.14 } else { 0.12 };
+        let mut t = authoring::apply(
+            &presets::basic(GarmentKind::Tshirt, 0),
+            Command::Polygon {
+                points: vec![
+                    DVec2::ZERO,
+                    DVec2::new(0.10, 0.0),
+                    DVec2::new(0.10, 0.12),
+                    DVec2::new(0.0, 0.12),
+                ],
+                tangents: vec![],
+                meshing: MeshingSettings {
+                    target_edge_m: edge_a,
+                    ..Default::default()
+                },
+                fabric: "woven-reference".into(),
+                replace: true,
+            },
+        )
+        .unwrap()
+        .template;
+        let poly_a = t.panels[0].polygon.as_mut().unwrap();
+        poly_a.curves.insert(
+            "edge_2".into(),
+            [DVec2::new(0.11, 0.04), DVec2::new(0.09, 0.08)],
+        );
+        t.panels[0].placement = Placement {
+            translation: DVec3::new(-0.110, 1.0, 0.0),
+            rotation_degrees: DVec3::ZERO,
+        };
+        t = authoring::apply(
+            &t,
+            Command::Duplicate {
+                panel: t.panels[0].id.clone(),
+            },
+        )
+        .unwrap()
+        .template;
+        let poly_b = t.panels[1].polygon.as_mut().unwrap();
+        poly_b.points = vec![
+            DVec2::ZERO,
+            DVec2::new(0.10, 0.0),
+            DVec2::new(0.10, h_b),
+            DVec2::new(0.0, h_b),
+        ];
+        poly_b.curves.clear();
+        poly_b.curves.insert(
+            "edge_4".into(),
+            [DVec2::new(-0.01, h_b - 0.04), DVec2::new(0.01, 0.04)],
+        );
+        poly_b.meshing.as_mut().unwrap().target_edge_m = edge_b;
+        t.panels[1].pattern.height = h_b;
+        t.panels[1].placement = Placement {
+            translation: DVec3::new(0.010, 1.0, 0.0),
+            rotation_degrees: DVec3::ZERO,
+        };
+        t.seams.push(SeamSpec {
+            id: "curved_mid".into(),
+            a: BoundaryRef {
+                reversed: false,
+                panel: t.panels[0].id.clone(),
+                side: Side::Right,
+                edge: Some("edge_2".into()),
+                range: [0.0, 1.0],
+            },
+            b: BoundaryRef {
+                reversed: false,
+                panel: t.panels[1].id.clone(),
+                side: Side::Left,
+                edge: Some("edge_4".into()),
+                range: [0.0, 1.0],
+            },
+            a_tail: vec![],
+            b_tail: vec![],
+            reverse_b: true,
+            notches: vec![],
+            stiffness: 50_000.0,
+            allow_ease: true,
+        });
+        t
+    };
+
+    // Case 1 & 2: mismatched edge sizes + curved Bézier boundaries (both equal and eased).
+    for (edge_a, edge_b, ease_b) in [(0.025, 0.015, false), (0.025, 0.018, true)] {
+        let mut t = make_curved_pair(edge_a, edge_b, ease_b);
+        let garment = Arc::new(t.clone().compile().unwrap());
+        for (p, r) in t.panels.iter().zip(&garment.panels) {
+            let m = p.polygon.as_ref().unwrap().meshing_settings();
+            let q = meshing::quality(&garment.mesh.triangles[r.triangles.clone()], &m);
+            assert!(
+                q.max_metric_triangle_area <= 3.0_f64.sqrt() / 4.0 + 1e-9,
+                "{q:?}"
+            );
+            assert!(q.min_metric_angle_degrees >= 24.999, "{q:?}");
+        }
+
+        let floor = far_floor();
+        let mut state = garment.initial_state.clone();
+        let mut solver = VbdSolver::new(garment.clone(), Some(&floor), &state).unwrap();
+        let settings = base_settings(true);
+        let mut metrics = Default::default();
+        for _ in 0..40 {
+            metrics = solver.step(&mut state, &settings, None).unwrap();
+            if metrics.welded_seams == 1 {
+                break;
+            }
+        }
+        assert_eq!(metrics.welded_seams, 1);
+        assert_eq!(metrics.max_seam_gap_m, 0.0);
+        assert_eq!(
+            solver.welded_added_splits(),
+            0,
+            "conformal 2D meshing should require zero runtime splits (ease={ease_b})"
+        );
+
+        // Non-geometric simulation edits must keep identical compiled mesh UV geometry.
+        let base_uv = garment.mesh.uv.clone();
+        let mut torn = t.clone();
+        torn.seam_tears
+            .insert("curved_mid".into(), vec![[0.2, 0.6]]);
+        assert_eq!(torn.compile().unwrap().mesh.uv, base_uv);
+
+        let mut zipped = t.clone();
+        zipped.seam_zippers.insert(
+            "curved_mid".into(),
+            SeamZipper {
+                closed: 0.4,
+                width_m: 0.01,
+            },
+        );
+        assert_eq!(zipped.compile().unwrap().mesh.uv, base_uv);
+
+        let mut inactive = t.clone();
+        inactive.inactive_seams.insert("curved_mid".into());
+        assert_eq!(inactive.compile().unwrap().mesh.uv, base_uv);
+
+        t.seam_strengths.insert("curved_mid".into(), 200.0);
+        assert_eq!(t.compile().unwrap().mesh.uv, base_uv);
+    }
+
+    // Case 3: Tshirt preset with mismatched front/back target_edge_m welds with zero splits.
+    let mut project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin());
+    project.template.panels[1]
+        .polygon
+        .as_mut()
+        .unwrap()
+        .meshing
+        .as_mut()
+        .unwrap()
+        .target_edge_m = 0.037;
+    let scene = project.compile().unwrap();
+    let mut state = scene.state.clone();
+    let mut solver =
+        VbdSolver::new(scene.garment.clone(), Some(&scene.collider.surface), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 16,
+        weld_seams: EDITOR_WELD_SEAMS,
+        ..Default::default()
+    };
+    let mut metrics = Default::default();
+    for _ in 0..80 {
+        metrics = solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert!(metrics.welded_seams > 0);
+    assert_eq!(
+        solver.welded_added_splits(),
+        0,
+        "conformal T-shirt preset should weld closed seams with zero runtime edge splits"
+    );
+}

@@ -976,12 +976,36 @@ impl GarmentTemplate {
         .map_err(|e| e.to_string())
     }
     pub fn compile(&self) -> Result<CompiledGarment, String> {
+        self.compile_with_conformal_source(self)
+    }
+
+    pub(crate) fn compile_for_audit(
+        &self,
+        source: &GarmentTemplate,
+    ) -> Result<CompiledGarment, String> {
+        self.compile_with_conformal_source(source)
+    }
+
+    fn compile_with_conformal_source(
+        &self,
+        conformal_source: &GarmentTemplate,
+    ) -> Result<CompiledGarment, String> {
         // A graded garment compiles in the sizes on show; the derived template carries no
         // grading, so this does not recurse.
         if let Some(grading) = &self.grading {
             grading.validate()?;
             if let Some(sized) = super::grading::apply::view(self)? {
-                return sized.compile();
+                if std::ptr::eq(self, conformal_source) {
+                    return sized.compile();
+                }
+                if let Some(sized_source) = conformal_source.grading.as_ref().and_then(|g| {
+                    g.validate()
+                        .ok()
+                        .and_then(|_| super::grading::apply::view(conformal_source).ok().flatten())
+                }) {
+                    return sized.compile_for_audit(&sized_source);
+                }
+                return sized.compile_for_audit(conformal_source);
             }
         }
         if let Some(id) = self
@@ -1273,6 +1297,7 @@ impl GarmentTemplate {
             panels: vec![],
             warnings: vec![],
         };
+        let mut panel_materials = Vec::with_capacity(self.panels.len());
         for panel in &self.panels {
             if panel.layout_2d.is_some_and(|p| !p.is_finite())
                 || !panel.layout_rotation_degrees.is_finite()
@@ -1306,8 +1331,7 @@ impl GarmentTemplate {
             {
                 return Err(format!("Duplicate pin in {}", panel.id));
             }
-            let material = f.properties.bind(panel.grain_degrees);
-            let (mut mesh, mut boundaries) = if let Some(polygon) = &panel.polygon {
+            if let Some(polygon) = &panel.polygon {
                 if !panel.pins.is_empty() {
                     return Err("Polygon panels use pin_points, not rectangle corners".into());
                 }
@@ -1319,7 +1343,18 @@ impl GarmentTemplate {
                 }) {
                     return Err("Polygon outside declared pattern bounds".into());
                 }
-                let built = polygon.build(&material)?;
+            }
+            panel_materials.push(f.properties.bind(panel.grain_degrees));
+        }
+        let conformal_meshes =
+            super::conformal::build_conformal_polygons(conformal_source, &panel_materials)?;
+        for ((panel, material), prebuilt_poly) in self
+            .panels
+            .iter()
+            .zip(panel_materials)
+            .zip(conformal_meshes)
+        {
+            let (mut mesh, mut boundaries) = if let Some(built) = prebuilt_poly {
                 (built.mesh, built.boundaries)
             } else {
                 (

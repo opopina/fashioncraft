@@ -1131,11 +1131,12 @@ impl Atelier {
                         construction_lines: display.xray_construction,
                         lines: &self.scene.garment.lines,
                     }),
-                    welded: self.welded_render.as_ref().filter(|_| {
-                        self.settings.weld_seams
-                            && self.metrics.is_some()
-                            && self.authoring.preview.is_none()
-                    }),
+                    welded: super::WeldedRenderCache::active(
+                        &self.welded_render,
+                        &self.settings,
+                        self.authoring.preview.is_some(),
+                        &self.scene,
+                    ),
                 },
             },
             self.wire && !self.clean_view,

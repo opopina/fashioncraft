@@ -7,7 +7,11 @@ use fashioncraft::{
     picking,
     vbd::{Grab, VbdMetrics, VbdSettings},
 };
-use std::{path::PathBuf, sync::mpsc, time::Duration};
+use std::{
+    path::PathBuf,
+    sync::{Arc, mpsc},
+    time::Duration,
+};
 #[path = "atelier/activation_ui.rs"]
 mod activation_ui;
 #[path = "atelier/agent_base_tools.rs"]
@@ -635,7 +639,7 @@ struct Atelier {
     gpu_device: (eframe::wgpu::Device, eframe::wgpu::Queue),
     settings: VbdSettings,
     metrics: Option<VbdMetrics>,
-    welded_render: Option<fashioncraft::vbd::WeldedRenderMesh>,
+    welded_render: Option<WeldedRenderCache>,
     status: String,
     grab: Option<Grab>,
     grab_radius_px: f32,
@@ -657,6 +661,37 @@ struct Atelier {
     simulated: Option<(usize, usize)>,
     /// The dock's session state: flyout, last layout, avatar tab.
     dock: dock::DockUi,
+}
+/// Welded viewport geometry tagged with the compiled garment identity and author positions
+/// that produced it, so tool switches and 2D-only edits preserve seamless rendering without
+/// hiding real mesh resets or 3D state edits.
+pub(super) struct WeldedRenderCache {
+    pub(super) garment: Arc<fashioncraft::garment::CompiledGarment>,
+    pub(super) author_x: Vec<glam::DVec3>,
+    pub(super) mesh: fashioncraft::vbd::WeldedRenderMesh,
+}
+impl WeldedRenderCache {
+    pub(super) fn matches(
+        &self,
+        garment: &Arc<fashioncraft::garment::CompiledGarment>,
+        state: &fashioncraft::model::State,
+    ) -> bool {
+        Arc::ptr_eq(&self.garment, garment) && self.author_x == state.x
+    }
+    pub(super) fn active<'a>(
+        cache: &'a Option<Self>,
+        settings: &VbdSettings,
+        has_preview: bool,
+        scene: &FittingScene,
+    ) -> Option<&'a fashioncraft::vbd::WeldedRenderMesh> {
+        if !settings.weld_seams || has_preview {
+            return None;
+        }
+        cache
+            .as_ref()
+            .filter(|entry| entry.matches(&scene.garment, &scene.state))
+            .map(|entry| &entry.mesh)
+    }
 }
 /// Retired worker generations cannot overwrite an edit or a restored preview.
 fn current_worker_result(done: Option<worker::Done>, generation: u64) -> Option<worker::Done> {
@@ -1526,7 +1561,11 @@ impl Atelier {
                     self.scene.state = state;
                     self.status = "Dynamic simulation · OGC contacts".into();
                     self.metrics = Some(m);
-                    self.welded_render = done.welded;
+                    self.welded_render = done.welded.map(|mesh| WeldedRenderCache {
+                        garment: self.scene.garment.clone(),
+                        author_x: self.scene.state.x.clone(),
+                        mesh,
+                    });
                     if self.playing
                         && self.rest_allowed()
                         && self
@@ -2901,5 +2940,40 @@ mod command_action_tests {
                 assert!(sb.version.bottom() <= sb.panel.bottom() + 0.5);
             }
         }
+    }
+
+    #[test]
+    fn welded_render_cache_matches_unchanged_drape_and_invalidates_on_state_or_garment_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let avatar = dir.path().join("avatar.obj");
+        std::fs::write(&avatar, "v 0 0 -10\nv 1 0 -10\nv 0 1 -10\nf 1 2 3\n").unwrap();
+        let project = FittingProject::basic(GarmentKind::Tshirt, 1, avatar);
+        let mut scene = project.compile().unwrap();
+        let mesh = fashioncraft::vbd::WeldedRenderMesh {
+            topology: Arc::new(fashioncraft::vbd::WeldedRenderTopology {
+                uv: Vec::new(),
+                group: Vec::new(),
+                triangles: Vec::new(),
+            }),
+            positions: Vec::new(),
+        };
+        let slot = Some(WeldedRenderCache {
+            garment: scene.garment.clone(),
+            author_x: scene.state.x.clone(),
+            mesh,
+        });
+        let settings = VbdSettings::default();
+        assert!(WeldedRenderCache::active(&slot, &settings, false, &scene).is_some());
+        assert!(WeldedRenderCache::active(&slot, &settings, true, &scene).is_none());
+        let mut disabled = settings.clone();
+        disabled.weld_seams = false;
+        assert!(WeldedRenderCache::active(&slot, &disabled, false, &scene).is_none());
+
+        scene.state.x[0].x += 1e-3;
+        assert!(WeldedRenderCache::active(&slot, &settings, false, &scene).is_none());
+        scene.state.x[0].x -= 1e-3;
+
+        scene.garment = Arc::new((*scene.garment).clone());
+        assert!(WeldedRenderCache::active(&slot, &settings, false, &scene).is_none());
     }
 }

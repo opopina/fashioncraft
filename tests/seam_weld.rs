@@ -13,12 +13,13 @@ use fashioncraft::{
     },
     model::Pattern,
     vbd::{
-        FinalDiagnosticsBackend, VbdSettings, VbdSolver,
+        FinalDiagnosticsBackend, VbdSettings, VbdSolver, build_welded_render_projector,
+        closed_eligible_seam_mask,
         seam_weld::{WELD_CLOSE_GAP_M, seam_close_gap_m},
     },
 };
 use glam::{DMat3, DQuat, DVec2, DVec3};
-use std::{path::PathBuf, sync::Arc};
+use std::{collections::BTreeSet, path::PathBuf, sync::Arc};
 
 fn mannequin() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/makehuman/mannequin.obj")
@@ -1167,4 +1168,64 @@ fn welded_multi_panel_draped_state_reinitializes_vbd_cleanly() {
         .unwrap();
     assert!(m2.welded_seams > 0);
     assert_eq!(m2.max_seam_gap_m, 0.0);
+}
+
+#[test]
+fn welded_render_projector_covers_reloaded_drape_and_animation_frames() {
+    let project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin());
+    let scene = project.compile().unwrap();
+    let empty = BTreeSet::new();
+
+    // Flat open state has no closed eligible seams.
+    let flat_mask = closed_eligible_seam_mask(&scene.garment, &scene.state.x, &empty);
+    assert!(flat_mask.iter().all(|w| !*w));
+    assert!(build_welded_render_projector(&scene.garment, &flat_mask).is_none());
+
+    // Drape until seams weld cleanly.
+    let mut state = scene.state.clone();
+    let mut solver =
+        VbdSolver::new(scene.garment.clone(), Some(&scene.collider.surface), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 10,
+        ..Default::default()
+    };
+    let mut metrics = solver.step(&mut state, &settings, None).unwrap();
+    while state.time < 0.8 && metrics.welded_seams < 4 {
+        metrics = solver.step(&mut state, &settings, None).unwrap();
+    }
+    assert!(metrics.welded_seams >= 4);
+
+    // Pure-geometry projection from reloaded author positions builds a valid welded surface.
+    let closed_mask = closed_eligible_seam_mask(&scene.garment, &state.x, &empty);
+    let closed_count = closed_mask.iter().filter(|w| **w).count();
+    assert!(closed_count >= 4);
+    let projector = build_welded_render_projector(&scene.garment, &closed_mask).unwrap();
+    let frame1 = projector.project_mesh(&state.x).unwrap();
+    assert!(!frame1.topology.triangles.is_empty());
+    assert!(frame1.positions.iter().all(|p| p.is_finite()));
+
+    // A second deformed/translated animation frame reuses the exact same topology Arc.
+    let shift = DVec3::new(0.05, 0.02, -0.03);
+    let anim_x: Vec<DVec3> = state.x.iter().map(|p| *p + shift).collect();
+    let anim_mask = closed_eligible_seam_mask(&scene.garment, &anim_x, &empty);
+    assert_eq!(anim_mask, projector.seam_mask());
+    let frame2 = projector.project_mesh(&anim_x).unwrap();
+    assert!(Arc::ptr_eq(&frame1.topology, &frame2.topology));
+    for (a, b) in frame1.positions.iter().zip(&frame2.positions) {
+        assert!((*a + shift).distance(*b) < 1e-12);
+    }
+
+    // Marking one closed seam unweldable excludes it from the render projection mask.
+    let first_seam = closed_mask
+        .iter()
+        .position(|w| *w)
+        .map(|i| scene.garment.seams[i].id.clone())
+        .unwrap();
+    let excluded: BTreeSet<String> = [first_seam].into_iter().collect();
+    let filtered_mask = closed_eligible_seam_mask(&scene.garment, &state.x, &excluded);
+    assert_eq!(
+        filtered_mask.iter().filter(|w| **w).count(),
+        closed_count - 1
+    );
 }

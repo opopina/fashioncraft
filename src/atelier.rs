@@ -517,6 +517,7 @@ pub fn run(
                 settings: simulation,
                 metrics: None,
                 welded_render: None,
+                welded_fallback: None,
                 cadence: Default::default(),
                 rest: Default::default(),
                 simulation_error: None,
@@ -640,6 +641,7 @@ struct Atelier {
     settings: VbdSettings,
     metrics: Option<VbdMetrics>,
     welded_render: Option<WeldedRenderCache>,
+    welded_fallback: Option<WeldedFallbackCache>,
     status: String,
     grab: Option<Grab>,
     grab_radius_px: f32,
@@ -691,6 +693,72 @@ impl WeldedRenderCache {
             .as_ref()
             .filter(|entry| entry.matches(&scene.garment, &scene.state))
             .map(|entry| &entry.mesh)
+    }
+}
+/// Pure-geometry welded render fallback for reloaded draped projects and animation playback frames
+/// rendered without stepping the live physics solver. Reuses the `WeldedRenderTopology` across
+/// frames while the closed eligible seam set stays identical.
+pub(super) struct WeldedFallbackCache {
+    garment: Arc<fashioncraft::garment::CompiledGarment>,
+    unweldable: std::collections::BTreeSet<String>,
+    projector: Option<fashioncraft::vbd::WeldedRenderProjector>,
+    author_x: Vec<glam::DVec3>,
+    pub(super) mesh: Option<fashioncraft::vbd::WeldedRenderMesh>,
+}
+impl WeldedFallbackCache {
+    pub(super) fn matches(
+        &self,
+        garment: &Arc<fashioncraft::garment::CompiledGarment>,
+        state: &fashioncraft::model::State,
+    ) -> bool {
+        Arc::ptr_eq(&self.garment, garment) && self.author_x == state.x
+    }
+    pub(super) fn resolve<'a>(
+        slot: &'a mut Option<Self>,
+        garment: &Arc<fashioncraft::garment::CompiledGarment>,
+        state: &fashioncraft::model::State,
+        unweldable: &std::collections::BTreeSet<String>,
+    ) -> Option<&'a fashioncraft::vbd::WeldedRenderMesh> {
+        if slot.as_ref().is_some_and(|c| {
+            Arc::ptr_eq(&c.garment, garment) && &c.unweldable == unweldable && c.author_x == state.x
+        }) {
+            return slot.as_ref().and_then(|c| c.mesh.as_ref());
+        }
+        let mask = fashioncraft::vbd::closed_eligible_seam_mask(garment, &state.x, unweldable);
+        if !mask.iter().any(|w| *w) {
+            *slot = Some(Self {
+                garment: garment.clone(),
+                unweldable: unweldable.clone(),
+                projector: None,
+                author_x: state.x.clone(),
+                mesh: None,
+            });
+            return None;
+        }
+        let reuse = slot.as_ref().is_some_and(|c| {
+            Arc::ptr_eq(&c.garment, garment)
+                && &c.unweldable == unweldable
+                && c.projector
+                    .as_ref()
+                    .is_some_and(|p| p.seam_mask() == mask.as_slice())
+        });
+        if reuse {
+            if let Some(c) = slot.as_mut() {
+                c.author_x.clone_from(&state.x);
+                c.mesh = c.projector.as_ref().and_then(|p| p.project_mesh(&state.x));
+            }
+            return slot.as_ref().and_then(|c| c.mesh.as_ref());
+        }
+        let projector = fashioncraft::vbd::build_welded_render_projector(garment, &mask);
+        let mesh = projector.as_ref().and_then(|p| p.project_mesh(&state.x));
+        *slot = Some(Self {
+            garment: garment.clone(),
+            unweldable: unweldable.clone(),
+            projector,
+            author_x: state.x.clone(),
+            mesh,
+        });
+        slot.as_ref().and_then(|c| c.mesh.as_ref())
     }
 }
 /// Retired worker generations cannot overwrite an edit or a restored preview.
@@ -1700,6 +1768,7 @@ impl Atelier {
         self.pending = false;
         self.metrics = None;
         self.welded_render = None;
+        self.welded_fallback = None;
         self.grab = None;
         self.drag_plane = None;
         self.simulation_error = None;
@@ -2975,5 +3044,59 @@ mod command_action_tests {
 
         scene.garment = Arc::new((*scene.garment).clone());
         assert!(WeldedRenderCache::active(&slot, &settings, false, &scene).is_none());
+    }
+
+    #[test]
+    fn welded_fallback_cache_resolves_reloaded_drape_and_reuses_topology_for_animation() {
+        let dir = tempfile::tempdir().unwrap();
+        let avatar = dir.path().join("avatar.obj");
+        std::fs::write(&avatar, "v 0 0 -10\nv 1 0 -10\nv 0 1 -10\nf 1 2 3\n").unwrap();
+        let project = FittingProject::basic(GarmentKind::Tshirt, 1, avatar);
+        let scene = project.compile().unwrap();
+        let unweldable = std::collections::BTreeSet::new();
+        let mut fallback: Option<WeldedFallbackCache> = None;
+
+        // Open arrangement stays unwelded.
+        assert!(
+            WeldedFallbackCache::resolve(&mut fallback, &scene.garment, &scene.state, &unweldable)
+                .is_none()
+        );
+
+        // Collapse every vertex onto its welded partner pair position (e.g. a reloaded draped
+        // state or animation frame) so all eligible seams close within 0.5 mm.
+        let mut draped = scene.state.clone();
+        let mut solver = fashioncraft::vbd::VbdSolver::new(
+            scene.garment.clone(),
+            Some(&scene.collider.surface),
+            &draped,
+        )
+        .unwrap();
+        let sim = VbdSettings {
+            dt: 1.0 / 60.0,
+            iterations: 10,
+            gravity: glam::DVec3::ZERO,
+            ..Default::default()
+        };
+        while draped.time < 0.8 && solver.welded_seam_count() == 0 {
+            solver.step(&mut draped, &sim, None).unwrap();
+        }
+        assert!(solver.welded_seam_count() > 0);
+
+        let topo1 =
+            WeldedFallbackCache::resolve(&mut fallback, &scene.garment, &draped, &unweldable)
+                .expect("reloaded closed drape must resolve a welded render mesh")
+                .topology
+                .clone();
+
+        // Subsequent translated animation frame reuses the same WeldedRenderTopology Arc.
+        let mut anim = draped.clone();
+        for p in &mut anim.x {
+            *p += glam::DVec3::new(0.03, 0.0, 0.01);
+        }
+        let topo2 = WeldedFallbackCache::resolve(&mut fallback, &scene.garment, &anim, &unweldable)
+            .expect("animation frame must resolve a welded render mesh")
+            .topology
+            .clone();
+        assert!(Arc::ptr_eq(&topo1, &topo2));
     }
 }

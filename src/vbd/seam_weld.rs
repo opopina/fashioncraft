@@ -109,11 +109,78 @@ pub struct WeldedRenderTopology {
     pub triangles: Vec<WeldedRenderTriangle>,
 }
 
+/// Tolerance (metres) used when classifying closed eligible seams for pure-geometry render
+/// projection on reloaded drapes and recorded animation frames.
+pub const RENDER_CLOSED_GAP_M: f64 = 5e-4;
+
 /// Live welded surface passed to `render.rs` for crack-free shading and open-only fabric rims.
 #[derive(Clone, Debug)]
 pub struct WeldedRenderMesh {
     pub topology: Arc<WeldedRenderTopology>,
     pub positions: Vec<DVec3>,
+}
+
+/// Pure-geometry welded render projector constructed directly from a garment and a mask of
+/// closed eligible seams, without building an OGC world or running physics.
+#[derive(Clone, Debug)]
+pub struct WeldedRenderProjector {
+    seam_mask: Vec<bool>,
+    topology: Arc<WeldedRenderTopology>,
+    group_weights: Vec<Vec<(usize, f64)>>,
+    author_vertices: usize,
+}
+
+impl WeldedRenderProjector {
+    pub fn seam_mask(&self) -> &[bool] {
+        &self.seam_mask
+    }
+
+    pub fn topology(&self) -> &Arc<WeldedRenderTopology> {
+        &self.topology
+    }
+
+    pub fn project_mesh(&self, x: &[DVec3]) -> Option<WeldedRenderMesh> {
+        if x.len() != self.author_vertices || x.iter().any(|p| !p.is_finite()) {
+            return None;
+        }
+        let mut positions = Vec::with_capacity(self.group_weights.len());
+        for weights in &self.group_weights {
+            let mut sum = DVec3::ZERO;
+            for &(v, w) in weights {
+                sum += x[v] * w;
+            }
+            if !sum.is_finite() {
+                return None;
+            }
+            positions.push(sum);
+        }
+        Some(WeldedRenderMesh {
+            topology: self.topology.clone(),
+            positions,
+        })
+    }
+}
+
+/// Mask of seams that are statically eligible for welding and already closed within
+/// [`RENDER_CLOSED_GAP_M`] at author positions `x`.
+pub fn closed_eligible_seam_mask(
+    garment: &CompiledGarment,
+    x: &[DVec3],
+    unweldable: &BTreeSet<String>,
+) -> Vec<bool> {
+    if garment.seams.is_empty()
+        || x.len() != garment.mesh.uv.len()
+        || x.iter().any(|p| !p.is_finite())
+    {
+        return vec![false; garment.seams.len()];
+    }
+    let eligible = eligible_seams(garment, unweldable);
+    garment
+        .seams
+        .iter()
+        .zip(eligible)
+        .map(|(seam, ok)| ok && seam.max_gap(x) <= RENDER_CLOSED_GAP_M)
+        .collect()
 }
 
 /// Mapping between author garment DOFs (`0..author_vertices`) and welded solver DOFs
@@ -1262,50 +1329,8 @@ fn build_welded_runtime(
     };
 
     // 8. Compute coherent per-panel normal orientation for smooth render normals across seams.
-    let n_panels = garment.panels.len().max(1);
-    let mut panel_runs: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
-    for (ti, t) in tris.iter().enumerate() {
-        let k = tri_split_panel[ti];
-        for i in 0..3 {
-            panel_runs
-                .entry((group[t[i]], group[t[(i + 1) % 3]]))
-                .or_default()
-                .push(k);
-        }
-    }
-    let mut agree: BTreeMap<(usize, usize), i64> = BTreeMap::new();
-    for ((a, b), panels) in &panel_runs {
-        for k in panels {
-            for j in panel_runs.get(&(*b, *a)).into_iter().flatten() {
-                if j != k {
-                    *agree.entry((*k, *j)).or_default() += 1;
-                }
-            }
-            for j in panels {
-                if j != k {
-                    *agree.entry((*k, *j)).or_default() -= 1;
-                }
-            }
-        }
-    }
-    let mut panel_flip = vec![false; n_panels];
-    let mut seen = vec![false; n_panels];
-    for start in 0..n_panels {
-        if seen[start] {
-            continue;
-        }
-        seen[start] = true;
-        let mut stack = vec![start];
-        while let Some(k) = stack.pop() {
-            for (&(_, j), &votes) in agree.range((k, 0)..=(k, usize::MAX)) {
-                if votes != 0 && !seen[j] {
-                    seen[j] = true;
-                    panel_flip[j] = panel_flip[k] != (votes < 0);
-                    stack.push(j);
-                }
-            }
-        }
-    }
+    let panel_flip =
+        compute_panel_normal_flips(garment.panels.len().max(1), &tris, &tri_split_panel, &group);
 
     let render_triangles = tris
         .iter()
@@ -1351,6 +1376,299 @@ fn build_welded_runtime(
     };
     runtime.record_author(author_state);
     Ok(runtime)
+}
+
+fn compute_panel_normal_flips(
+    n_panels: usize,
+    tris: &[[usize; 3]],
+    tri_split_panel: &[usize],
+    group: &[usize],
+) -> Vec<bool> {
+    let mut panel_runs: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+    for (ti, t) in tris.iter().enumerate() {
+        let k = tri_split_panel[ti];
+        for i in 0..3 {
+            panel_runs
+                .entry((group[t[i]], group[t[(i + 1) % 3]]))
+                .or_default()
+                .push(k);
+        }
+    }
+    let mut agree: BTreeMap<(usize, usize), i64> = BTreeMap::new();
+    for ((a, b), panels) in &panel_runs {
+        for k in panels {
+            for j in panel_runs.get(&(*b, *a)).into_iter().flatten() {
+                if j != k {
+                    *agree.entry((*k, *j)).or_default() += 1;
+                }
+            }
+            for j in panels {
+                if j != k {
+                    *agree.entry((*k, *j)).or_default() -= 1;
+                }
+            }
+        }
+    }
+    let mut panel_flip = vec![false; n_panels];
+    let mut seen = vec![false; n_panels];
+    for start in 0..n_panels {
+        if seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        let mut stack = vec![start];
+        while let Some(k) = stack.pop() {
+            for (&(_, j), &votes) in agree.range((k, 0)..=(k, usize::MAX)) {
+                if votes != 0 && !seen[j] {
+                    seen[j] = true;
+                    panel_flip[j] = panel_flip[k] != (votes < 0);
+                    stack.push(j);
+                }
+            }
+        }
+    }
+    panel_flip
+}
+
+/// Build a pure-geometry [`WeldedRenderProjector`] for seams marked `true` in `seam_mask`,
+/// without constructing an OGC contact world or running a physics step.
+pub fn build_welded_render_projector(
+    garment: &CompiledGarment,
+    seam_mask: &[bool],
+) -> Option<WeldedRenderProjector> {
+    let n = garment.mesh.uv.len();
+    if n == 0 || seam_mask.len() != garment.seams.len() || seam_mask.iter().all(|w| !*w) {
+        return None;
+    }
+
+    let mut vertex_panel = vec![usize::MAX; n];
+    let mut tri_panel = vec![usize::MAX; garment.mesh.triangles.len()];
+    for (p_idx, range) in garment.panels.iter().enumerate() {
+        for v in range.vertices.clone() {
+            vertex_panel[v] = p_idx;
+        }
+        for t in range.triangles.clone() {
+            tri_panel[t] = p_idx;
+        }
+    }
+
+    let mut dir_edge: HashMap<(usize, usize), usize> =
+        HashMap::with_capacity(garment.mesh.triangles.len() * 3);
+    for (ti, t) in garment.mesh.triangles.iter().enumerate() {
+        let [a, b, c] = t.vertices;
+        dir_edge.insert((a, b), ti);
+        dir_edge.insert((b, c), ti);
+        dir_edge.insert((c, a), ti);
+    }
+
+    let valid_edge_point = |p: [(usize, f64); 2]| {
+        let [(a, wa), (b, wb)] = p;
+        a < n
+            && b < n
+            && vertex_panel[a] != usize::MAX
+            && vertex_panel[a] == vertex_panel[b]
+            && (wb <= MIN_SPLIT_FRACTION
+                || wa <= MIN_SPLIT_FRACTION
+                || dir_edge.contains_key(&(a, b))
+                || dir_edge.contains_key(&(b, a)))
+    };
+
+    let mut splits: BTreeMap<(usize, usize), Vec<(f64, usize)>> = BTreeMap::new();
+    let mut added: Vec<SplitAdded> = Vec::new();
+    let mut locate = |p: [(usize, f64); 2]| -> usize {
+        let [(a, wa), (b, wb)] = p;
+        if wb <= MIN_SPLIT_FRACTION {
+            return a;
+        }
+        if wa <= MIN_SPLIT_FRACTION {
+            return b;
+        }
+        let key = edge_key(a, b);
+        let t = if a < b { wb } else { wa };
+        let list = splits.entry(key).or_default();
+        if let Some((_, v)) = list
+            .iter()
+            .find(|(s, _)| (*s - t).abs() <= MIN_SPLIT_FRACTION)
+        {
+            return *v;
+        }
+        let v = n + added.len();
+        added.push(SplitAdded {
+            edge: [key.0, key.1],
+            t,
+        });
+        list.push((t, v));
+        v
+    };
+
+    let mut links: Vec<(usize, usize)> = Vec::new();
+    for (si, seam) in garment.seams.iter().enumerate() {
+        if !seam_mask[si] {
+            continue;
+        }
+        for &[a, b] in &seam.pairs {
+            if !valid_edge_point(a) || !valid_edge_point(b) {
+                return None;
+            }
+            links.push((locate(a), locate(b)));
+        }
+    }
+    for list in splits.values_mut() {
+        list.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
+
+    let mut tris: Vec<[usize; 3]> = Vec::with_capacity(garment.mesh.triangles.len() + added.len());
+    let mut tri_mat: Vec<usize> = Vec::with_capacity(garment.mesh.triangles.len() + added.len());
+    let mut tri_author_face: Vec<usize> =
+        Vec::with_capacity(garment.mesh.triangles.len() + added.len());
+    let mut tri_split_panel: Vec<usize> =
+        Vec::with_capacity(garment.mesh.triangles.len() + added.len());
+    for (ti, t) in garment.mesh.triangles.iter().enumerate() {
+        if tri_panel[ti] == usize::MAX {
+            return None;
+        }
+        tris.push(t.vertices);
+        tri_mat.push(t.material);
+        tri_author_face.push(ti);
+        tri_split_panel.push(tri_panel[ti]);
+    }
+
+    for (&(lo, hi), list) in &splits {
+        let mut from = lo;
+        let mut t_from = 0.0_f64;
+        for &(t_split, m) in list {
+            let span = 1.0 - t_from;
+            if span <= 1e-12 {
+                return None;
+            }
+            for (u, v) in [(from, hi), (hi, from)] {
+                let Some(i) = dir_edge.remove(&(u, v)) else {
+                    continue;
+                };
+                let t = tris[i];
+                let k = (0..3).find(|k| t[*k] == u && t[(*k + 1) % 3] == v)?;
+                let c = t[(k + 2) % 3];
+                let j = tris.len();
+                tris[i] = [u, m, c];
+                tris.push([m, v, c]);
+                tri_mat.push(tri_mat[i]);
+                tri_author_face.push(tri_author_face[i]);
+                tri_split_panel.push(tri_split_panel[i]);
+
+                dir_edge.insert((u, m), i);
+                dir_edge.insert((m, c), i);
+                dir_edge.insert((c, u), i);
+                dir_edge.insert((m, v), j);
+                dir_edge.insert((v, c), j);
+                dir_edge.insert((c, m), j);
+            }
+            from = m;
+            t_from = t_split;
+        }
+    }
+
+    let total = n + added.len();
+    let mut ext_uv = Vec::with_capacity(total);
+    ext_uv.extend_from_slice(&garment.mesh.uv);
+    for a in &added {
+        ext_uv.push(garment.mesh.uv[a.edge[0]].lerp(garment.mesh.uv[a.edge[1]], a.t));
+    }
+
+    let mut parent_uf: Vec<usize> = (0..total).collect();
+    for (a, b) in links {
+        let (ra, rb) = (find(&mut parent_uf, a), find(&mut parent_uf, b));
+        if ra != rb {
+            parent_uf[ra.max(rb)] = ra.min(rb);
+        }
+    }
+    let mut root_to_group = vec![usize::MAX; total];
+    let mut groups = 0usize;
+    let group: Vec<usize> = (0..total)
+        .map(|i| {
+            let root = find(&mut parent_uf, i);
+            if root_to_group[root] == usize::MAX {
+                root_to_group[root] = groups;
+                groups += 1;
+            }
+            root_to_group[root]
+        })
+        .collect();
+
+    let mut ext_masses = vec![0.0_f64; total];
+    let mut welded_edge_uses: HashMap<(usize, usize), usize> = HashMap::new();
+    for (idx, t) in tris.iter().enumerate() {
+        let gt = t.map(|v| group[v]);
+        if gt[0] == gt[1] || gt[1] == gt[2] || gt[2] == gt[0] {
+            return None;
+        }
+        let density = garment.materials[tri_mat[idx]].density;
+        let uv_tri = t.map(|v| ext_uv[v]);
+        let cut_area = 0.5
+            * (uv_tri[1] - uv_tri[0])
+                .perp_dot(uv_tri[2] - uv_tri[0])
+                .abs();
+        let share = (cut_area * density) / 3.0;
+        for &v in t {
+            ext_masses[v] += share;
+        }
+        for e in 0..3 {
+            let count = welded_edge_uses
+                .entry(edge_key(gt[e], gt[(e + 1) % 3]))
+                .or_default();
+            *count += 1;
+            if *count > 2 {
+                return None;
+            }
+        }
+    }
+
+    let mut group_members = vec![Vec::new(); groups];
+    for (v, &g) in group.iter().enumerate() {
+        group_members[g].push(v);
+    }
+    let mut group_weights = vec![Vec::new(); groups];
+    for (g, members) in group_members.iter().enumerate() {
+        let mut author_w: BTreeMap<usize, f64> = BTreeMap::new();
+        for &k in members {
+            let m = ext_masses[k].max(1e-18);
+            if k < n {
+                *author_w.entry(k).or_default() += m;
+            } else {
+                let sp = &added[k - n];
+                *author_w.entry(sp.edge[0]).or_default() += (1.0 - sp.t) * m;
+                *author_w.entry(sp.edge[1]).or_default() += sp.t * m;
+            }
+        }
+        let w_sum: f64 = author_w.values().sum();
+        if w_sum <= 0.0 || !w_sum.is_finite() {
+            return None;
+        }
+        group_weights[g] = author_w.into_iter().map(|(v, w)| (v, w / w_sum)).collect();
+    }
+
+    let panel_flip =
+        compute_panel_normal_flips(garment.panels.len().max(1), &tris, &tri_split_panel, &group);
+    let render_triangles = tris
+        .into_iter()
+        .enumerate()
+        .map(|(i, corners)| WeldedRenderTriangle {
+            corners,
+            author_face: tri_author_face[i],
+            flip_normal: panel_flip[tri_split_panel[i]],
+        })
+        .collect();
+    let topology = Arc::new(WeldedRenderTopology {
+        uv: ext_uv,
+        group,
+        triangles: render_triangles,
+    });
+
+    Some(WeldedRenderProjector {
+        seam_mask: seam_mask.to_vec(),
+        topology,
+        group_weights,
+        author_vertices: n,
+    })
 }
 
 /// When a merged seam lies on the exterior side of a convex obstacle (`d > 0` for all merged

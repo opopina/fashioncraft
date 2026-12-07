@@ -21,7 +21,10 @@ mod prediction;
 mod seam_blocks;
 pub mod seam_weld;
 pub use seam_blocks::SeamBlockMetrics;
-pub use seam_weld::{WeldedRenderMesh, WeldedRenderTopology, WeldedRenderTriangle};
+pub use seam_weld::{
+    RENDER_CLOSED_GAP_M, WeldedRenderMesh, WeldedRenderProjector, WeldedRenderTopology,
+    WeldedRenderTriangle, build_welded_render_projector, closed_eligible_seam_mask,
+};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct VbdSettings {

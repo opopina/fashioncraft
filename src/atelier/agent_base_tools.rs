@@ -808,7 +808,25 @@ impl Atelier {
             && !self.scene.collider.surface.vertices.is_empty())
         .then_some(&*self.scene.collider);
         let mut candidate = self.scene.state.clone();
-        let mut opts = ArrangeOptions::from_contact_radius(self.settings.contact.radius);
+        let draped_edit = !edited_panels.is_empty()
+            && edited_panels.iter().any(|id| {
+                self.scene
+                    .garment
+                    .panels
+                    .iter()
+                    .find(|p| &p.id == id)
+                    .is_some_and(|p| {
+                        p.vertices.clone().any(|v| {
+                            candidate.x[v].distance(self.scene.garment.arrangement_positions[v])
+                                > 1e-6
+                        })
+                    })
+            });
+        let mut opts = if draped_edit {
+            ArrangeOptions::for_draped_edit(self.settings.contact.radius)
+        } else {
+            ArrangeOptions::from_contact_radius(self.settings.contact.radius)
+        };
         opts.max_wall_time = Some(Duration::from_millis(1500));
         match sdf_arrange::separate_for_ogc(
             &self.project.template,
@@ -1397,7 +1415,8 @@ impl Atelier {
         if let Some(view) = args.get("view").and_then(Value::as_str) {
             self.turn_to(ctx, view)?;
         }
-        let scene_bounds = self.view_bounds().all;
+        let bounds = self.view_bounds();
+        let scene_bounds = bounds.garment.or(bounds.all);
         let viewport_rect = self
             .authoring
             .selection

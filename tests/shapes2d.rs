@@ -926,3 +926,147 @@ fn rejected_edit_rollback_preserves_exact_pre_edit_draped_state() {
         "retrying after snapshot rollback must transfer from the intact pre-edit drape"
     );
 }
+
+#[test]
+fn draped_trench_round2_internal_polygons_preserve_drape_without_3d_spikes() {
+    use fashioncraft::{
+        avatar::{SurfaceMesh, diagnostics::check_vbd_initialization},
+        garment::{arrangement::load_sidecar, sdf_arrange},
+        garment_spec::{self, Body, GarmentSpec},
+        vbd::{VbdSettings, VbdSolver},
+    };
+    use glam::DVec3;
+    use serde_json::json;
+    use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/makehuman/mannequin.obj");
+    let surface = SurfaceMesh::load_obj(&path).unwrap();
+    let joints: BTreeMap<String, DVec3> = load_sidecar(&path)
+        .unwrap()
+        .unwrap()
+        .landmarks
+        .into_iter()
+        .map(|l| (l.id, l.position_m))
+        .collect();
+    let body = Body::measure(&surface, &joints).unwrap();
+    let spec: GarmentSpec = serde_json::from_value(json!({"kind": "trench"})).unwrap();
+    let built = garment_spec::compile(&spec, &body, Some(&surface.vertices)).unwrap();
+    let mut template = built.template;
+    let mut garment = Arc::new(template.compile().unwrap());
+    let mut state = garment.initial_state.clone();
+    let mut solver = VbdSolver::new(Arc::clone(&garment), Some(&surface), &state).unwrap();
+    let settings = VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 16,
+        ..Default::default()
+    };
+    while state.time < 0.35 {
+        solver.step(&mut state, &settings, None).unwrap();
+    }
+    let pre_panel = garment
+        .panels
+        .iter()
+        .find(|p| p.id == "bodice-front-right")
+        .unwrap()
+        .clone();
+    let pre_tris: Vec<[DVec3; 3]> = garment.mesh.triangles[pre_panel.triangles.clone()]
+        .iter()
+        .map(|t| t.vertices.map(|v| state.x[v]))
+        .collect();
+
+    let collider = fashioncraft::avatar::MeshCollider::new(Arc::new(surface.clone()), 1.0).unwrap();
+    let polygons = [
+        vec![
+            DVec2::new(0.12, 0.75),
+            DVec2::new(0.26, 0.75),
+            DVec2::new(0.26, 0.89),
+            DVec2::new(0.12, 0.89),
+        ],
+        vec![
+            DVec2::new(0.27, 0.82),
+            DVec2::new(0.37, 0.82),
+            DVec2::new(0.37, 0.94),
+            DVec2::new(0.27, 0.94),
+        ],
+    ];
+    for pts in polygons {
+        let edit = authoring::apply(
+            &template,
+            Command::InternalPolygon {
+                panel: "bodice-front-right".into(),
+                points: pts,
+                tangents: vec![],
+            },
+        )
+        .unwrap();
+        let next_garment = Arc::new(edit.garment.clone());
+        let mut kept = edit.state_keeping_drape(&garment, &state);
+        if check_vbd_initialization(Arc::clone(&next_garment), &surface, &kept).is_err() {
+            let report = sdf_arrange::separate_for_ogc(
+                &edit.template,
+                &next_garment,
+                &mut kept,
+                Some(&collider),
+                &["bodice-front-right".to_owned()],
+                sdf_arrange::ArrangeOptions::for_draped_edit(0.003),
+            )
+            .unwrap();
+            assert!(report.cleared);
+        }
+        template = edit.template;
+        garment = next_garment;
+        state = kept;
+    }
+
+    check_vbd_initialization(Arc::clone(&garment), &surface, &state).unwrap();
+    let post_panel = garment
+        .panels
+        .iter()
+        .find(|p| p.id == "bodice-front-right")
+        .unwrap();
+    let closest_on_triangle = |q: DVec3, [a, b, c]: [DVec3; 3]| -> DVec3 {
+        let (e1, e2) = (b - a, c - a);
+        let d = q - a;
+        let (g11, g12, g22) = (e1.dot(e1), e1.dot(e2), e2.dot(e2));
+        let det = g11 * g22 - g12 * g12;
+        if det > 1e-30 {
+            let (r1, r2) = (d.dot(e1), d.dot(e2));
+            let s = (r1 * g22 - r2 * g12) / det;
+            let u = (g11 * r2 - g12 * r1) / det;
+            if s >= 0. && u >= 0. && s + u <= 1. {
+                return a + e1 * s + e2 * u;
+            }
+        }
+        let segment = |p: DVec3, r: DVec3| {
+            let along = r - p;
+            let k = ((q - p).dot(along) / along.length_squared().max(1e-30)).clamp(0., 1.);
+            p + along * k
+        };
+        [segment(a, b), segment(b, c), segment(c, a)]
+            .into_iter()
+            .min_by(|x, y| x.distance_squared(q).total_cmp(&y.distance_squared(q)))
+            .unwrap()
+    };
+    for shape_id in ["shape_1", "shape_2"] {
+        let verts = &post_panel.boundaries[shape_id];
+        assert!(!verts.is_empty());
+        let max_deviation = verts
+            .iter()
+            .map(|&v| {
+                let p = state.x[v];
+                pre_tris
+                    .iter()
+                    .map(|tri| p.distance(closest_on_triangle(p, *tri)))
+                    .fold(f64::INFINITY, f64::min)
+            })
+            .fold(0.0_f64, f64::max);
+        assert!(
+            max_deviation < 0.0035,
+            "{shape_id} deviated {max_deviation:.4} m from draped bodice-front-right surface"
+        );
+    }
+    let mut after_solver = VbdSolver::new(garment, Some(&surface), &state).unwrap();
+    for _ in 0..5 {
+        after_solver.step(&mut state, &settings, None).unwrap();
+    }
+}

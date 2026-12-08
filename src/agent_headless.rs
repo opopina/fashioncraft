@@ -703,7 +703,25 @@ impl HeadlessSession {
             .avatar_present()
             .then_some(self.scene.collider.as_ref());
         let mut candidate = self.scene.state.clone();
-        let mut opts = ArrangeOptions::from_contact_radius(self.settings.contact.radius);
+        let draped_edit = !edited.is_empty()
+            && edited.iter().any(|id| {
+                self.scene
+                    .garment
+                    .panels
+                    .iter()
+                    .find(|p| &p.id == id)
+                    .is_some_and(|p| {
+                        p.vertices.clone().any(|v| {
+                            candidate.x[v].distance(self.scene.garment.arrangement_positions[v])
+                                > 1e-6
+                        })
+                    })
+            });
+        let mut opts = if draped_edit {
+            ArrangeOptions::for_draped_edit(self.settings.contact.radius)
+        } else {
+            ArrangeOptions::from_contact_radius(self.settings.contact.radius)
+        };
         opts.max_wall_time = Some(Duration::from_millis(1500));
         match sdf_arrange::separate_for_ogc(
             &self.project.template,

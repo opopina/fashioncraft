@@ -520,7 +520,7 @@ impl Atelier {
                     ui.visuals().error_fg_color,
                     i18n::tr(ui_lang, "SIMULATION PAUSED"),
                 );
-                ui.label(&error);
+                ui.label(i18n::status(ui_lang, &error).as_ref());
                 ui.horizontal(|ui| {
                     if ui
                         .small_button(i18n::tr(ui_lang, "Inspect problem faces"))
@@ -545,6 +545,7 @@ impl Atelier {
                 self.pin_tool_bar(ui);
                 if !self.authoring.pin_tool.enabled {
                     ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().slider_width = 56.0;
                         ui.strong(i18n::tr(ui_lang, "Grab"));
                         super::workspace::slim(ui, egui::Slider::new(&mut self.grab_radius_px, 0.0..=150.0).text(i18n::tr(ui_lang, "Radius (px)")))
                             .on_hover_text(i18n::tr(ui_lang, "Size on screen. Zero uses the original point grab. The brush follows the picked piece's surface, avoiding nearby disconnected layers."));

@@ -376,8 +376,8 @@ fn standard_piece_key(raw: &str) -> Option<&'static str> {
         "lapel left" | "left lapel" => "lapel left",
         "lapel right" | "right lapel" => "lapel right",
         "collar" => "collar",
-        "upper collar" => "upper collar",
-        "under collar" => "under collar",
+        "upper collar" | "collar upper" => "upper collar",
+        "under collar" | "collar under" => "under collar",
         "collar stand" => "collar stand",
         "collar fall" => "collar fall",
         "sleeve" => "sleeve",
@@ -508,8 +508,7 @@ pub(super) fn fabric_display_name(language: Language, name: &str) -> String {
                 Language::Chinese => format!("{preset}（约）"),
             };
         }
-        let preset_raw = base.strip_suffix(" (approx.)").unwrap_or(base);
-        let preset = tr_any(language, preset_raw);
+        let preset = fabric_display_name(language, base);
         let piece = piece_display_name(language, inner);
         return format!("{piece} · {preset}");
     }
@@ -713,6 +712,10 @@ const STATUS_TEMPLATES: &[(&str, &str)] = &[
         "AI agents could not start: {}",
         "No se pudieron iniciar los agentes de IA: {}",
     ),
+    (
+        "OGC initial intersection between faces {} and {}; reset/rearrange before simulating",
+        "Intersección inicial OGC entre las caras {} y {}; restablece o recoloca antes de simular",
+    ),
 ];
 
 /// The values `text` puts where `template` has `{}`, when it fits the template.
@@ -739,18 +742,11 @@ fn fill_in<'a>(template: &str, text: &'a str) -> Option<Vec<&'a str>> {
     (rest.is_empty() && values.iter().all(|v| !v.is_empty())).then_some(values)
 }
 
-/// A status message in `language`: its translation when there is one, a translated
-/// template filled with the message's own values when it fits one, else as it is.
-pub(super) fn status(language: Language, text: &str) -> std::borrow::Cow<'_, str> {
-    if language == Language::English {
-        return text.into();
-    }
+fn status_direct(language: Language, text: &str) -> Option<String> {
     if let Some(t) = translated(language, text) {
-        return t.into();
+        return Some(t.to_owned());
     }
     if language == Language::Chinese {
-        // Its templates, the Spanish ones and its own, the most particular first: the one
-        // with the most words of its own, so that "Exported {} with the take" wins "Exported {}".
         let mut templates: Vec<&(&str, &str)> = chinese::TEMPLATES
             .iter()
             .chain(chinese::STATUS_TEMPLATES)
@@ -758,10 +754,10 @@ pub(super) fn status(language: Language, text: &str) -> std::borrow::Cow<'_, str
         templates.sort_by_key(|(template, _)| std::cmp::Reverse(own_words(template)));
         for (template, translation) in templates {
             if let Some(out) = weave(template, translation, text, &chinese::template_value) {
-                return out.into();
+                return Some(out);
             }
         }
-        return text.into();
+        return None;
     }
     for (template, translation) in STATUS_TEMPLATES {
         let value_fn: &dyn Fn(&str) -> String = if *template == "AI agent ({}): {}" {
@@ -770,8 +766,30 @@ pub(super) fn status(language: Language, text: &str) -> std::borrow::Cow<'_, str
             &counted_nouns
         };
         if let Some(out) = weave(template, translation, text, value_fn) {
-            return out.into();
+            return Some(out);
         }
+    }
+    None
+}
+
+/// A status message in `language`: its translation when there is one, a translated
+/// template filled with the message's own values when it fits one, else as it is.
+pub(super) fn status(language: Language, text: &str) -> std::borrow::Cow<'_, str> {
+    if language == Language::English {
+        return text.into();
+    }
+    if let Some(out) = status_direct(language, text) {
+        return out.into();
+    }
+    if let Some(no_paren) = text.strip_suffix(')')
+        && let Some((prefix, pieces)) = no_paren.rsplit_once(" (")
+        && let Some(tx_prefix) = status_direct(language, prefix)
+    {
+        let tx_pieces: Vec<String> = pieces
+            .split(',')
+            .map(|p| piece_display_name(language, p.trim()))
+            .collect();
+        return format!("{tx_prefix} ({})", tx_pieces.join(", ")).into();
     }
     text.into()
 }
@@ -6018,6 +6036,27 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
         "render" => "renderizar",
         "save_project" => "guardar proyecto",
         "export_garment" => "exportar prenda",
+        "OGC separation is numerically unresolved; state unchanged. Inspect or rearrange the touching region" => {
+            "La separación OGC no se ha podido resolver numéricamente; el estado no ha cambiado. Inspecciona o recoloca la zona en contacto"
+        }
+        "OGC initial touching/coplanar features: separation must be positive" => {
+            "Elementos OGC inicialmente en contacto o coplanares: la separación debe ser positiva"
+        }
+        "GPU OGC trust-region check failed; state unchanged" => {
+            "Falló la comprobación OGC de región de confianza en GPU; el estado no ha cambiado"
+        }
+        "f64 OGC trust-region check failed; state unchanged" => {
+            "Falló la comprobación OGC de región de confianza en f64; el estado no ha cambiado"
+        }
+        "Seam block OGC trust-region check failed; state unchanged" => {
+            "Falló la comprobación OGC del bloque de costura; el estado no ha cambiado"
+        }
+        "OGC zero separation; step rejected, reset the arrangement" => {
+            "Separación OGC nula; paso rechazado, restablece la colocación"
+        }
+        "OGC trust-region invariant failed" => "Falló el invariante de región de confianza OGC",
+        "OGC degenerate face; step rejected" => "Cara degenerada OGC; paso rechazado",
+        "OGC degenerate initial face" => "Cara inicial degenerada OGC",
         _ => return None,
     })
 }
@@ -6746,21 +6785,21 @@ mod tests {
                 Language::English,
                 "Light woven cotton (approx.) (Right Front Custom)"
             ),
-            "Right Front Custom · Light woven cotton"
+            "Right Front Custom · Light woven cotton (approx.)"
         );
         assert_eq!(
             fabric_display_name(
                 Language::Spanish,
                 "Light woven cotton (approx.) (Right Front Custom)"
             ),
-            "Right Front Custom · Algodón ligero"
+            "Right Front Custom · Algodón ligero (aprox.)"
         );
         assert_eq!(
             fabric_display_name(
                 Language::Chinese,
                 "Light woven cotton (approx.) (front right)"
             ),
-            "右前片 · 轻薄机织棉布"
+            "右前片 · 轻薄机织棉布（约）"
         );
         assert_eq!(
             fabric_display_name(Language::Spanish, "Denim (sleeve left)"),
@@ -6791,6 +6830,27 @@ mod tests {
         assert_eq!(
             status(Language::Chinese, "AI agents could not start: busy"),
             "无法启动 AI 智能体：busy"
+        );
+        assert_eq!(
+            status(
+                Language::Spanish,
+                "OGC separation is numerically unresolved; state unchanged. Inspect or rearrange the touching region"
+            ),
+            "La separación OGC no se ha podido resolver numéricamente; el estado no ha cambiado. Inspecciona o recoloca la zona en contacto"
+        );
+        assert_eq!(
+            status(
+                Language::Spanish,
+                "OGC initial touching/coplanar features: separation must be positive (collar-upper, bodice-front-right)"
+            ),
+            "Elementos OGC inicialmente en contacto o coplanares: la separación debe ser positiva (cuello superior, cuerpo delantero derecho)"
+        );
+        assert_eq!(
+            status(
+                Language::Chinese,
+                "OGC separation is numerically unresolved; state unchanged. Inspect or rearrange the touching region"
+            ),
+            "OGC 分离在数值上未收敛，状态未更改。请检查或重新排布接触区域"
         );
     }
 }

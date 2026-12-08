@@ -867,7 +867,7 @@ impl Atelier {
         }
         let before = self.authoring.history.done().count();
         let clear_before = self.blocker().is_none();
-        if descriptor.id == commands::CommandId::ResetSimulation && clear_before {
+        if descriptor.id == commands::CommandId::ResetSimulation {
             match super::agent_base_tools::preflight_reset_project(
                 &self.project,
                 self.settings.contact.radius,

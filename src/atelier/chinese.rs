@@ -4858,6 +4858,27 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         "render" => "渲染",
         "save_project" => "保存项目",
         "export_garment" => "导出服装",
+        "OGC separation is numerically unresolved; state unchanged. Inspect or rearrange the touching region" => {
+            "OGC 分离在数值上未收敛，状态未更改。请检查或重新排布接触区域"
+        }
+        "OGC initial touching/coplanar features: separation must be positive" => {
+            "OGC 初始图元接触或共面：分离距离必须为正值"
+        }
+        "GPU OGC trust-region check failed; state unchanged" => {
+            "GPU OGC 信赖域检查失败，状态未更改"
+        }
+        "f64 OGC trust-region check failed; state unchanged" => {
+            "f64 OGC 信赖域检查失败，状态未更改"
+        }
+        "Seam block OGC trust-region check failed; state unchanged" => {
+            "缝线块 OGC 信赖域检查失败，状态未更改"
+        }
+        "OGC zero separation; step rejected, reset the arrangement" => {
+            "OGC 分离距离为零；该步已拒绝，请重置排布"
+        }
+        "OGC trust-region invariant failed" => "OGC 信赖域不变量检查失败",
+        "OGC degenerate face; step rejected" => "OGC 存在退化三角面；该步已拒绝",
+        "OGC degenerate initial face" => "OGC 初始存在退化三角面",
         _ => return None,
     })
 }
@@ -5027,6 +5048,10 @@ pub(super) const STATUS_TEMPLATES: &[(&str, &str)] = &[
     ),
     ("AI agent ({}): {}", "AI 智能体（{}）：{}"),
     ("AI agents could not start: {}", "无法启动 AI 智能体：{}"),
+    (
+        "OGC initial intersection between faces {} and {}; reset/rearrange before simulating",
+        "面 {} 与面 {} 发生 OGC 初始相交；请先重置或重新排布再模拟",
+    ),
 ];
 
 /// Messages of the interface that carry values, past the Spanish status templates: the

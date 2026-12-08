@@ -490,6 +490,35 @@ pub fn trim_triangles(
         }
         samples
     };
+    let buttonholes: std::collections::HashMap<&str, (&str, DVec2, DVec2)> = trims
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TrimKind::Buttonhole { start_m, end_m, .. } => {
+                Some((t.id.as_str(), (t.panel_id.as_str(), *start_m, *end_m)))
+            }
+            _ => None,
+        })
+        .collect();
+    let fastened_target = |button_id: &str| -> Option<(&str, DVec2)> {
+        for s in &garment.seams {
+            let Some(rest) =
+                s.id.strip_prefix("tack:")
+                    .and_then(|id| id.strip_prefix(super::template::FASTEN_PREFIX))
+            else {
+                continue;
+            };
+            let mut parts = rest.split(':');
+            let (Some(btn), Some(hole)) = (parts.next(), parts.next()) else {
+                continue;
+            };
+            if btn == button_id
+                && let Some(&(h_panel, a, b)) = buttonholes.get(hole)
+            {
+                return Some((h_panel, (a + b) * 0.5));
+            }
+        }
+        None
+    };
     let mut frayed = vec![];
     for trim in trims {
         if !garment.panels.iter().any(|r| r.id == trim.panel_id) {
@@ -501,11 +530,43 @@ pub fn trim_triangles(
                 center_m,
                 diameter_m,
             } => {
-                let Some((p, n)) = surface_point(garment, x, panel, *center_m) else {
+                let Some((mut p, mut n)) = surface_point(garment, x, panel, *center_m) else {
                     continue;
                 };
-                let top = p + n * (TRIM_LIFT_M + 0.001);
-                disc(&mut tri, top, n, 0.5 * diameter_m, BUTTON_COLOR);
+                let (mut anchor_panel, mut anchor_uv) = (panel, *center_m);
+                let mut lift = TRIM_LIFT_M + 0.001;
+                // When a fastened button sits on an inner layer behind its overlapping outer
+                // buttonhole panel, project the button onto the outer panel face above its stitched
+                // buttonhole threads so the disc renders completely outside the coat.
+                if let Some((h_panel, h_uv)) = fastened_target(&trim.id)
+                    && let Some((hp, mut hn)) = surface_point(garment, x, h_panel, h_uv)
+                    && (hp - p).dot(n) > -0.0015
+                    && hp.distance(p) < 0.06
+                {
+                    if hn.dot(n) < 0. {
+                        hn = -hn;
+                    }
+                    anchor_panel = h_panel;
+                    anchor_uv = h_uv;
+                    p = hp;
+                    n = hn;
+                    lift = TRIM_LIFT_M + 0.0016;
+                }
+                let r = 0.5 * diameter_m;
+                let crown = [
+                    DVec2::new(r, 0.),
+                    DVec2::new(-r, 0.),
+                    DVec2::new(0., r),
+                    DVec2::new(0., -r),
+                ]
+                .into_iter()
+                .filter_map(|d| surface_point(garment, x, anchor_panel, anchor_uv + d))
+                .filter(|(sp, _)| sp.distance(p) <= r * 1.4)
+                .map(|(sp, _)| (sp - p).dot(n))
+                .fold(0.0_f64, f64::max)
+                .clamp(0.0, 0.010);
+                let top = p + n * (crown + lift);
+                disc(&mut tri, top, n, r, BUTTON_COLOR);
                 // Four holes, a little above the face so they draw on it.
                 let u = n.any_orthonormal_vector() * (0.15 * diameter_m);
                 let v = n.cross(u);
@@ -878,4 +939,66 @@ pub fn fray_triangles(
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::garment::{
+        GarmentTemplate,
+        template::{FASTEN_PREFIX, Tack, TackPoint},
+    };
+    use glam::DVec3;
+
+    #[test]
+    fn fastened_under_layer_button_renders_proud_of_outer_buttonhole_panel() {
+        let mut t = GarmentTemplate::two_panel_demo();
+        t.seams.clear();
+        t.panels[0].placement.translation = DVec3::new(0.0, 0.60, 0.0);
+        t.panels[1].placement.translation = DVec3::new(0.0, 0.60, 0.004);
+        t.panels[1].placement.rotation_degrees = DVec3::ZERO;
+        t.tacks.push(Tack {
+            id: format!("{FASTEN_PREFIX}btn1:hole1:a"),
+            a: TackPoint {
+                panel: "left".into(),
+                uv: DVec2::new(0.20, 0.30),
+            },
+            b: TackPoint {
+                panel: "right".into(),
+                uv: DVec2::new(0.20, 0.30),
+            },
+        });
+        let garment = t.compile().unwrap();
+        let trims = vec![
+            Trim {
+                id: "btn1".into(),
+                panel_id: "left".into(),
+                kind: TrimKind::Button {
+                    center_m: DVec2::new(0.20, 0.30),
+                    diameter_m: 0.022,
+                },
+            },
+            Trim {
+                id: "hole1".into(),
+                panel_id: "right".into(),
+                kind: TrimKind::Buttonhole {
+                    start_m: DVec2::new(0.188, 0.30),
+                    end_m: DVec2::new(0.212, 0.30),
+                    width_m: 0.003,
+                },
+            },
+        ];
+        let both = trim_triangles(&trims, &garment, &garment.initial_state.x);
+        assert!(both.len() > 80);
+        // First 16 * 5 = 80 triangles are the button disc + 4 holes; every vertex must clear outer (z=0.004).
+        for tri in &both[..80] {
+            for pt in tri.points {
+                assert!(
+                    pt.z > 0.004 + TRIM_LIFT_M + 0.001,
+                    "button vertex sunk below outer buttonhole panel: z={}",
+                    pt.z
+                );
+            }
+        }
+    }
 }

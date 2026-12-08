@@ -2013,7 +2013,7 @@ impl Atelier {
                     egui::Stroke::new(1., ui.visuals().widgets.noninteractive.bg_stroke.color),
                     egui::StrokeKind::Inside,
                 );
-                ui.add(egui::Button::new(label).truncate())
+                ui.add(egui::Button::new(label).wrap())
                     .on_hover_text(i18n::tr(
                         ui_lang,
                         "Open material, weight and stretch for this piece",
@@ -2445,6 +2445,12 @@ impl EditorTransition<'_> {
         let before_garment = std::sync::Arc::clone(&self.scene.garment);
         let before_state = self.scene.state.clone();
         let history_depth = self.authoring.history.done().count();
+        let before_clear = fashioncraft::avatar::diagnostics::check_vbd_initialization(
+            std::sync::Arc::clone(&before_garment),
+            &self.scene.collider.surface,
+            &before_state,
+        )
+        .is_ok();
         // Edited pieces keep their 3D shape when it is safe to start from it.
         let mut drape: Option<bool> = None;
         if edit.reset_simulation {
@@ -2508,10 +2514,27 @@ impl EditorTransition<'_> {
                             && !self.scene.collider.surface.vertices.is_empty())
                         .then_some(&*self.scene.collider);
                         let mut sep = kept;
-                        let mut opts =
+                        let draped_changed = changed_panels.iter().any(|id| {
+                            edit.garment
+                                .panels
+                                .iter()
+                                .find(|p| &p.id == id)
+                                .is_some_and(|p| {
+                                    p.vertices.clone().any(|v| {
+                                        sep.x[v].distance(edit.garment.arrangement_positions[v])
+                                            > 1e-6
+                                    })
+                                })
+                        });
+                        let mut opts = if draped_changed {
+                            fashioncraft::garment::sdf_arrange::ArrangeOptions::for_draped_edit(
+                                0.003,
+                            )
+                        } else {
                             fashioncraft::garment::sdf_arrange::ArrangeOptions::from_contact_radius(
                                 0.003,
-                            );
+                            )
+                        };
                         opts.max_wall_time = Some(std::time::Duration::from_millis(1200));
                         let separated = match fashioncraft::garment::sdf_arrange::separate_for_ogc(
                             &edit.template,
@@ -2538,7 +2561,7 @@ impl EditorTransition<'_> {
                             }
                             _ => false,
                         };
-                        if separated {
+                        if separated || !before_clear {
                             drape = Some(true);
                             sep
                         } else {

@@ -664,27 +664,35 @@ beyond the neck point, an 8–10 cm lapel, a 2 cm single-breasted and a 7 cm dou
 extension); nothing was taken from any program's code or data.
 
 - **Fronts.** The shell is drafted open, then each front is cut over: from the hem it runs on past
-  the centre line by the extension (2.0 cm × the height scale single-breasted, 7.0 cm × the
-  height scale double-breasted) to a straight `front-edge-*` up to the break point, the top
+  the centre line by the extension (`3.5 cm ×` the height scale on single-breasted notched fronts
+  so the overlap stays lapped during initial assembly, `2.0 cm ×` on narrower single-breasted
+  peaked fronts so the steeper roll line keeps the peak tip clear of the armhole and collar leaf,
+  and `7.0 cm ×` double-breasted) to a straight `front-edge-*` up to the break point, the top
   button's height (just over the waist single-breasted, midway between bust and waist
   double-breasted, at least 15 cm × the height scale under the neck point and 22 cm × the
   height scale over the hem). Above it the front ends along the roll line (`roll-*`, from the
   break point toward a point 2.5 cm beyond the neck point on the shoulder line) to where the
   gorge meets it, 3 cm under that point, and along the gorge (`gorge-*`) to the neck point.
+  Tailored side seams (`side-right`, `side-left`) use shoulder stiffness (`4×`).
 - **Lapels** (`lapel-right`, `lapel-left`). Each is a piece of its own, drafted in the roll
   line's coordinates as the lapel is cut (`lapel-edge-*`, slightly convex, to its point,
-  `lapel-top-*` to the notch, `lapel-gorge-*` back to the roll line, `lapel-roll-*`), then turned
-  over the roll line onto the chest, where it starts: reflected across the roll line, so it lies
-  as the lapel lies on a coat. It is sewn to its front along the roll line with no ease
-  (`lapel-*-roll`, equal to 1e-8), and the seam carries a fold (`SeamFold`, 330° and strength 8,
-  sewn eight times as stiff as a new seam) that holds it turned out, as a shirt collar's fall is
-  held on its stand. A notched lapel's point lies 4.5 cm (scaled) under the gorge along the roll
-  line and its notch 4 cm in from it; a peaked lapel's point rises 0.5 cm past the gorge along the
-  roll line and its top falls steeply to the notch: on the blazer the peaked point starts more
-  than 3 cm higher on the chest than the notched one. The first build cut the lapels on the fronts
-  and folded them from flat by an internal line: the under front's lapel then started under the
-  over front and could not turn out through it, and the over front's turned out to anywhere from
-  12° to 85° from the chest in 0.45 s.
+  `lapel-top-*` to the outer notch corner, an unsewn `lapel-notch-*` ledge ~1.1–1.4 cm inward to
+  `q_collar = gorge.lerp(q, 0.54)` for a crisp V-notch, `lapel-gorge-*` back to the roll line, and
+  `lapel-roll-*`), then turned over the roll line onto the chest, where it starts: reflected across
+  the roll line, so it lies as the lapel lies on a coat. It is sewn to its front along the roll
+  line with no ease (`lapel-*-roll`, equal to 1e-8), and the seam carries a fold (`SeamFold`,
+  330°, sewn at `HELD_STIFFER` = 8×). Over flat or pectoral chests, fold strength scales from
+  reference cotton stiffness by `sqrt(0.00003 / bend_warp)` clamped to `[3.0, 8.0]` (`3.27` for
+  wool, `8.0` for cotton); over contoured busts (`bust_projection > BUST_DART_PROJECTION`), notched
+  and double-breasted fronts scale that base by `1.55×` clamped to `[4.0, 8.0]` (`5.06` for wool,
+  `8.0` for cotton), while single-breasted peaked wool keeps full strength `8.0`. A notched lapel's
+  point lies 4.5 cm (scaled) under the gorge along the roll line (`8.0 cm` wide) and its notch 4 cm
+  in from it; a single-breasted peaked lapel keeps `7.4 cm` lateral width and `4.0 cm` gorge width
+  while its point rises 0.5 cm past the gorge (`+0.01 m` extra width when double-breasted),
+  starting more than 3 cm higher on the chest than the notched one. The first build cut the lapels
+  on the fronts and folded them from flat by an internal line: the under front's lapel then started
+  under the over front and could not turn out through it, and the over front's turned out to
+  anywhere from 12° to 85° from the chest in 0.45 s.
 - **Layers.** From the body out, each on the under front's wrap made larger all round (so each
   starts that far outside the one under it everywhere) and on a simulation layer above it: the
   under front (`bodice-front-left`, layer 0), its lapel (6 mm out, layer 1), the over front
@@ -703,25 +711,26 @@ extension); nothing was taken from any program's code or data.
   (vs 14 cm single-breasted) to accommodate the 14 cm front overlap and belt. Each button/hole
   pair places a constrained 10 mm horizontal internal line (`button-bar-*`) on both fronts so
   triangulation puts exact mesh vertices at `centre ± (5 mm, 0)`, and fastens them with
-  vertex-exact `fasten:<button>:<hole>:{a,b}*` tacks at those two endpoints (2 pairs on
-  single-breasted, 3 pairs on double-breasted, all unfastened together). Every compiled tack
+  vertex-exact `fasten:<button>:<hole>:{a,b}*` tacks at those two endpoints (`3` pairs / `6` tacks
+  / `3000 N/m` per button on notched and double-breasted coats; `2` pairs / `4` tacks / `2000 N/m`
+  on narrower single-breasted peaked fronts, all unfastened together). Every compiled tack
   resolves to `terms.len() == 2 <= 4`, keeping CPU and GPU VBD (`gpu_vbd::four_terms`) bit-for-bit
   lossless with zero edge-projection drift and clean OGC pair exclusion across layers 0 and 2.
-- **Two-piece tailored collar** (`collar-stand` and `collar-upper`). An upright `collar-stand`
-  (2.8 cm scaled, simulation layer 2) is sewn with no ease (`collar-stand-attach`, equal to 1e-8
-  in the sewing audit) along the full gorge-and-neckline chain from notch to notch (the back's
-  neckline redrawn as three straight chords per half), with gently sloped front wings (`attach-left`,
-  `attach-right`) matching the lapels' gorges while keeping all stand corners wide (`>= 75°`).
-  A curved, flared `collar-upper` (4.6 cm fall scaled, 7° concave roll arch and flared front tips,
-  simulation layer 3) is sewn to the stand's top along `collar-roll` (`allow_ease: false`,
-  `SeamFold` at 330°, strength 6) and placed already pre-turned downward on a concentric conical
-  frustum outside `collar-stand` (`12 mm` radial gap, `taper_per_m = 2.8`, `Rz(180°)`). Because
-  the fold runs along aligned mesh boundary edges and starts pre-turned with outer circumference
-  flare, both stiff wool blazers and light cotton trench coats stay turned down smoothly without
-  back-edge sawtooth artifacts, leaving an open V-notch above each lapel. On broad-necked avatars
-  (e.g. adult male builds) the jacket block's neckline is widened from the avatar's neck
-  half-width plus 1.5 cm (scaled), keeping the shoulder seam at least 5.5 cm wide, so the collar
-  and shoulders do not pinch the neck.
+- **One-piece crescent tailored collar** (`collar-upper`). A single curved crescent panel
+  (`2.8 cm` stand + `4.5 cm` fall scaled, `half_neck_angle = 26°`, simulation `layer = 3`, meshed
+  at `12 mm` target edge) is sewn with no ease (`collar-upper-attach`, equal to 1e-8 in the sewing
+  audit) along the full gorge-and-neckline chain (`lapel-gorge-left` → `gorge-left` → 6 straightened
+  `bodice-back` neckline segments → `gorge-right` → `lapel-gorge-right`), stepping back
+  `notch_cut = 3.0 cm` (scaled) along the free outer edge so each wing opens a visible V-notch
+  above `lapel-notch-*`. The stand-to-fall turn is driven by an internal 7-point curved
+  `"roll-line"` (`LineFold` at 330°, inset `1.0 cm` from `end-a`/`end-b` to avoid sliver
+  triangles across the crease, strength `(18.0 * 0.00018 / bend_warp).clamp(16.0, 90.0)`: `18.0`
+  for wool and `90.0` for cotton) so opposing adjacent triangles share exact crease vertices and
+  receive automatic OGC exclusion across the bend. `collar-upper` starts on an upright
+  outward-flaring elliptical ring (`taper_per_m = 1.4`, radial clearance `COLLAR_CLEAR = 15 mm` from
+  avatar and drafted torso/lapel/sleeve shells). On broad-necked avatars (e.g. adult male builds)
+  the jacket block's neckline is widened from the avatar's neck half-width plus 1.5 cm (scaled),
+  keeping the shoulder seam at least 5.5 cm wide so the collar and shoulders do not pinch the neck.
 - **Welt pockets** (`pockets: welt`): `welt-right` and `welt-left`, 14 × 2.2 cm (scaled), cut in
   their front's frame 2 cm over the hip (at least 7 cm over the hem), 3 cm in from the side seam
   and 4 cm clear of the buttons and the over front's edge (a welt 6 mm from that edge held it,
@@ -784,26 +793,32 @@ extension); nothing was taken from any program's code or data.
 welts), (b) a hip-length blazer (single-breasted, peaked, welts) and (c) a peacoat
 (double-breasted) on the 1.75 m mannequin, the 1.61 m petite mannequin, `Man · medium`, and
 `Woman · medium`. Each passes the sewing audit (no length mismatch on a seam not allowed to ease;
-the lapels', the two-piece collar's, the welts' and the belt's seams exact), has every compiled
-`tack:` seam lossless on GPU (`terms.len() <= 4`), wraps its 2D pattern board into compact rows
-(`<= 2.15 m` wide), and starts with no OGC intersection (`check_vbd_initialization`). On
-7 December 2026 (`cargo test --locked --no-default-features --test garment_spec_tailoring --test
-garment_spec_v3 --test wrist_sleeves -j 2 -- --test-threads=2`, CPU), all 25 tests pass
-(10/10 tailoring, 13/13 v3, 2/2 wrist sleeves):
+the lapels', the one-piece crescent collar's, the welts' and the belt's seams exact), has every
+compiled `tack:` seam lossless on GPU (`terms.len() <= 4`), wraps its 2D pattern board into compact
+rows (`<= 2.15 m` wide), and starts with no OGC intersection (`check_vbd_initialization`). On
+8 December 2026 (`cargo test --release --locked --features desktop --test garment_spec_tailoring`),
+all `10/10` CPU tests pass and all `6/6` opt-in 25-second `GpuVbd` (`f32`) cases (`gpu_vbd_25s`)
+settle without OGC halts and survive `simulation.reset`:
 
-| Observed CPU drape (7 Dec 2026) | Collar drop | Max seam gap | Membrane strain (p99 / peak) | `collar-upper` / `collar-stand` | Lapel angles (R / L) | Neck p95 |
-|---|---|---|---|---|---|---|
-| `trench` · mannequin (0.46 s) | — | 1.7 mm (`collar-stand-attach`), 0.4 mm (`collar-roll`), 5.8 mm (buttons) | — | 25.8 % / — | 19° / 5° | — |
-| `blazer` · `Man · medium` (1.5 s) | 31.6 mm | 3.45 mm (`side-right`) | 8.8 % / 46.7 % (`0.03%` > 30 %) | 8.4 % / 13.8 % | 10.7° / 34.6° | 2.89 kPa |
-| `blazer` · `Woman · medium` (1.5 s) | 25.0 mm | 3.67 mm (`collar-roll`) | 7.1 % / 67.6 % (`0.05%` > 30 %) | 7.7 % / 26.5 % | 24.5° / 10.8° | 1.26 kPa |
-| `trench` · `Man · medium` (1.5 s) | 30.5 mm | 3.03 mm (`side-left`) | 3.4 % / 14.5 % (`0.00%` > 30 %) | 4.6 % / 10.2 % | 2.8° / 11.6° | 3.24 kPa |
-| `trench` · `Woman · medium` (1.5 s) | 29.4 mm | 2.99 mm (`sleeve-right-front`) | 2.8 % / 12.3 % (`0.00%` > 30 %) | 12.3 % / 7.1 % | 17.3° / 3.5° | 1.57 kPa |
+| Observed 8 Dec 2026 run | Collar drop | V-notch (R, L) | Max seam gap | Strain (`p99` / peak / `over30`) | `collar-upper` | Lapel angles (R / L) | Comfort (`neck` / `peak p95`) |
+|---|---|---|---|---|---|---|---|
+| CPU `trench` · mannequin (1.21 s) | — | — | `1.0 mm` (`collar-upper-attach`), `7.0 mm` (tacks) | — | `6.8 %` | `8°` / `17°` | — |
+| CPU `blazer` · `Man · medium` (3.0 s) | `34.7 mm` | `20.9, 9.2 mm` | `3.18 mm` (`side-right`) | `16.3 %` / `41.7 %` (`0.09 %`) | `10.3 %` | `2.9°` / `3.2°` | `1.78 / 2.56 kPa` |
+| CPU `blazer` · `Woman · medium` (3.0 s) | `30.6 mm` | `20.7, 14.2 mm` | `2.56 mm` (`sleeve-right-front`) | `10.9 %` / `22.2 %` (`0.00 %`) | `7.9 %` | `5.9°` / `11.1°` | `0.82 / 1.34 kPa` |
+| CPU `trench` · `Man · medium` (2.2 s) | `36.3 mm` | `41.6, 19.5 mm` | `2.76 mm` (`sleeve-left-front`) | `3.7 %` / `9.9 %` (`0.00 %`) | `9.1 %` | `20.7°` / `19.3°` | `3.75 / 3.75 kPa` |
+| CPU `trench` · `Woman · medium` (2.2 s) | `32.0 mm` | `13.3, 24.7 mm` | `3.09 mm` (`sleeve-right-front`) | `3.8 %` / `12.0 %` (`0.00 %`) | `12.0 %` | `28.5°` / `0.2°` | `2.03 / 10.05 kPa` |
+| GPU 25 s `blazer-notched` · `Man · medium` | `35.6 mm` | `11.6, 14.6 mm` | `2.59 mm` (`side-right`) | `5.7 %` / `34.0 %` (`0.00 %`) | `9.8 %` | — | `1.86 / 1.86 kPa` |
+| GPU 25 s `blazer-peaked` · `Man · medium` | `36.1 mm` | `23.1, 15.3 mm` | `2.96 mm` (`sleeve-left-front`) | `3.1 %` / `20.8 %` (`0.00 %`) | `7.3 %` | — | `1.21 / 1.21 kPa` |
+| GPU 25 s `trench` · `Man · medium` | `33.3 mm` | `29.5, 29.8 mm` | `2.69 mm` (`sleeve-left-front`) | `6.5 %` / `16.5 %` (`0.00 %`) | `11.5 %` | — | `4.33 / 4.33 kPa` |
+| GPU 25 s `blazer-notched` · `Woman · medium` | `37.1 mm` | `15.8, 18.0 mm` | `2.73 mm` (`sleeve-right-front`) | `9.2 %` / `25.6 %` (`0.00 %`) | `4.4 %` | — | `0.93 / 2.23 kPa` |
+| GPU 25 s `blazer-peaked` · `Woman · medium` | `32.4 mm` | `19.8, 12.0 mm` | `3.50 mm` (`sleeve-right-front`) | `4.4 %` / `11.0 %` (`0.00 %`) | `10.8 %` | — | `1.34 / 10.42 kPa` |
+| GPU 25 s `trench` · `Woman · medium` | `25.7 mm` | `21.5, 27.6 mm` | `3.69 mm` (`sleeve-right-front`) | `5.7 %` / `21.4 %` (`0.00 %`) | `21.4 %` | — | `6.27 / 11.74 kPa` |
 
 What is not built yet: the lapels' and collar's undersides (facings, an under collar) and
 interfacing, a lapel's buttonhole, flap and breast pockets, a belt's buckle and overlap, belted
 cuffs, storm flaps, epaulettes, vents, two-piece sleeves and women's right-over-left lapping. The
-folds' angle and strength and button-bar tack counts are tuned on the CPU solver, not calibrated
-against real cloth.
+folds' angle and strength and button-bar tack counts are tuned on the CPU and GPU solvers, not
+calibrated against real cloth.
 
 ## Underwear and swimwear
 

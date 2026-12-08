@@ -1652,6 +1652,9 @@ impl Atelier {
         self.metrics = None;
         self.grab = None;
         self.drag_plane = None;
+        self.simulation_error = None;
+        self.agent.blocker = None;
+        self.rest.reset();
         self.status = i18n::tr(ui_lang, "New arrangement · run to assemble the seams").into();
     }
     fn preset(&mut self, kind: GarmentKind) -> bool {

@@ -1549,6 +1549,8 @@ struct Draft {
     meshing_edge: BTreeMap<String, f64>,
     /// Seams sewn stiffest of all ([`HELD_STIFFER`]), by id.
     held: BTreeSet<String>,
+    /// Additional seams sewn at shoulder stiffness ([`SHOULDER_STIFFER`]), by id.
+    snug: BTreeSet<String>,
 }
 
 /// A button or a buttonhole on a draft's piece, in its centred frame.
@@ -3740,7 +3742,7 @@ fn into_template(
                 stiffness: crate::garment::seam::DEFAULT_SEAM_STIFFNESS
                     * if d.held.contains(&s.id) {
                         HELD_STIFFER
-                    } else if carries_weight(&s.id) {
+                    } else if carries_weight(&s.id) || d.snug.contains(&s.id) {
                         SHOULDER_STIFFER
                     } else {
                         SEAM_STIFFER

@@ -214,6 +214,8 @@ pub(super) fn garment_interact(
 /// World-space bounds the 3D bar can frame, in metres.
 #[derive(Clone, Copy, Default)]
 pub(super) struct ViewBounds {
+    /// The garment alone, when any garment vertex exists.
+    pub garment: Option<(Vec3, Vec3)>,
     /// The garment plus the mannequin.
     pub all: Option<(Vec3, Vec3)>,
     /// The selected panel, when it is part of the compiled garment.
@@ -340,7 +342,11 @@ impl Atelier {
             let range = self.scene.garment.panels.get(index)?;
             bounds_of(self.scene.state.x[range.vertices.clone()].iter())
         });
-        ViewBounds { all, selection }
+        ViewBounds {
+            garment,
+            all,
+            selection,
+        }
     }
     /// Draw the 3D view bar for this workspace. Call it once per frame, above
     /// the 3D canvas; the frame request is applied when the canvas rectangle is

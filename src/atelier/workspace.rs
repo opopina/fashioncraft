@@ -354,8 +354,29 @@ pub(super) fn info_tip(ui: &mut egui::Ui, help: &str) -> egui::Response {
 pub(super) const SLIDER_HIT: f32 = 22.;
 
 pub(super) fn slim(ui: &mut egui::Ui, slider: egui::Slider<'_>) -> egui::Response {
-    ui.scope(|ui| {
-        let accent = accent(ui.visuals());
+    let wrapping = ui.layout().is_horizontal() && ui.layout().main_wrap();
+    let width_id = ui.auto_id_with("slim-slider-w");
+    let prev_w = wrapping
+        .then(|| ui.ctx().data(|d| d.get_temp::<f32>(width_id)))
+        .flatten();
+    if wrapping {
+        // `egui::Slider::ui` opens a nested `ui.horizontal(...)` sized to
+        // `available_size_before_wrap()`, so `horizontal_wrapped` cannot wrap it on its own.
+        let min_est =
+            ui.spacing().slider_width + ui.spacing().interact_size.x + ui.spacing().item_spacing.x;
+        let needed = prev_w.unwrap_or(min_est);
+        let at_row_start = ui.cursor().left() <= ui.max_rect().left() + 1.0;
+        if !at_row_start && ui.available_size_before_wrap().x < needed {
+            ui.end_row();
+        }
+    }
+    let accent = accent(ui.visuals());
+    let prev_interact_y = ui.spacing().interact_size.y;
+    let prev_rail_h = ui.spacing().slider_rail_height;
+    let prev_bg_fill = ui.visuals().selection.bg_fill;
+    let prev_trailing = ui.visuals().slider_trailing_fill;
+    let prev_handle = ui.visuals().handle_shape;
+    {
         let spacing = ui.spacing_mut();
         spacing.interact_size.y = SLIDER_HIT;
         spacing.slider_rail_height = 4.;
@@ -363,9 +384,25 @@ pub(super) fn slim(ui: &mut egui::Ui, slider: egui::Slider<'_>) -> egui::Respons
         visuals.selection.bg_fill = accent;
         visuals.slider_trailing_fill = true;
         visuals.handle_shape = egui::style::HandleShape::Circle;
-        ui.add(slider)
-    })
-    .inner
+    }
+    let response = ui.add(slider);
+    {
+        let spacing = ui.spacing_mut();
+        spacing.interact_size.y = prev_interact_y;
+        spacing.slider_rail_height = prev_rail_h;
+        let visuals = ui.visuals_mut();
+        visuals.selection.bg_fill = prev_bg_fill;
+        visuals.slider_trailing_fill = prev_trailing;
+        visuals.handle_shape = prev_handle;
+    }
+    if wrapping {
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(width_id, response.rect.width()));
+        if prev_w.is_none() && response.rect.right() > ui.max_rect().right() + 0.5 {
+            ui.ctx().request_discard("wrap slim slider");
+        }
+    }
+    response
 }
 
 /// An icon tab: the icon, in FashionCraft's colour and underlined when chosen; its name shows
@@ -548,15 +585,27 @@ pub(super) fn floating_capsule(
             .inner_margin(egui::Margin::symmetric(12, 6))
             .shadow(visuals.popup_shadow)
             .begin(ui);
-        prepared.content_ui.set_max_width(content_max_width);
-        prepared.content_ui.vertical(|ui| {
-            ui.set_max_width(content_max_width);
-            add(ui);
-        });
+        let c_min = prepared.content_ui.cursor().min;
+        let c_max_y = prepared.content_ui.max_rect().max.y;
+        let content_rect =
+            egui::Rect::from_min_max(c_min, egui::pos2(c_min.x + content_max_width, c_max_y));
+        prepared.content_ui.scope_builder(
+            egui::UiBuilder::new()
+                .max_rect(content_rect)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+            |ui| {
+                add(ui);
+            },
+        );
         let used = prepared.content_ui.min_rect();
         let key = egui::Id::new((id, "capsule-rect"));
         if used.width() > 2. && used.height() > 2. {
             let drawn = prepared.end(ui).rect;
+            if pane.width() > 20.0
+                && (drawn.left() < pane.left() + 6.0 || drawn.right() > pane.right() - 6.0)
+            {
+                ctx.request_discard("recenter floating capsule");
+            }
             ctx.data_mut(|d| d.insert_temp(key, drawn));
         } else {
             ctx.data_mut(|d| d.remove::<egui::Rect>(key));
@@ -1117,7 +1166,7 @@ mod tests {
     #[test]
     fn floating_capsule_clamps_width_inside_pane() {
         let ctx = egui::Context::default();
-        let pane = egui::Rect::from_min_size(egui::pos2(0., 0.), egui::Vec2::new(420., 500.));
+        let pane = egui::Rect::from_min_size(egui::pos2(0., 0.), egui::Vec2::new(340., 500.));
         let raw = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -1125,23 +1174,24 @@ mod tests {
             )),
             ..Default::default()
         };
+        let mut radius = 30.0_f64;
+        let mut strength = 1.0_f64;
         for _ in 0..3 {
             let mut output = ctx.run_ui(raw.clone(), |ui| {
                 super::floating_capsule(ui.ctx(), "garment-capsule", pane, |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        for label in [
-                            "Grab",
-                            "Pin",
-                            "Tack",
-                            "Delete all pins",
-                            "Remove tacks",
-                            "Fasten buttons",
-                            "Unfasten",
-                            "Radius (px)",
-                            "Strength",
-                        ] {
-                            let _ = ui.button(label);
-                        }
+                        ui.spacing_mut().slider_width = 56.0;
+                        ui.strong("Grab");
+                        super::slim(
+                            ui,
+                            egui::Slider::new(&mut radius, 0.0..=150.0).text("Radius (px)"),
+                        );
+                        super::slim(
+                            ui,
+                            egui::Slider::new(&mut strength, 0.25..=20.0)
+                                .logarithmic(true)
+                                .text("Strength"),
+                        );
                     });
                 });
             });
@@ -1156,7 +1206,7 @@ mod tests {
             drawn.width()
         );
         assert!(
-            drawn.left() >= pane.left() && drawn.right() <= pane.right(),
+            drawn.left() >= pane.left() + 6.0 && drawn.right() <= pane.right() - 6.0,
             "capsule {drawn:?} overflowed pane {pane:?}"
         );
     }

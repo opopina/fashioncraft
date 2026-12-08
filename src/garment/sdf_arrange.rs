@@ -43,6 +43,9 @@ pub struct ArrangeOptions {
     pub max_retries: usize,
     /// Optional wall-clock limit across the entire separation pass.
     pub max_wall_time: Option<Duration>,
+    /// Keep existing draped geometry gently intact during remesh/polygon edits: skip wrapped-tube
+    /// radial dilation, use tight millimetre steps, and separate lower layers inward away from outer layers.
+    pub preserve_drape: bool,
 }
 
 impl ArrangeOptions {
@@ -59,6 +62,26 @@ impl ArrangeOptions {
             max_iterations: 16,
             max_retries: 4,
             max_wall_time: None,
+            preserve_drape: false,
+        }
+    }
+
+    /// Tight-clearance options for post-drape remesh edits (`InternalPolygon`, `AddInternalLine`, …)
+    /// so localized chordal lifts do not trigger macro tube dilation or punch through outer overlays.
+    pub fn for_draped_edit(radius: f64) -> Self {
+        let r = if radius.is_finite() && radius > 0.0 {
+            radius
+        } else {
+            0.003
+        };
+        Self {
+            avatar_clearance_m: r + 0.0005,
+            cloth_clearance_m: r + 0.0005,
+            contact_radius_m: r,
+            max_iterations: 10,
+            max_retries: 2,
+            max_wall_time: Some(Duration::from_millis(1200)),
+            preserve_drape: true,
         }
     }
 }
@@ -2198,12 +2221,15 @@ pub fn separate_for_ogc(
             .is_some_and(|limit| started.elapsed() >= limit)
     };
 
+    let retry_avatar_step = if options.preserve_drape { 0.001 } else { 0.005 };
+    let retry_cloth_step = if options.preserve_drape { 0.001 } else { 0.004 };
+    let safe_avatar_floor = options.contact_radius_m + 0.0002;
     for retry in 0..=options.max_retries {
         if timed_out() {
             break;
         }
-        let avatar_margin = options.avatar_clearance_m + (retry as f64) * 0.005;
-        let cloth_margin = options.cloth_clearance_m + (retry as f64) * 0.004;
+        let avatar_margin = options.avatar_clearance_m + (retry as f64) * retry_avatar_step;
+        let cloth_margin = options.cloth_clearance_m + (retry as f64) * retry_cloth_step;
 
         for _ in 0..options.max_iterations {
             if timed_out() {
@@ -2223,6 +2249,7 @@ pub fn separate_for_ogc(
                     };
                     let is_wrapped = template.panel_wraps.contains_key(&garment.panels[p_idx].id);
                     if is_wrapped
+                        && !options.preserve_drape
                         && dilate_wrapped_tube(
                             garment,
                             &mut state.x,
@@ -2283,8 +2310,8 @@ pub fn separate_for_ogc(
                             max_delta = max_delta.max(len);
                         }
                     }
-                    // Gentle 1-ring smoothing on lifted non-wrapped vertices prevents folds.
-                    if !is_wrapped && lifted_mask.iter().any(|&b| b) {
+                    // Gentle 1-ring smoothing on lifted vertices prevents folds.
+                    if (!is_wrapped || options.preserve_drape) && lifted_mask.iter().any(|&b| b) {
                         let snap: Vec<DVec3> = range.vertices.clone().map(|v| state.x[v]).collect();
                         for lv in 0..v_len {
                             if !lifted_mask[lv] || rings_by_panel[p_idx][lv].is_empty() {
@@ -2326,6 +2353,8 @@ pub fn separate_for_ogc(
                             continue;
                         }
                     }
+                    let q_layer = layer_of(q_idx);
+                    let flip_dir = !movable.contains(&q_idx) && p_layer < q_layer;
                     let q_normals = &normals_cache
                         .entry(q_idx)
                         .or_insert_with(|| {
@@ -2361,19 +2390,20 @@ pub fn separate_for_ogc(
                                 let qc = (qt_pts[0] + qt_pts[1] + qt_pts[2]) / 3.0;
                                 outward_reference(qc, axis, active_collider)
                             };
+                            let sep_dir = if flip_dir { -q_out } else { q_out };
                             for &v in &pt.vertices {
                                 let vp = state.x[v];
                                 let closest = closest_on_triangle(vp, qt_pts);
                                 let d = vp.distance(closest);
                                 if hit || d < cloth_margin {
-                                    let signed = (vp - closest).dot(q_out);
+                                    let signed = (vp - closest).dot(sep_dir);
                                     let need = if hit || signed < cloth_margin {
                                         (cloth_margin - signed.min(0.0)).max(cloth_margin - d)
                                     } else {
                                         0.0
                                     };
                                     if need > 1e-6 {
-                                        let push = q_out * need;
+                                        let push = sep_dir * need;
                                         let entry = pushes.entry(v).or_insert(DVec3::ZERO);
                                         if push.length_squared() > entry.length_squared() {
                                             *entry = push;
@@ -2403,7 +2433,12 @@ pub fn separate_for_ogc(
                 if len > 1e-6 {
                     let mut next = state.x[v] + delta;
                     if let Some(c) = active_collider {
-                        next = c.lift_outside(next, avatar_margin);
+                        let min_margin = if options.preserve_drape {
+                            safe_avatar_floor
+                        } else {
+                            avatar_margin
+                        };
+                        next = c.lift_outside(next, min_margin);
                     }
                     state.x[v] = next;
                     if let Some(p_idx) = garment.panels.iter().position(|p| p.vertices.contains(&v))
@@ -2462,23 +2497,23 @@ pub fn separate_for_ogc(
                                 let boost = avatar_margin + 0.012;
                                 // For wrapped limb panels (sleeves/cuffs), smoothly dilate radially
                                 // around the tube centerline so triangles clear fingers/hands cleanly.
-                                let dilated =
-                                    if template.panel_wraps.contains_key(&garment.panels[p].id)
-                                        && let Some((origin, dir)) =
-                                            wrapped_tube_axis(garment, &state.x, p)
-                                    {
-                                        let focus_s = (cloth_c - origin).dot(dir);
-                                        dilate_wrapped_tube(
-                                            garment,
-                                            &mut state.x,
-                                            p,
-                                            c,
-                                            boost,
-                                            Some((focus_s, 0.015 + (retry as f64) * 0.008)),
-                                        )
-                                    } else {
-                                        false
-                                    };
+                                let dilated = if !options.preserve_drape
+                                    && template.panel_wraps.contains_key(&garment.panels[p].id)
+                                    && let Some((origin, dir)) =
+                                        wrapped_tube_axis(garment, &state.x, p)
+                                {
+                                    let focus_s = (cloth_c - origin).dot(dir);
+                                    dilate_wrapped_tube(
+                                        garment,
+                                        &mut state.x,
+                                        p,
+                                        c,
+                                        boost,
+                                        Some((focus_s, 0.015 + (retry as f64) * 0.008)),
+                                    )
+                                } else {
+                                    false
+                                };
                                 if !dilated {
                                     // Coherent outward escape along the intersecting avatar face's normal.
                                     let av_idx = av_f.saturating_sub(garment.mesh.triangles.len());
@@ -2623,7 +2658,7 @@ pub fn separate_for_ogc(
                                         active_collider,
                                     );
                                     let rf_local = ref_f - garment.panels[ref_p].triangles.start;
-                                    let out = ref_f_norms
+                                    let raw_out = ref_f_norms
                                         .get(rf_local)
                                         .copied()
                                         .filter(|n| n.length_squared() > 1e-10)
@@ -2636,7 +2671,21 @@ pub fn separate_for_ogc(
                                                 / 3.0;
                                             outward_reference(c, axis, active_collider)
                                         });
-                                    let step = cloth_margin + 0.008;
+                                    let out = if layer_of(move_p) < layer_of(ref_p) {
+                                        -raw_out
+                                    } else {
+                                        raw_out
+                                    };
+                                    let step = if options.preserve_drape {
+                                        cloth_margin + 0.0015
+                                    } else {
+                                        cloth_margin + 0.008
+                                    };
+                                    let min_av = if options.preserve_drape {
+                                        safe_avatar_floor
+                                    } else {
+                                        avatar_margin
+                                    };
                                     let v_start = garment.panels[move_p].vertices.start;
                                     let mut touched = BTreeSet::new();
                                     for &v in &garment.mesh.triangles[move_f].vertices {
@@ -2651,7 +2700,7 @@ pub fn separate_for_ogc(
                                     }
                                     if let Some(c) = active_collider {
                                         for v in touched {
-                                            state.x[v] = c.lift_outside(state.x[v], avatar_margin);
+                                            state.x[v] = c.lift_outside(state.x[v], min_av);
                                         }
                                     }
                                     moved_set.insert(move_p);

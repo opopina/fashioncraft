@@ -1275,12 +1275,16 @@ pub(super) fn outline_bounds(panel: &Panel) -> (DVec2, DVec2) {
 }
 /// Maximum on-screen dimension (in logical px) below which a non-hovered, non-sewing piece
 /// hides seam-match chips and edge dimension annotations to keep zoomed-out boards readable.
-const ZOOMED_OUT_BADGE_PX: f32 = 110.0;
+const ZOOMED_OUT_BADGE_MIN_PX: f32 = 115.0;
+const ZOOMED_OUT_BADGE_MAX_PX: f32 = 165.0;
 
 fn should_declutter_panel_badges(extent: Option<egui::Rect>, hovered: bool, tool: Tool) -> bool {
     !hovered
         && !matches!(tool, Tool::Sew | Tool::WalkSeam)
-        && extent.is_some_and(|e| e.width().max(e.height()) < ZOOMED_OUT_BADGE_PX)
+        && extent.is_some_and(|e| {
+            e.width().min(e.height()) < ZOOMED_OUT_BADGE_MIN_PX
+                || e.width().max(e.height()) < ZOOMED_OUT_BADGE_MAX_PX
+        })
 }
 
 /// Millimetre dimension annotation for a selected piece. Presentation only: the
@@ -2176,7 +2180,7 @@ impl Atelier {
         }
         corners
     }
-    fn frame_board_action(&mut self, rect: egui::Rect) {
+    pub(super) fn frame_board_action(&mut self, rect: egui::Rect) {
         let selected_corners = self.selected_board_corners();
         if !selected_corners.is_empty()
             && !self.authoring.board.close_to_fit(rect, &selected_corners)
@@ -4614,7 +4618,7 @@ impl Atelier {
                 }
                 // The label inside the piece (name, then how it is cut) and the grain line
                 // through its middle, laid out together so they never cross.
-                let label_room = extent.is_some_and(|e| e.width() >= 30. && e.height() >= 24.);
+                let label_room = extent.is_some_and(|e| e.width() >= 42. && e.height() >= 28.);
                 let label = (display.names && (label_room || selected)).then(|| {
                     let mut name = i18n::piece_display_name(ui_lang, &panel.name).to_uppercase();
                     if locked {
@@ -5489,13 +5493,13 @@ fn piece_label_galley(
     color: Color32,
     room: f32,
 ) -> std::sync::Arc<egui::Galley> {
-    let job = |size: f32, wrap: f32| {
+    let job = |section_text: String, size: f32, spacing: f32, wrap: f32| {
         let mut job = egui::text::LayoutJob::single_section(
-            text.clone(),
+            section_text,
             egui::TextFormat {
                 font_id: egui::FontId::new(size, family.clone()),
                 color,
-                extra_letter_spacing: letter_spacing,
+                extra_letter_spacing: spacing,
                 ..Default::default()
             },
         );
@@ -5504,12 +5508,44 @@ fn piece_label_galley(
         job
     };
     for &size in sizes {
-        let galley = painter.layout_job(job(size, f32::INFINITY));
+        let galley = painter.layout_job(job(text.clone(), size, letter_spacing, f32::INFINITY));
         if galley.rect.width() <= room {
             return galley;
         }
     }
-    painter.layout_job(job(sizes.last().copied().unwrap_or(10.), room))
+    let base_size = sizes.last().copied().unwrap_or(10.);
+    let max_word_w = text
+        .split_whitespace()
+        .map(|word| {
+            painter
+                .layout_job(job(
+                    word.to_owned(),
+                    base_size,
+                    letter_spacing,
+                    f32::INFINITY,
+                ))
+                .rect
+                .width()
+        })
+        .fold(0.0_f32, f32::max);
+    let (fit_size, fit_spacing, wrap_w) = if room > 8.0 && max_word_w > room {
+        let scale = (room / max_word_w) * 0.96;
+        let s = (base_size * scale).clamp(5.5, base_size);
+        let sp = letter_spacing * (s / base_size);
+        let scaled_word_w = text
+            .split_whitespace()
+            .map(|word| {
+                painter
+                    .layout_job(job(word.to_owned(), s, sp, f32::INFINITY))
+                    .rect
+                    .width()
+            })
+            .fold(0.0_f32, f32::max);
+        (s, sp, room.max(scaled_word_w + 0.5))
+    } else {
+        (base_size, letter_spacing, room.max(max_word_w + 0.5))
+    };
+    painter.layout_job(job(text, fit_size, fit_spacing, wrap_w))
 }
 
 #[cfg(test)]
@@ -6516,16 +6552,53 @@ mod tests {
 
         let small = Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
-            Vec2::new(80., 95.),
+            Vec2::new(80., 140.),
+        ));
+        let narrow_tall = Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            Vec2::new(95., 220.),
         ));
         let large = Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
-            Vec2::new(140., 90.),
+            Vec2::new(170., 120.),
         ));
         assert!(should_declutter_panel_badges(small, false, Tool::Edit));
+        assert!(should_declutter_panel_badges(
+            narrow_tall,
+            false,
+            Tool::Edit
+        ));
         assert!(!should_declutter_panel_badges(small, true, Tool::Edit));
         assert!(!should_declutter_panel_badges(small, false, Tool::Sew));
         assert!(!should_declutter_panel_badges(small, false, Tool::WalkSeam));
         assert!(!should_declutter_panel_badges(large, false, Tool::Edit));
+
+        // Long Spanish names wrap at word boundaries and never split mid-syllable.
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            let painter = ui.painter();
+            for text in ["DELANTERO IZQUIERDO", "SOLAPA IZQUIERDA", "MANGA DERECHA"] {
+                let words: std::collections::BTreeSet<&str> = text.split_whitespace().collect();
+                let galley = super::piece_label_galley(
+                    painter,
+                    text.to_owned(),
+                    egui::FontFamily::Proportional,
+                    &[11.5, 10.5, 9.5],
+                    1.6,
+                    Color32::WHITE,
+                    54.0,
+                );
+                assert_eq!(galley.rows.len(), 2, "{text} should wrap cleanly per word");
+                for row in &galley.rows {
+                    let row_raw = row.text();
+                    let row_text = row_raw.trim();
+                    assert!(
+                        words.contains(row_text),
+                        "split word in row `{row_text}` from `{text}`"
+                    );
+                }
+            }
+        });
+        output.textures_delta.clear();
     }
 }

@@ -114,34 +114,30 @@ impl Atelier {
                     tool.lasso = true;
                 }
                 ui.separator();
-                ui.horizontal(|ui| {
-                    ui.label(super::garment_display::counted(
-                        count,
-                        i18n::tr(ui_lang, "pin"),
-                        i18n::tr(ui_lang, "pins"),
-                    ));
-                    delete_pins = ui
-                        .add_enabled(
-                            count > 0,
-                            egui::Button::new(i18n::tr(ui_lang, "Delete all pins")),
-                        )
-                        .clicked();
-                });
+                ui.label(super::garment_display::counted(
+                    count,
+                    i18n::tr(ui_lang, "pin"),
+                    i18n::tr(ui_lang, "pins"),
+                ));
+                delete_pins = ui
+                    .add_enabled(
+                        count > 0,
+                        egui::Button::new(i18n::tr(ui_lang, "Delete all pins")),
+                    )
+                    .clicked();
             } else if tack_mode {
                 ui.separator();
-                ui.horizontal(|ui| {
-                    ui.label(super::garment_display::counted(
-                        tacks,
-                        i18n::tr(ui_lang, "tack"),
-                        i18n::tr(ui_lang, "tacks"),
-                    ));
-                    remove_tacks = ui
-                        .add_enabled(
-                            tacks > 0,
-                            egui::Button::new(i18n::tr(ui_lang, "Remove tacks")),
-                        )
-                        .clicked();
-                });
+                ui.label(super::garment_display::counted(
+                    tacks,
+                    i18n::tr(ui_lang, "tack"),
+                    i18n::tr(ui_lang, "tacks"),
+                ));
+                remove_tacks = ui
+                    .add_enabled(
+                        tacks > 0,
+                        egui::Button::new(i18n::tr(ui_lang, "Remove tacks")),
+                    )
+                    .clicked();
                 if ui
                     .button(i18n::tr(ui_lang, "Fasten buttons"))
                     .on_hover_text(i18n::tr(

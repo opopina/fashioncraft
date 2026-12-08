@@ -166,8 +166,89 @@ impl Atelier {
         let painter = ui.painter().with_clip_rect(rect);
         let matrix = self.camera.matrix(rect.width() / rect.height());
         let project = |p| project_matrix(matrix, rect, p);
+        let eye = self.camera.eye().as_dvec3();
+        let avatar_shown = self.avatar_shown();
         let show = matches!(self.authoring.tool, Tool::Edit | Tool::Sew);
         let lines_shown = self.prefs.garment_display.internal_lines;
+        let visible_boxes: Vec<(usize, glam::DVec3, glam::DVec3)> = self
+            .scene
+            .garment
+            .panels
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| self.panel_shown_3d(&p.id) && !p.triangles.is_empty())
+            .map(|(idx, p)| {
+                let (mut lo, mut hi) = (
+                    glam::DVec3::splat(f64::INFINITY),
+                    glam::DVec3::splat(f64::NEG_INFINITY),
+                );
+                for v in p.vertices.clone() {
+                    let pt = self.scene.state.x[v];
+                    lo = lo.min(pt);
+                    hi = hi.max(pt);
+                }
+                (idx, lo, hi)
+            })
+            .collect();
+        let ray_hits_box = |origin: glam::DVec3,
+                            dir: glam::DVec3,
+                            max_t: f64,
+                            lo: glam::DVec3,
+                            hi: glam::DVec3| {
+            let mut tmin = 0.0_f64;
+            let mut tmax = max_t;
+            for k in 0..3 {
+                let o = origin[k];
+                let d = dir[k];
+                if d.abs() < 1e-12 {
+                    if o < lo[k] || o > hi[k] {
+                        return false;
+                    }
+                } else {
+                    let inv = 1.0 / d;
+                    let mut t1 = (lo[k] - o) * inv;
+                    let mut t2 = (hi[k] - o) * inv;
+                    if t1 > t2 {
+                        std::mem::swap(&mut t1, &mut t2);
+                    }
+                    tmin = tmin.max(t1);
+                    tmax = tmax.min(t2);
+                    if tmin > tmax {
+                        return false;
+                    }
+                }
+            }
+            true
+        };
+        let is_occluded = |va: usize, vb: usize| -> bool {
+            let mid = (self.scene.state.x[va] + self.scene.state.x[vb]) * 0.5;
+            let delta = mid - eye;
+            let dist = delta.length();
+            if dist <= 1e-4 {
+                return false;
+            }
+            let dir = delta / dist;
+            if avatar_shown && self.scene.collider.occludes_ray(eye, dir, dist - 0.0015) {
+                return true;
+            }
+            visible_boxes.iter().any(|&(idx, lo, hi)| {
+                if !ray_hits_box(eye, dir, dist - 0.002, lo, hi) {
+                    return false;
+                }
+                self.scene.garment.mesh.triangles[self.scene.garment.panels[idx].triangles.clone()]
+                    .iter()
+                    .any(|tri| {
+                        !tri.vertices.contains(&va)
+                            && !tri.vertices.contains(&vb)
+                            && picking::ray_triangle(
+                                eye,
+                                dir,
+                                tri.vertices.map(|v| self.scene.state.x[v]),
+                            )
+                            .is_some_and(|(d, _)| d < dist - 0.002)
+                    })
+            })
+        };
         for panel in &self.scene.garment.panels {
             if !self.panel_shown_3d(&panel.id) {
                 continue;
@@ -211,7 +292,11 @@ impl Atelier {
                 } else {
                     Color32::from_white_alpha(70)
                 };
+                let passive = !active && !hover && endpoint.is_none();
                 for pair in ids.windows(2) {
+                    if passive && is_occluded(pair[0], pair[1]) {
+                        continue;
+                    }
                     if let (Some(a), Some(b)) = (
                         project(self.scene.state.x[pair[0]]),
                         project(self.scene.state.x[pair[1]]),

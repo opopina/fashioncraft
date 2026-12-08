@@ -118,12 +118,20 @@ impl Atelier {
         }
     }
 
-    /// Frame the selected pieces, or everything when nothing is selected.
+    /// Frame the selected pieces, or everything when nothing is selected, in both 3D and 2D.
     pub(super) fn frame_selection_or_all(&mut self) {
         let bounds = self.view_bounds();
         if let Some((lo, hi)) = bounds.selection.or(bounds.all) {
             self.camera
                 .request_frame((lo + hi) * 0.5, (hi - lo).length() * 0.5);
+        }
+        if let Some(rect) = self
+            .authoring
+            .selection
+            .board_rect
+            .filter(|r| r.width() > 32. && r.height() > 32.)
+        {
+            self.frame_board_action(rect);
         }
     }
 

@@ -338,6 +338,192 @@ pub(super) fn copy_name(language: Language, name: &str) -> Option<String> {
         })
 }
 
+/// Normalize a default English piece name into its canonical lowercase space-separated key,
+/// matching only standard built-in pattern piece names so custom names stay verbatim.
+fn standard_piece_key(raw: &str) -> Option<&'static str> {
+    let mut norm = String::with_capacity(raw.len());
+    let mut prev_space = false;
+    for ch in raw.trim().chars() {
+        if matches!(ch, '-' | '_' | ' ') {
+            if !prev_space && !norm.is_empty() {
+                norm.push(' ');
+                prev_space = true;
+            }
+        } else if ch.is_ascii() {
+            norm.push(ch.to_ascii_lowercase());
+            prev_space = false;
+        } else {
+            return None;
+        }
+    }
+    Some(match norm.as_str() {
+        "front" => "front",
+        "back" => "back",
+        "front left" | "left front" => "front left",
+        "front right" | "right front" => "front right",
+        "back left" | "left back" => "back left",
+        "back right" | "right back" => "back right",
+        "bodice front left" | "front bodice left" => "bodice front left",
+        "bodice front right" | "front bodice right" => "bodice front right",
+        "bodice front" | "front bodice" => "bodice front",
+        "bodice back" | "back bodice" => "bodice back",
+        "bodice" => "bodice",
+        "side front left" => "side front left",
+        "side front right" => "side front right",
+        "side back left" => "side back left",
+        "side back right" => "side back right",
+        "lapel" => "lapel",
+        "lapel left" | "left lapel" => "lapel left",
+        "lapel right" | "right lapel" => "lapel right",
+        "collar" => "collar",
+        "upper collar" => "upper collar",
+        "under collar" => "under collar",
+        "collar stand" => "collar stand",
+        "collar fall" => "collar fall",
+        "sleeve" => "sleeve",
+        "sleeve left" | "left sleeve" => "sleeve left",
+        "sleeve right" | "right sleeve" => "sleeve right",
+        "sleeve upper left" | "upper sleeve left" => "sleeve upper left",
+        "sleeve upper right" | "upper sleeve right" => "sleeve upper right",
+        "sleeve under left" | "under sleeve left" => "sleeve under left",
+        "sleeve under right" | "under sleeve right" => "sleeve under right",
+        "cuff" => "cuff",
+        "cuff left" | "left cuff" => "cuff left",
+        "cuff right" | "right cuff" => "cuff right",
+        "belt" => "belt",
+        "belt left" | "left belt" => "belt left",
+        "belt right" | "right belt" => "belt right",
+        "welt" => "welt",
+        "welt left" | "left welt" => "welt left",
+        "welt right" | "right welt" => "welt right",
+        "pocket" => "pocket",
+        "pocket left" | "left pocket" => "pocket left",
+        "pocket right" | "right pocket" => "pocket right",
+        "pocket flap" => "pocket flap",
+        "pocket bag" => "pocket bag",
+        "hood" => "hood",
+        "hood left" | "left hood" => "hood left",
+        "hood right" | "right hood" => "hood right",
+        "waistband" => "waistband",
+        "yoke" => "yoke",
+        "placket" => "placket",
+        "facing" => "facing",
+        "lining" => "lining",
+        "skirt front" => "skirt front",
+        "skirt back" => "skirt back",
+        "trouser front" => "trouser front",
+        "trouser back" => "trouser back",
+        "panel" => "panel",
+        "piece" => "piece",
+        _ => return None,
+    })
+}
+
+fn match_case(source: &str, translated: &str) -> String {
+    let trimmed = source.trim();
+    let has_alpha = trimmed.chars().any(|c| c.is_ascii_alphabetic());
+    if has_alpha
+        && trimmed
+            .chars()
+            .filter(|c| c.is_ascii_alphabetic())
+            .all(|c| c.is_ascii_uppercase())
+    {
+        return translated.to_uppercase();
+    }
+    if trimmed
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_uppercase())
+    {
+        let mut chars = translated.chars();
+        if let Some(first) = chars.next() {
+            return format!("{}{}", first.to_uppercase(), chars.as_str());
+        }
+    }
+    translated.to_owned()
+}
+
+/// Display name for a pattern piece in `language`: translates standard default English piece
+/// names (including numeric suffixes like `"front 2"` and copy/mirror labels) while leaving
+/// custom renamed names verbatim.
+pub(super) fn piece_display_name(language: Language, name: &str) -> String {
+    if language == Language::English {
+        return name.to_owned();
+    }
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return name.to_owned();
+    }
+    if let Some(rest) = trimmed
+        .strip_prefix("Copy of ")
+        .or_else(|| trimmed.strip_prefix("copy of "))
+    {
+        let inner = piece_display_name(language, rest);
+        return tr(language, "Copy of {}").replace("{}", &inner);
+    }
+    for (suffix, mark) in [
+        (" mirror", "(mirror)"),
+        (" copy", "(copy)"),
+        (" (mirror)", "(mirror)"),
+        (" (copy)", "(copy)"),
+    ] {
+        if let Some(base) = trimmed.strip_suffix(suffix) {
+            let localized_base = piece_display_name(language, base);
+            return format!("{localized_base} {}", tr(language, mark));
+        }
+    }
+    if let Some(key) = standard_piece_key(trimmed) {
+        return match_case(trimmed, tr(language, key));
+    }
+    if let Some(split) = trimmed.rfind([' ', '_', '-']) {
+        let (base, num) = (&trimmed[..split], &trimmed[split + 1..]);
+        if !num.is_empty()
+            && num.chars().all(|c| c.is_ascii_digit())
+            && let Some(key) = standard_piece_key(base)
+        {
+            return format!("{} {num}", match_case(base, tr(language, key)));
+        }
+    }
+    name.to_owned()
+}
+
+/// Concise, localized display label for a fabric name, keeping underlying `Fabric.name` intact.
+///
+/// - `"{preset} (approx.)"` localizes the preset name and suffix (`" (aprox.)"` in ES, `"（约）"` in ZH).
+/// - Isolated piece clones `"{preset} (approx.) ({piece})"` or `"{preset} ({piece})"` put the
+///   localized piece name first as `"{piece_localized} · {preset_localized}"` so truncated labels
+///   always show which piece owns the fabric.
+pub(super) fn fabric_display_name(language: Language, name: &str) -> String {
+    let trimmed = name.trim();
+    if let Some(without_close) = trimmed.strip_suffix(')')
+        && let Some((base, inner)) = without_close.rsplit_once(" (")
+        && !base.is_empty()
+        && !inner.is_empty()
+    {
+        if inner == "approx." {
+            let preset = tr_any(language, base);
+            return match language {
+                Language::English => format!("{preset} (approx.)"),
+                Language::Spanish => format!("{preset} (aprox.)"),
+                Language::Chinese => format!("{preset}（约）"),
+            };
+        }
+        let preset_raw = base.strip_suffix(" (approx.)").unwrap_or(base);
+        let preset = tr_any(language, preset_raw);
+        let piece = piece_display_name(language, inner);
+        return format!("{piece} · {preset}");
+    }
+    if let Some(base) = trimmed.strip_suffix(" copy") {
+        let localized_base = fabric_display_name(language, base);
+        return if language == Language::English {
+            trimmed.to_owned()
+        } else {
+            format!("{localized_base} {}", tr(language, "(copy)"))
+        };
+    }
+    tr_any(language, trimmed).to_owned()
+}
+
 /// `text` in `language` for text known only at run time, such as an edit's name; English
 /// text when there is no translation.
 pub(super) fn tr_any(language: Language, text: &str) -> &str {
@@ -522,6 +708,11 @@ const STATUS_TEMPLATES: &[(&str, &str)] = &[
         "{} added · the points stay where they are",
         "{} añadidos · los puntos se quedan donde están",
     ),
+    ("AI agent ({}): {}", "Agente de IA ({}): {}"),
+    (
+        "AI agents could not start: {}",
+        "No se pudieron iniciar los agentes de IA: {}",
+    ),
 ];
 
 /// The values `text` puts where `template` has `{}`, when it fits the template.
@@ -573,11 +764,22 @@ pub(super) fn status(language: Language, text: &str) -> std::borrow::Cow<'_, str
         return text.into();
     }
     for (template, translation) in STATUS_TEMPLATES {
-        if let Some(out) = weave(template, translation, text, &counted_nouns) {
+        let value_fn: &dyn Fn(&str) -> String = if *template == "AI agent ({}): {}" {
+            &spanish_agent_value
+        } else {
+            &counted_nouns
+        };
+        if let Some(out) = weave(template, translation, text, value_fn) {
             return out.into();
         }
     }
     text.into()
+}
+
+/// Translates known AI agent sources (`Assistant`) and tool names (`screenshot`, `simulate`, …)
+/// in Spanish status lines while leaving identifiers like `MCP` untouched.
+fn spanish_agent_value(value: &str) -> String {
+    spanish(value).map_or_else(|| counted_nouns(value), str::to_owned)
 }
 
 /// A counted value such as "3 pieces" or "1 pin" with its noun in Spanish.
@@ -5727,6 +5929,95 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
             "El nombre de la pieza contiene caracteres de control"
         }
         "Piece already has this name" => "La pieza ya tiene este nombre",
+        "Uncalibrated woven reference" => "Tejido de referencia sin calibrar",
+        "Copy of {}" => "Copia de {}",
+        "front" => "delantero",
+        "back" => "espalda",
+        "front left" => "delantero izquierdo",
+        "front right" => "delantero derecho",
+        "back left" => "espalda izquierda",
+        "back right" => "espalda derecha",
+        "bodice front left" => "cuerpo delantero izquierdo",
+        "bodice front right" => "cuerpo delantero derecho",
+        "bodice front" => "cuerpo delantero",
+        "bodice back" => "cuerpo espalda",
+        "bodice" => "cuerpo",
+        "side front left" => "costadillo delantero izquierdo",
+        "side front right" => "costadillo delantero derecho",
+        "side back left" => "costadillo espalda izquierdo",
+        "side back right" => "costadillo espalda derecho",
+        "lapel" => "solapa",
+        "lapel left" => "solapa izquierda",
+        "lapel right" => "solapa derecha",
+        "collar" => "cuello",
+        "upper collar" => "cuello superior",
+        "under collar" => "bajo cuello",
+        "collar stand" => "pie de cuello",
+        "collar fall" => "caída de cuello",
+        "sleeve" => "manga",
+        "sleeve left" => "manga izquierda",
+        "sleeve right" => "manga derecha",
+        "sleeve upper left" => "hoja superior de manga izquierda",
+        "sleeve upper right" => "hoja superior de manga derecha",
+        "sleeve under left" => "hoja inferior de manga izquierda",
+        "sleeve under right" => "hoja inferior de manga derecha",
+        "cuff" => "puño",
+        "cuff left" => "puño izquierdo",
+        "cuff right" => "puño derecho",
+        "belt" => "cinturón",
+        "belt left" => "cinturón izquierdo",
+        "belt right" => "cinturón derecho",
+        "welt" => "vivo",
+        "welt left" => "vivo izquierdo",
+        "welt right" => "vivo derecho",
+        "pocket" => "bolsillo",
+        "pocket left" => "bolsillo izquierdo",
+        "pocket right" => "bolsillo derecho",
+        "pocket flap" => "tapa de bolsillo",
+        "pocket bag" => "fondo de bolsillo",
+        "hood" => "capucha",
+        "hood left" => "capucha izquierda",
+        "hood right" => "capucha derecha",
+        "waistband" => "cinturilla",
+        "yoke" => "canesú",
+        "placket" => "tapeta",
+        "facing" => "vista",
+        "lining" => "forro",
+        "skirt front" => "falda delantera",
+        "skirt back" => "falda espalda",
+        "trouser front" => "pantalón delantero",
+        "trouser back" => "pantalón trasero",
+        "panel" => "pieza",
+        "screenshot" => "captura de pantalla",
+        "scene_summary" => "resumen de escena",
+        "piece_detail" => "detalle de pieza",
+        "select" => "seleccionar",
+        "command_list" => "lista de comandos",
+        "command_run" => "ejecutar comando",
+        "draft_garment" => "trazar prenda",
+        "garment_spec" => "especificación de prenda",
+        "create_piece" => "crear pieza",
+        "move_points" => "mover puntos",
+        "set_segment_length" => "definir longitud de segmento",
+        "add_point" => "añadir punto",
+        "add_dart" => "añadir pinza",
+        "add_pleats" => "añadir pliegues",
+        "piece_edit" => "editar pieza",
+        "sew" => "coser",
+        "seam_edit" => "editar costura",
+        "place_piece" => "colocar pieza",
+        "open_attachment" => "abrir adjunto",
+        "set_fabric" => "cambiar tejido",
+        "set_fabric_parameters" => "ajustar parámetros del tejido",
+        "set_color" => "cambiar color",
+        "set_avatar" => "cambiar avatar",
+        "set_pose" => "cambiar pose",
+        "grading" => "escalado",
+        "size_chart" => "tabla de tallas",
+        "simulate" => "simular",
+        "render" => "renderizar",
+        "save_project" => "guardar proyecto",
+        "export_garment" => "exportar prenda",
         _ => return None,
     })
 }
@@ -6395,5 +6686,111 @@ mod tests {
         assert_eq!(tr(Language::Chinese, "Rename piece"), "重命名裁片");
         Language::show(Language::English);
         assert_eq!(trf!("Export: {}", "/tmp/out"), "Export: /tmp/out");
+    }
+
+    #[test]
+    fn fabric_piece_and_agent_status_display_localization() {
+        use super::{Language, fabric_display_name, piece_display_name, status};
+
+        // Piece display names: standard names translate; custom names stay verbatim.
+        assert_eq!(piece_display_name(Language::English, "front"), "front");
+        assert_eq!(piece_display_name(Language::Spanish, "front"), "delantero");
+        assert_eq!(piece_display_name(Language::Spanish, "BACK"), "ESPALDA");
+        assert_eq!(
+            piece_display_name(Language::Spanish, "bodice-front-left"),
+            "cuerpo delantero izquierdo"
+        );
+        assert_eq!(
+            piece_display_name(Language::Spanish, "front 2"),
+            "delantero 2"
+        );
+        assert_eq!(
+            piece_display_name(Language::Spanish, "Copy of front"),
+            "Copia de delantero"
+        );
+        assert_eq!(
+            piece_display_name(Language::Spanish, "Right Front Custom"),
+            "Right Front Custom"
+        );
+        assert_eq!(piece_display_name(Language::Chinese, "front"), "前片");
+        assert_eq!(piece_display_name(Language::Chinese, "BACK"), "后片");
+        assert_eq!(
+            piece_display_name(Language::Chinese, "bodice-front-left"),
+            "左前衣身"
+        );
+        assert_eq!(piece_display_name(Language::Chinese, "front 2"), "前片 2");
+        assert_eq!(
+            piece_display_name(Language::Chinese, "Copy of front"),
+            "副本：前片"
+        );
+        assert_eq!(
+            piece_display_name(Language::Chinese, "Right Front Custom"),
+            "Right Front Custom"
+        );
+
+        // Fabric display names: approx suffix + concise isolated piece labels.
+        assert_eq!(
+            fabric_display_name(Language::English, "Light woven cotton (approx.)"),
+            "Light woven cotton (approx.)"
+        );
+        assert_eq!(
+            fabric_display_name(Language::Spanish, "Light woven cotton (approx.)"),
+            "Algodón ligero (aprox.)"
+        );
+        assert_eq!(
+            fabric_display_name(Language::Chinese, "Light woven cotton (approx.)"),
+            "轻薄机织棉布（约）"
+        );
+        assert_eq!(
+            fabric_display_name(
+                Language::English,
+                "Light woven cotton (approx.) (Right Front Custom)"
+            ),
+            "Right Front Custom · Light woven cotton"
+        );
+        assert_eq!(
+            fabric_display_name(
+                Language::Spanish,
+                "Light woven cotton (approx.) (Right Front Custom)"
+            ),
+            "Right Front Custom · Algodón ligero"
+        );
+        assert_eq!(
+            fabric_display_name(
+                Language::Chinese,
+                "Light woven cotton (approx.) (front right)"
+            ),
+            "右前片 · 轻薄机织棉布"
+        );
+        assert_eq!(
+            fabric_display_name(Language::Spanish, "Denim (sleeve left)"),
+            "manga izquierda · Denim"
+        );
+
+        // AI agent status templates & tool names.
+        assert_eq!(
+            status(Language::Spanish, "AI agent (MCP): screenshot"),
+            "Agente de IA (MCP): captura de pantalla"
+        );
+        assert_eq!(
+            status(Language::Spanish, "AI agent (Assistant): simulate"),
+            "Agente de IA (Asistente): simular"
+        );
+        assert_eq!(
+            status(Language::Spanish, "AI agents could not start: busy"),
+            "No se pudieron iniciar los agentes de IA: busy"
+        );
+        assert_eq!(
+            status(Language::Chinese, "AI agent (MCP): screenshot"),
+            "AI 智能体（MCP）：截图"
+        );
+        assert_eq!(
+            status(Language::Chinese, "AI agent (Assistant): simulate"),
+            "AI 智能体（助手）：模拟"
+        );
+        assert_eq!(
+            status(Language::Chinese, "AI agents could not start: busy"),
+            "无法启动 AI 智能体：busy"
+        );
     }
 }

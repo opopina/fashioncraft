@@ -550,13 +550,13 @@ impl Atelier {
 
     /// Place a PNG at the middle of a piece, 12 cm wide.
     pub(super) fn add_graphic(&mut self, panel: &str) {
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("PNG image", &["png"])
-            .pick_file()
-        else {
-            return;
-        };
-        self.add_graphic_from(panel, path);
+        let panel = panel.to_owned();
+        let dialog = rfd::AsyncFileDialog::new().add_filter("PNG image", &["png"]);
+        self.spawn_pick_file(dialog, move |atelier, _ctx, path| {
+            if let Some(path) = path {
+                atelier.add_graphic_from(&panel, path);
+            }
+        });
     }
 
     /// Place the PNG at `path` at the middle of a piece, 12 cm wide.
@@ -566,20 +566,20 @@ impl Atelier {
 
     /// Graphic on the 3D garment: choose a PNG, then click the cloth where it goes.
     pub(super) fn start_graphic_3d(&mut self) {
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("PNG image", &["png"])
-            .pick_file()
-        else {
-            return;
-        };
-        self.clear_3d_modal_tools();
-        self.cancel_preview();
-        self.authoring.graphic_3d = Some(path);
-        self.status = i18n::tr(
-            self.prefs.language,
-            "Click the garment where the graphic goes · Esc cancels",
-        )
-        .into();
+        let dialog = rfd::AsyncFileDialog::new().add_filter("PNG image", &["png"]);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            atelier.clear_3d_modal_tools();
+            atelier.cancel_preview();
+            atelier.authoring.graphic_3d = Some(path);
+            atelier.status = i18n::tr(
+                atelier.prefs.language,
+                "Click the garment where the graphic goes · Esc cancels",
+            )
+            .into();
+        });
     }
 
     /// While a graphic waits for its place, a click on the cloth puts it there, on the side of

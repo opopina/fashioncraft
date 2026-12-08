@@ -3022,14 +3022,15 @@ impl Atelier {
                     self.assistant.input = text;
                     if photo {
                         // A photo first: it goes when the person sends.
-                        if let Some(paths) = rfd::FileDialog::new()
+                        let dialog = rfd::AsyncFileDialog::new()
                             .set_title(tr("Attach files"))
-                            .add_filter(tr("Pictures"), &["png", "jpg", "jpeg", "bmp", "tga"])
-                            .pick_files()
-                        {
-                            self.assistant_attach_paths(paths);
-                        }
-                        ctx.memory_mut(|m| m.request_focus(input_id));
+                            .add_filter(tr("Pictures"), &["png", "jpg", "jpeg", "bmp", "tga"]);
+                        self.spawn_pick_files(dialog, move |atelier, ctx, paths| {
+                            if let Some(paths) = paths {
+                                atelier.assistant_attach_paths(paths);
+                            }
+                            ctx.memory_mut(|m| m.request_focus(input_id));
+                        });
                     } else {
                         self.assistant_send(ctx);
                     }
@@ -3128,8 +3129,8 @@ impl Atelier {
                                     "Pictures, PDFs, text, CSV tables and DXF or SVG patterns. You can also drop files here or paste a picture with Cmd+V.",
                                 ));
                             super::demo::mark(ui.ctx(), "assistant.attach", attach.rect);
-                            if attach.clicked()
-                                && let Some(paths) = rfd::FileDialog::new()
+                            if attach.clicked() {
+                                let dialog = rfd::AsyncFileDialog::new()
                                     .set_title(tr("Attach files"))
                                     .add_filter(
                                         tr("Pictures, documents, tables and patterns"),
@@ -3138,10 +3139,12 @@ impl Atelier {
                                             "csv", "tsv", "json", "dxf", "svg",
                                         ],
                                     )
-                                    .add_filter(tr("All files"), &["*"])
-                                    .pick_files()
-                            {
-                                self.assistant_attach_paths(paths);
+                                    .add_filter(tr("All files"), &["*"]);
+                                self.spawn_pick_files(dialog, |atelier, _ctx, paths| {
+                                    if let Some(paths) = paths {
+                                        atelier.assistant_attach_paths(paths);
+                                    }
+                                });
                             }
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),

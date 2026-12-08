@@ -110,6 +110,7 @@ impl Atelier {
         let root = self.library_dir();
         let mut action: Option<(Shelf, PathBuf)> = None;
         let mut apply_fabric: Option<PathBuf> = None;
+        let mut choose_folder = false;
         let mut rescan = false;
         {
             let ui: &mut egui::Ui = ui;
@@ -120,11 +121,8 @@ impl Atelier {
                 if ui
                     .small_button(i18n::tr(ui_lang, "Choose folder…"))
                     .clicked()
-                    && let Some(dir) = rfd::FileDialog::new().set_directory(&root).pick_folder()
                 {
-                    self.prefs.library_dir = Some(dir);
-                    self.prefs_dirty = true;
-                    rescan = true;
+                    choose_folder = true;
                 }
                 if ui.small_button(i18n::tr(ui_lang, "Refresh")).clicked() {
                     rescan = true;
@@ -227,13 +225,23 @@ impl Atelier {
                 }
             });
         }
+        if choose_folder {
+            let dialog = rfd::AsyncFileDialog::new().set_directory(&root);
+            self.spawn_pick_folder(dialog, |atelier, _ctx, dir| {
+                if let Some(dir) = dir {
+                    atelier.prefs.library_dir = Some(dir);
+                    atelier.prefs_dirty = true;
+                    atelier.authoring.library.listing = None;
+                }
+            });
+        }
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
         match action {
             Some((Shelf::Garments, path)) => {
-                if self.can_replace_document(ctx) {
-                    self.open_document_path(path, false);
-                }
+                self.confirm_replace_document(ctx, move |atelier, _ctx| {
+                    atelier.open_document_path(path, false);
+                });
             }
             Some((Shelf::Avatars, path)) => {
                 self.open_avatar_import(ctx);

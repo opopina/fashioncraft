@@ -468,8 +468,13 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
             let t = &built.template;
             sewn_cleanly(t, &what);
             let report = audit::report(t).unwrap();
-            let [gorges, collar] = exact(&report, "collar-upper-attach", &what);
-            assert!(gorges > 0.15 && collar > 0.15, "{what}: {gorges}");
+            let [stand_host, stand_collar] = exact(&report, "collar-stand-attach", &what);
+            assert!(
+                stand_host > 0.15 && stand_collar > 0.15,
+                "{what}: {stand_host}"
+            );
+            let [stand_top, upper_roll] = exact(&report, "collar-roll", &what);
+            assert!(stand_top > 0.15 && upper_roll > 0.15, "{what}: {stand_top}");
             for side in ["right", "left"] {
                 let [front, lapel] = exact(&report, &format!("lapel-{side}-roll"), &what);
                 assert!(front > 0.15 && lapel > 0.15, "{what}: {front}");
@@ -477,18 +482,20 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
                 assert!(fold.angle > 300. && fold.angle < 360., "{what}: {fold:?}");
             }
             let collar_fold = t
-                .line_folds
-                .iter()
-                .find(|f| f.panel == "collar-upper" && f.line == "roll-line")
-                .unwrap_or_else(|| panic!("{what}: no fold on the collar"));
-            assert!(collar_fold.angle > 300., "{what}");
-            // The collar's seam runs from one lapel's notch round to the other's.
-            let attach = t
+                .seam_folds
+                .get("collar-roll")
+                .unwrap_or_else(|| panic!("{what}: no fold on the collar roll seam"));
+            assert!(
+                collar_fold.angle > 300. && collar_fold.angle < 360.,
+                "{what}: {collar_fold:?}"
+            );
+            // The collar stand attaches from one lapel's notch round the back neck to the other.
+            let stand_attach = t
                 .seams
                 .iter()
-                .find(|s| s.id == "collar-upper-attach")
+                .find(|s| s.id == "collar-stand-attach")
                 .unwrap();
-            let host: Vec<&str> = attach.side(false).map(|r| r.panel.as_str()).collect();
+            let host: Vec<&str> = stand_attach.side(false).map(|r| r.panel.as_str()).collect();
             assert_eq!(host.first(), Some(&"lapel-left"), "{what}: {host:?}");
             assert_eq!(host.last(), Some(&"lapel-right"), "{what}: {host:?}");
             if *welts {
@@ -533,24 +540,29 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
             for z in &t.trims {
                 z.validate().unwrap();
             }
-            // Each at its centre and round its rim, all unfastened together.
+            // Vertex-exact tacks at the 2 endpoints of each button's constrained horizontal bar
+            // (4 on the 2 endpoints for single-breasted, 6 for double-breasted coats), all
+            // unfastened together via FASTEN_PREFIX.
+            let tacks_per_button = if *id == "blazer" { 4 } else { 6 };
             let fastened = t
                 .tacks
                 .iter()
                 .filter(|k| k.id.starts_with(FASTEN_PREFIX))
                 .count();
-            assert_eq!(fastened, 5 * actual_buttons, "{what}");
+            assert_eq!(fastened, tacks_per_button * actual_buttons, "{what}");
             for z in t
                 .trims
                 .iter()
                 .filter(|z| matches!(z.kind, TrimKind::Button { .. }))
             {
-                assert!(
-                    t.tacks
-                        .iter()
-                        .any(|k| k.id.starts_with(&format!("{FASTEN_PREFIX}{}:", z.id))
-                            && !k.id.contains(":rim")),
-                    "{what}: {} is not fastened",
+                let count_for_btn = t
+                    .tacks
+                    .iter()
+                    .filter(|k| k.id.starts_with(&format!("{FASTEN_PREFIX}{}:", z.id)))
+                    .count();
+                assert_eq!(
+                    count_for_btn, tacks_per_button,
+                    "{what}: {} should have {tacks_per_button} vertex-exact bar tacks",
                     z.id
                 );
             }
@@ -560,6 +572,7 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
                 ("bodice-front-left", 0),
                 ("lapel-left", 1),
                 ("bodice-front-right", 2),
+                ("collar-stand", 2),
                 ("lapel-right", 3),
                 ("collar-upper", 3),
             ] {
@@ -582,8 +595,31 @@ fn coats_compile_sew_and_start_clear_on_both_avatars() {
                     .any(|z| matches!(z.kind, TrimKind::Zipper { .. })),
                 "{what}"
             );
-            // It starts clear.
+            // It starts clear, every compiled tack is GPU-lossless (`terms.len() <= 4`), and the
+            // 2D board layout wraps multi-piece coats into compact rows without overlap.
             let garment = Arc::new(t.compile().unwrap());
+            for s in garment.seams.iter().filter(|s| s.id.starts_with("tack:")) {
+                assert!(
+                    s.probes[0].terms.len() <= 4,
+                    "{what}: {} has {} terms (> 4, would lose exactness on GPU)",
+                    s.id,
+                    s.probes[0].terms.len()
+                );
+            }
+            let board_max_x = t
+                .panels
+                .iter()
+                .map(|p| p.layout_2d.expect("layout_2d set").x + p.pattern.width)
+                .fold(0f64, f64::max);
+            let board_max_y = t
+                .panels
+                .iter()
+                .map(|p| p.layout_2d.expect("layout_2d set").y)
+                .fold(0f64, f64::max);
+            assert!(
+                board_max_x <= 2.15 && board_max_y > 0.05,
+                "{what}: 2D layout did not wrap compactly (max_x={board_max_x:.2}m, max_y={board_max_y:.2}m)"
+            );
             let x = &garment.initial_state.x;
             check_vbd_initialization(garment.clone(), &avatar.0, &garment.initial_state)
                 .unwrap_or_else(|e| panic!("{what}: {}", whose(&garment, &e)));
@@ -752,45 +788,44 @@ fn a_trench_coat_holds_its_lapels_and_its_overlap_on_the_cpu() {
             s.lapel
         );
     }
-    // The roll seams and the collar's seam close.
-    for id in ["lapel-right-roll", "lapel-left-roll", "collar-upper-attach"] {
+    // The roll seams and the two-piece collar's seams close.
+    for id in [
+        "lapel-right-roll",
+        "lapel-left-roll",
+        "collar-stand-attach",
+        "collar-roll",
+    ] {
         let s = garment.seams.iter().find(|s| s.id == id).unwrap();
         let (from, to) = (s.max_gap(&scene.state.x), s.max_gap(&state.x));
         eprintln!("{id}: {:.1} -> {:.1} mm open", from * 1000., to * 1000.);
         assert!(to < 0.01, "{id} is {:.1} mm open", to * 1000.);
     }
-    // The fastened buttons hold the overlap closed. From 12.1–13.4 mm apart at the start, each
-    // button's centre tack ends within twice the contact radius (3 mm) of its buttonhole, and
-    // every tack, the rims' included, at least a third closer and under 10 mm: the top row,
-    // at the lapels' break, is pulled on by the lapels' roll and opens most.
+    // The fastened buttons (vertex-exact bar tacks at the 2 endpoints each) hold the overlap closed.
     let fastened: Vec<_> = garment
         .seams
         .iter()
         .filter(|s| s.id.starts_with(&format!("tack:{FASTEN_PREFIX}")))
         .collect();
-    assert_eq!(fastened.len(), 6 * 5);
-    let (mut centres, mut rims) = (0f64, 0f64);
+    assert_eq!(fastened.len(), 6 * 6);
+    let mut worst_btn = 0f64;
     for s in fastened {
-        let (from, to) = (s.max_gap(&scene.state.x), s.max_gap(&state.x));
-        let centre = !s.id.contains(":rim");
-        if centre {
-            centres = centres.max(to);
-        } else {
-            rims = rims.max(to);
-        }
         assert!(
-            from > 0.008 && to < 0.75 * from && to < 0.01 && (!centre || to < 0.006),
+            s.probes[0].terms.len() <= 4,
+            "{} has {} terms",
+            s.id,
+            s.probes[0].terms.len()
+        );
+        let (from, to) = (s.max_gap(&scene.state.x), s.max_gap(&state.x));
+        worst_btn = worst_btn.max(to);
+        assert!(
+            from > 0.008 && to < 0.75 * from && to < 0.008,
             "{} went from {:.1} to {:.1} mm open",
             s.id,
             from * 1000.,
             to * 1000.
         );
     }
-    eprintln!(
-        "button tacks: centres at most {:.1} mm open, rims {:.1} mm",
-        centres * 1000.,
-        rims * 1000.
-    );
+    eprintln!("button bar tacks: at most {:.1} mm open", worst_btn * 1000.);
     // Nothing went inside the body, the belt included; how close the belt came, and to what.
     let inside: Vec<&str> = garment
         .panels
@@ -865,36 +900,15 @@ fn a_trench_coat_holds_its_lapels_and_its_overlap_on_the_cpu() {
         "belt-closing remained {:.1} mm open",
         belt_gap * 1000.
     );
-    let collar = garment
-        .panels
-        .iter()
-        .find(|p| p.id == "collar-upper")
-        .unwrap();
-    let mut collar_max_strain = 0f64;
-    for tri in &garment.mesh.triangles[collar.triangles.clone()] {
-        let [v0, v1, v2] = tri.vertices;
-        let u = [
-            garment.mesh.uv[v0],
-            garment.mesh.uv[v1],
-            garment.mesh.uv[v2],
-        ];
-        let x3 = [state.x[v0], state.x[v1], state.x[v2]];
-        for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-            let rest = u[a].distance(u[b]);
-            if rest > 1e-6 {
-                let strain = (x3[a].distance(x3[b]) / rest - 1.).abs();
-                collar_max_strain = collar_max_strain.max(strain);
-            }
-        }
-    }
+    let collar_strain = panel_max_membrane_strain(&garment, &state.x, "collar-upper");
     eprintln!(
-        "collar-upper max edge strain: {:.1} %",
-        collar_max_strain * 100.
+        "collar-upper max membrane strain: {:.1} %",
+        collar_strain * 100.
     );
     assert!(
-        collar_max_strain < 0.35,
-        "collar-upper max edge strain was {:.1} %",
-        collar_max_strain * 100.
+        collar_strain < 0.35,
+        "collar-upper max membrane strain was {:.1} %",
+        collar_strain * 100.
     );
 }
 
@@ -1064,10 +1078,112 @@ fn lapel_fold_angles(
     })
 }
 
+fn boundary_mean_y(g: &CompiledGarment, x: &[DVec3], panel_id: &str, edges: &[&str]) -> f64 {
+    let panel = g.panels.iter().find(|p| p.id == panel_id).unwrap();
+    let (mut sum, mut count) = (0f64, 0usize);
+    for edge in edges {
+        if let Some(verts) = panel.boundaries.get(*edge) {
+            for &v in verts {
+                sum += x[v].y;
+                count += 1;
+            }
+        }
+    }
+    assert!(count > 0, "{panel_id} missing boundaries {edges:?}");
+    sum / count as f64
+}
+
+fn collar_turn_down_drop(g: &CompiledGarment, x: &[DVec3]) -> f64 {
+    let roll_y = boundary_mean_y(g, x, "collar-upper", &["roll-right", "roll-left"]);
+    let free_y = boundary_mean_y(
+        g,
+        x,
+        "collar-upper",
+        &[
+            "free-right",
+            "free-back-right",
+            "free-back-left",
+            "free-left",
+        ],
+    );
+    roll_y - free_y
+}
+
+fn neck_clavicle_p95_pa(comfort: &fashioncraft::body_comfort::ComfortReport) -> f64 {
+    comfort
+        .hotspots
+        .iter()
+        .filter(|h| h.zone == fashioncraft::body_comfort::Zone::NeckClavicle)
+        .map(|h| h.p95_pa)
+        .fold(0f64, f64::max)
+}
+
+/// Peak tensile membrane strain (larger warp/weft fibre stretch beyond rest, matching
+/// `agent_check::check_garment`) on one panel.
+fn panel_max_membrane_strain(g: &CompiledGarment, x: &[DVec3], panel_id: &str) -> f64 {
+    let Some(panel) = g.panels.iter().find(|p| p.id == panel_id) else {
+        return 0.;
+    };
+    let mut best = 0f64;
+    for tri in &g.mesh.triangles[panel.triangles.clone()] {
+        let m = &g.materials[tri.material];
+        let s = fashioncraft::energy::stretches(x, tri, m)
+            .into_iter()
+            .map(|v| v - 1.)
+            .fold(0f64, f64::max);
+        best = best.max(s);
+    }
+    best
+}
+
+/// Whole-garment tensile membrane strain summary (matching `agent_check::check_garment`):
+/// returns `(worst_panel, peak_strain, p99_strain, max_panel_share_over_30_pct)`.
+fn garment_membrane_strain_summary(g: &CompiledGarment, x: &[DVec3]) -> (String, f64, f64, f64) {
+    let mut worst = (String::new(), 0f64);
+    let mut max_share = 0f64;
+    let mut samples: Vec<(f64, f64)> = Vec::new();
+    let mut total_area = 0f64;
+    for panel in &g.panels {
+        let mut best = 0f64;
+        let (mut over30_area, mut panel_area) = (0f64, 0f64);
+        for tri in &g.mesh.triangles[panel.triangles.clone()] {
+            let m = &g.materials[tri.material];
+            let s = fashioncraft::energy::stretches(x, tri, m)
+                .into_iter()
+                .map(|v| v - 1.)
+                .fold(0f64, f64::max);
+            best = best.max(s);
+            panel_area += tri.area;
+            total_area += tri.area;
+            if s > 0.30 {
+                over30_area += tri.area;
+            }
+            samples.push((s, tri.area));
+        }
+        let share = 100. * over30_area / panel_area.max(1e-12);
+        max_share = max_share.max(share);
+        if best > worst.1 {
+            worst = (panel.id.clone(), best);
+        }
+    }
+    samples.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let target = 0.99 * total_area;
+    let (mut acc, mut p99) = (0f64, 0f64);
+    for (s, a) in samples {
+        acc += a;
+        if acc >= target {
+            p99 = s;
+            break;
+        }
+    }
+    (worst.0, worst.1, p99, max_share)
+}
+
 /// Regression guard: on real `Man · medium` and `Woman · medium` library avatars, a hip-length
 /// blazer keeps both front hems flat near the back hem (never rolling up toward the chest),
-/// holds welt pocket and upper collar strain well below limits, keeps lapels folded outward,
-/// closes all seams cleanly, and avoids neck/trapezius pressure spikes.
+/// turns its collar down cleanly over the stand, holds welt pocket and upper collar strain well
+/// below limits, keeps lapels folded outward, closes all seams cleanly, and avoids neck/clavicle
+/// pressure spikes.
 #[test]
 fn blazer_front_hem_stays_unrolled_with_low_welt_strain_on_library_avatars() {
     let settings = VbdSettings {
@@ -1104,9 +1220,46 @@ fn blazer_front_hem_stays_unrolled_with_low_welt_strain_on_library_avatars() {
             fl_drop * 100.
         );
 
+        let drop_m = collar_turn_down_drop(&garment, &state.x);
+        eprintln!(
+            "blazer on {avatar_name}: collar turn-down drop = {:.1} mm",
+            drop_m * 1000.
+        );
+        assert!(
+            drop_m > 0.015,
+            "blazer on {avatar_name}: collar-upper failed to turn down (roll_y - free_y = {:.1} mm)",
+            drop_m * 1000.
+        );
+
         let wr_strain = panel_max_edge_strain(&garment, &state.x, "welt-right");
         let wl_strain = panel_max_edge_strain(&garment, &state.x, "welt-left");
-        let cu_strain = panel_max_edge_strain(&garment, &state.x, "collar-upper");
+        let cu_strain = panel_max_membrane_strain(&garment, &state.x, "collar-upper");
+        let cs_strain = panel_max_membrane_strain(&garment, &state.x, "collar-stand");
+        let (worst_panel, peak_strain, p99_strain, share_over_30) =
+            garment_membrane_strain_summary(&garment, &state.x);
+        let max_gap = garment
+            .seams
+            .iter()
+            .filter(|s| !s.id.starts_with("tack:"))
+            .map(|s| (s.id.as_str(), s.max_gap(&state.x)))
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .unwrap();
+        let max_speed = state.v.iter().map(|v| v.length()).fold(0f64, f64::max);
+        let rms_speed =
+            (state.v.iter().map(|v| v.length_squared()).sum::<f64>() / state.v.len() as f64).sqrt();
+        eprintln!(
+            "blazer on {avatar_name}: max_gap={} {:.2}mm, strain p99={:.1}% peak={} {:.1}% (over30={:.2}%), collar-upper={:.1}%, collar-stand={:.1}%, speed rms={:.1} max={:.1} cm/s",
+            max_gap.0,
+            max_gap.1 * 1000.,
+            p99_strain * 100.,
+            worst_panel,
+            peak_strain * 100.,
+            share_over_30,
+            cu_strain * 100.,
+            cs_strain * 100.,
+            rms_speed * 100.,
+            max_speed * 100.
+        );
         assert!(
             wr_strain < 0.20 && wl_strain < 0.20,
             "blazer on {avatar_name}: welt strain too high (right={:.1}% left={:.1}%)",
@@ -1114,22 +1267,29 @@ fn blazer_front_hem_stays_unrolled_with_low_welt_strain_on_library_avatars() {
             wl_strain * 100.
         );
         assert!(
-            cu_strain < 0.35,
-            "blazer on {avatar_name}: collar-upper strain too high ({:.1}%)",
-            cu_strain * 100.
+            cu_strain < 0.25 && cs_strain < 0.30,
+            "blazer on {avatar_name}: collar strain too high (upper={:.1}% stand={:.1}%)",
+            cu_strain * 100.,
+            cs_strain * 100.
+        );
+        assert!(
+            p99_strain <= 0.20 && share_over_30 < 1.0,
+            "blazer on {avatar_name}: strain too high (p99={:.1}%, {worst_panel} peak={:.1}%, over30={share_over_30:.2}%)",
+            p99_strain * 100.,
+            peak_strain * 100.
+        );
+        assert!(
+            max_gap.1 <= 0.004,
+            "blazer on {avatar_name}: seam {} remained {:.2} mm open (> 4 mm)",
+            max_gap.0,
+            max_gap.1 * 1000.
         );
 
-        for s in garment.seams.iter().filter(|s| !s.id.starts_with("tack:")) {
-            let gap = s.max_gap(&state.x);
-            assert!(
-                gap < 0.01,
-                "blazer on {avatar_name}: seam {} remained {:.1} mm open",
-                s.id,
-                gap * 1000.
-            );
-        }
-
         for (side, angle, outside) in lapel_fold_angles(&t, &garment, &collider, &state.x) {
+            eprintln!(
+                "blazer on {avatar_name}: lapel-{side} {angle:.1}°, {:.1}mm out",
+                outside * 1000.
+            );
             assert!(
                 angle < 90. && outside > 0.,
                 "blazer on {avatar_name}: lapel-{side} opened to {angle:.0}° ({outside:.3} m out)"
@@ -1146,6 +1306,17 @@ fn blazer_front_hem_stays_unrolled_with_low_welt_strain_on_library_avatars() {
             true,
         )
         .unwrap();
+        let neck_p95 = neck_clavicle_p95_pa(&comfort);
+        eprintln!(
+            "blazer on {avatar_name}: neck_clavicle p95={:.2} kPa, peak_p95={:.2} kPa",
+            neck_p95 / 1000.,
+            comfort.peak_p95_pa() / 1000.
+        );
+        assert!(
+            neck_p95 < 12_000.,
+            "blazer on {avatar_name}: neck/clavicle p95 {:.1} kPa >= 12 kPa",
+            neck_p95 / 1000.
+        );
         assert!(
             comfort.peak_p95_pa() < 50_000.,
             "blazer on {avatar_name}: comfort peak_p95 {:.1} kPa indicates neck/lapel pinch",
@@ -1154,92 +1325,152 @@ fn blazer_front_hem_stays_unrolled_with_low_welt_strain_on_library_avatars() {
     }
 }
 
-/// Regression guard: on `Man · medium`, the trench coat starts clear, closes all seams under
-/// 10 mm (shoulders, collar attach, sides, sleeves, belt, welts), holds both lapels folded
-/// outward, keeps collar and welt strain under 35 %, and avoids neck/trapezius pressure spikes.
+/// Regression guard: on `Man · medium` and `Woman · medium`, the trench coat starts clear, closes
+/// all seams under 4 mm, turns its collar down cleanly over the stand, keeps collar strain under
+/// 25 % and peak strain under 30 %, holds both lapels folded outward, avoids neck/clavicle
+/// pressure spikes, and settles cleanly with vertex-exact button tacks.
 #[test]
 fn trench_closes_seams_and_holds_collar_on_man_medium() {
-    let avatar = library_avatar("Man · medium");
-    let built = build(&json!({"kind": "trench"}), &avatar);
-    let t = built.template;
-    sewn_cleanly(&t, "trench on Man · medium");
-    let garment = Arc::new(t.compile().unwrap());
-    check_vbd_initialization(garment.clone(), &avatar.0, &garment.initial_state)
-        .unwrap_or_else(|e| panic!("trench on Man · medium: {}", whose(&garment, &e)));
-    let collider = MeshCollider::new(Arc::new(avatar.0.clone()), 1.).unwrap();
-    let mut state = garment.initial_state.clone();
-    let mut solver = VbdSolver::new(garment.clone(), Some(&avatar.0), &state).unwrap();
     let settings = VbdSettings {
         dt: 1. / 120.,
         iterations: 24,
         friction: 0.3,
         ..Default::default()
     };
-    while state.time < 1.0 {
-        solver.step(&mut state, &settings, None).unwrap();
-    }
-    assert!(state.x.iter().chain(&state.v).all(|q| q.is_finite()));
+    for avatar_name in ["Man · medium", "Woman · medium"] {
+        let avatar = library_avatar(avatar_name);
+        let built = build(&json!({"kind": "trench"}), &avatar);
+        let t = built.template;
+        sewn_cleanly(&t, &format!("trench on {avatar_name}"));
+        let garment = Arc::new(t.compile().unwrap());
+        check_vbd_initialization(garment.clone(), &avatar.0, &garment.initial_state)
+            .unwrap_or_else(|e| panic!("trench on {avatar_name}: {}", whose(&garment, &e)));
+        let collider = MeshCollider::new(Arc::new(avatar.0.clone()), 1.).unwrap();
+        let mut state = garment.initial_state.clone();
+        let mut solver = VbdSolver::new(garment.clone(), Some(&avatar.0), &state).unwrap();
+        while state.time < 1.5 {
+            solver.step(&mut state, &settings, None).unwrap();
+        }
+        assert!(state.x.iter().chain(&state.v).all(|q| q.is_finite()));
 
-    for s in garment.seams.iter().filter(|s| !s.id.starts_with("tack:")) {
-        let gap = s.max_gap(&state.x);
+        let drop_m = collar_turn_down_drop(&garment, &state.x);
+        let max_gap = garment
+            .seams
+            .iter()
+            .filter(|s| !s.id.starts_with("tack:"))
+            .map(|s| (s.id.as_str(), s.max_gap(&state.x)))
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .unwrap();
+        let cu_strain = panel_max_membrane_strain(&garment, &state.x, "collar-upper");
+        let cs_strain = panel_max_membrane_strain(&garment, &state.x, "collar-stand");
+        let wr_strain = panel_max_edge_strain(&garment, &state.x, "welt-right");
+        let wl_strain = panel_max_edge_strain(&garment, &state.x, "welt-left");
+        let (worst_panel, peak_strain, p99_strain, share_over_30) =
+            garment_membrane_strain_summary(&garment, &state.x);
+        let max_speed = state.v.iter().map(|v| v.length()).fold(0f64, f64::max);
+        let rms_speed =
+            (state.v.iter().map(|v| v.length_squared()).sum::<f64>() / state.v.len() as f64).sqrt();
+        eprintln!(
+            "trench on {avatar_name}: collar_drop={:.1}mm, max_gap={} {:.2}mm, strain p99={:.1}% peak={} {:.1}% (over30={:.2}%), collar-upper={:.1}%, collar-stand={:.1}%, speed rms={:.1} max={:.1} cm/s",
+            drop_m * 1000.,
+            max_gap.0,
+            max_gap.1 * 1000.,
+            p99_strain * 100.,
+            worst_panel,
+            peak_strain * 100.,
+            share_over_30,
+            cu_strain * 100.,
+            cs_strain * 100.,
+            rms_speed * 100.,
+            max_speed * 100.
+        );
+
         assert!(
-            gap < 0.01,
-            "trench on Man · medium: seam {} remained {:.1} mm open",
-            s.id,
-            gap * 1000.
+            drop_m > 0.015,
+            "trench on {avatar_name}: collar-upper failed to turn down (roll_y - free_y = {:.1} mm)",
+            drop_m * 1000.
+        );
+        assert!(
+            max_gap.1 <= 0.004,
+            "trench on {avatar_name}: seam {} remained {:.2} mm open (> 4 mm)",
+            max_gap.0,
+            max_gap.1 * 1000.
+        );
+        assert!(
+            cu_strain < 0.25 && cs_strain < 0.25,
+            "trench on {avatar_name}: collar strain too high (upper={:.1}% stand={:.1}%)",
+            cu_strain * 100.,
+            cs_strain * 100.
+        );
+        assert!(
+            wr_strain < 0.25 && wl_strain < 0.25,
+            "trench on {avatar_name}: welt strain too high (right={:.1}% left={:.1}%)",
+            wr_strain * 100.,
+            wl_strain * 100.
+        );
+        assert!(
+            peak_strain <= 0.30 && p99_strain <= 0.20 && share_over_30 < 1.0,
+            "trench on {avatar_name}: strain too high (p99={:.1}%, {worst_panel} peak={:.1}%, over30={share_over_30:.2}%)",
+            p99_strain * 100.,
+            peak_strain * 100.
+        );
+        assert!(
+            rms_speed < 0.20,
+            "trench on {avatar_name}: cloth failed to settle (rms speed {:.1} cm/s)",
+            rms_speed * 100.
+        );
+
+        for (side, angle, outside) in lapel_fold_angles(&t, &garment, &collider, &state.x) {
+            eprintln!(
+                "trench on {avatar_name}: lapel-{side} {angle:.1}°, {:.1}mm out",
+                outside * 1000.
+            );
+            assert!(
+                angle < 90. && outside > 0.,
+                "trench on {avatar_name}: lapel-{side} opened to {angle:.0}° ({outside:.3} m out)"
+            );
+        }
+
+        let inside: Vec<&str> = garment
+            .panels
+            .iter()
+            .filter(|p| {
+                p.vertices
+                    .clone()
+                    .any(|v| collider.signed_distance(state.x[v]) < 0.)
+            })
+            .map(|p| p.id.as_str())
+            .collect();
+        assert!(
+            inside.is_empty(),
+            "trench on {avatar_name}: inside the body: {inside:?}"
+        );
+
+        let trims = fashioncraft::body_comfort::trim_sites(&t, &garment, &state.x);
+        let comfort = fashioncraft::body_comfort::evaluate_static(
+            &garment,
+            &state.x,
+            &collider.surface,
+            &OgcSettings::default(),
+            &trims,
+            true,
+        )
+        .unwrap();
+        let neck_p95 = neck_clavicle_p95_pa(&comfort);
+        eprintln!(
+            "trench on {avatar_name}: neck_clavicle p95={:.2} kPa, peak_p95={:.2} kPa",
+            neck_p95 / 1000.,
+            comfort.peak_p95_pa() / 1000.
+        );
+        assert!(
+            neck_p95 < 12_000.,
+            "trench on {avatar_name}: neck/clavicle p95 {:.1} kPa >= 12 kPa",
+            neck_p95 / 1000.
+        );
+        assert!(
+            comfort.peak_p95_pa() < 50_000.,
+            "trench on {avatar_name}: comfort peak_p95 {:.1} kPa indicates neck/lapel pinch",
+            comfort.peak_p95_pa() / 1000.
         );
     }
-
-    let cu_strain = panel_max_edge_strain(&garment, &state.x, "collar-upper");
-    let wr_strain = panel_max_edge_strain(&garment, &state.x, "welt-right");
-    let wl_strain = panel_max_edge_strain(&garment, &state.x, "welt-left");
-    assert!(
-        cu_strain < 0.35,
-        "trench on Man · medium: collar-upper strain {:.1}% >= 35%",
-        cu_strain * 100.
-    );
-    assert!(
-        wr_strain < 0.35 && wl_strain < 0.35,
-        "trench on Man · medium: welt strain too high (right={:.1}% left={:.1}%)",
-        wr_strain * 100.,
-        wl_strain * 100.
-    );
-
-    for (side, angle, outside) in lapel_fold_angles(&t, &garment, &collider, &state.x) {
-        assert!(
-            angle < 120. && outside > 0.,
-            "trench on Man · medium: lapel-{side} opened to {angle:.0}° ({outside:.3} m out)"
-        );
-    }
-
-    let inside: Vec<&str> = garment
-        .panels
-        .iter()
-        .filter(|p| {
-            p.vertices
-                .clone()
-                .any(|v| collider.signed_distance(state.x[v]) < 0.)
-        })
-        .map(|p| p.id.as_str())
-        .collect();
-    assert!(
-        inside.is_empty(),
-        "trench on Man · medium: inside the body: {inside:?}"
-    );
-
-    let trims = fashioncraft::body_comfort::trim_sites(&t, &garment, &state.x);
-    let comfort = fashioncraft::body_comfort::evaluate_static(
-        &garment,
-        &state.x,
-        &collider.surface,
-        &OgcSettings::default(),
-        &trims,
-        true,
-    )
-    .unwrap();
-    assert!(
-        comfort.peak_p95_pa() < 50_000.,
-        "trench on Man · medium: comfort peak_p95 {:.1} kPa indicates neck/trapezius pinch",
-        comfort.peak_p95_pa() / 1000.
-    );
 }

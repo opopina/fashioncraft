@@ -309,3 +309,94 @@ key	Piece name cannot be empty	裁片名称不能为空
 key	Piece name must be 80 characters or fewer	裁片名称不能超过 80 个字符
 key	Piece name contains control characters	裁片名称包含控制字符
 key	Piece already has this name	裁片已使用此名称
+status	AI agent ({}): {}	AI 智能体（{}）：{}
+status	AI agents could not start: {}	无法启动 AI 智能体：{}
+key	Uncalibrated woven reference	未校准机织参考面料
+key	Copy of {}	副本：{}
+key	front	前片
+key	back	后片
+key	front left	左前片
+key	front right	右前片
+key	back left	左后片
+key	back right	右后片
+key	bodice front left	左前衣身
+key	bodice front right	右前衣身
+key	bodice front	前衣身
+key	bodice back	后衣身
+key	bodice	衣身
+key	side front left	左前侧片
+key	side front right	右前侧片
+key	side back left	左后侧片
+key	side back right	右后侧片
+key	lapel	驳头
+key	lapel left	左驳头
+key	lapel right	右驳头
+key	collar	领片
+key	upper collar	领面
+key	under collar	领底
+key	collar stand	领座
+key	collar fall	翻领
+key	sleeve	袖片
+key	sleeve left	左袖
+key	sleeve right	右袖
+key	sleeve upper left	左大袖
+key	sleeve upper right	右大袖
+key	sleeve under left	左小袖
+key	sleeve under right	右小袖
+key	cuff	袖口
+key	cuff left	左袖口
+key	cuff right	右袖口
+key	belt	腰带
+key	belt left	左腰带
+key	belt right	右腰带
+key	welt	袋边
+key	welt left	左袋边
+key	welt right	右袋边
+key	pocket	口袋
+key	pocket left	左口袋
+key	pocket right	右口袋
+key	pocket flap	袋盖
+key	pocket bag	袋布
+key	hood	风帽
+key	hood left	左风帽
+key	hood right	右风帽
+key	waistband	腰头
+key	yoke	过肩
+key	placket	门襟
+key	facing	贴边
+key	lining	里布
+key	skirt front	前裙片
+key	skirt back	后裙片
+key	trouser front	前裤片
+key	trouser back	后裤片
+key	panel	裁片
+key	screenshot	截图
+key	scene_summary	场景摘要
+key	piece_detail	裁片详情
+key	select	选择
+key	command_list	命令列表
+key	command_run	运行命令
+key	draft_garment	制版起稿
+key	garment_spec	服装规格
+key	create_piece	创建裁片
+key	move_points	移动点
+key	set_segment_length	设置线段长度
+key	add_point	添加点
+key	add_dart	添加省道
+key	add_pleats	添加褶裥
+key	piece_edit	编辑裁片
+key	sew	缝合
+key	seam_edit	编辑缝线
+key	place_piece	排布裁片
+key	open_attachment	打开附件
+key	set_fabric	设置面料
+key	set_fabric_parameters	设置面料参数
+key	set_color	设置颜色
+key	set_avatar	设置人台
+key	set_pose	设置姿态
+key	grading	放码
+key	size_chart	尺码表
+key	simulate	模拟
+key	render	渲染
+key	save_project	保存项目
+key	export_garment	导出服装

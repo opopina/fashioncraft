@@ -532,9 +532,9 @@ impl Board {
         self.view_rotation = 0.;
         self.request_fit();
     }
-    /// Centre and scale the board so the given material-space corners fit the
-    /// rectangle under the current view rotation.
-    pub(super) fn fit_corners(&mut self, rect: egui::Rect, corners: &[DVec2]) {
+    /// Target board centre and scale that fit the given material-space corners under the current
+    /// view rotation.
+    pub(super) fn fit_target(&self, rect: egui::Rect, corners: &[DVec2]) -> Option<(DVec2, f32)> {
         let (sin, cos) = self.view_rotation.sin_cos();
         let rotate = |v: DVec2| DVec2::new(cos * v.x - sin * v.y, sin * v.x + cos * v.y);
         let mut lo = DVec2::splat(f64::INFINITY);
@@ -545,16 +545,36 @@ impl Board {
             hi = hi.max(q);
         }
         if !lo.is_finite() || !hi.is_finite() {
-            return;
+            return None;
         }
         let view_center = (lo + hi) * 0.5;
-        self.center = DVec2::new(
+        let center = DVec2::new(
             cos * view_center.x + sin * view_center.y,
             -sin * view_center.x + cos * view_center.y,
         );
-        self.scale = ((rect.width() - 80.) / (hi - lo).x.max(0.1) as f32)
+        let scale = ((rect.width() - 80.) / (hi - lo).x.max(0.1) as f32)
             .min((rect.height() - 80.) / (hi - lo).y.max(0.1) as f32)
             .clamp(60., 1600.);
+        Some((center, scale))
+    }
+    /// Whether the board already frames `corners` closely enough that clicking Frame again should
+    /// toggle back to fitting all pieces.
+    pub(super) fn close_to_fit(&self, rect: egui::Rect, corners: &[DVec2]) -> bool {
+        let Some((target_center, target_scale)) = self.fit_target(rect, corners) else {
+            return false;
+        };
+        let scale_close = ((self.scale - target_scale).abs() / target_scale.max(1.0)) < 0.05;
+        let center_px = (self.center - target_center).length() * f64::from(self.scale);
+        scale_close && center_px < 12.0
+    }
+    /// Centre and scale the board so the given material-space corners fit the
+    /// rectangle under the current view rotation.
+    pub(super) fn fit_corners(&mut self, rect: egui::Rect, corners: &[DVec2]) {
+        let Some((center, scale)) = self.fit_target(rect, corners) else {
+            return;
+        };
+        self.center = center;
+        self.scale = scale;
         self.fitted = true;
     }
     fn snapped(&self, p: DVec2) -> DVec2 {
@@ -1253,6 +1273,16 @@ pub(super) fn outline_bounds(panel: &Panel) -> (DVec2, DVec2) {
             DVec2::new(panel.pattern.width, panel.pattern.height),
         ))
 }
+/// Maximum on-screen dimension (in logical px) below which a non-hovered, non-sewing piece
+/// hides seam-match chips and edge dimension annotations to keep zoomed-out boards readable.
+const ZOOMED_OUT_BADGE_PX: f32 = 110.0;
+
+fn should_declutter_panel_badges(extent: Option<egui::Rect>, hovered: bool, tool: Tool) -> bool {
+    !hovered
+        && !matches!(tool, Tool::Sew | Tool::WalkSeam)
+        && extent.is_some_and(|e| e.width().max(e.height()) < ZOOMED_OUT_BADGE_PX)
+}
+
 /// Millimetre dimension annotation for a selected piece. Presentation only: the
 /// labels follow the pattern size and never feed back into the rest contour.
 fn paint_panel_dimensions(
@@ -2107,6 +2137,55 @@ impl Atelier {
         }
         self.authoring.board.fit_corners(rect, &corners);
     }
+    fn selected_board_corners(&self) -> Vec<DVec2> {
+        let mut selected = self.selected_panels();
+        if selected.is_empty() && !self.authoring.selection.panels.is_empty() {
+            selected = self.authoring.selection.panels.iter().cloned().collect();
+        }
+        if selected.is_empty() {
+            return Vec::new();
+        }
+        let mut corners = Vec::new();
+        for (i, p) in self.project.template.panels.iter().enumerate() {
+            if !selected.iter().any(|id| id == &p.id) {
+                continue;
+            }
+            let origin = self.board_origin(i);
+            let angle = self.board_angle(i);
+            let place = |uv: DVec2| origin + authoring::rotate_2d(uv, angle);
+            if let Some(poly) = &p.polygon {
+                if let Ok(outer) = poly.outer_points() {
+                    corners.extend(outer.into_iter().map(place));
+                } else {
+                    corners.extend(poly.points.iter().copied().map(place));
+                }
+                for line in &poly.lines {
+                    corners.extend(line.points.iter().copied().map(place));
+                }
+            } else {
+                corners.extend(
+                    [
+                        DVec2::ZERO,
+                        DVec2::new(p.pattern.width, 0.),
+                        DVec2::new(p.pattern.width, p.pattern.height),
+                        DVec2::new(0., p.pattern.height),
+                    ]
+                    .map(place),
+                );
+            }
+        }
+        corners
+    }
+    fn frame_board_action(&mut self, rect: egui::Rect) {
+        let selected_corners = self.selected_board_corners();
+        if !selected_corners.is_empty()
+            && !self.authoring.board.close_to_fit(rect, &selected_corners)
+        {
+            self.authoring.board.fit_corners(rect, &selected_corners);
+        } else {
+            self.fit_board(rect);
+        }
+    }
     pub(super) fn board_hit(&self, rect: egui::Rect, pos: egui::Pos2) -> Option<Hit> {
         let mut edge = None;
         let mut body = None;
@@ -2399,9 +2478,7 @@ impl Atelier {
                 .workspace
                 .toggle_focus(super::layout::ViewMode::Patterns);
         }
-        if header.fit {
-            self.authoring.board.request_fit();
-        }
+        let frame_clicked = header.fit;
         egui::Popup::menu(&header.settings).show(|ui| {
             ui.set_max_width(300.);
             // Taller than small windows: scroll instead of cutting the menu off.
@@ -2498,9 +2575,12 @@ impl Atelier {
                             .panels
                             .iter()
                             .find(|p| p.id == id)
-                            .map_or(id, |p| p.name.as_str())
+                            .map_or_else(
+                                || id.to_owned(),
+                                |p| i18n::piece_display_name(ui_lang, &p.name),
+                            )
                     })
-                    .unwrap_or(i18n::tr_ui("Click a panel or boundary"));
+                    .unwrap_or_else(|| i18n::tr_ui("Click a panel or boundary").to_owned());
                 ui.small(i18n::trf!(
                     "Internal line → {target} · Enter: finish · Esc: cancel",
                     target = target
@@ -2575,6 +2655,9 @@ impl Atelier {
         self.drive_board_capture(ui.ctx());
         if !self.authoring.board.fitted {
             self.fit_board(rect);
+        }
+        if frame_clicked {
+            self.frame_board_action(rect);
         }
         self.authoring.selection.board_rect = Some(rect);
         // Bare board, clear of the scale bar and of the floating capsule at the bottom.
@@ -3884,7 +3967,7 @@ impl Atelier {
             if !matches!(hit.part, Part::Body) {
                 self.status = format!(
                     "Internal line → {} · now click inside this panel",
-                    panel.name
+                    i18n::piece_display_name(self.prefs.language, &panel.name)
                 );
                 return false;
             }
@@ -4318,9 +4401,17 @@ impl Atelier {
                         }
                     }
                 } else if panel.cutting.fold_edge.is_some() {
-                    fold_missing.push(panel.name.clone());
+                    fold_missing.push(i18n::piece_display_name(ui_lang, &panel.name));
                 }
                 let side = super::board_display::outline_side(poly);
+                let panel_hovered = hovered == Some(i)
+                    || self
+                        .authoring
+                        .hover
+                        .edge()
+                        .is_some_and(|e| e.panel == panel.id);
+                let declutter_badges =
+                    should_declutter_panel_badges(extent, panel_hovered, self.authoring.tool);
                 if display.seam_chips && !locked {
                     for (n, seam) in self.project.template.seams.iter().enumerate() {
                         let warn = seam_lengths.get(&seam.id).is_some_and(|lengths| {
@@ -4335,6 +4426,9 @@ impl Atelier {
                                         .as_ref()
                                         .is_some_and(|e| same_edge(e, r))
                             });
+                        if declutter_badges && !emphasis {
+                            continue;
+                        }
                         for r in seam.references().filter(|r| r.panel == panel.id) {
                             let Some(edge) = r.edge.as_deref() else {
                                 continue;
@@ -4371,7 +4465,7 @@ impl Atelier {
                     }
                 }
                 // Segment lengths: every piece's with the option on, else the selection's.
-                if display.lengths || selected {
+                if (display.lengths || selected) && !declutter_badges {
                     let font = egui::FontId::monospace(10.5);
                     for label in super::board_display::segment_labels(poly) {
                         let Some(k) = poly.edges.iter().position(|e| e == &label.edge) else {
@@ -4522,7 +4616,7 @@ impl Atelier {
                 // through its middle, laid out together so they never cross.
                 let label_room = extent.is_some_and(|e| e.width() >= 30. && e.height() >= 24.);
                 let label = (display.names && (label_room || selected)).then(|| {
-                    let mut name = panel.name.to_uppercase();
+                    let mut name = i18n::piece_display_name(ui_lang, &panel.name).to_uppercase();
                     if locked {
                         name.push_str(" · ");
                         name.push_str(&i18n::tr(ui_lang, "locked").to_uppercase());
@@ -4640,7 +4734,7 @@ impl Atelier {
                     painter.circle_filled(at, 2.5, Color32::from_rgb(255, 214, 64));
                     painter.circle_stroke(at, 2.5, Stroke::new(1., Color32::from_rgb(90, 60, 0)));
                 }
-                if selected {
+                if selected && !declutter_badges {
                     let gap = 34.;
                     paint_panel_dimensions(&painter, &point, panel, gap, colors.muted);
                 }
@@ -4935,7 +5029,7 @@ impl Atelier {
                 let galley = painter.layout_no_wrap(
                     format!(
                         "{} · {:.0} × {:.0} mm",
-                        panel.name,
+                        i18n::piece_display_name(ui_lang, &panel.name),
                         (hi.x - lo.x) * 1000.,
                         (hi.y - lo.y) * 1000.
                     ),
@@ -6302,5 +6396,136 @@ mod tests {
         assert!(!available, "HUD must consume Enter when it owns focus");
         assert!(authoring.numeric_hud.is_none());
         assert_eq!(authoring.draft.len(), 4);
+    }
+
+    #[test]
+    fn trackpad_mode_line_wheel_zooms_around_cursor_while_point_scroll_pans() {
+        let cursor = egui::pos2(240., 210.);
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(800., 600.));
+        let ctx = egui::Context::default();
+        let mut board = Board {
+            scale: 500.,
+            ..Default::default()
+        };
+        let run = |board: &mut Board, mut events: Vec<egui::Event>, modifiers: egui::Modifiers| {
+            events.insert(0, egui::Event::ModifiersChanged(modifiers));
+            let mut board_rect = egui::Rect::NOTHING;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(screen),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::CentralPanel::default()
+                        .frame(egui::Frame::NONE)
+                        .show(ui, |ui| {
+                            let (rect, response) = ui.allocate_exact_size(
+                                Vec2::new(600., 500.),
+                                egui::Sense::click_and_drag(),
+                            );
+                            board_rect = rect;
+                            super::super::view_controls::board_interact(
+                                board,
+                                rect,
+                                &response,
+                                super::super::settings::NavigationMode::Trackpad,
+                            );
+                        });
+                },
+            );
+            output.textures_delta.clear();
+            board_rect
+        };
+
+        let rect = run(
+            &mut board,
+            vec![egui::Event::PointerMoved(cursor)],
+            egui::Modifiers::NONE,
+        );
+        let world_anchor = board.world(rect, cursor);
+        // Physical mouse scroll wheel (`Line`) zooms in around the cursor even in Trackpad mode.
+        run(
+            &mut board,
+            vec![
+                egui::Event::PointerMoved(cursor),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Line,
+                    delta: Vec2::new(0., 3.),
+                    phase: egui::TouchPhase::Move,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+            egui::Modifiers::NONE,
+        );
+        assert!(board.scale > 500., "expected line wheel to zoom in");
+        assert!(
+            (board.world(rect, cursor) - world_anchor).length() < 1e-4,
+            "line wheel zoom must keep material anchor fixed under cursor"
+        );
+        let scale_after_wheel = board.scale;
+        let center_after_wheel = board.center;
+        // Follow-up frame with no wheel events must not drift from egui's smooth_scroll_delta.
+        run(
+            &mut board,
+            vec![egui::Event::PointerMoved(cursor)],
+            egui::Modifiers::NONE,
+        );
+        assert_eq!(board.scale, scale_after_wheel);
+        assert!((board.center - center_after_wheel).length() < 1e-9);
+
+        // Two-finger trackpad scroll (`Point`) still pans without changing zoom.
+        run(
+            &mut board,
+            vec![
+                egui::Event::PointerMoved(cursor),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: Vec2::new(20., -12.),
+                    phase: egui::TouchPhase::Move,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+            egui::Modifiers::NONE,
+        );
+        assert_eq!(board.scale, scale_after_wheel);
+        assert!(board.center.x < center_after_wheel.x);
+        assert!(board.center.y > center_after_wheel.y);
+    }
+
+    #[test]
+    fn frame_button_close_to_fit_and_zoomed_out_badge_declutter() {
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(800., 600.));
+        let piece_corners = [
+            DVec2::new(0.0, 0.0),
+            DVec2::new(0.3, 0.0),
+            DVec2::new(0.3, 0.4),
+            DVec2::new(0.0, 0.4),
+        ];
+        let all_corners = [
+            DVec2::new(0.0, 0.0),
+            DVec2::new(1.5, 0.0),
+            DVec2::new(1.5, 0.8),
+            DVec2::new(0.0, 0.8),
+        ];
+        let mut board = Board::default();
+        board.fit_corners(rect, &all_corners);
+        assert!(!board.close_to_fit(rect, &piece_corners));
+        board.fit_corners(rect, &piece_corners);
+        assert!(board.close_to_fit(rect, &piece_corners));
+
+        let small = Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            Vec2::new(80., 95.),
+        ));
+        let large = Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            Vec2::new(140., 90.),
+        ));
+        assert!(should_declutter_panel_badges(small, false, Tool::Edit));
+        assert!(!should_declutter_panel_badges(small, true, Tool::Edit));
+        assert!(!should_declutter_panel_badges(small, false, Tool::Sew));
+        assert!(!should_declutter_panel_badges(small, false, Tool::WalkSeam));
+        assert!(!should_declutter_panel_badges(large, false, Tool::Edit));
     }
 }

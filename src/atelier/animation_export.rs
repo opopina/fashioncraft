@@ -9,7 +9,7 @@ use fashioncraft::{
 };
 use glam::DVec3;
 use i18n::Language;
-use rfd::FileDialog;
+use rfd::AsyncFileDialog;
 use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -365,54 +365,67 @@ pub(super) fn dedup_save_extension(path: &Path, allowed: &[&str]) -> PathBuf {
 
 impl Atelier {
     pub(super) fn export_point_cache(&mut self) -> Result<(), String> {
-        let take = self.current_take().ok_or(NO_TAKE)?;
-        let Some(path) = FileDialog::new()
+        let _ = self.current_take().ok_or(NO_TAKE)?;
+        let dialog = AsyncFileDialog::new()
             .add_filter("PC2 point cache", &["pc2"])
-            .set_file_name("cloth.pc2")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["pc2"]);
-        take.write_pc2(&path)?;
-        self.status = format!(
-            "Point cache saved: {} frames in {}",
-            take.frames.len(),
-            path.display()
-        );
+            .set_file_name("cloth.pc2");
+        self.spawn_save_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let path = dedup_save_extension(&path, &["pc2"]);
+            let result = atelier
+                .current_take()
+                .ok_or_else(|| NO_TAKE.to_owned())
+                .and_then(|take| {
+                    let frames = take.frames.len();
+                    take.write_pc2(&path).map(|()| frames)
+                });
+            atelier.status = match result {
+                Ok(frames) => format!("Point cache saved: {frames} frames in {}", path.display()),
+                Err(e) => e,
+            };
+        });
         Ok(())
     }
 
     /// File › Import › Point cache: a PC2 cache of this garment's mesh becomes the take on the
     /// timeline, played back and exported like a recording.
     pub(super) fn import_point_cache(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .set_title(i18n::tr(self.prefs.language, "Import a point cache"))
-            .add_filter("PC2 point cache", &["pc2"])
-            .pick_file()
-        else {
-            return Ok(());
-        };
-        self.load_point_cache(&path)
+            .add_filter("PC2 point cache", &["pc2"]);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if let Err(e) = atelier.load_point_cache(&path) {
+                atelier.status = e;
+            }
+        });
+        Ok(())
     }
 
     pub(super) fn export_obj_sequence(&mut self) -> Result<(), String> {
+        let _ = self.current_take().ok_or(NO_TAKE)?;
+        let dialog = AsyncFileDialog::new()
+            .set_title(i18n::tr(self.prefs.language, "Folder for the OBJ sequence"));
+        self.spawn_pick_folder(dialog, |atelier, _ctx, dir| {
+            let Some(dir) = dir else {
+                return;
+            };
+            if let Err(e) = atelier.write_obj_sequence_to(&dir) {
+                atelier.status = e;
+            }
+        });
+        Ok(())
+    }
+
+    fn write_obj_sequence_to(&mut self, dir: &Path) -> Result<(), String> {
         let take = self.current_take().ok_or(NO_TAKE)?;
-        let Some(dir) = FileDialog::new()
-            .set_title(i18n::tr(self.prefs.language, "Folder for the OBJ sequence"))
-            .pick_folder()
-        else {
-            return Ok(());
-        };
-        let frames = take.write_obj_sequence(&self.scene.garment, &dir, "cloth")?;
+        let frames = take.write_obj_sequence(&self.scene.garment, dir, "cloth")?;
         if let Some(animation) = &self.project.avatar_animation {
-            avatar_animation::write_body_sequence(
-                &self.project,
-                animation,
-                frames,
-                &dir,
-                "avatar",
-            )?;
+            avatar_animation::write_body_sequence(&self.project, animation, frames, dir, "avatar")?;
         }
         self.status = format!(
             "OBJ sequence saved: {frames} frames of the cloth and the avatar in {}",
@@ -422,17 +435,21 @@ impl Atelier {
     }
 
     /// The garment, the avatar and the take when there is one, as glTF or GLB.
-    fn export_gltf(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+    fn export_gltf(&mut self) {
+        let dialog = AsyncFileDialog::new()
             .add_filter("glTF binary", &["glb"])
             .add_filter("glTF", &["gltf"])
-            .set_file_name("garment.glb")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["glb", "gltf"]);
-        self.export_gltf_to(&path)
+            .set_file_name("garment.glb");
+        self.spawn_save_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let path = dedup_save_extension(&path, &["glb", "gltf"]);
+            match atelier.export_gltf_to(&path) {
+                Ok(()) => atelier.authoring.media3d.gltf.open = false,
+                Err(e) => atelier.status = e,
+            }
+        });
     }
 
     /// Open the glTF export options.
@@ -494,25 +511,30 @@ impl Atelier {
             });
         self.authoring.media3d.gltf.open &= open;
         if export {
-            match self.export_gltf() {
-                Ok(()) => self.authoring.media3d.gltf.open = false,
-                Err(e) => self.status = e,
-            }
+            self.export_gltf();
         }
     }
 
     /// The garment, the avatar when shown, and the take when there is one, as a USDZ package
     /// or a USDA layer.
     pub(super) fn export_usd(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .add_filter("USDZ package", &["usdz"])
             .add_filter("USD text layer", &["usda"])
-            .set_file_name("garment.usdz")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["usdz", "usda"]);
+            .set_file_name("garment.usdz");
+        self.spawn_save_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if let Err(e) = atelier.write_usd_to(&path) {
+                atelier.status = e;
+            }
+        });
+        Ok(())
+    }
+
+    fn write_usd_to(&mut self, path: &Path) -> Result<(), String> {
+        let path = dedup_save_extension(path, &["usdz", "usda"]);
         let take = self.current_take();
         let bodies = match (take, &self.project.avatar_animation) {
             (Some(take), Some(animation)) => Some(
@@ -553,16 +575,20 @@ impl Atelier {
 
     /// The garment, the avatar when shown, and the take when there is one (as blend shapes),
     /// as a binary FBX.
-    fn export_fbx(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+    fn export_fbx(&mut self) {
+        let dialog = AsyncFileDialog::new()
             .add_filter("FBX", &["fbx"])
-            .set_file_name("garment.fbx")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["fbx"]);
-        self.export_fbx_to(&path)
+            .set_file_name("garment.fbx");
+        self.spawn_save_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let path = dedup_save_extension(&path, &["fbx"]);
+            match atelier.export_fbx_to(&path) {
+                Ok(()) => atelier.authoring.media3d.fbx.open = false,
+                Err(e) => atelier.status = e,
+            }
+        });
     }
 
     /// The FBX export to `path` with the export window's options, without a dialog. Until the
@@ -602,24 +628,29 @@ impl Atelier {
             });
         self.authoring.media3d.fbx.open &= open;
         if export {
-            match self.export_fbx() {
-                Ok(()) => self.authoring.media3d.fbx.open = false,
-                Err(e) => self.status = e,
-            }
+            self.export_fbx();
         }
     }
 
     /// Save the garment as Alembic: animated over the take when one is recorded, with the
     /// avatar when it is shown.
     pub(super) fn export_alembic(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .add_filter("Alembic", &["abc"])
-            .set_file_name("garment.abc")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["abc"]);
+            .set_file_name("garment.abc");
+        self.spawn_save_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if let Err(e) = atelier.write_alembic_to(&path) {
+                atelier.status = e;
+            }
+        });
+        Ok(())
+    }
+
+    fn write_alembic_to(&mut self, path: &Path) -> Result<(), String> {
+        let path = dedup_save_extension(path, &["abc"]);
         let take = self.current_take();
         let bodies = match (take, &self.project.avatar_animation) {
             (Some(take), Some(animation)) => Some(
@@ -748,19 +779,12 @@ impl Atelier {
                     });
             });
         self.authoring.media3d.print.open &= open;
-        let saved = if pdf {
-            self.save_print(true)
+        if pdf {
+            self.save_print(true);
         } else if svg {
-            self.save_print(false)
+            self.save_print(false);
         } else if check {
-            self.save_printer_check().map(|_| false)
-        } else {
-            return;
-        };
-        match saved {
-            Ok(true) => self.authoring.media3d.print.open = false,
-            Ok(false) => {}
-            Err(e) => self.status = e,
+            self.save_printer_check();
         }
     }
 
@@ -786,45 +810,57 @@ impl Atelier {
     }
 
     /// Save the printer check page for the paper chosen.
-    fn save_printer_check(&mut self) -> Result<(), String> {
+    fn save_printer_check(&mut self) {
         let options = self.print_options();
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .add_filter("PDF", &["pdf"])
-            .set_file_name("printer-check.pdf")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["pdf"]);
-        let bytes =
-            fashioncraft::garment::print_pdf::printer_check_pdf(options.paper, options.language);
-        std::fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-        self.status = format!(
-            "{} {}",
-            i18n::tr(
-                self.prefs.language,
-                "Printer check page saved: print it at 100 % and measure its square ·"
-            ),
-            path.display()
-        );
-        Ok(())
+            .set_file_name("printer-check.pdf");
+        self.spawn_save_file(dialog, move |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let path = dedup_save_extension(&path, &["pdf"]);
+            let bytes = fashioncraft::garment::print_pdf::printer_check_pdf(
+                options.paper,
+                options.language,
+            );
+            atelier.status = match std::fs::write(&path, bytes) {
+                Ok(()) => format!(
+                    "{} {}",
+                    i18n::tr(
+                        atelier.prefs.language,
+                        "Printer check page saved: print it at 100 % and measure its square ·"
+                    ),
+                    path.display()
+                ),
+                Err(e) => format!("{}: {e}", path.display()),
+            };
+        });
     }
 
-    /// Save the patterns at 1:1 as a PDF or a one-sheet SVG; whether a file was saved.
-    fn save_print(&mut self, pdf: bool) -> Result<bool, String> {
+    /// Save the patterns at 1:1 as a PDF or a one-sheet SVG.
+    fn save_print(&mut self, pdf: bool) {
         let (filter, extension, name) = if pdf {
             ("PDF", "pdf", "patterns-1to1.pdf")
         } else {
             ("SVG", "svg", "patterns-1to1.svg")
         };
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .add_filter(filter, &[extension])
-            .set_file_name(name)
-            .save_file()
-        else {
-            return Ok(false);
-        };
-        let path = dedup_save_extension(&path, &[extension]);
+            .set_file_name(name);
+        self.spawn_save_file(dialog, move |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            match atelier.write_print_to(&path, pdf, extension) {
+                Ok(()) => atelier.authoring.media3d.print.open = false,
+                Err(e) => atelier.status = e,
+            }
+        });
+    }
+
+    fn write_print_to(&mut self, path: &Path, pdf: bool, extension: &str) -> Result<(), String> {
+        let path = dedup_save_extension(path, &[extension]);
         let template = &self.project.template;
         let (bytes, pages) = if pdf {
             let (bytes, summary) = fashioncraft::garment::print_pdf::print_pattern_pdf(
@@ -842,7 +878,7 @@ impl Atelier {
             pages,
             path.display()
         );
-        Ok(true)
+        Ok(())
     }
 
     /// Open the OBJ export options, for every piece or only the selected ones.
@@ -856,16 +892,20 @@ impl Atelier {
         Ok(())
     }
 
-    fn export_obj(&mut self, ctx: &egui::Context) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+    fn export_obj(&mut self) {
+        let dialog = AsyncFileDialog::new()
             .add_filter("OBJ mesh", &["obj"])
-            .set_file_name("garment.obj")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["obj"]);
-        self.export_obj_to(ctx, &path)
+            .set_file_name("garment.obj");
+        self.spawn_save_file(dialog, |atelier, ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let path = dedup_save_extension(&path, &["obj"]);
+            match atelier.export_obj_to(ctx, &path) {
+                Ok(()) => atelier.authoring.media3d.obj.open = false,
+                Err(e) => atelier.status = e,
+            }
+        });
     }
 
     /// The OBJ export to `path` with the export window's options, without a dialog (agents use
@@ -1038,68 +1078,80 @@ impl Atelier {
         });
         self.authoring.media3d.obj.open &= open;
         if export {
-            match self.export_obj(ctx) {
-                Ok(()) => self.authoring.media3d.obj.open = false,
-                Err(e) => self.status = e,
-            }
+            self.export_obj();
         }
     }
 
     pub(super) fn export_mdd(&mut self, z_up: bool) -> Result<(), String> {
-        let take = self.current_take().ok_or(NO_TAKE)?;
-        let Some(path) = FileDialog::new()
+        let _ = self.current_take().ok_or(NO_TAKE)?;
+        let dialog = AsyncFileDialog::new()
             .add_filter("MDD point cache", &["mdd"])
-            .set_file_name("cloth.mdd")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["mdd"]);
-        take.write_mdd(&path, z_up)?;
-        self.status = format!(
-            "MDD cache saved: {} frames in {}",
-            take.frames.len(),
-            path.display()
-        );
+            .set_file_name("cloth.mdd");
+        self.spawn_save_file(dialog, move |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let path = dedup_save_extension(&path, &["mdd"]);
+            let result = atelier
+                .current_take()
+                .ok_or_else(|| NO_TAKE.to_owned())
+                .and_then(|take| {
+                    let frames = take.frames.len();
+                    take.write_mdd(&path, z_up).map(|()| frames)
+                });
+            atelier.status = match result {
+                Ok(frames) => format!("MDD cache saved: {frames} frames in {}", path.display()),
+                Err(e) => e,
+            };
+        });
         Ok(())
     }
 
     /// Save the 3D view as a PNG, as it is on screen.
     pub(super) fn capture_view3d(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .add_filter("PNG image", &["png"])
-            .set_file_name("view.png")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let path = dedup_save_extension(&path, &["png"]);
-        self.begin_capture(path, None, 1, 30.);
+            .set_file_name("view.png");
+        self.spawn_save_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let path = dedup_save_extension(&path, &["png"]);
+            atelier.begin_capture(path, None, 1, 30.);
+        });
         Ok(())
     }
 
     /// Capture every frame of the take from the 3D view and encode them as a video.
     pub(super) fn capture_video(&mut self) -> Result<(), String> {
-        let take = self.current_take().ok_or(NO_TAKE)?;
-        let (frames, fps) = (take.frames.len(), take.fps);
-        let Some(video) = FileDialog::new()
+        let _ = self.current_take().ok_or(NO_TAKE)?;
+        let dialog = AsyncFileDialog::new()
             .add_filter("MP4 video", &["mp4"])
-            .set_file_name("take.mp4")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let video = dedup_save_extension(&video, &["mp4"]);
-        let stem = video
-            .file_stem()
-            .map_or("take".into(), |s| s.to_string_lossy().into_owned());
-        let dir = video.with_file_name(format!("{stem}_frames"));
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        self.authoring.animation.open = true;
-        self.playing = false;
-        self.stop_animation_preview();
-        self.seek_animation(0.);
-        self.begin_capture(dir, Some(video), frames, fps);
+            .set_file_name("take.mp4");
+        self.spawn_save_file(dialog, |atelier, _ctx, video| {
+            let Some(video) = video else {
+                return;
+            };
+            let Some(take) = atelier.current_take() else {
+                atelier.status = NO_TAKE.into();
+                return;
+            };
+            let (frames, fps) = (take.frames.len(), take.fps);
+            let video = dedup_save_extension(&video, &["mp4"]);
+            let stem = video
+                .file_stem()
+                .map_or("take".into(), |s| s.to_string_lossy().into_owned());
+            let dir = video.with_file_name(format!("{stem}_frames"));
+            if let Err(e) = std::fs::create_dir_all(&dir) {
+                atelier.status = e.to_string();
+                return;
+            }
+            atelier.authoring.animation.open = true;
+            atelier.playing = false;
+            atelier.stop_animation_preview();
+            atelier.seek_animation(0.);
+            atelier.begin_capture(dir, Some(video), frames, fps);
+        });
         Ok(())
     }
 

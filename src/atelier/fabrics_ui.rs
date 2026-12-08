@@ -222,7 +222,7 @@ impl Atelier {
             .unwrap_or(0.);
         ui.small(format!(
             "{} · {:.0} g/m²",
-            fabric.name,
+            i18n::fabric_display_name(ui_lang, &fabric.name),
             fabric.properties.density * 1000.
         ));
         ui.small(format!(
@@ -244,10 +244,18 @@ impl Atelier {
                 let old = d.preset;
                 let combo = super::workspace::prop_row(ui, i18n::tr(ui_lang, "Fabric type"), |ui| {
                     egui::ComboBox::from_id_salt("fabric_preset")
-                        .selected_text(d.preset.map(|i| PRESETS[i].name).unwrap_or(i18n::tr(ui_lang, "Choose a fabric type")))
+                        .selected_text(
+                            d.preset
+                                .map(|i| i18n::tr_any(ui_lang, PRESETS[i].name))
+                                .unwrap_or(i18n::tr(ui_lang, "Choose a fabric type")),
+                        )
                         .show_ui(ui, |ui| {
                             for (i, p) in PRESETS.iter().enumerate() {
-                                let response = ui.selectable_value(&mut d.preset, Some(i), p.name);
+                                let response = ui.selectable_value(
+                                    &mut d.preset,
+                                    Some(i),
+                                    i18n::tr_any(ui_lang, p.name),
+                                );
                                 targets.push((format!("fabric_preset_{}", p.id), response.rect.center()));
                             }
                         })
@@ -373,48 +381,56 @@ impl Atelier {
 impl Atelier {
     /// Stage an image as one of the drafted fabric texture's maps.
     fn pick_fabric_map(&mut self, slot: fashioncraft::garment::appearance::MapSlot) {
-        let ui_lang = self.prefs.language;
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("Image", &texture_set::IMAGE_EXTENSIONS)
-            .pick_file()
-        else {
-            return;
-        };
-        if let Err(e) = image::image_dimensions(&path) {
-            self.status = format!("Cannot open {}: {e}", path.display());
-            return;
-        }
-        let asset_id = self.asset_for(path);
-        let Some(texture) = self
-            .authoring
-            .fabric_draft
-            .as_mut()
-            .and_then(|d| d.appearance.as_mut())
-            .and_then(|a| a.texture.as_mut())
-        else {
-            return;
-        };
-        *texture.map_mut(slot) = Some(asset_id);
-        if slot == fashioncraft::garment::appearance::MapSlot::Displacement
-            && texture.displacement_mm == 0.
-        {
-            texture.displacement_mm = DEFAULT_DISPLACEMENT_MM;
-        }
-        self.status = i18n::tr(ui_lang, "Map staged · Apply appearance to show it").into();
+        let dialog =
+            rfd::AsyncFileDialog::new().add_filter("Image", &texture_set::IMAGE_EXTENSIONS);
+        self.spawn_pick_file(dialog, move |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if let Err(e) = image::image_dimensions(&path) {
+                atelier.status = format!("Cannot open {}: {e}", path.display());
+                return;
+            }
+            let asset_id = atelier.asset_for(path);
+            let Some(texture) = atelier
+                .authoring
+                .fabric_draft
+                .as_mut()
+                .and_then(|d| d.appearance.as_mut())
+                .and_then(|a| a.texture.as_mut())
+            else {
+                return;
+            };
+            *texture.map_mut(slot) = Some(asset_id);
+            if slot == fashioncraft::garment::appearance::MapSlot::Displacement
+                && texture.displacement_mm == 0.
+            {
+                texture.displacement_mm = DEFAULT_DISPLACEMENT_MM;
+            }
+            atelier.status = i18n::tr(
+                atelier.prefs.language,
+                "Map staged · Apply appearance to show it",
+            )
+            .into();
+        });
     }
 
     /// Stage an image as the drafted fabric's texture; its height follows the image's aspect.
     fn pick_fabric_texture(&mut self) {
-        let ui_lang = self.prefs.language;
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("Image", &texture_set::IMAGE_EXTENSIONS)
-            .pick_file()
-        else {
-            return;
-        };
-        if self.stage_fabric_image(path).is_some() {
-            self.status = i18n::tr(ui_lang, "Texture staged · Apply appearance to show it").into();
-        }
+        let dialog =
+            rfd::AsyncFileDialog::new().add_filter("Image", &texture_set::IMAGE_EXTENSIONS);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if atelier.stage_fabric_image(path).is_some() {
+                atelier.status = i18n::tr(
+                    atelier.prefs.language,
+                    "Texture staged · Apply appearance to show it",
+                )
+                .into();
+            }
+        });
     }
 
     /// Make `path` the drafted fabric's texture image, keeping the repeat's width, its angle,
@@ -447,29 +463,29 @@ impl Atelier {
     /// Pick a folder (or files) holding a texture set exported from a texture tool, and stage
     /// it.
     fn pick_texture_set(&mut self, folder: bool) {
-        let paths = if folder {
-            let Some(folder) = rfd::FileDialog::new().pick_folder() else {
-                return;
-            };
-            match texture_set::folder_files(&folder) {
-                Ok(files) => files,
-                Err(e) => {
-                    self.status = format!("Cannot read {}: {e}", folder.display());
+        if folder {
+            let dialog = rfd::AsyncFileDialog::new();
+            self.spawn_pick_folder(dialog, |atelier, _ctx, folder| {
+                let Some(folder) = folder else {
                     return;
+                };
+                match texture_set::folder_files(&folder) {
+                    Ok(files) => atelier.texture_set_from_files(&files),
+                    Err(e) => {
+                        atelier.status = format!("Cannot read {}: {e}", folder.display());
+                    }
                 }
-            }
+            });
         } else {
             let mut extensions = texture_set::IMAGE_EXTENSIONS.to_vec();
             extensions.push("sbsar");
-            let Some(files) = rfd::FileDialog::new()
-                .add_filter("Texture maps", &extensions)
-                .pick_files()
-            else {
-                return;
-            };
-            files
-        };
-        self.texture_set_from_files(&paths);
+            let dialog = rfd::AsyncFileDialog::new().add_filter("Texture maps", &extensions);
+            self.spawn_pick_files(dialog, |atelier, _ctx, files| {
+                if let Some(files) = files {
+                    atelier.texture_set_from_files(&files);
+                }
+            });
+        }
     }
 
     /// Stage the texture set among `paths` (a folder's files or the files picked); when they

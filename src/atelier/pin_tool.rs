@@ -49,10 +49,14 @@ const PIN_PICK_PX: f32 = 8.;
 const MAX_BOX_PINS: usize = 65_536;
 
 impl Atelier {
-    /// Mode switch and pin count above the 3D view while the Grab tool is active.
+    /// Mode switch and pin/tack actions in the 3D floating capsule while the Grab tool is active.
     pub(super) fn pin_tool_bar(&mut self, ui: &mut egui::Ui) {
         let ui_lang = self.prefs.language;
         let count = self.project.template.pin_targets.len();
+        let tacks = self.project.template.tacks.len();
+        let mut delete_pins = false;
+        let mut remove_tacks = false;
+        let mut fasten_action: Option<bool> = None;
         ui.horizontal_wrapped(|ui| {
             let tool = &mut self.authoring.pin_tool;
             if ui
@@ -88,7 +92,9 @@ impl Atelier {
                 tool.tack = true;
                 tool.tack_first = None;
             }
-            if tool.enabled && !tool.tack {
+            let pin_mode = tool.enabled && !tool.tack;
+            let tack_mode = tool.enabled && tool.tack;
+            if pin_mode {
                 ui.separator();
                 if ui
                     .selectable_label(!tool.lasso, i18n::tr(ui_lang, "Box"))
@@ -107,68 +113,82 @@ impl Atelier {
                 {
                     tool.lasso = true;
                 }
-            }
-            ui.separator();
-            // Each count stays with its button when the capsule wraps.
-            let mut delete_pins = false;
-            let mut remove_tacks = false;
-            let tacks = self.project.template.tacks.len();
-            ui.horizontal(|ui| {
-                ui.label(super::garment_display::counted(
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.label(super::garment_display::counted(
+                        count,
+                        i18n::tr(ui_lang, "pin"),
+                        i18n::tr(ui_lang, "pins"),
+                    ));
+                    delete_pins = ui
+                        .add_enabled(
+                            count > 0,
+                            egui::Button::new(i18n::tr(ui_lang, "Delete all pins")),
+                        )
+                        .clicked();
+                });
+            } else if tack_mode {
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.label(super::garment_display::counted(
+                        tacks,
+                        i18n::tr(ui_lang, "tack"),
+                        i18n::tr(ui_lang, "tacks"),
+                    ));
+                    remove_tacks = ui
+                        .add_enabled(
+                            tacks > 0,
+                            egui::Button::new(i18n::tr(ui_lang, "Remove tacks")),
+                        )
+                        .clicked();
+                });
+                if ui
+                    .button(i18n::tr(ui_lang, "Fasten buttons"))
+                    .on_hover_text(i18n::tr(
+                        ui_lang,
+                        "Fasten each button to the nearest buttonhole on another piece",
+                    ))
+                    .clicked()
+                {
+                    fasten_action = Some(true);
+                }
+                if ui.button(i18n::tr(ui_lang, "Unfasten")).clicked() {
+                    fasten_action = Some(false);
+                }
+            } else {
+                // Compact Grab sub-mode: show only count pills alongside the mode strip.
+                ui.separator();
+                ui.small(super::garment_display::counted(
                     count,
                     i18n::tr(ui_lang, "pin"),
                     i18n::tr(ui_lang, "pins"),
                 ));
-                delete_pins = ui
-                    .add_enabled(
-                        count > 0,
-                        egui::Button::new(i18n::tr(ui_lang, "Delete all pins")),
-                    )
-                    .clicked();
-            });
-            if delete_pins {
-                self.delete_all_pins();
-            }
-            ui.separator();
-            ui.horizontal(|ui| {
-                ui.label(super::garment_display::counted(
+                ui.small("·");
+                ui.small(super::garment_display::counted(
                     tacks,
                     i18n::tr(ui_lang, "tack"),
                     i18n::tr(ui_lang, "tacks"),
                 ));
-                remove_tacks = ui
-                    .add_enabled(
-                        tacks > 0,
-                        egui::Button::new(i18n::tr(ui_lang, "Remove tacks")),
-                    )
-                    .clicked();
-            });
-            if remove_tacks {
-                let ids = self
-                    .project
-                    .template
-                    .tacks
-                    .iter()
-                    .map(|t| t.id.clone())
-                    .collect();
-                if self.edit(authoring::Command::RemoveTacks { ids }) {
-                    self.status = i18n::tr(ui_lang, "Tacks removed").into();
-                }
-            }
-            if ui
-                .button(i18n::tr(ui_lang, "Fasten buttons"))
-                .on_hover_text(i18n::tr(
-                    ui_lang,
-                    "Fasten each button to the nearest buttonhole on another piece",
-                ))
-                .clicked()
-            {
-                self.fasten(true);
-            }
-            if ui.button(i18n::tr(ui_lang, "Unfasten")).clicked() {
-                self.fasten(false);
             }
         });
+        if delete_pins {
+            self.delete_all_pins();
+        }
+        if remove_tacks {
+            let ids = self
+                .project
+                .template
+                .tacks
+                .iter()
+                .map(|t| t.id.clone())
+                .collect();
+            if self.edit(authoring::Command::RemoveTacks { ids }) {
+                self.status = i18n::tr(ui_lang, "Tacks removed").into();
+            }
+        }
+        if let Some(fasten) = fasten_action {
+            self.fasten(fasten);
+        }
     }
 
     pub(super) fn fasten(&mut self, fasten: bool) {

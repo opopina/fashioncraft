@@ -446,19 +446,24 @@ impl Atelier {
                 Choice::Templates => self.open_template_browser(ctx),
                 Choice::Open => self.open_document(ctx, false),
                 Choice::Recent(path) => {
-                    if self.can_replace_document(ctx) {
-                        self.open_document_path(path, false);
-                    }
+                    self.confirm_replace_document(ctx, move |atelier, _ctx| {
+                        atelier.open_document_path(path, false);
+                    });
                 }
             }
         }
     }
 
-    /// Replaces the document with a new one started from `start`.
+    /// Replaces the document with a new one started from `start`, asking to save or discard
+    /// unsaved work first and continuing automatically once confirmed.
     pub(super) fn start_from_home(&mut self, ctx: &egui::Context, start: Start) {
-        if !self.can_replace_document(ctx) {
-            return;
-        }
+        self.confirm_replace_document(ctx, move |atelier, _ctx| {
+            atelier.clear_unsaved_for_replace();
+            atelier.apply_start_from_home(start);
+        });
+    }
+
+    fn apply_start_from_home(&mut self, start: Start) {
         // Skirts and trousers are drafted from the avatar's own measurements when it has them.
         let drafted = match start {
             Start::Skirt => Some("skirt"),

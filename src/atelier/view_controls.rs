@@ -16,8 +16,12 @@ pub(super) struct ScrollInputs {
     pub zoom_factor: f32,
     /// Two-finger / wheel scroll delta with `Shift` held, preserving both X and Y axes.
     pub shift_scroll: egui::Vec2,
-    /// Unmodified two-finger / wheel scroll delta.
+    /// Unmodified two-finger / wheel scroll delta (combined, smoothed by egui).
     pub scroll: egui::Vec2,
+    /// Unmodified two-finger / continuous scroll (`MouseWheelUnit::Point` / `Page`) delta.
+    pub point_scroll: egui::Vec2,
+    /// Unmodified discrete mouse scroll wheel (`MouseWheelUnit::Line`) delta in pixels.
+    pub line_wheel: egui::Vec2,
 }
 
 impl Default for ScrollInputs {
@@ -26,6 +30,8 @@ impl Default for ScrollInputs {
             zoom_factor: 1.0,
             shift_scroll: egui::Vec2::ZERO,
             scroll: egui::Vec2::ZERO,
+            point_scroll: egui::Vec2::ZERO,
+            line_wheel: egui::Vec2::ZERO,
         }
     }
 }
@@ -47,6 +53,8 @@ impl ScrollInputs {
             let page_h = i.content_rect().height().max(400.);
 
             let mut shift_scroll = egui::Vec2::ZERO;
+            let mut point_scroll = egui::Vec2::ZERO;
+            let mut line_wheel = egui::Vec2::ZERO;
             let mut saw_shift_wheel = false;
             let mut saw_ctrl_wheel = false;
             for event in &i.events {
@@ -74,25 +82,38 @@ impl ScrollInputs {
                     // `i.smooth_scroll_delta` collapses Y into X when Shift is held; keep raw axes.
                     saw_shift_wheel = true;
                     shift_scroll += px;
+                } else {
+                    match unit {
+                        egui::MouseWheelUnit::Line => line_wheel += px,
+                        egui::MouseWheelUnit::Point | egui::MouseWheelUnit::Page => {
+                            point_scroll += px;
+                        }
+                    }
                 }
             }
 
             let ctrl_only = i.modifiers.ctrl && !i.modifiers.command;
-            let scroll = if !saw_shift_wheel
+            let plain_allowed = !saw_shift_wheel
                 && !saw_ctrl_wheel
                 && !i.modifiers.shift
                 && !i.modifiers.command
-                && !ctrl_only
-            {
+                && !ctrl_only;
+            let scroll = if plain_allowed {
                 i.smooth_scroll_delta
             } else {
                 egui::Vec2::ZERO
             };
+            if !plain_allowed {
+                point_scroll = egui::Vec2::ZERO;
+                line_wheel = egui::Vec2::ZERO;
+            }
 
             Self {
                 zoom_factor,
                 shift_scroll,
                 scroll,
+                point_scroll,
+                line_wheel,
             }
         })
     }
@@ -120,8 +141,13 @@ pub(super) fn board_interact(
     }
     match navigation {
         NavigationMode::Trackpad => {
-            if inputs.scroll != egui::Vec2::ZERO {
-                board.pan_by(inputs.scroll);
+            // Discrete mouse-wheel steps (`Line`) always zoom around the cursor, while
+            // continuous trackpad two-finger scrolls (`Point`) pan the 2D board.
+            if inputs.line_wheel.y != 0. {
+                board.zoom_at(rect, cursor, (f64::from(inputs.line_wheel.y) * 0.002).exp());
+            }
+            if inputs.point_scroll != egui::Vec2::ZERO {
+                board.pan_by(inputs.point_scroll);
             }
         }
         NavigationMode::Mouse => {

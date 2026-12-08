@@ -24,13 +24,14 @@ pub(super) struct ScriptUi {
 
 impl Atelier {
     pub(super) fn open_python_script(&mut self) {
-        if let Some(path) = rfd::FileDialog::new()
+        let dialog = rfd::AsyncFileDialog::new()
             .set_title("Python script")
-            .add_filter("Python script", &["py"])
-            .pick_file()
-        {
-            self.load_python_script(path);
-        }
+            .add_filter("Python script", &["py"]);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            if let Some(path) = path {
+                atelier.load_python_script(path);
+            }
+        });
     }
 
     /// Show the script at `path`, ready to run.

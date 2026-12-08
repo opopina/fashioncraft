@@ -155,6 +155,15 @@ pub(super) struct AuthoringUi {
     pub markings: MarkingsDraft,
     /// Whether the empty-board "Start a pattern" card was closed by the user.
     pub welcome_dismissed: bool,
+    /// Pre-edit `(history_depth, compiled_garment, state)` captured right before the most
+    /// recent simulation-resetting edit was installed. Used by rejected-edit rollback so
+    /// undoing a rejected edit restores the exact pre-edit 3D drape instead of re-transferring
+    /// from a flattened fallback state.
+    pub(super) pre_edit_snapshot: Option<(
+        usize,
+        std::sync::Arc<fashioncraft::garment::CompiledGarment>,
+        fashioncraft::model::State,
+    )>,
 }
 
 impl AuthoringUi {
@@ -988,7 +997,7 @@ fn construction_controls(
                         },
                         format!(
                             "{} / {} · {} → {}",
-                            p.name,
+                            i18n::piece_display_name(lang, &p.name),
                             e,
                             i + 1,
                             (i + 1) % poly.points.len() + 1
@@ -1321,9 +1330,55 @@ impl Atelier {
                 Ok(())
             },
         ) {
-            Ok(edit) => self.install_edit(edit),
+            Ok(edit) => {
+                self.install_edit(edit);
+                self.authoring.pre_edit_snapshot = None;
+            }
             Err(e) => self.status = e,
         }
+    }
+    /// Undo the most recent history entry and restore the exact pre-edit `(garment, state)`
+    /// snapshot when one was captured at the current history depth.
+    pub(super) fn rollback_last_edit(&mut self) {
+        let depth = self.authoring.history.done().count();
+        let snapshot = self
+            .authoring
+            .pre_edit_snapshot
+            .take()
+            .filter(|(d, _, _)| *d == depth);
+        self.undo_edit(false);
+        if self.authoring.history.done().count() < depth
+            && let Some((_, garment, state)) = snapshot
+        {
+            self.restore_scene_snapshot(garment, state);
+        }
+    }
+    /// Restore an exact pre-edit `(garment, state)` snapshot after undoing its template edit.
+    pub(super) fn restore_scene_snapshot(
+        &mut self,
+        garment: std::sync::Arc<fashioncraft::garment::CompiledGarment>,
+        state: fashioncraft::model::State,
+    ) {
+        if state.x.len() != garment.mesh.uv.len()
+            || state.v.len() != state.x.len()
+            || garment.panels.len() != self.project.template.panels.len()
+            || !garment
+                .panels
+                .iter()
+                .zip(&self.project.template.panels)
+                .all(|(compiled, panel)| compiled.id == panel.id)
+        {
+            return;
+        }
+        self.scene.garment = garment;
+        self.scene.state = state;
+        self.issue.invalidate();
+        self.generation += 1;
+        self.metrics = None;
+        self.grab = None;
+        self.drag_plane = None;
+        self.simulation_error = None;
+        self.agent.blocker = None;
     }
     /// Put pieces back on their flat 3D arrangement, at rest, keeping every other piece's
     /// drape. A state change only: the document and its history are untouched.
@@ -1885,11 +1940,12 @@ impl Atelier {
         };
         let rename_id = ui.make_persistent_id(("piece-name-edit", &panel.id));
         let rename_draft_id = egui::Id::new("piece-name-draft");
+        let display_name = i18n::piece_display_name(ui_lang, &panel.name);
         let mut name_draft = ui
             .data(|d| d.get_temp::<(String, String)>(rename_draft_id))
             .filter(|(id, _)| id == &panel.id)
             .map(|(_, draft)| draft)
-            .unwrap_or_else(|| panel.name.clone());
+            .unwrap_or_else(|| display_name.clone());
         let mut commit_rename: Option<String> = None;
         let name_response = super::workspace::prop_row(ui, i18n::tr(ui_lang, "Name"), |ui| {
             ui.add(
@@ -1903,7 +1959,7 @@ impl Atelier {
         let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
         let cancelled = (name_response.has_focus() || name_response.lost_focus()) && escape;
         if cancelled {
-            name_draft = panel.name.clone();
+            name_draft = display_name.clone();
             if name_response.has_focus() {
                 name_response.surrender_focus();
             }
@@ -1912,10 +1968,10 @@ impl Atelier {
                 && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if name_response.lost_focus() || enter {
                 let trimmed = name_draft.trim();
-                if !trimmed.is_empty() && trimmed != panel.name {
+                if !trimmed.is_empty() && trimmed != display_name && trimmed != panel.name {
                     commit_rename = Some(trimmed.to_owned());
                 } else {
-                    name_draft = panel.name.clone();
+                    name_draft = display_name.clone();
                 }
                 if enter && name_response.has_focus() {
                     name_response.surrender_focus();
@@ -1942,7 +1998,7 @@ impl Atelier {
         {
             let label = format!(
                 "{} · {:.0} g/m²",
-                fabric.name,
+                i18n::fabric_display_name(ui_lang, &fabric.name),
                 fabric.properties.density * 1000.
             );
             let swatch =
@@ -2386,6 +2442,9 @@ impl EditorTransition<'_> {
         *self.simulation_error = None;
         *self.dirty = true;
         self.authoring.sewing = Default::default();
+        let before_garment = std::sync::Arc::clone(&self.scene.garment);
+        let before_state = self.scene.state.clone();
+        let history_depth = self.authoring.history.done().count();
         // Edited pieces keep their 3D shape when it is safe to start from it.
         let mut drape: Option<bool> = None;
         if edit.reset_simulation {
@@ -2406,8 +2465,9 @@ impl EditorTransition<'_> {
             self.scene.state = if kept.x == flat.x {
                 flat
             } else {
+                let candidate_garment = std::sync::Arc::new(edit.garment.clone());
                 match fashioncraft::avatar::diagnostics::check_vbd_initialization(
-                    std::sync::Arc::new(edit.garment.clone()),
+                    std::sync::Arc::clone(&candidate_garment),
                     &self.scene.collider.surface,
                     &kept,
                 ) {
@@ -2416,8 +2476,75 @@ impl EditorTransition<'_> {
                         kept
                     }
                     Err(_) => {
-                        drape = Some(false);
-                        flat
+                        let changed_panels: Vec<String> = edit
+                            .garment
+                            .panels
+                            .iter()
+                            .filter(|new_panel| {
+                                match self
+                                    .scene
+                                    .garment
+                                    .panels
+                                    .iter()
+                                    .find(|old_panel| old_panel.id == new_panel.id)
+                                {
+                                    None => true,
+                                    Some(old_panel) => {
+                                        let a = old_panel.vertices.clone();
+                                        let b = new_panel.vertices.clone();
+                                        a.len() != b.len()
+                                            || old_panel.triangles.len()
+                                                != new_panel.triangles.len()
+                                            || self.scene.garment.mesh.uv[a.clone()]
+                                                != edit.garment.mesh.uv[b.clone()]
+                                            || self.scene.garment.arrangement_positions[a]
+                                                != edit.garment.arrangement_positions[b]
+                                    }
+                                }
+                            })
+                            .map(|p| p.id.clone())
+                            .collect();
+                        let active_collider = (!self.project.avatar_removed
+                            && !self.scene.collider.surface.vertices.is_empty())
+                        .then_some(&*self.scene.collider);
+                        let mut sep = kept;
+                        let mut opts =
+                            fashioncraft::garment::sdf_arrange::ArrangeOptions::from_contact_radius(
+                                0.003,
+                            );
+                        opts.max_wall_time = Some(std::time::Duration::from_millis(1200));
+                        let separated = match fashioncraft::garment::sdf_arrange::separate_for_ogc(
+                            &edit.template,
+                            &edit.garment,
+                            &mut sep,
+                            active_collider,
+                            &changed_panels,
+                            opts,
+                        ) {
+                            Ok(report) if report.cleared => {
+                                for id in &report.moved_panels {
+                                    if let Some(range) =
+                                        edit.garment.panels.iter().find(|p| &p.id == id)
+                                    {
+                                        sep.v[range.vertices.clone()].fill(DVec3::ZERO);
+                                    }
+                                }
+                                fashioncraft::avatar::diagnostics::check_vbd_initialization(
+                                    candidate_garment,
+                                    &self.scene.collider.surface,
+                                    &sep,
+                                )
+                                .is_ok()
+                            }
+                            _ => false,
+                        };
+                        if separated {
+                            drape = Some(true);
+                            sep
+                        } else {
+                            drape = Some(false);
+                            flat
+                        }
                     }
                 }
             };
@@ -2471,6 +2598,11 @@ impl EditorTransition<'_> {
         if edit.reset_simulation {
             self.scene.garment = std::sync::Arc::new(edit.garment);
         }
+        self.authoring.pre_edit_snapshot = if edit.reset_simulation && history_depth > 0 {
+            Some((history_depth, before_garment, before_state))
+        } else {
+            None
+        };
         self.authoring.board.clear_preview();
         self.authoring.board.point_groups = point_groups;
         if let Some((id, indices)) = point_selection {
@@ -4197,6 +4329,136 @@ mod transition_tests {
             garment,
             None,
         ));
+    }
+
+    #[test]
+    fn install_separates_kept_drape_before_flattening_and_records_snapshot() {
+        let dir = tempfile::tempdir().unwrap();
+        let avatar = dir.path().join("avatar.obj");
+        std::fs::write(&avatar, "v 10 0 -10\nv 11 0 -10\nv 10 1 -10\nf 1 2 3\n").unwrap();
+        let mut project = FittingProject::basic(GarmentKind::Tshirt, 0, avatar);
+        project.avatar_removed = true;
+        let mut scene = project.compile().unwrap();
+        let front = scene.garment.panels[0].clone();
+        let back = scene.garment.panels[1].clone();
+        let front_z = scene.garment.arrangement_positions[front.vertices.start].z;
+        let back_z = scene.garment.arrangement_positions[back.vertices.start].z;
+        // Drape `front` close to `back` (far from its flat arrangement) and dip an interior patch
+        // 4 mm through `back` so `kept` fails raw `check_vbd_initialization`.
+        let shift_z = (back_z - front_z) + 0.008;
+        for i in front.vertices.clone() {
+            scene.state.x[i].z += shift_z;
+        }
+        let uv_lo = front
+            .vertices
+            .clone()
+            .fold(DVec2::splat(f64::INFINITY), |acc, i| {
+                acc.min(scene.garment.mesh.uv[i])
+            });
+        let uv_hi = front
+            .vertices
+            .clone()
+            .fold(DVec2::splat(f64::NEG_INFINITY), |acc, i| {
+                acc.max(scene.garment.mesh.uv[i])
+            });
+        let center_uv = (uv_lo + uv_hi) * 0.5;
+        for i in front.vertices.clone() {
+            if scene.garment.mesh.uv[i].distance(center_uv) < 0.08 {
+                scene.state.x[i].z = back_z - 0.004;
+            }
+        }
+        let before_garment = std::sync::Arc::clone(&scene.garment);
+        let before_state = scene.state.clone();
+
+        let mut authoring = AuthoringUi::default();
+        authoring.history.record(project.template.clone());
+        let edit = authoring::apply(
+            &project.template,
+            Command::InternalPolygon {
+                panel: front.id.clone(),
+                points: vec![
+                    center_uv + DVec2::new(-0.04, -0.04),
+                    center_uv + DVec2::new(0.04, -0.04),
+                    center_uv + DVec2::new(0.0, 0.05),
+                ],
+                tangents: vec![],
+            },
+        )
+        .unwrap();
+        // Confirm raw `kept` indeed trips OGC initialization before our fallback runs.
+        let raw_kept = edit.state_keeping_drape(&scene.garment, &scene.state);
+        assert!(
+            fashioncraft::avatar::diagnostics::check_vbd_initialization(
+                std::sync::Arc::new(edit.garment.clone()),
+                &scene.collider.surface,
+                &raw_kept,
+            )
+            .is_err(),
+            "test setup must trigger OGC fallback in EditorTransition::install"
+        );
+
+        let mut issue = super::super::issue_ui::IssueUi::default();
+        let (mut dirty, mut generation, mut playing, mut pending) = (false, 1, false, false);
+        let (mut metrics, mut grab, mut plane, mut error) = (None, None, None, None);
+        let mut status = String::new();
+        let mut transition = EditorTransition {
+            authoring: &mut authoring,
+            project: &mut project,
+            scene: &mut scene,
+            issue: &mut issue,
+            dirty: &mut dirty,
+            generation: &mut generation,
+            playing: &mut playing,
+            pending: &mut pending,
+            metrics: &mut metrics,
+            grab: &mut grab,
+            drag_plane: &mut plane,
+            simulation_error: &mut error,
+            status: &mut status,
+            dt: 1. / 60.,
+        };
+        transition.install(edit);
+
+        assert!(
+            transition.status.contains("keep their 3D shape"),
+            "OGC micro-separation should preserve the drape instead of flattening: {}",
+            transition.status
+        );
+        assert!(
+            fashioncraft::avatar::diagnostics::check_vbd_initialization(
+                std::sync::Arc::clone(&transition.scene.garment),
+                &transition.scene.collider.surface,
+                &transition.scene.state,
+            )
+            .is_ok(),
+            "installed separated drape must pass VBD initialization"
+        );
+        let new_front = transition
+            .scene
+            .garment
+            .panels
+            .iter()
+            .find(|p| p.id == front.id)
+            .unwrap();
+        let mean_z = new_front
+            .vertices
+            .clone()
+            .map(|i| transition.scene.state.x[i].z)
+            .sum::<f64>()
+            / new_front.vertices.len() as f64;
+        assert!(
+            (mean_z - back_z).abs() < 0.08,
+            "separated front should stay near draped position rather than snapping to flat (mean_z={mean_z:.3}, back_z={back_z:.3}, flat_z={front_z:.3})"
+        );
+        let (depth, snap_garment, snap_state) = transition
+            .authoring
+            .pre_edit_snapshot
+            .as_ref()
+            .expect("pre_edit_snapshot must be recorded on reset_simulation install");
+        assert_eq!(*depth, 1);
+        assert_eq!(snap_garment.mesh.uv.len(), before_garment.mesh.uv.len());
+        assert_eq!(snap_state.x, before_state.x);
+        assert_eq!(snap_state.v, before_state.v);
     }
 }
 

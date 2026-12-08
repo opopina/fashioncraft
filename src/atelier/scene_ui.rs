@@ -56,13 +56,14 @@ impl Atelier {
     /// File › Add › Avatar: another avatar, or a hard object such as armour, that the cloth
     /// collides with, kept with the project's scene objects.
     pub(super) fn add_avatar_object(&mut self) {
-        if let Some(path) = rfd::FileDialog::new()
+        let dialog = rfd::AsyncFileDialog::new()
             .set_title(super::i18n::tr_ui("Add avatar"))
-            .add_filter("Avatar", OBJECT_FILES)
-            .pick_file()
-        {
-            self.add_scene_avatar(path);
-        }
+            .add_filter("Avatar", OBJECT_FILES);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            if let Some(path) = path {
+                atelier.add_scene_avatar(path);
+            }
+        });
     }
 
     /// Add the avatar at `path` to the scene, standing 15 cm to the right of the current one on
@@ -161,7 +162,7 @@ impl Atelier {
             .draft
             .get_or_insert_with(|| self.project.scene_objects.clone());
         let mut open = true;
-        let mut add: Option<PathBuf> = None;
+        let mut add = false;
         let mut apply = false;
         egui::Window::new(i18n::tr(ui_lang, "Scene and props"))
             .open(&mut open)
@@ -259,9 +260,7 @@ impl Atelier {
                 ui.separator();
                 ui.horizontal(|ui| {
                     if ui.button(i18n::tr(ui_lang, "Add object…")).clicked() {
-                        add = rfd::FileDialog::new()
-                            .add_filter("Mesh", OBJECT_FILES)
-                            .pick_file();
+                        add = true;
                     }
                     if ui
                         .button(i18n::tr(ui_lang, "Apply"))
@@ -275,26 +274,32 @@ impl Atelier {
                     }
                 });
             });
-        if let Some(path) = add {
-            match guess_scale(&path) {
-                Ok(scale) => {
-                    let draft = self.authoring.scene.draft.get_or_insert_with(Vec::new);
-                    let id = new_object_id(draft);
-                    let name = path
-                        .file_stem()
-                        .map_or_else(|| id.clone(), |s| s.to_string_lossy().into_owned());
-                    draft.push(SceneObject {
-                        id,
-                        name,
-                        path,
-                        translation: [0.6, 0., 0.],
-                        rotation_degrees: [0.; 3],
-                        scale,
-                        keys: vec![],
-                    });
+        if add {
+            let dialog = rfd::AsyncFileDialog::new().add_filter("Mesh", OBJECT_FILES);
+            self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                let Some(path) = path else {
+                    return;
+                };
+                match guess_scale(&path) {
+                    Ok(scale) => {
+                        let draft = atelier.authoring.scene.draft.get_or_insert_with(Vec::new);
+                        let id = new_object_id(draft);
+                        let name = path
+                            .file_stem()
+                            .map_or_else(|| id.clone(), |s| s.to_string_lossy().into_owned());
+                        draft.push(SceneObject {
+                            id,
+                            name,
+                            path,
+                            translation: [0.6, 0., 0.],
+                            rotation_degrees: [0.; 3],
+                            scale,
+                            keys: vec![],
+                        });
+                    }
+                    Err(e) => atelier.status = e,
                 }
-                Err(e) => self.status = e,
-            }
+            });
         }
         if apply && let Some(objects) = self.authoring.scene.draft.clone() {
             self.apply_scene_objects(objects);

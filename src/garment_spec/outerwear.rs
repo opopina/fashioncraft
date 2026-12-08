@@ -41,7 +41,7 @@ use super::{
 };
 use crate::garment::{
     domain::InternalLine,
-    template::{FASTEN_PREFIX, LineFold, PanelWrap, Placement, SeamFold},
+    template::{FASTEN_PREFIX, PanelWrap, Placement, SeamFold},
     trims::TrimKind,
 };
 use glam::{DVec2, DVec3};
@@ -1719,7 +1719,12 @@ fn jacket(
         return Err("A raglan jacket has sleeves: give short_sleeves or long_sleeves".into());
     }
     let top = shell_top(d, spec, straps);
-    let (mut b, sleeve_width) = block(body, 0.14, has_sleeves);
+    let ease = if o.opening == FrontOpening::DoubleBreasted {
+        0.17
+    } else {
+        0.14
+    };
+    let (mut b, sleeve_width) = block(body, ease, has_sleeves);
     // Widen the neckline modestly when the avatar's neck is broader than the shoulder-scaled
     // block default (e.g. adult male builds), keeping the shoulder seam at least 5.5 cm wide.
     if let Some(verts) = vertices {
@@ -1986,22 +1991,24 @@ const LAPEL_FOLD_ANGLE: f64 = super::polo::ROLL_FOLD_ANGLE;
 /// 0.45 s on the CPU, and at 15 the solver rejected a step (zero separation); started turned
 /// over as a piece of its own, at 8 both of the trench coat's lapels stay on the chest.
 const LAPEL_FOLD_STRENGTH: f64 = 8.;
-/// The upper collar's stand and fall, and its crease.
-const TAILORED_STAND: f64 = 0.03;
-const TAILORED_FALL: f64 = 0.04;
-/// How far inside the upper collar's wings its roll line stops, metres: most of a 12 mm mesh
-/// edge. Stopped 3 mm inside, the fold met the sewn wing through sliver triangles a few
-/// millimetres long that stretched 55–70 % on the trench coat's CPU drape; at 10 mm the
-/// collar's largest edge strain stayed under 30 % in the same runs.
-const ROLL_LINE_INSET: f64 = 0.01;
-const COLLAR_FOLD_STRENGTH: f64 = 5.;
-/// How far the upper collar starts from the avatar, metres (a polo collar's).
+/// The collar stand and upper collar fall heights, and the roll seam fold stiffness.
+const TAILORED_STAND: f64 = 0.028;
+const TAILORED_FALL: f64 = 0.046;
+/// Bending stiffness multiplier along the two-piece collar's roll seam (`collar-stand` to
+/// `collar-upper`). Because `collar-upper` already starts pre-turned downward outside the stand,
+/// a moderate fold stiffness keeps both stiff wool and light cotton turned down smoothly without
+/// slamming the collar tips into the stand or lapels.
+const COLLAR_FOLD_STRENGTH: f64 = 6.;
+/// Initial radial separation between `collar-stand` and the pre-turned `collar-upper`, metres.
+const COLLAR_FOLD_GAP: f64 = 0.012;
+/// How far the collar pieces start from the avatar and other panels, metres.
 const COLLAR_CLEAR: f64 = 0.012;
 /// A coat's buttons and buttonholes, metres.
 const COAT_BUTTON: f64 = 0.022;
 const COAT_BUTTONHOLE: f64 = 0.003;
-/// How far from a button's centre the tacks round its rim hold the layers, metres.
-const BUTTON_RIM: f64 = 0.008;
+/// Half-length of the constrained horizontal button bar on each front panel, metres: vertex-exact
+/// tacks sit at its two endpoints (`terms.len() == 2 <= 4`, GPU-exact, 10 mm span).
+const BUTTON_BAR_HALF: f64 = 0.005;
 /// How far apart a tailored front's rows of buttons are (on a 1.75 m body).
 const BUTTON_ROWS: f64 = 0.10;
 /// A welt, across and deep (on a 1.75 m body), and how far outside its front it starts.
@@ -2309,25 +2316,44 @@ fn tailor_fronts(
                     width_m: COAT_BUTTONHOLE,
                 },
             });
-            d.named_tacks.push((
-                format!("{FASTEN_PREFIX}{button}:{hole}"),
-                ((*on).into(), centre),
-                ((*hole_in).into(), centre),
-            ));
-            // The button holds the layers over its face: four more tacks round its rim, named
-            // as its fastening so unfastening takes them off with it. With the centre's tack
-            // alone (500 N/m) the double-breasted overlap of a knee-length cotton trench coat
-            // opened from 12.7 to 14–22 mm in 0.45 s on the CPU; with the rim's, it closed to
-            // 0.2–1.6 mm.
-            for (m, off) in [DVec2::X, DVec2::NEG_X, DVec2::Y, DVec2::NEG_Y]
-                .into_iter()
-                .enumerate()
-            {
-                let q = centre + off * BUTTON_RIM;
+            // Vertex-exact tacks at the two endpoints of a constrained horizontal internal line
+            // on both fronts: each tack resolves to a single mesh vertex per panel
+            // (`terms.len() == 2 <= 4`), so CPU and GPU VBD apply the exact same constraint with
+            // zero edge-projection error and clean OGC pair exclusion across layers 0 and 2.
+            // Single-breasted fronts pair two tacks per endpoint (2000 N/m total per button) and
+            // double-breasted coats pair three (3000 N/m total) so heavy overlapping skirts close
+            // cleanly within 0.45 s while staying strictly on the same 2 exact vertices.
+            let bar_a = centre - DVec2::new(BUTTON_BAR_HALF, 0.);
+            let bar_b = centre + DVec2::new(BUTTON_BAR_HALF, 0.);
+            let bar_id = format!("button-bar-{}-{}", j + 1, k + 1);
+            for host in [*on, *hole_in] {
+                d.lines.push((
+                    host.into(),
+                    InternalLine {
+                        id: bar_id.clone(),
+                        points: vec![bar_a, bar_b],
+                        tangents: vec![DVec2::ZERO; 2],
+                        closed: false,
+                        group: None,
+                    },
+                ));
+            }
+            let reps = if double { 3 } else { 2 };
+            for r_idx in 0..reps {
+                let suf = if r_idx == 0 {
+                    String::new()
+                } else {
+                    (r_idx + 1).to_string()
+                };
                 d.named_tacks.push((
-                    format!("{FASTEN_PREFIX}{button}:{hole}:rim-{}", m + 1),
-                    ((*on).into(), q),
-                    ((*hole_in).into(), q),
+                    format!("{FASTEN_PREFIX}{button}:{hole}:a{suf}"),
+                    ((*on).into(), bar_a),
+                    ((*hole_in).into(), bar_a),
+                ));
+                d.named_tacks.push((
+                    format!("{FASTEN_PREFIX}{button}:{hole}:b{suf}"),
+                    ((*on).into(), bar_b),
+                    ((*hole_in).into(), bar_b),
                 ));
             }
         }
@@ -2394,35 +2420,84 @@ fn straighten_back_neck(d: &mut Draft, back: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// A ring round the neck for the upper collar (`length` long, `height` tall), as a polo's
-/// collar starts: its frame faces out at the back, its middle at the centre back, its ends
-/// brought round to the front by an elliptical wrap, where they stop apart. Of the rings above
-/// `top` (the highest point of the shell), the least lifted, then the narrowest, then the least
-/// moved forward or back that keeps it [`COLLAR_CLEAR`] from the avatar's vertices and from
-/// `others`. Returns its placement (for its top at the returned height) and wrap.
-fn collar_ring(
+/// Sample points of a 2D polygon outline (edges + interior grid) for 3D clearance checks.
+fn piece_samples(outline: &[Seg], step: f64) -> Vec<DVec2> {
+    let ring = style::ring(outline);
+    let n = ring.len();
+    let mut pts = Vec::new();
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + 1) % n]);
+        let k = (a.distance(b) / step).ceil().max(1.) as usize;
+        pts.extend((0..k).map(|j| a.lerp(b, j as f64 / k as f64)));
+    }
+    let (lo, hi) = ring.iter().fold(
+        (DVec2::splat(f64::INFINITY), DVec2::splat(f64::NEG_INFINITY)),
+        |(l, h), q| (l.min(*q), h.max(*q)),
+    );
+    for i in 0..=((hi.x - lo.x) / step).ceil() as usize {
+        for j in 0..=((hi.y - lo.y) / step).ceil() as usize {
+            let q = lo + DVec2::new(i as f64 * step, j as f64 * step);
+            if inside(&ring, q) {
+                pts.push(q);
+            }
+        }
+    }
+    pts
+}
+
+/// Concentric rings round the neck for the two-piece tailored collar: an upright elliptical
+/// `collar-stand` inside a pre-turned, outward-flaring conical `collar-upper`. Returns
+/// `((stand_placement, stand_wrap), (upper_placement, upper_wrap))` keeping both pieces at least
+/// [`COLLAR_CLEAR`] from the avatar and `others`, and at least 8 mm apart from each other.
+#[allow(clippy::too_many_arguments)]
+fn tailored_collar_rings(
     body: &Body,
     vertices: Option<&[DVec3]>,
     others: &[DVec3],
-    length: f64,
-    height: f64,
+    stand_outline: &[Seg],
+    stand_axis: f64,
+    stand_len: f64,
+    stand_h: f64,
+    upper_outline: &[Seg],
+    upper_axis: f64,
+    upper_width: f64,
+    roll_v_back: f64,
+    upper_max_v: f64,
     top: f64,
-) -> (Placement, PanelWrap) {
+) -> ((Placement, PanelWrap), (Placement, PanelWrap)) {
     let s = body.scale();
-    let make = |a: f64, b: f64, zc: f64, top: f64| {
-        (
-            Placement {
-                translation: DVec3::new(length / 2., top, zc - b),
-                rotation_degrees: DVec3::new(0., 180., 0.),
-            },
-            PanelWrap {
-                axis_x_m: length / 2.,
-                radius_m: b,
-                max_angle_degrees: 180.,
-                half_width_m: Some(a),
-                taper_per_m: None,
-            },
-        )
+    // Conical flare rate of the pre-turned upper collar: wider at its bottom free edge (`v = 0`)
+    // than at its top roll seam (`v = roll_v_back..upper_max_v`).
+    let taper = 2.8_f64;
+    let s_max = (1. - taper * upper_max_v).max(0.65);
+    let make = |a: f64, b: f64, zc: f64, stand_bottom: f64| {
+        let stand_top = stand_bottom + stand_h;
+        let stand_pl = Placement {
+            translation: DVec3::new(stand_axis, stand_top, zc - b),
+            rotation_degrees: DVec3::new(0., 180., 0.),
+        };
+        let stand_wrap = PanelWrap {
+            axis_x_m: stand_axis,
+            radius_m: b,
+            max_angle_degrees: 180.,
+            half_width_m: Some(a),
+            taper_per_m: None,
+        };
+        let a_free = (a + COLLAR_FOLD_GAP) / s_max;
+        let b_free = (b + COLLAR_FOLD_GAP) / s_max;
+        let upper_bottom = stand_top + 0.002 - roll_v_back;
+        let upper_pl = Placement {
+            translation: DVec3::new(upper_axis, upper_bottom, zc - b_free),
+            rotation_degrees: DVec3::new(0., 0., 180.),
+        };
+        let upper_wrap = PanelWrap {
+            axis_x_m: upper_axis,
+            radius_m: -b_free,
+            max_angle_degrees: 180.,
+            half_width_m: Some(a_free),
+            taper_per_m: Some(taper),
+        };
+        ((stand_pl, stand_wrap), (upper_pl, upper_wrap))
     };
     let base = body.shoulder_y;
     let neck: Vec<DVec3> = vertices
@@ -2449,59 +2524,66 @@ fn collar_ring(
         .unwrap_or_default()
         .iter()
         .chain(others)
-        .filter(|v| v.y > base - 0.06 && v.y < top + height + 0.15 && v.x.abs() < 0.35)
+        .filter(|v| {
+            v.y > base - 0.12 && v.y < top + stand_h + upper_max_v + 0.18 && v.x.abs() < 0.40
+        })
         .copied()
         .collect();
-    let samples: Vec<DVec2> = {
-        let (nx, ny) = (
-            (length / 0.015).ceil() as usize,
-            (height / 0.012).ceil().max(1.) as usize,
-        );
-        (0..=nx)
-            .flat_map(|i| {
-                (0..=ny).map(move |j| {
-                    DVec2::new(length * i as f64 / nx as f64, height * j as f64 / ny as f64)
-                })
-            })
-            .collect()
-    };
-    let clear = |(placement, wrap): &(Placement, PanelWrap)| {
+    let stand_pts = piece_samples(stand_outline, 0.012);
+    let upper_pts = piece_samples(upper_outline, 0.012);
+    let clear = |((sp, sw), (up, uw)): &((Placement, PanelWrap), (Placement, PanelWrap))| {
         let least = COLLAR_CLEAR * COLLAR_CLEAR;
-        samples.iter().all(|p| {
-            let w = placement.transform(wrap.bend(DVec3::new(p.x, -p.y, 0.)));
-            near.iter().all(|v| v.distance_squared(w) >= least)
-        })
+        let pair_least = 0.008 * 0.008;
+        let stand_world: Vec<DVec3> = stand_pts
+            .iter()
+            .map(|p| sp.transform(sw.bend(DVec3::new(p.x, -p.y, 0.))))
+            .collect();
+        let upper_world: Vec<DVec3> = upper_pts
+            .iter()
+            .map(|p| up.transform(uw.bend(DVec3::new(p.x, -p.y, 0.))))
+            .collect();
+        stand_world
+            .iter()
+            .chain(&upper_world)
+            .all(|w| near.iter().all(|v| v.distance_squared(*w) >= least))
+            && upper_world.iter().all(|u| {
+                stand_world
+                    .iter()
+                    .all(|st| u.distance_squared(*st) >= pair_least)
+            })
     };
     let a0 = ax + COLLAR_CLEAR + 0.005;
     let b0 = (front - back) / 2. + COLLAR_CLEAR + 0.005;
     let zc0 = (front + back) / 2.;
-    for lift in [0.008, 0.018, 0.03, 0.045, 0.06] {
-        for grow in 0..20 {
-            let g = 0.006 * f64::from(grow);
+    for lift in [0.012, 0.022, 0.034, 0.048, 0.064, 0.082] {
+        for grow in 0..24 {
+            let g = 0.005 * f64::from(grow);
             let (mut a, mut b) = (a0 + g, b0 + g);
-            while perimeter(a, b) < length + 0.015 {
+            while perimeter(a, b) < stand_len + 0.02
+                || perimeter((a + COLLAR_FOLD_GAP) / s_max, (b + COLLAR_FOLD_GAP) / s_max)
+                    < upper_width + 0.02
+            {
                 a += 0.002;
                 b += 0.002;
             }
             for forward in [0, 1, -1, 2, -2, 3, 4] {
-                let candidate = make(a, b, zc0 + 0.008 * f64::from(forward), top + lift + height);
+                let candidate = make(a, b, zc0 + 0.008 * f64::from(forward), top + lift);
                 if clear(&candidate) {
                     return candidate;
                 }
             }
         }
     }
-    make(a0 + 0.03, b0 + 0.03, zc0, top + 0.08 + height)
+    make(a0 + 0.035, b0 + 0.035, zc0, top + 0.09)
 }
 
-/// The upper collar of a tailored jacket: one piece, a stand next to its seam and a fall over
-/// it with a roll line between them folded down ([`LAPEL_FOLD_ANGLE`]), sewn with no ease along
-/// the under front's lapel's gorge and the under front's, the back's neckline (redrawn straight),
-/// and the over front's gorge and its lapel's: every segment of the seam is straight, so its two
-/// sides are exactly as long. Its ends end at the notches, where its slanting ends and the
-/// lapels' tops make the notch (or a peaked lapel's point rises past it). It starts as an
-/// upright ring round the neck above the shell and the lapels (see [`collar_ring`]); its fall
-/// is folded down by the simulation.
+/// Two-piece tailored coat collar: an upright `collar-stand` (`layer = 2`) sewn exactly along the
+/// full lapel-gorge and neckline chain (`lapel-gorge-left`, `gorge-left`, straightened back neck,
+/// `gorge-right`, `lapel-gorge-right`), paired with a curved, flared, pre-turned `collar-upper`
+/// (`layer = 3`) sewn cleanly along `"collar-roll"` to the stand's top with a crisp [`SeamFold`]
+/// ([`LAPEL_FOLD_ANGLE`]). Avoiding a four-way corner singularity keeps gorge strain low while
+/// starting `collar-upper` already turned down and flared outside `collar-stand` lets both stiff
+/// wool and light cotton hold a smooth turn-down over the lapels with a crisp notch at each end.
 fn lapel_collar(
     d: &mut Draft,
     body: &Body,
@@ -2511,12 +2593,10 @@ fn lapel_collar(
     let s = body.scale();
     let (fr, fl, bk) = ("bodice-front-right", "bodice-front-left", "bodice-back");
     straighten_back_neck(d, bk)?;
-    // Each segment turned to run on from the one before it (the lapel's gorge into the front's
-    // on the left, out of it on the right), from the pattern's left (−x) end round the back.
+    // Full neckline + gorge chain from the left lapel's notch round the back to the right lapel's.
     let mut chain = vec![r("lapel-left", "lapel-gorge-left"), r(fl, "gorge-left")];
     let neck_l = seg_ends(d, bk, "neck-end-left").0;
     let neck_r = seg_ends(d, bk, "neck-end-right").1;
-    // The left: the front's gorge ends at the neck point, the lapel's at the front's gorge.
     let (g0, g1) = seg_ends(d, fl, "gorge-left");
     let gorge_l = if g1.distance(neck_l) < 1e-9 {
         g0
@@ -2543,7 +2623,6 @@ fn lapel_collar(
     }
     chain.push(r(fr, "gorge-right"));
     chain.push(r("lapel-right", "lapel-gorge-right"));
-    // The right: the front's gorge starts at the neck point, the lapel's at the front's gorge.
     let (g0, g1) = seg_ends(d, fr, "gorge-right");
     let gorge_r = if g0.distance(neck_r) < 1e-9 {
         g1
@@ -2562,19 +2641,73 @@ fn lapel_collar(
     let lg_l = chain_length(d, &[r("lapel-left", "lapel-gorge-left")]);
     let lg_r = chain_length(d, &[r("lapel-right", "lapel-gorge-right")]);
     let neck_len = (length - lg_l - lg_r).max(0.01);
-    let (stand, fall) = (TAILORED_STAND * s, TAILORED_FALL * s);
-    let depth = stand + fall;
-    let flare = 0.05 * length;
-    // Angle the lapel-gorge attach wings across the roll line toward the fall side so they
-    // follow the pre-folded lapel gorges without a sharp hairpin crease at the stand corners.
-    let wing_rise = (stand + 0.008 * s)
-        .min(0.82 * lg_l.min(lg_r))
-        .min(depth - 1e-3);
+    let stand = TAILORED_STAND * s;
+    let fall = TAILORED_FALL * s;
+    // Gently slope the stand's lapel-gorge wings upward so they follow the pre-folded lapel
+    // gorges while keeping every corner of `collar-stand` wide (>= 75°).
+    let wing_rise = (0.45 * stand).min(0.45 * lg_l.min(lg_r));
     let dx_l = (lg_l * lg_l - wing_rise * wing_rise).max(1e-8).sqrt();
     let dx_r = (lg_r * lg_r - wing_rise * wing_rise).max(1e-8).sqrt();
-    let x_r = flare + dx_r;
-    let x_l = x_r + neck_len;
-    let width = x_l + dx_l + flare;
+    let roll_len = dx_r + neck_len + dx_l;
+    let stand_axis = dx_r + 0.5 * neck_len;
+    let y_wing = stand - wing_rise;
+    let stand_outline = vec![
+        seg(0., 0., "top-right"),
+        seg(stand_axis, 0., "top-left"),
+        seg(roll_len, 0., "end-b"),
+        seg(roll_len, y_wing, "attach-left"),
+        seg(dx_r + neck_len, stand, "attach"),
+        seg(dx_r, stand, "attach-right"),
+        seg(0., y_wing, "end-a"),
+    ];
+    // Curved, flared upper collar fall in its upside-down frame (`Rz(180°)` places `v = 0` at the
+    // lower outer free edge and larger `v` at the upper roll seam): a 7° concave roll arch plus
+    // modest front wing flare gives ~18% extra circumference along the outer free edge so stiff
+    // wool and light cotton both lie smoothly folded over the stand without tip collision.
+    let half_r = stand_axis;
+    let half_l = roll_len - stand_axis;
+    let arch = 7f64.to_radians();
+    let tip_flare = 0.045 * roll_len;
+    let tip_fall = 0.80 * fall;
+    let r0 = DVec2::ZERO;
+    let r1_r = r0 + DVec2::new(-half_r * arch.cos(), half_r * arch.sin());
+    let r1_l = r0 + DVec2::new(half_l * arch.cos(), half_l * arch.sin());
+    let f0 = r0 + DVec2::new(0., -fall);
+    let f1_r = r1_r + DVec2::new(-tip_flare, -tip_fall);
+    let f1_l = r1_l + DVec2::new(tip_flare, -tip_fall);
+    let f_mid_r = r0.lerp(r1_r, 0.5) + DVec2::new(-arch.sin(), -arch.cos()) * fall;
+    let f_mid_l = r0.lerp(r1_l, 0.5) + DVec2::new(arch.sin(), -arch.cos()) * fall;
+    let raw = [f1_r, f_mid_r, f0, f_mid_l, f1_l, r1_l, r0, r1_r];
+    let (lo, hi) = raw.iter().fold(
+        (DVec2::splat(f64::INFINITY), DVec2::splat(f64::NEG_INFINITY)),
+        |(l, h), p| (l.min(*p), h.max(*p)),
+    );
+    let shift = -lo;
+    let upper_axis = r0.x + shift.x;
+    let roll_v_back = r0.y + shift.y;
+    let upper_max_v = hi.y + shift.y;
+    let upper_width = hi.x - lo.x;
+    let names = [
+        "free-right",
+        "free-back-right",
+        "free-back-left",
+        "free-left",
+        "end-b",
+        "roll-left",
+        "roll-right",
+        "end-a",
+    ];
+    let upper_outline: Vec<Seg> = raw
+        .into_iter()
+        .zip(names)
+        .map(|(p, name)| {
+            let q = p + shift;
+            seg(q.x, q.y, name)
+        })
+        .collect();
+    if !simple(&style::ring(&stand_outline)) || !simple(&style::ring(&upper_outline)) {
+        return Err("This avatar's proportions leave no room for a tailored collar".into());
+    }
     let top = [fr, fl, bk, "lapel-right", "lapel-left"]
         .iter()
         .map(|id| {
@@ -2582,86 +2715,86 @@ fn lapel_collar(
             p.origin.y - top_of(p)
         })
         .fold(f64::NEG_INFINITY, f64::max);
-    let others: Vec<DVec3> = d
+    let other_ids: Vec<String> = d
         .sleeves
         .iter()
         .map(|(id, ..)| id.clone())
-        .collect::<Vec<_>>()
+        .chain(d.wraps.iter().map(|(id, _)| id.clone()))
+        .collect();
+    let others: Vec<DVec3> = other_ids
         .iter()
         .flat_map(|id| world_points(d, id, 0.015))
         .collect();
-    let (placement, wrap) = collar_ring(body, vertices, &others, width, depth, top);
-    let id = "collar-upper";
-    let y_wing = depth - wing_rise;
-    let mut collar = Piece::new(
-        id,
-        "upper collar",
-        vec![
-            seg(0., 0., "free"),
-            seg(width, 0., "end-b"),
-            seg(x_l + dx_l, y_wing, "attach-left"),
-            seg(x_l, depth, "attach"),
-            seg(x_r, depth, "attach-right"),
-            seg(x_r - dx_r, y_wing, "end-a"),
-        ],
-        DVec3::ZERO,
+    let ((stand_pl, stand_wrap), (upper_pl, upper_wrap)) = tailored_collar_rings(
+        body,
+        vertices,
+        &others,
+        &stand_outline,
+        stand_axis,
+        roll_len,
+        stand,
+        &upper_outline,
+        upper_axis,
+        upper_width,
+        roll_v_back,
+        upper_max_v,
+        top,
     );
-    // Keep the collar's fall outside the over front (layer 2) and flush with the outer lapel
-    // (layer 3) so the closing shoulder seam does not trap its right wing under the over front.
-    collar.layer = 3;
-    d.pieces.push(collar);
-    d.sleeves.push((id.into(), placement, Some(wrap)));
-    // Its attach segments run from +x (`attach-left`) round the neck (`attach`) to −x
-    // (`attach-right`), matching `chain`.
+    let stand_id = "collar-stand";
+    let mut stand_piece = Piece::new(stand_id, "collar stand", stand_outline, DVec3::ZERO);
+    stand_piece.layer = 2;
+    d.pieces.push(stand_piece);
+    d.sleeves
+        .push((stand_id.into(), stand_pl, Some(stand_wrap)));
+    let upper_id = "collar-upper";
+    let mut upper_piece = Piece::new(upper_id, "upper collar", upper_outline, DVec3::ZERO);
+    // Keep the turned-down collar fall outside the stand and over front (layer 2) and flush with
+    // the outer lapel (layer 3) so neither collar wing can trap beneath the front.
+    upper_piece.layer = 3;
+    d.pieces.push(upper_piece);
+    d.sleeves
+        .push((upper_id.into(), upper_pl, Some(upper_wrap)));
     d.sew(
-        &format!("{id}-attach"),
+        "collar-stand-attach",
         chain,
-        vec![r(id, "attach-left"), r(id, "attach"), r(id, "attach-right")],
+        vec![
+            r(stand_id, "attach-left"),
+            r(stand_id, "attach"),
+            r(stand_id, "attach-right"),
+        ],
         false,
         false,
     );
-    let (x0, x1) = if wing_rise > stand {
-        (
-            x_r - dx_r * (stand / wing_rise) + ROLL_LINE_INSET,
-            x_l + dx_l * (stand / wing_rise) - ROLL_LINE_INSET,
-        )
-    } else {
-        let t = fall / y_wing.max(1e-6);
-        (
-            flare * t + ROLL_LINE_INSET,
-            width - flare * t - ROLL_LINE_INSET,
-        )
-    };
-    d.lines.push((
-        id.into(),
-        InternalLine {
-            id: "roll-line".into(),
-            points: vec![DVec2::new(x0, fall), DVec2::new(x1, fall)],
-            tangents: vec![DVec2::ZERO; 2],
-            closed: false,
-            group: None,
+    d.sew(
+        "collar-roll",
+        vec![r(stand_id, "top-right"), r(stand_id, "top-left")],
+        vec![r(upper_id, "roll-left"), r(upper_id, "roll-right")],
+        true,
+        false,
+    );
+    d.seam_folds.push((
+        "collar-roll".into(),
+        SeamFold {
+            angle: LAPEL_FOLD_ANGLE,
+            strength: COLLAR_FOLD_STRENGTH,
         },
     ));
-    d.line_folds.push(LineFold {
-        panel: id.into(),
-        line: "roll-line".into(),
-        angle: LAPEL_FOLD_ANGLE,
-        strength: COLLAR_FOLD_STRENGTH,
-    });
-    d.meshing_edge.insert(id.into(), 0.012);
+    d.meshing_edge.insert(stand_id.into(), 0.012);
+    d.meshing_edge.insert(upper_id.into(), 0.012);
     for seam in [
-        format!("{id}-attach"),
-        "shoulder-right".into(),
-        "shoulder-left".into(),
+        "collar-stand-attach",
+        "collar-roll",
+        "shoulder-right",
+        "shoulder-left",
     ] {
-        d.held.insert(seam);
+        d.held.insert(seam.into());
     }
     d.built.push(format!(
-        "an upper collar {:.0} cm along its seam, a {:.1} cm stand and a {:.1} cm fall folded \
-         down at its roll line, sewn to the gorges and the back neckline",
-        length * 100.,
+        "a two-piece tailored collar ({:.1} cm stand, {:.1} cm flared pre-turned fall folded down \
+         at its roll seam, {:.0} cm along the neckline and gorges)",
         stand * 100.,
-        fall * 100.
+        fall * 100.,
+        length * 100.
     ));
     Ok(())
 }
@@ -3060,10 +3193,50 @@ fn belt(
             -x_front,
         ),
     ] {
+        let belt_pt = DVec2::new(u, w / 2.);
+        let host_pt = DVec2::new(x, yf);
+        // Pin each belt-loop tack to an exact mesh vertex on both pieces via a constrained
+        // internal line matching the belt's 12 mm mesh size so `gpu_vbd::four_terms` stays
+        // lossless (`terms.len() == 2 <= 4`).
+        let bar_delta = DVec2::new(0., 0.010);
+        let clear_of_lines = |panel_id: &str, a: DVec2, b: DVec2| {
+            let lo = a.min(b) - DVec2::splat(0.004);
+            let hi = a.max(b) + DVec2::splat(0.004);
+            !d.lines.iter().any(|(pid, line)| {
+                pid == panel_id
+                    && line
+                        .points
+                        .iter()
+                        .any(|q| q.x >= lo.x && q.x <= hi.x && q.y >= lo.y && q.y <= hi.y)
+            })
+        };
+        let belt_ring = style::ring(&d.piece(piece_id).outline);
+        let host_ring = style::ring(&d.piece(host).outline);
+        if inside(&belt_ring, belt_pt)
+            && inside(&belt_ring, belt_pt + bar_delta)
+            && inside(&host_ring, host_pt)
+            && inside(&host_ring, host_pt + bar_delta)
+            && clear_of_lines(piece_id, belt_pt, belt_pt + bar_delta)
+            && clear_of_lines(host, host_pt, host_pt + bar_delta)
+        {
+            let bar_id = format!("{name}-bar");
+            for (pid, p) in [(piece_id, belt_pt), (host, host_pt)] {
+                d.lines.push((
+                    pid.into(),
+                    InternalLine {
+                        id: bar_id.clone(),
+                        points: vec![p, p + bar_delta],
+                        tangents: vec![DVec2::ZERO; 2],
+                        closed: false,
+                        group: None,
+                    },
+                ));
+            }
+        }
         d.named_tacks.push((
             name.into(),
-            (piece_id.into(), DVec2::new(u, w / 2.)),
-            (host.into(), DVec2::new(x, yf)),
+            (piece_id.into(), belt_pt),
+            (host.into(), host_pt),
         ));
     }
     d.built.push(format!(

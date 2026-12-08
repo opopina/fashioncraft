@@ -29,12 +29,12 @@ fn piece_row(
     p: &fashioncraft::garment::template::Panel,
     ui_lang: i18n::Language,
 ) -> String {
-    let fabric = t
-        .fabrics
-        .iter()
-        .find(|f| f.id == p.fabric)
-        .map_or(p.fabric.as_str(), |f| f.name.as_str());
-    let mut row = format!("{} · {fabric}", p.name);
+    let fabric = t.fabrics.iter().find(|f| f.id == p.fabric).map_or_else(
+        || p.fabric.clone(),
+        |f| i18n::fabric_display_name(ui_lang, &f.name),
+    );
+    let piece = i18n::piece_display_name(ui_lang, &p.name);
+    let mut row = format!("{piece} · {fabric}");
     let mut flag = |on: bool, text: &'static str| {
         if on {
             row.push_str(" · ");
@@ -275,10 +275,10 @@ impl Atelier {
         });
         let selected = self.selected_panels();
         let piece_name = |id: &str| {
-            t.panels
-                .iter()
-                .find(|p| p.id == id)
-                .map_or(id.to_string(), |p| p.name.clone())
+            t.panels.iter().find(|p| p.id == id).map_or_else(
+                || id.to_string(),
+                |p| i18n::piece_display_name(ui_lang, &p.name),
+            )
         };
         let mut pick = None;
         let rename_state_id = egui::Id::new("browser-rename-piece");
@@ -341,11 +341,11 @@ impl Atelier {
                                 }
                                 continue;
                             }
-                            let fabric = t
-                                .fabrics
-                                .iter()
-                                .find(|f| f.id == p.fabric)
-                                .map_or(p.fabric.as_str(), |f| f.name.as_str());
+                            let fabric = t.fabrics.iter().find(|f| f.id == p.fabric).map_or_else(
+                                || p.fabric.clone(),
+                                |f| i18n::fabric_display_name(ui_lang, &f.name),
+                            );
+                            let piece = i18n::piece_display_name(ui_lang, &p.name);
                             let outline = p
                                 .polygon
                                 .as_ref()
@@ -373,8 +373,8 @@ impl Atelier {
                             let row = piece_list_row(
                                 ui,
                                 &outline,
-                                &p.name,
-                                fabric,
+                                &piece,
+                                &fabric,
                                 (&count, note),
                                 warn,
                                 selected.contains(&p.id),
@@ -401,10 +401,11 @@ impl Atelier {
                                         .iter()
                                         .filter(|p| p.fabric == f.id)
                                         .all(|p| selected.contains(&p.id)));
+                            let fabric_label = i18n::fabric_display_name(ui_lang, &f.name);
                             let row = super::workspace::list_row(
                                 ui,
                                 Some(fabric_swatch(t, &f.id)),
-                                &f.name,
+                                &fabric_label,
                                 &format!("{used} {}", i18n::tr(ui_lang, "pieces")),
                                 chosen,
                             )

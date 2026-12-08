@@ -100,6 +100,8 @@ mod environment_ui;
 mod fabric_kit_ui;
 #[path = "atelier/fabrics_ui.rs"]
 mod fabrics_ui;
+#[path = "atelier/file_dialog.rs"]
+mod file_dialog;
 #[path = "atelier/garment_display.rs"]
 mod garment_display;
 #[path = "atelier/garment_files.rs"]
@@ -435,6 +437,7 @@ pub fn run(
             );
             Ok(Box::new(Atelier {
                 home,
+                dialogs: file_dialog::PendingDialogs::with_context(cc.egui_ctx.clone()),
                 document: documents_ui::DocumentUi::new(&output, files.source, files.modified),
                 issue: Default::default(),
                 update: Default::default(),
@@ -577,6 +580,7 @@ struct Atelier {
     /// Help › Check for updates…, the start-up check and its notice.
     update: update_ui::UpdateUi,
     quick: quick_actions::QuickActions,
+    dialogs: file_dialog::PendingDialogs,
     document: documents_ui::DocumentUi,
     /// Window › Home, and the card FashionCraft starts with.
     home: home::HomeUi,
@@ -2207,6 +2211,7 @@ impl eframe::App for Atelier {
     /// Runs before every `ui`, and also while the window is minimised or covered (macOS draws
     /// no frames then), so an AI agent's calls are answered either way.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.poll_dialogs(ctx);
         self.drive_agent(ctx);
         self.drive_assistant_eval(ctx);
         // `ui` steps the simulation; a hidden window still steps one an agent asked for.

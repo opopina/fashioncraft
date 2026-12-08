@@ -275,6 +275,7 @@ impl Atelier {
             && let Err(e) = self.agent.set_serving(allowed, ctx)
         {
             self.prefs.ai.agents_allowed = false;
+            // Canonical English template translated at render time by `i18n::status`.
             self.status = format!("AI agents could not start: {e}");
         }
         if let Some((job, mut pending)) = self.agent.running.take() {
@@ -290,6 +291,8 @@ impl Atelier {
             }
         }
         if let Some(job) = self.agent.next_job() {
+            // Canonical English template translated at render time by `i18n::status`
+            // (including known source/tool names such as `Assistant` and `screenshot`).
             self.status = format!("AI agent ({}): {}", job.from, job.name);
             match self.begin_tool(ctx, &job.name, &job.arguments) {
                 Ok(result) => {

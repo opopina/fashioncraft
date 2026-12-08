@@ -11,7 +11,7 @@ use fashioncraft::{
     garment::GarmentTemplate,
 };
 use glam::DVec2;
-use rfd::FileDialog;
+use rfd::AsyncFileDialog;
 use std::{io::Read, path::Path};
 
 /// Largest garment or project file read, as in the template browser.
@@ -55,35 +55,44 @@ fn read_garment(path: &Path) -> Result<GarmentTemplate, String> {
 
 impl Atelier {
     pub(super) fn save_garment(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .set_title(i18n::tr_ui("Save the garment"))
             .add_filter("FashionCraft template JSON", &["json"])
-            .set_file_name("garment.json")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let text =
-            serde_json::to_string_pretty(&self.project.template).map_err(|e| e.to_string())?;
-        fashioncraft::document::atomic_write(&path, text.as_bytes())?;
-        self.status = format!(
-            "Garment saved: {} in {} · open it from the garment templates or add it to another project",
-            super::garment_display::pieces(self.project.template.panels.len()),
-            path.display()
-        );
+            .set_file_name("garment.json");
+        self.spawn_save_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let result = serde_json::to_string_pretty(&atelier.project.template)
+                .map_err(|e| e.to_string())
+                .and_then(|text| fashioncraft::document::atomic_write(&path, text.as_bytes()));
+            atelier.status = match result {
+                Ok(()) => format!(
+                    "Garment saved: {} in {} · open it from the garment templates or add it to another project",
+                    super::garment_display::pieces(atelier.project.template.panels.len()),
+                    path.display()
+                ),
+                Err(e) => e,
+            };
+        });
         Ok(())
     }
 
     pub(super) fn add_garment(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .set_title(i18n::tr_ui("Add a garment"))
-            .add_filter("FashionCraft garment, project, or pattern spec", &["json"])
-            .pick_file()
-        else {
-            return Ok(());
-        };
-        let template = read_garment(&path)?;
-        self.add_garment_template(template)
+            .add_filter("FashionCraft garment, project, or pattern spec", &["json"]);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if let Err(e) =
+                read_garment(&path).and_then(|template| atelier.add_garment_template(template))
+            {
+                atelier.status = e;
+            }
+        });
+        Ok(())
     }
 
     /// The pieces, seams, trims and graphics of `incoming`, added to the right of the pieces
@@ -184,55 +193,70 @@ impl Atelier {
         if body.triangles.is_empty() {
             return Err("There is no avatar to save".into());
         }
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .set_title(i18n::tr_ui("Save the avatar"))
             .add_filter("OBJ mesh", &["obj"])
-            .set_file_name("avatar.obj")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        let text = body.to_obj("FashionCraft avatar, posed, metres, y up");
-        fashioncraft::document::atomic_write(&path, text.as_bytes())?;
-        self.status = format!(
-            "Avatar saved: {} vertices, {} triangles in {}",
-            body.vertices.len(),
-            body.triangles.len(),
-            path.display()
-        );
+            .set_file_name("avatar.obj");
+        self.spawn_save_file(dialog, move |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let text = body.to_obj("FashionCraft avatar, posed, metres, y up");
+            atelier.status = match fashioncraft::document::atomic_write(&path, text.as_bytes()) {
+                Ok(()) => format!(
+                    "Avatar saved: {} vertices, {} triangles in {}",
+                    body.vertices.len(),
+                    body.triangles.len(),
+                    path.display()
+                ),
+                Err(e) => e,
+            };
+        });
         Ok(())
     }
 
     pub(super) fn save_pose_file(&mut self) -> Result<(), String> {
         let pose = self.pose_on_show();
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .set_title(i18n::tr_ui("Save the pose"))
             .add_filter("FashionCraft pose", &["json"])
-            .set_file_name("pose.json")
-            .save_file()
-        else {
-            return Ok(());
-        };
-        fashioncraft::document::atomic_write(&path, pose.to_file()?.as_bytes())?;
-        self.status = format!(
-            "Pose saved: {} rotated bones in {}",
-            pose.0.len(),
-            path.display()
-        );
+            .set_file_name("pose.json");
+        self.spawn_save_file(dialog, move |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let result = pose
+                .to_file()
+                .and_then(|text| fashioncraft::document::atomic_write(&path, text.as_bytes()));
+            atelier.status = match result {
+                Ok(()) => format!(
+                    "Pose saved: {} rotated bones in {}",
+                    pose.0.len(),
+                    path.display()
+                ),
+                Err(e) => e,
+            };
+        });
         Ok(())
     }
 
     pub(super) fn load_pose_file(&mut self) -> Result<(), String> {
-        let Some(path) = FileDialog::new()
+        let dialog = AsyncFileDialog::new()
             .set_title(i18n::tr_ui("Open a pose"))
-            .add_filter("FashionCraft pose", &["json"])
-            .pick_file()
-        else {
-            return Ok(());
-        };
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        self.put_on_pose(Pose::from_file(&text)?)
+            .add_filter("FashionCraft pose", &["json"]);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let result = std::fs::read_to_string(&path)
+                .map_err(|e| format!("{}: {e}", path.display()))
+                .and_then(|text| Pose::from_file(&text))
+                .and_then(|pose| atelier.put_on_pose(pose));
+            if let Err(e) = result {
+                atelier.status = e;
+            }
+        });
+        Ok(())
     }
 
     /// Put the avatar in `pose`, keeping its own joints, added bones and painted weights.

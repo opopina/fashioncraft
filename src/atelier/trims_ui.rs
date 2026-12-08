@@ -132,17 +132,18 @@ impl Atelier {
     /// File › Open › Trim: a 3D object from a mesh file (a buckle, a badge, a button), which
     /// the next click on a piece, on the board or on the cloth, fixes there.
     pub(super) fn open_trim(&mut self) {
-        let Some(path) = rfd::FileDialog::new()
+        let dialog = rfd::AsyncFileDialog::new()
             .set_title(i18n::tr_ui("Open trim"))
-            .add_filter(i18n::tr_ui("Mesh"), TRIM_FILES)
-            .pick_file()
-        else {
-            return;
-        };
-        let name = path
-            .file_stem()
-            .map_or_else(|| "Trim".into(), |s| s.to_string_lossy().into_owned());
-        self.load_trim_object(&path, &name);
+            .add_filter(i18n::tr_ui("Mesh"), TRIM_FILES);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            let name = path
+                .file_stem()
+                .map_or_else(|| "Trim".into(), |s| s.to_string_lossy().into_owned());
+            atelier.load_trim_object(&path, &name);
+        });
     }
 
     /// Ready an object trim from the mesh at `path`, waiting for its place.

@@ -375,7 +375,7 @@ impl Atelier {
                         .find(|p| Some(&p.id) == self.authoring.selected.as_ref())
                         .cloned()
                     {
-                        ui.label(&panel.name);
+                        ui.label(i18n::piece_display_name(ui_lang, &panel.name));
                         self.fabric_properties(ui, &panel);
                     } else {
                         ui.label(i18n::tr(ui_lang, "Select a piece to edit its fabric."));

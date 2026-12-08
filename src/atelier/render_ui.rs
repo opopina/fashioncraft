@@ -518,56 +518,67 @@ impl Atelier {
                         });
                 });
             });
-        let r = &mut self.authoring.render;
-        // Wake up to take the view once it has settled, even if nothing else moves.
-        if r.changed.is_some() || r.awaiting_scene {
-            ctx.request_repaint_after(SETTLE / 2);
-        }
-        if r.effective() != before
-            && let Some(w) = &r.worker
         {
-            w.send(Request::Settings(r.effective()));
-        }
-        if let Some(position) = focus_at
-            && let Some(w) = &r.worker
-        {
-            w.send(Request::Focus(position));
-        }
-        if update {
-            r.sent = None;
-            r.changed = None;
-        }
-        if pick_environment
-            && let Some(path) = rfd::FileDialog::new()
-                .add_filter("HDR image", &["hdr", "png", "jpg", "jpeg"])
-                .pick_file()
-        {
-            match Environment::load(&path) {
-                Ok(e) => {
-                    r.settings.environment = Some(Arc::new(e));
-                    r.message = None;
-                    if let Some(w) = &r.worker {
-                        w.send(Request::Settings(r.effective()));
-                    }
-                }
-                Err(e) => r.message = Some(e),
+            let r = &mut self.authoring.render;
+            // Wake up to take the view once it has settled, even if nothing else moves.
+            if r.changed.is_some() || r.awaiting_scene {
+                ctx.request_repaint_after(SETTLE / 2);
+            }
+            if r.effective() != before
+                && let Some(w) = &r.worker
+            {
+                w.send(Request::Settings(r.effective()));
+            }
+            if let Some(position) = focus_at
+                && let Some(w) = &r.worker
+            {
+                w.send(Request::Focus(position));
+            }
+            if update {
+                r.sent = None;
+                r.changed = None;
             }
         }
-        if save
-            && let Some(path) = rfd::FileDialog::new()
+        if pick_environment {
+            let dialog =
+                rfd::AsyncFileDialog::new().add_filter("HDR image", &["hdr", "png", "jpg", "jpeg"]);
+            self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                let Some(path) = path else {
+                    return;
+                };
+                let r = &mut atelier.authoring.render;
+                match Environment::load(&path) {
+                    Ok(e) => {
+                        r.settings.environment = Some(Arc::new(e));
+                        r.message = None;
+                        if let Some(w) = &r.worker {
+                            w.send(Request::Settings(r.effective()));
+                        }
+                    }
+                    Err(e) => r.message = Some(e),
+                }
+            });
+        }
+        if save {
+            let dialog = rfd::AsyncFileDialog::new()
                 .add_filter("PNG image", &["png"])
-                .set_file_name("render.png")
-                .save_file()
-            && let Some(w) = &r.worker
-        {
-            let path = if path.extension().is_none() {
-                path.with_extension("png")
-            } else {
-                path
-            };
-            w.send(Request::Save(path));
+                .set_file_name("render.png");
+            self.spawn_save_file(dialog, |atelier, _ctx, path| {
+                let Some(path) = path else {
+                    return;
+                };
+                if let Some(w) = &atelier.authoring.render.worker {
+                    let path = if path.extension().is_none() {
+                        path.with_extension("png")
+                    } else {
+                        path
+                    };
+                    w.send(Request::Save(path));
+                }
+            });
         }
         if !open {
+            let r = &mut self.authoring.render;
             *r = RenderUi {
                 follow: r.follow,
                 settings: r.settings.clone(),

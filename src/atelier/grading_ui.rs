@@ -1533,25 +1533,29 @@ impl Atelier {
             ui.small(tr("Select a piece (and a point) for a distance; select one or more boundaries for a length."));
         }
         ui.separator();
+        let has_rows = !rows.is_empty();
+        let csv_name = format!(
+            "{}-pom.csv",
+            fashioncraft::garment::dxf_aama::template::file_stem(&template.name)
+        );
         if ui
-            .add_enabled(
-                !rows.is_empty(),
-                egui::Button::new(tr("Save the table as CSV…")),
-            )
+            .add_enabled(has_rows, egui::Button::new(tr("Save the table as CSV…")))
             .on_disabled_hover_text(tr("Add a measurement first"))
             .clicked()
-            && let Some(path) = rfd::FileDialog::new()
-                .add_filter("CSV", &["csv"])
-                .set_file_name(format!(
-                    "{}-pom.csv",
-                    fashioncraft::garment::dxf_aama::template::file_stem(&template.name)
-                ))
-                .save_file()
         {
-            self.status = match std::fs::write(&path, pom::csv(template)) {
-                Ok(()) => format!("{} {}", tr("Saved"), path.display()),
-                Err(e) => e.to_string(),
-            };
+            let dialog = rfd::AsyncFileDialog::new()
+                .add_filter("CSV", &["csv"])
+                .set_file_name(csv_name);
+            self.spawn_save_file(dialog, |atelier, _ctx, path| {
+                let Some(path) = path else {
+                    return;
+                };
+                let saved = i18n::tr(atelier.prefs.language, "Saved");
+                atelier.status = match std::fs::write(&path, pom::csv(&atelier.project.template)) {
+                    Ok(()) => format!("{saved} {}", path.display()),
+                    Err(e) => e.to_string(),
+                };
+            });
         }
     }
 }

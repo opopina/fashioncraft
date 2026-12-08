@@ -3,7 +3,7 @@
 use super::*;
 use fashioncraft::fitting::BoardBackground;
 use glam::DVec2;
-use rfd::FileDialog;
+use rfd::AsyncFileDialog;
 use std::path::PathBuf;
 
 /// Largest texture side uploaded for a background; bigger images are scaled down first.
@@ -174,12 +174,10 @@ impl Atelier {
         let ui_lang = self.prefs.language;
         ui.separator();
         ui.strong(i18n::tr(ui_lang, "BACKGROUND IMAGE"));
-        let pick = || {
-            FileDialog::new()
-                .add_filter("Image", &["png", "tif", "tiff"])
-                .pick_file()
-        };
         let mut changed = false;
+        let mut replace_bg = false;
+        let mut choose_bg = false;
+        let mut save_board = false;
         if let Some(background) = self.project.board_background.as_mut() {
             if let Some(Err(error)) = self
                 .authoring
@@ -254,11 +252,8 @@ impl Atelier {
             }
             let mut remove = false;
             ui.horizontal(|ui| {
-                if ui.button(i18n::tr(ui_lang, "Replace…")).clicked()
-                    && let Some(path) = pick()
-                {
-                    background.path = path;
-                    changed = true;
+                if ui.button(i18n::tr(ui_lang, "Replace…")).clicked() {
+                    replace_bg = true;
                 }
                 remove = ui.button(i18n::tr(ui_lang, "Remove")).clicked();
             });
@@ -273,18 +268,8 @@ impl Atelier {
                 "Trace over a scanned or photographed pattern (PNG or TIFF)",
             ))
             .clicked()
-            && let Some(path) = pick()
         {
-            let at = self
-                .authoring
-                .board
-                .media
-                .last_rect
-                .map_or(DVec2::ZERO, |r| {
-                    self.authoring.board.world(r, r.min + egui::vec2(24., 24.))
-                });
-            self.project.board_background = Some(new_background(path, at));
-            changed = true;
+            choose_bg = true;
         }
         if changed {
             self.document.dirty = true;
@@ -297,17 +282,52 @@ impl Atelier {
                 "Save the 2D board exactly as shown, at screen resolution",
             ))
             .clicked()
-            && let Some(path) = FileDialog::new()
-                .add_filter("PNG image", &["png"])
-                .set_file_name("board.png")
-                .save_file()
         {
-            self.authoring.board.media.capture = Some(PendingCapture {
-                path,
-                wait_frames: CAPTURE_WAIT_FRAMES,
-                requested: false,
-            });
+            save_board = true;
             ui.close();
+        }
+        if replace_bg {
+            let dialog = AsyncFileDialog::new().add_filter("Image", &["png", "tif", "tiff"]);
+            self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                if let Some(path) = path
+                    && let Some(background) = atelier.project.board_background.as_mut()
+                {
+                    background.path = path;
+                    atelier.document.dirty = true;
+                }
+            });
+        } else if choose_bg {
+            let dialog = AsyncFileDialog::new().add_filter("Image", &["png", "tif", "tiff"]);
+            self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                if let Some(path) = path {
+                    let at = atelier
+                        .authoring
+                        .board
+                        .media
+                        .last_rect
+                        .map_or(DVec2::ZERO, |r| {
+                            atelier
+                                .authoring
+                                .board
+                                .world(r, r.min + egui::vec2(24., 24.))
+                        });
+                    atelier.project.board_background = Some(new_background(path, at));
+                    atelier.document.dirty = true;
+                }
+            });
+        } else if save_board {
+            let dialog = AsyncFileDialog::new()
+                .add_filter("PNG image", &["png"])
+                .set_file_name("board.png");
+            self.spawn_save_file(dialog, |atelier, _ctx, path| {
+                if let Some(path) = path {
+                    atelier.authoring.board.media.capture = Some(PendingCapture {
+                        path,
+                        wait_frames: CAPTURE_WAIT_FRAMES,
+                        requested: false,
+                    });
+                }
+            });
         }
     }
 

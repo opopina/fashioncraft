@@ -3818,6 +3818,27 @@ fn into_template(
     for (id, fold) in &d.seam_folds {
         t.seam_folds.insert(id.clone(), fold.clone());
     }
+    // Arrange panels with no explicit 2D board coordinates into compact wrapped rows so
+    // multi-piece coats do not stretch into a single wide horizontal ribbon.
+    const MAX_ROW_WIDTH: f64 = 1.90;
+    const COL_GAP: f64 = 0.08;
+    const ROW_GAP: f64 = 0.10;
+    let (mut cursor_x, mut cursor_y, mut row_height) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for panel in &mut t.panels {
+        if panel.layout_2d.is_some() {
+            continue;
+        }
+        let w = panel.pattern.width.max(0.0);
+        let h = panel.pattern.height.max(0.0);
+        if cursor_x > 0.0 && cursor_x + w > MAX_ROW_WIDTH {
+            cursor_x = 0.0;
+            cursor_y += row_height + ROW_GAP;
+            row_height = 0.0;
+        }
+        panel.layout_2d = Some(DVec2::new(cursor_x, cursor_y));
+        cursor_x += w + COL_GAP;
+        row_height = row_height.max(h);
+    }
     t.compile()?;
     Ok((t, shifts))
 }

@@ -524,33 +524,44 @@ pub(super) fn floating_capsule(
     pane: egui::Rect,
     add: impl FnOnce(&mut egui::Ui),
 ) {
-    egui::Area::new(egui::Id::new(id))
+    let max_width = (pane.width() - 20.0).max(160.0);
+    // Reserve horizontal padding + stroke inside the rounded frame so wrapped rows stay inside `max_width`.
+    let content_max_width = (max_width - 26.0).max(120.0);
+    let mut area = egui::Area::new(egui::Id::new(id))
         .order(egui::Order::Middle)
         .pivot(egui::Align2::CENTER_BOTTOM)
         .fixed_pos(pane.center_bottom() - Vec2::new(0., 18.))
-        .show(ctx, |ui| {
-            ui.set_max_width((pane.width() - 40.).max(200.));
-            let visuals = ui.visuals().clone();
-            let mut prepared = egui::Frame::new()
-                .fill(visuals.window_fill.gamma_multiply(0.95))
-                .stroke(Stroke::new(
-                    1.,
-                    visuals.widgets.noninteractive.bg_stroke.color,
-                ))
-                .corner_radius(12)
-                .inner_margin(egui::Margin::symmetric(12, 6))
-                .shadow(visuals.popup_shadow)
-                .begin(ui);
-            prepared.content_ui.vertical(add);
-            let used = prepared.content_ui.min_rect();
-            let key = egui::Id::new((id, "capsule-rect"));
-            if used.width() > 2. && used.height() > 2. {
-                let drawn = prepared.end(ui).rect;
-                ctx.data_mut(|d| d.insert_temp(key, drawn));
-            } else {
-                ctx.data_mut(|d| d.remove::<egui::Rect>(key));
-            }
+        .default_width(max_width);
+    if pane.width() > 20.0 && pane.height() > 20.0 {
+        area = area.constrain_to(pane.shrink(6.0));
+    }
+    area.show(ctx, |ui| {
+        ui.set_max_width(max_width);
+        let visuals = ui.visuals().clone();
+        let mut prepared = egui::Frame::new()
+            .fill(visuals.window_fill.gamma_multiply(0.95))
+            .stroke(Stroke::new(
+                1.,
+                visuals.widgets.noninteractive.bg_stroke.color,
+            ))
+            .corner_radius(12)
+            .inner_margin(egui::Margin::symmetric(12, 6))
+            .shadow(visuals.popup_shadow)
+            .begin(ui);
+        prepared.content_ui.set_max_width(content_max_width);
+        prepared.content_ui.vertical(|ui| {
+            ui.set_max_width(content_max_width);
+            add(ui);
         });
+        let used = prepared.content_ui.min_rect();
+        let key = egui::Id::new((id, "capsule-rect"));
+        if used.width() > 2. && used.height() > 2. {
+            let drawn = prepared.end(ui).rect;
+            ctx.data_mut(|d| d.insert_temp(key, drawn));
+        } else {
+            ctx.data_mut(|d| d.remove::<egui::Rect>(key));
+        }
+    });
 }
 
 /// `place` moved up clear of the floating capsule `id` when the two would overlap, so
@@ -1101,5 +1112,52 @@ mod tests {
             let shown = ctx.fonts_mut(|f| f.has_glyphs(&egui::FontId::proportional(13.), symbol));
             assert!(shown, "{symbol} has no glyph in the workspace fonts");
         }
+    }
+
+    #[test]
+    fn floating_capsule_clamps_width_inside_pane() {
+        let ctx = egui::Context::default();
+        let pane = egui::Rect::from_min_size(egui::pos2(0., 0.), egui::Vec2::new(420., 500.));
+        let raw = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::Vec2::new(1200., 700.),
+            )),
+            ..Default::default()
+        };
+        for _ in 0..3 {
+            let mut output = ctx.run_ui(raw.clone(), |ui| {
+                super::floating_capsule(ui.ctx(), "garment-capsule", pane, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for label in [
+                            "Grab",
+                            "Pin",
+                            "Tack",
+                            "Delete all pins",
+                            "Remove tacks",
+                            "Fasten buttons",
+                            "Unfasten",
+                            "Radius (px)",
+                            "Strength",
+                        ] {
+                            let _ = ui.button(label);
+                        }
+                    });
+                });
+            });
+            output.textures_delta.clear();
+        }
+        let drawn: egui::Rect = ctx
+            .data(|d| d.get_temp(egui::Id::new(("garment-capsule", "capsule-rect"))))
+            .expect("capsule rect recorded");
+        assert!(
+            drawn.width() <= (pane.width() - 20.0).max(160.0) + 1.0,
+            "capsule width {} exceeded pane clamp",
+            drawn.width()
+        );
+        assert!(
+            drawn.left() >= pane.left() && drawn.right() <= pane.right(),
+            "capsule {drawn:?} overflowed pane {pane:?}"
+        );
     }
 }

@@ -823,7 +823,38 @@ pub fn tools() -> Vec<Tool> {
         ),
     ]
     .into_iter()
-    .chain(crate::agent_base::tools())
+    .chain(crate::agent_base::tools().into_iter().map(|mut t| {
+        if t.name == "camera" {
+            t.description = "Turn the 3D view: a named view, or yaw/pitch in degrees (yaw 0 \
+                 looks at the avatar's front; positive pitch_degrees elevates the camera above \
+                 target_cm looking downward from above, negative looks upward from below), \
+                 distance_cm, target_cm, fov_degrees, orthographic, frame (fit the whole scene, \
+                 recomputing target_cm and distance_cm automatically unless explicitly supplied). \
+                 With screenshot true it returns a picture of the view afterwards (see screenshot \
+                 for when one is worth it).";
+            if let Some(props) = t
+                .input_schema
+                .get_mut("properties")
+                .and_then(Value::as_object_mut)
+            {
+                props.insert(
+                    "pitch_degrees".into(),
+                    json!({
+                        "type": "number",
+                        "description": "Vertical orbit elevation in degrees (-89.9 to 89.9): positive elevates the camera above target_cm looking downward from above (top = +90); negative lowers it looking upward from below (bottom = -90)."
+                    }),
+                );
+                props.insert(
+                    "frame".into(),
+                    json!({
+                        "type": "boolean",
+                        "description": "Fit the whole garment and avatar in view, recomputing target_cm and distance_cm automatically (including with a named view) unless target_cm or distance_cm is explicitly supplied in the same call."
+                    }),
+                );
+            }
+        }
+        t
+    }))
     .collect()
 }
 

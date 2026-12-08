@@ -1,6 +1,6 @@
 //! Document lifecycle. Dialog cancellation never changes the document or saved path.
 use super::*;
-use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
+use rfd::{AsyncFileDialog, AsyncMessageDialog, MessageButtons, MessageDialogResult};
 use std::time::Instant;
 #[path = "avatar_import_ui.rs"]
 mod avatar_import_ui;
@@ -28,7 +28,7 @@ pub(super) struct DocumentUi {
     /// window's recovery snapshot is in use and not left by a crash.
     _recovery_lock: Option<std::fs::File>,
     checked_recovery: bool,
-    closing: bool,
+    allow_immediate_close: bool,
     smoke_fixture: Option<PathBuf>,
     /// The window title last sent. Sending one asks egui for another frame, so it is sent only
     /// when it changes: sent every frame, the window redrew without end even when idle (four
@@ -66,7 +66,7 @@ impl DocumentUi {
             recovery: output.join(format!("recovery-{}.json", std::process::id())),
             _recovery_lock: recovery_lock(output),
             checked_recovery: opened_a_document,
-            closing: false,
+            allow_immediate_close: false,
             title_sent: String::new(),
             smoke_fixture: None,
         }
@@ -235,12 +235,15 @@ impl Atelier {
             Some(Action::Choose) => {
                 if let Some(path) = self.svg_smoke_fixture() {
                     self.document.svg_import.choose(&path);
-                } else if let Some(path) = FileDialog::new()
-                    .set_title(i18n::tr(ui_lang, "Import SVG patterns"))
-                    .add_filter("SVG", &["svg"])
-                    .pick_file()
-                {
-                    self.document.svg_import.choose(&path);
+                } else {
+                    let dialog = AsyncFileDialog::new()
+                        .set_title(i18n::tr(ui_lang, "Import SVG patterns"))
+                        .add_filter("SVG", &["svg"]);
+                    self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                        if let Some(path) = path {
+                            atelier.document.svg_import.choose(&path);
+                        }
+                    });
                 }
             }
             Some(Action::Cancel) => self.document.svg_import = Default::default(),
@@ -285,23 +288,29 @@ impl Atelier {
             .show(ctx, &self.project.template)
         {
             Some(Action::Choose) => {
-                if let Some(path) = FileDialog::new()
+                let dialog = AsyncFileDialog::new()
                     .set_title(i18n::tr(ui_lang, "Import DXF patterns"))
-                    .add_filter("ASCII DXF", &["dxf"])
-                    .pick_file()
-                {
+                    .add_filter("ASCII DXF", &["dxf"]);
+                self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                    let Some(path) = path else {
+                        return;
+                    };
                     // An apparel DXF goes to the importer that keeps its allowances, notches
                     // and grain.
                     let apparel = fashioncraft::garment::dxf_aama::load(&path)
                         .is_ok_and(|text| fashioncraft::garment::dxf_aama::is_apparel(&text));
                     if apparel {
-                        self.document.pattern_import = Default::default();
-                        self.document.dxf_aama.import.begin(&self.project.template);
-                        self.document.dxf_aama.import.choose(&path);
+                        atelier.document.pattern_import = Default::default();
+                        atelier
+                            .document
+                            .dxf_aama
+                            .import
+                            .begin(&atelier.project.template);
+                        atelier.document.dxf_aama.import.choose(&path);
                     } else {
-                        self.document.pattern_import.choose(&path);
+                        atelier.document.pattern_import.choose(&path);
                     }
-                }
+                });
             }
             Some(Action::Cancel) => self.document.pattern_import = Default::default(),
             Some(Action::Confirm) => {
@@ -383,7 +392,7 @@ impl Atelier {
         use avatar_import_ui::Action;
         match self.document.avatar_import.show(ctx, self.prefs.language) {
             Some(Action::Choose) => {
-                if let Some(path) = FileDialog::new()
+                let dialog = AsyncFileDialog::new()
                     .set_title(i18n::tr(self.prefs.language, "Import static avatar"))
                     .add_filter(
                         "Static mesh",
@@ -391,11 +400,12 @@ impl Atelier {
                             "obj", "gltf", "glb", "vrm", "stl", "ply", "dae", "fbx", "abc", "usda",
                             "usd", "usdz",
                         ],
-                    )
-                    .pick_file()
-                {
-                    self.document.avatar_import.choose(&path);
-                }
+                    );
+                self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                    if let Some(path) = path {
+                        atelier.document.avatar_import.choose(&path);
+                    }
+                });
             }
             Some(Action::Cancel) => self.document.avatar_import = Default::default(),
             Some(Action::Confirm) => {
@@ -471,11 +481,13 @@ impl Atelier {
                 self.document.browser.confirming = false;
             }
             Some(Action::Import) => {
-                if let Some(path) = FileDialog::new()
+                let dialog = AsyncFileDialog::new()
                     .set_title(i18n::tr_ui("Import native garment template"))
-                    .add_filter("FashionCraft template JSON", &["json"])
-                    .pick_file()
-                {
+                    .add_filter("FashionCraft template JSON", &["json"]);
+                self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                    let Some(path) = path else {
+                        return;
+                    };
                     use std::io::Read;
                     let result = (|| {
                         let mut bytes = Vec::new();
@@ -491,15 +503,15 @@ impl Atelier {
                     })();
                     match result {
                         Ok(selection) => {
-                            self.document.browser.selection = Some(selection);
-                            self.document.browser.error = None;
+                            atelier.document.browser.selection = Some(selection);
+                            atelier.document.browser.error = None;
                         }
                         Err(error) => {
-                            self.document.browser.selection = None;
-                            self.document.browser.error = Some(error);
+                            atelier.document.browser.selection = None;
+                            atelier.document.browser.error = Some(error);
                         }
                     }
-                }
+                });
             }
             Some(Action::Prepare) => {
                 if let Some(selection) = &self.document.browser.selection {
@@ -514,57 +526,59 @@ impl Atelier {
                     }
                 }
             }
-            Some(Action::SaveAndOpen) | Some(Action::Open) => {
-                if action == Some(Action::SaveAndOpen) && !self.save_document(ctx, false) {
-                    return;
-                }
-                if let Some(selection) = &self.document.browser.selection {
-                    // Revalidate against the current avatar/settings at confirmation.
-                    // Only a complete candidate may replace the document.
-                    match selection
-                        .prepare_with_simulation(&self.project, Some(self.settings.clone()))
-                    {
-                        Ok(prepared) => {
-                            self.pause_document(ctx);
-                            self.remove_recovery();
-                            install_template(
-                                prepared,
-                                &mut self.project,
-                                &mut self.scene,
-                                &mut self.authoring,
-                                &mut self.document,
-                            );
-                            // A paused request still references the previous scene.
-                            // Its eventual response must never overwrite this garment.
-                            self.generation += 1;
-                            self.pending = false;
-                            self.playing = false;
-                            self.authoring.board.snap_mm = self.prefs.snap_mm;
-                            if let Some(poly) = self
-                                .project
-                                .template
-                                .panels
-                                .iter()
-                                .find_map(|p| p.polygon.as_ref())
-                            {
-                                let m = poly.meshing_settings();
-                                self.mesh_mm = m.target_edge_m * 1000.;
-                                self.anisotropy = m.anisotropy;
-                                self.mesh_axis = m.axis_degrees;
-                            }
-                            self.issue.invalidate();
-                            self.metrics = None;
-                            self.simulation_error = None;
-                            self.grab = None;
-                            self.drag_plane = None;
-                            self.status =
-                                "Template opened as a new project · Save As to keep it".into();
-                        }
-                        Err(error) => self.document.browser.error = Some(error),
-                    }
-                }
+            Some(Action::SaveAndOpen) => {
+                self.save_document_then(ctx, false, |atelier, ctx| {
+                    atelier.install_selected_template(ctx);
+                });
+            }
+            Some(Action::Open) => {
+                self.install_selected_template(ctx);
             }
             None => {}
+        }
+    }
+    fn install_selected_template(&mut self, ctx: &egui::Context) {
+        if let Some(selection) = &self.document.browser.selection {
+            // Revalidate against the current avatar/settings at confirmation.
+            // Only a complete candidate may replace the document.
+            match selection.prepare_with_simulation(&self.project, Some(self.settings.clone())) {
+                Ok(prepared) => {
+                    self.pause_document(ctx);
+                    self.remove_recovery();
+                    install_template(
+                        prepared,
+                        &mut self.project,
+                        &mut self.scene,
+                        &mut self.authoring,
+                        &mut self.document,
+                    );
+                    // A paused request still references the previous scene.
+                    // Its eventual response must never overwrite this garment.
+                    self.generation += 1;
+                    self.pending = false;
+                    self.playing = false;
+                    self.authoring.board.snap_mm = self.prefs.snap_mm;
+                    if let Some(poly) = self
+                        .project
+                        .template
+                        .panels
+                        .iter()
+                        .find_map(|p| p.polygon.as_ref())
+                    {
+                        let m = poly.meshing_settings();
+                        self.mesh_mm = m.target_edge_m * 1000.;
+                        self.anisotropy = m.anisotropy;
+                        self.mesh_axis = m.axis_degrees;
+                    }
+                    self.issue.invalidate();
+                    self.metrics = None;
+                    self.simulation_error = None;
+                    self.grab = None;
+                    self.drag_plane = None;
+                    self.status = "Template opened as a new project · Save As to keep it".into();
+                }
+                Err(error) => self.document.browser.error = Some(error),
+            }
         }
     }
     fn has_document_draft(&self) -> bool {
@@ -606,26 +620,7 @@ impl Atelier {
         self.status = format!("Saved a copy at {}", path.display());
         Ok(path.display().to_string())
     }
-    pub(super) fn save_document(&mut self, ctx: &egui::Context, save_as: bool) -> bool {
-        self.pause_document(ctx);
-        let path = if save_as || self.document.path.is_none() {
-            FileDialog::new()
-                .add_filter("FashionCraft project", &["json"])
-                .set_file_name(
-                    self.document
-                        .path
-                        .as_ref()
-                        .and_then(|p| p.file_name())
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("garment.clothcraft.json"),
-                )
-                .save_file()
-        } else {
-            self.document.path.clone()
-        };
-        let Some(path) = path else {
-            return false;
-        };
+    fn write_document_to(&mut self, path: PathBuf) -> bool {
         if !self.commit_placement() {
             return false;
         }
@@ -652,12 +647,64 @@ impl Atelier {
             }
         }
     }
-    pub(super) fn can_replace_document(&mut self, ctx: &egui::Context) -> bool {
+    fn save_document_then(
+        &mut self,
+        ctx: &egui::Context,
+        save_as: bool,
+        on_saved: impl FnOnce(&mut Self, &egui::Context) + 'static,
+    ) -> bool {
         self.pause_document(ctx);
-        if !self.document.dirty && self.authoring.preview.is_none() && !self.has_document_draft() {
-            return true;
+        if !save_as && let Some(path) = self.document.path.clone() {
+            let ok = self.write_document_to(path);
+            if ok {
+                on_saved(self, ctx);
+            }
+            return ok;
         }
-        match MessageDialog::new()
+        let dialog = AsyncFileDialog::new()
+            .add_filter("FashionCraft project", &["json"])
+            .set_file_name(
+                self.document
+                    .path
+                    .as_ref()
+                    .and_then(|p| p.file_name())
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("garment.clothcraft.json"),
+            );
+        self.spawn_save_file(dialog, move |atelier, ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if atelier.write_document_to(path) {
+                on_saved(atelier, ctx);
+            }
+        });
+        true
+    }
+    pub(super) fn save_document(&mut self, ctx: &egui::Context, save_as: bool) -> bool {
+        self.save_document_then(ctx, save_as, |_, _| {})
+    }
+    fn has_unsaved_document(&self) -> bool {
+        self.document.dirty || self.authoring.preview.is_some() || self.has_document_draft()
+    }
+    pub(super) fn clear_unsaved_for_replace(&mut self) {
+        self.document.dirty = false;
+        self.cancel_preview();
+        self.authoring.draft.clear();
+        self.authoring.ends.clear();
+        self.authoring.sewing = Default::default();
+    }
+    pub(super) fn confirm_replace_document(
+        &mut self,
+        ctx: &egui::Context,
+        on_confirmed: impl FnOnce(&mut Self, &egui::Context) + 'static,
+    ) {
+        self.pause_document(ctx);
+        if !self.has_unsaved_document() {
+            on_confirmed(self, ctx);
+            return;
+        }
+        let dialog = AsyncMessageDialog::new()
             .set_title(i18n::tr_ui("Unsaved garment"))
             .set_description(format!(
                 "{}\n{}\n{}",
@@ -665,103 +712,127 @@ impl Atelier {
                 i18n::tr_ui("Unfinished drawing/sewing drafts are not saved."),
                 i18n::tr_ui("Yes: save · No: discard · Cancel: stay here.")
             ))
-            .set_buttons(MessageButtons::YesNoCancel)
-            .show()
-        {
-            MessageDialogResult::Yes => self.save_document(ctx, false),
-            MessageDialogResult::No => true,
-            _ => false,
-        }
+            .set_buttons(MessageButtons::YesNoCancel);
+        self.spawn_message_dialog(dialog, move |atelier, ctx, result| match result {
+            MessageDialogResult::Yes => {
+                atelier.save_document_then(ctx, false, on_confirmed);
+            }
+            MessageDialogResult::No => {
+                on_confirmed(atelier, ctx);
+            }
+            _ => {}
+        });
     }
     pub(super) fn open_document_path(&mut self, path: PathBuf, recovered: bool) {
-        let result = (|| {
-            let mut project = FittingProject::load(&path)?;
-            let mut relinked = false;
-            if !project.avatar_path.is_file() {
-                if self.smoke
-                    && self
-                        .authoring_smoke
-                        .as_ref()
-                        .is_some_and(|smoke| smoke.tests_documents())
-                {
-                    return Err("Appearance fixture avatar is missing; no dialog opened".to_owned());
-                }
-                let Some(avatar) = FileDialog::new()
-                    .set_title(i18n::tr_ui("Locate missing avatar OBJ"))
-                    .add_filter("Avatar mesh", &["obj"])
-                    .pick_file()
-                else {
-                    return Err("Open cancelled: avatar was not located".to_owned());
+        let mut project = match FittingProject::load(&path) {
+            Ok(project) => project,
+            Err(e) => {
+                self.status = format!("Open failed; current document retained: {e}");
+                return;
+            }
+        };
+        if !project.avatar_path.is_file() {
+            if self.smoke
+                && self
+                    .authoring_smoke
+                    .as_ref()
+                    .is_some_and(|smoke| smoke.tests_documents())
+            {
+                self.status =
+                    "Open failed; current document retained: Appearance fixture avatar is missing; no dialog opened"
+                        .into();
+                return;
+            }
+            let dialog = AsyncFileDialog::new()
+                .set_title(i18n::tr_ui("Locate missing avatar OBJ"))
+                .add_filter("Avatar mesh", &["obj"]);
+            self.spawn_pick_file(dialog, move |atelier, _ctx, avatar| {
+                let Some(avatar) = avatar else {
+                    atelier.status =
+                        "Open failed; current document retained: Open cancelled: avatar was not located"
+                            .into();
+                    return;
                 };
                 project.avatar_path = avatar;
-                relinked = true;
-            }
-            let scene = project.compile()?;
-            Ok((project, scene, relinked))
-        })();
-        match result {
-            Ok((project, scene, relinked)) => {
-                self.remove_recovery();
-                self.settings = project.simulation.clone().unwrap_or_else(|| VbdSettings {
-                    dt: self.prefs.dt,
-                    iterations: self.prefs.iterations,
-                    friction: super::environment_ui::DEFAULT_FRICTION,
-                    ..Default::default()
-                });
-                if let Some(poly) = project
-                    .template
-                    .panels
-                    .iter()
-                    .find_map(|p| p.polygon.as_ref())
-                {
-                    let m = poly.meshing_settings();
-                    self.mesh_mm = m.target_edge_m * 1000.;
-                    self.anisotropy = m.anisotropy;
-                    self.mesh_axis = m.axis_degrees;
-                }
-                self.project = project;
-                self.scene = scene;
-                self.document.staged_avatar = None;
-                self.authoring = AuthoringUi::default();
-                self.authoring.board.snap_mm = self.prefs.snap_mm;
-                self.restore_take(self.project.animation_take.clone());
-                self.generation += 1;
-                self.pending = false;
-                self.playing = false;
-                self.metrics = None;
-                self.simulation_error = None;
-                self.grab = None;
-                self.drag_plane = None;
-                if !recovered {
-                    self.remember_recent(&path);
-                }
-                self.document.path = (!recovered).then_some(path);
-                self.document.dirty = recovered || relinked;
-                self.status = if recovered {
-                    "Recovery opened · Save As to keep it"
-                } else {
-                    "Project opened"
-                }
-                .into();
-            }
-            Err(e) => self.status = format!("Open failed; current document retained: {e}"),
-        }
-    }
-    pub(super) fn open_document(&mut self, ctx: &egui::Context, recovery: bool) {
-        if !self.can_replace_document(ctx) {
+                atelier.finish_open_document(project, path, recovered, true);
+            });
             return;
         }
-        let picker = FileDialog::new().add_filter("FashionCraft project", &["json"]);
-        let picker = if recovery {
-            picker
-                .set_directory(&self.output)
-                .set_title(i18n::tr_ui("Open a recovery-*.json snapshot"))
-        } else {
-            picker
+        self.finish_open_document(project, path, recovered, false);
+    }
+    fn finish_open_document(
+        &mut self,
+        project: FittingProject,
+        path: PathBuf,
+        recovered: bool,
+        relinked: bool,
+    ) {
+        let scene = match project.compile() {
+            Ok(scene) => scene,
+            Err(e) => {
+                self.status = format!("Open failed; current document retained: {e}");
+                return;
+            }
         };
-        if let Some(path) = picker.pick_file() {
-            self.open_document_path(path, recovery);
+        self.remove_recovery();
+        self.settings = project.simulation.clone().unwrap_or_else(|| VbdSettings {
+            dt: self.prefs.dt,
+            iterations: self.prefs.iterations,
+            friction: super::environment_ui::DEFAULT_FRICTION,
+            ..Default::default()
+        });
+        if let Some(poly) = project
+            .template
+            .panels
+            .iter()
+            .find_map(|p| p.polygon.as_ref())
+        {
+            let m = poly.meshing_settings();
+            self.mesh_mm = m.target_edge_m * 1000.;
+            self.anisotropy = m.anisotropy;
+            self.mesh_axis = m.axis_degrees;
         }
+        self.project = project;
+        self.scene = scene;
+        self.document.staged_avatar = None;
+        self.authoring = AuthoringUi::default();
+        self.authoring.board.snap_mm = self.prefs.snap_mm;
+        self.restore_take(self.project.animation_take.clone());
+        self.generation += 1;
+        self.pending = false;
+        self.playing = false;
+        self.metrics = None;
+        self.simulation_error = None;
+        self.grab = None;
+        self.drag_plane = None;
+        if !recovered {
+            self.remember_recent(&path);
+        }
+        self.document.path = (!recovered).then_some(path);
+        self.document.dirty = recovered || relinked;
+        self.status = if recovered {
+            "Recovery opened · Save As to keep it"
+        } else {
+            "Project opened"
+        }
+        .into();
+    }
+    pub(super) fn open_document(&mut self, ctx: &egui::Context, recovery: bool) {
+        self.confirm_replace_document(ctx, move |atelier, _ctx| {
+            let picker = AsyncFileDialog::new().add_filter("FashionCraft project", &["json"]);
+            let picker = if recovery {
+                picker
+                    .set_directory(&atelier.output)
+                    .set_title(i18n::tr_ui("Open a recovery-*.json snapshot"))
+            } else {
+                picker
+            };
+            atelier.spawn_pick_file(picker, move |atelier, _ctx, path| {
+                if let Some(path) = path {
+                    atelier.open_document_path(path, recovery);
+                }
+            });
+        });
     }
     /// File › New: an empty project, the avatar and nothing else.
     pub(super) fn new_document(&mut self, ctx: &egui::Context) {
@@ -775,35 +846,34 @@ impl Atelier {
     }
     /// A new project with a single unsewn, unpinned rectangle, for the scripted demos.
     fn new_rectangle_document(&mut self, ctx: &egui::Context) {
-        let ui_lang = self.prefs.language;
-        if !self.can_replace_document(ctx) {
-            return;
-        }
-        let mut p = self.project.clone();
-        let command = fashioncraft::authoring::Command::Primitive {
-            kind: fashioncraft::garment::shapes::Primitive::Rectangle,
-            size: glam::DVec2::new(0.4, 0.6),
-            sweep_degrees: 180.,
-            origin: glam::DVec2::ZERO,
-            meshing: Default::default(),
-            fabric: p.template.fabrics[0].id.clone(),
-            replace: true,
-        };
-        match fashioncraft::authoring::apply(&p.template, command) {
-            Ok(edit) => {
-                p.template = edit.template;
-                p.state = None;
-                p.mesh_signature = None;
-                p.prearrange = false;
-                if !self.load(p) {
-                    return;
+        self.confirm_replace_document(ctx, |atelier, _ctx| {
+            let ui_lang = atelier.prefs.language;
+            let mut p = atelier.project.clone();
+            let command = fashioncraft::authoring::Command::Primitive {
+                kind: fashioncraft::garment::shapes::Primitive::Rectangle,
+                size: glam::DVec2::new(0.4, 0.6),
+                sweep_degrees: 180.,
+                origin: glam::DVec2::ZERO,
+                meshing: Default::default(),
+                fabric: p.template.fabrics[0].id.clone(),
+                replace: true,
+            };
+            match fashioncraft::authoring::apply(&p.template, command) {
+                Ok(edit) => {
+                    p.template = edit.template;
+                    p.state = None;
+                    p.mesh_signature = None;
+                    p.prearrange = false;
+                    if !atelier.load(p) {
+                        return;
+                    }
+                    atelier.begin_new_document();
+                    atelier.document.dirty = true;
+                    atelier.status = i18n::tr(ui_lang, "New project · one unsewn rectangle").into();
                 }
-                self.begin_new_document();
-                self.document.dirty = true;
-                self.status = i18n::tr(ui_lang, "New project · one unsewn rectangle").into();
+                Err(e) => atelier.status = e,
             }
-            Err(e) => self.status = e,
-        }
+        });
     }
     /// After a new document was loaded (File › New, the Home screen): it has no file, no
     /// history and nothing to save yet.
@@ -888,47 +958,53 @@ impl Atelier {
             return;
         }
         if !self.document.checked_recovery {
-            self.document.checked_recovery = true;
-            // Locks left by windows that are gone (a crash, a killed process) mean nothing.
-            remove_stale_locks(&self.output, &self.document.recovery);
-            let stale: Vec<PathBuf> = std::fs::read_dir(&self.output)
-                .ok()
-                .into_iter()
-                .flatten()
-                .filter_map(Result::ok)
-                .map(|e| e.path())
-                .filter(|p| {
-                    p.file_name()
-                        .and_then(|s| s.to_str())
-                        .is_some_and(|s| s.starts_with("recovery-") && s.ends_with(".json"))
-                })
-                // Another open window's snapshot is its live work, not something to recover.
-                .filter(|p| *p != self.document.recovery && !snapshot_in_use(p))
-                .collect();
-            let newest = stale
-                .iter()
-                .max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
-                .cloned();
-            let ui_lang = self.prefs.language;
-            // A demo runs unattended and must not stop at a question.
-            if let Some(path) = newest.filter(|_| self.demo.is_none()) {
-                let open = MessageDialog::new()
-                    .set_title(i18n::tr(ui_lang, "Recovery available"))
-                    .set_description(format!(
-                        "{}\n{}",
-                        i18n::tr(ui_lang, "Open the last recovery snapshot?"),
-                        path.display()
-                    ))
-                    .set_buttons(MessageButtons::YesNo)
-                    .show()
-                    == MessageDialogResult::Yes;
-                // Whatever the answer, these snapshots are not offered again: "No" used to bring
-                // the question back on every start. They are kept in recovery-archive/.
-                for snapshot in stale.iter().filter(|p| !open || **p != path) {
-                    archive_snapshot(&self.output, snapshot);
-                }
-                if open {
-                    self.open_document_path(path, true);
+            if ctx.cumulative_pass_nr() < 2 {
+                ctx.request_repaint();
+            } else {
+                self.document.checked_recovery = true;
+                // Locks left by windows that are gone (a crash, a killed process) mean nothing.
+                remove_stale_locks(&self.output, &self.document.recovery);
+                let stale: Vec<PathBuf> = std::fs::read_dir(&self.output)
+                    .ok()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Result::ok)
+                    .map(|e| e.path())
+                    .filter(|p| {
+                        p.file_name()
+                            .and_then(|s| s.to_str())
+                            .is_some_and(|s| s.starts_with("recovery-") && s.ends_with(".json"))
+                    })
+                    // Another open window's snapshot is its live work, not something to recover.
+                    .filter(|p| *p != self.document.recovery && !snapshot_in_use(p))
+                    .collect();
+                let newest = stale
+                    .iter()
+                    .max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
+                    .cloned();
+                let ui_lang = self.prefs.language;
+                // A demo runs unattended and must not stop at a question.
+                if let Some(path) = newest.filter(|_| self.demo.is_none()) {
+                    let dialog = AsyncMessageDialog::new()
+                        .set_title(i18n::tr(ui_lang, "Recovery available"))
+                        .set_description(format!(
+                            "{}\n{}",
+                            i18n::tr(ui_lang, "Open the last recovery snapshot?"),
+                            path.display()
+                        ))
+                        .set_buttons(MessageButtons::YesNo);
+                    self.spawn_message_dialog(dialog, move |atelier, _ctx, result| {
+                        let open = result == MessageDialogResult::Yes;
+                        // Whatever the answer, these snapshots are not offered again: "No" used to
+                        // bring the question back on every start. They are kept in
+                        // recovery-archive/.
+                        for snapshot in stale.iter().filter(|p| !open || **p != path) {
+                            archive_snapshot(&atelier.output, snapshot);
+                        }
+                        if open {
+                            atelier.open_document_path(path, true);
+                        }
+                    });
                 }
             }
         }
@@ -960,12 +1036,17 @@ impl Atelier {
             }
             _ => {}
         }
-        if ctx.input(|i| i.viewport().close_requested()) && !self.document.closing {
-            if self.can_replace_document(ctx) {
-                self.document.closing = true;
+        if ctx.input(|i| i.viewport().close_requested()) && !self.document.allow_immediate_close {
+            if !self.has_unsaved_document() {
+                self.document.allow_immediate_close = true;
                 self.remove_recovery();
             } else {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                self.confirm_replace_document(ctx, |atelier, ctx| {
+                    atelier.document.allow_immediate_close = true;
+                    atelier.remove_recovery();
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                });
             }
         }
         if self.document.dirty

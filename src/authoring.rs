@@ -955,6 +955,46 @@ impl Edit {
         }
         next
     }
+    /// When `old` and `new` share the same 3D orientation and wrap (differing at most by a
+    /// planar `normalize` origin shift), returns the 2D UV offset taking `old`'s material
+    /// coordinates into `new`'s material coordinate frame (`old_uv + shift` aligns with
+    /// `new_uv`). Transferring draped positions over planar 2D UV avoids cylindrical chord
+    /// distortion when a wrapped panel (`PanelWrap`) is remeshed.
+    fn planar_uv_shift(
+        &self,
+        previous: &CompiledGarment,
+        panel_id: &str,
+        old_vertices: &std::ops::Range<usize>,
+    ) -> Option<DVec2> {
+        if old_vertices.is_empty() {
+            return None;
+        }
+        let panel = self.template.panels.iter().find(|p| p.id == panel_id)?;
+        let wrap = self.template.panel_wraps.get(panel_id);
+        let expected = |i: usize| {
+            let uv = previous.mesh.uv[i];
+            let local = DVec3::new(uv.x, -uv.y, 0.0);
+            let local = wrap.map_or(local, |w| w.bend(local));
+            panel.placement.transform(local)
+        };
+        let first_delta =
+            previous.arrangement_positions[old_vertices.start] - expected(old_vertices.start);
+        if !first_delta.is_finite() {
+            return None;
+        }
+        let consistent = old_vertices.clone().skip(1).all(|i| {
+            let delta = previous.arrangement_positions[i] - expected(i);
+            delta.distance(first_delta) < 1e-6
+        });
+        if !consistent {
+            return None;
+        }
+        let local_delta = panel.placement.rotation().inverse() * first_delta;
+        if local_delta.z.abs() > 1e-6 {
+            return None;
+        }
+        Some(DVec2::new(local_delta.x, -local_delta.y))
+    }
     /// Keep the drape of panels whose compiled rest geometry and arrangement
     /// are unchanged. Match by panel ID and local indices, never global offsets.
     /// New/remeshed/moved panels start from their new arrangement. Solver/contact
@@ -994,12 +1034,32 @@ impl Edit {
             if !draped {
                 continue;
             }
-            let moved = crate::garment::transfer::transfer_positions(
-                &previous.arrangement_positions[a.clone()],
-                &old_triangles,
-                &state.x[a],
-                &self.garment.arrangement_positions[b.clone()],
-            );
+            let moved = if let Some(uv_shift) = self.planar_uv_shift(previous, &new.id, &a) {
+                let old_planar: Vec<DVec3> = previous.mesh.uv[a.clone()]
+                    .iter()
+                    .map(|p| {
+                        let shifted = *p + uv_shift;
+                        DVec3::new(shifted.x, shifted.y, 0.0)
+                    })
+                    .collect();
+                let new_planar: Vec<DVec3> = self.garment.mesh.uv[b.clone()]
+                    .iter()
+                    .map(|p| DVec3::new(p.x, p.y, 0.0))
+                    .collect();
+                crate::garment::transfer::transfer_positions(
+                    &old_planar,
+                    &old_triangles,
+                    &state.x[a],
+                    &new_planar,
+                )
+            } else {
+                crate::garment::transfer::transfer_positions(
+                    &previous.arrangement_positions[a.clone()],
+                    &old_triangles,
+                    &state.x[a],
+                    &self.garment.arrangement_positions[b.clone()],
+                )
+            };
             next.x[b.clone()].copy_from_slice(&moved);
             for i in b {
                 next.v[i] = DVec3::ZERO;

@@ -666,22 +666,24 @@ impl super::Atelier {
                 .dxf_aama
                 .export
                 .file_name(&self.project.template);
-            if let Some(path) = rfd::FileDialog::new()
+            let dialog = rfd::AsyncFileDialog::new()
                 .set_title(i18n::tr(ui_lang, "Export DXF-AAMA / ASTM patterns"))
                 .add_filter("DXF", &["dxf"])
-                .set_file_name(name)
-                .save_file()
-            {
+                .set_file_name(name);
+            self.spawn_save_file(dialog, move |atelier, _ctx, path| {
+                let Some(path) = path else {
+                    return;
+                };
                 let stem = path
                     .file_stem()
                     .map(|s| s.to_string_lossy().to_string())
                     .unwrap_or_default();
                 let rul = path.with_extension("rul");
-                let written = self
+                let written = atelier
                     .document
                     .dxf_aama
                     .export
-                    .write_graded(&self.project.template, &selection, &stem)
+                    .write_graded(&atelier.project.template, &selection, &stem)
                     .and_then(|(bytes, count, rules)| {
                         std::fs::write(&path, bytes)
                             .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -692,9 +694,9 @@ impl super::Atelier {
                         }
                         Ok((count, false))
                     });
-                self.status = match written {
+                atelier.status = match written {
                     Ok((count, graded)) => {
-                        self.document.dxf_aama.export.open = false;
+                        atelier.document.dxf_aama.export.open = false;
                         if graded {
                             format!(
                                 "{count} pieces saved in {}, grade rules in {}",
@@ -707,7 +709,7 @@ impl super::Atelier {
                     }
                     Err(error) => error,
                 };
-            }
+            });
         }
         use Action;
         match self
@@ -717,13 +719,14 @@ impl super::Atelier {
             .show(ctx, &self.project.template, ui_lang)
         {
             Some(Action::Choose) => {
-                if let Some(path) = rfd::FileDialog::new()
+                let dialog = rfd::AsyncFileDialog::new()
                     .set_title(i18n::tr(ui_lang, "Import DXF-AAMA / ASTM patterns"))
-                    .add_filter("DXF", &["dxf"])
-                    .pick_file()
-                {
-                    self.document.dxf_aama.import.choose(&path);
-                }
+                    .add_filter("DXF", &["dxf"]);
+                self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+                    if let Some(path) = path {
+                        atelier.document.dxf_aama.import.choose(&path);
+                    }
+                });
             }
             Some(Action::Cancel) => self.document.dxf_aama.import = Default::default(),
             Some(Action::Confirm) => {

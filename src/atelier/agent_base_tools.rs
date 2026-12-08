@@ -55,6 +55,44 @@ fn number(args: &Value, key: &str) -> Option<f64> {
         .filter(|v| v.is_finite())
 }
 
+fn command_target_panels(command: &Command) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut push = |id: &str| {
+        if !out.iter().any(|existing| existing == id) {
+            out.push(id.to_owned());
+        }
+    };
+    match command {
+        Command::InternalPolygon { panel, .. }
+        | Command::InternalLine { panel, .. }
+        | Command::InternalShape { panel, .. }
+        | Command::RemoveLine { panel, .. }
+        | Command::ConvertToHole { panel, .. }
+        | Command::ConvertToInternalShape { panel, .. }
+        | Command::Place { panel, .. }
+        | Command::Arrange { panel, .. }
+        | Command::Shape { panel, .. }
+        | Command::Dimensions { panel, .. }
+        | Command::Anchor { panel, .. }
+        | Command::MovePoints { panel, .. }
+        | Command::Nudge { panel, .. }
+        | Command::ScalePanel { panel, .. }
+        | Command::SetLength { panel, .. }
+        | Command::OffsetAsLines { panel, .. }
+        | Command::PerpendicularLine { panel, .. }
+        | Command::AddPleats { panel, .. }
+        | Command::Ruffle { panel, .. } => push(panel),
+        Command::PlaceGroup { panels, .. } => {
+            for panel in panels {
+                push(panel);
+            }
+        }
+        Command::ClonePanelAsShape { target, .. } => push(target),
+        _ => {}
+    }
+    out
+}
+
 impl Atelier {
     /// Starts base tool `name`, as `begin_tool` does for the first ones.
     pub(super) fn begin_base_tool(
@@ -372,10 +410,22 @@ impl Atelier {
         let fields = args.get("fields").cloned().unwrap_or(Value::Null);
         let command = agent_edit::parse(op, &fields)?;
         let clear_before = self.blocker().is_none();
+        let before_garment = std::sync::Arc::clone(&self.scene.garment);
+        let before_state = self.scene.state.clone();
+        let sigs_before = self.snapshot_panel_signatures();
+        let mut edited_panels = command_target_panels(&command);
         if !self.edit(command) {
             return Err(format!("{op} was refused: {}", self.status));
         }
-        self.guard_change(clear_before, true)?;
+        for id in self.changed_panels_since(&sigs_before) {
+            if !edited_panels.contains(&id) {
+                edited_panels.push(id);
+            }
+        }
+        if let Err(err) = self.guard_change_for(clear_before, true, &edited_panels) {
+            self.restore_scene_snapshot(before_garment, before_state);
+            return Err(err);
+        }
         Ok(ToolResult::text(format!(
             "{op} applied (undoable). {}",
             self.status
@@ -537,13 +587,15 @@ impl Atelier {
 
     /// Applies a built change through the history, then lays a new piece on the drape.
     fn apply_build(&mut self, build: Build) -> Result<ToolResult, String> {
-        // The drape before the change: a new piece is laid on it, not on whatever the window
-        // falls back to when the piece's default spot is in the way.
+        // The drape before the change: used both to lay a new piece on it and to restore the
+        // exact 3D state if the change is later rolled back.
+        let before_garment = std::sync::Arc::clone(&self.scene.garment);
+        let before_state = self.scene.state.clone();
         let before = build.lay.as_ref().map(|_| {
             (
                 self.project.template.clone(),
-                self.scene.garment.clone(),
-                self.scene.state.clone(),
+                std::sync::Arc::clone(&before_garment),
+                before_state.clone(),
                 build.commands.clone(),
             )
         });
@@ -557,7 +609,8 @@ impl Atelier {
         {
             // Left where new pieces are laid out, it would be dragged through the garment when
             // simulated: take the change back instead.
-            self.undo_edit(false);
+            self.rollback_last_edit();
+            self.restore_scene_snapshot(before_garment, before_state);
             return Err(format!(
                 "The new piece could not start on the garment ({e}), so nothing was changed. \
                  Add details before simulating (right after draft_garment), or reset the drape \
@@ -573,7 +626,7 @@ impl Atelier {
                 touched.push(lay_piece.clone());
             }
         }
-        // Ruffles follow the garment they hang from (see guard_change).
+        // Ruffles follow the garment they hang from (see guard_change_for).
         if clear_before && self.start_problem().is_some() {
             self.relay_hanging_details();
         }
@@ -583,7 +636,8 @@ impl Atelier {
         // A change must not leave cloth starting inside other cloth or the body: the simulation
         // would refuse to run.
         if clear_before && let Some(problem) = self.start_problem() {
-            self.undo_edit(false);
+            self.rollback_last_edit();
+            self.restore_scene_snapshot(before_garment, before_state);
             return Err(format!(
                 "That change would make cloth start inside other cloth or the body ({problem}), \
                  so it was undone. Place the piece clear instead (place_piece on an arrangement \
@@ -846,7 +900,7 @@ impl Atelier {
             return Ok(());
         };
         if undoable {
-            self.undo_edit(false);
+            self.rollback_last_edit();
             return Err(format!(
                 "That change would make cloth start inside other cloth or the body ({problem}), \
                  so it was undone. Place the piece clear instead (place_piece on an arrangement \
@@ -858,15 +912,6 @@ impl Atelier {
              it before anything else: move that piece clear (place_piece, transform_piece) or \
              lay everything out again (command_run simulation.reset)"
         ))
-    }
-
-    /// [`Self::guard_change_for`] with inferred conflicting panels.
-    pub(super) fn guard_change(
-        &mut self,
-        clear_before: bool,
-        undoable: bool,
-    ) -> Result<(), String> {
-        self.guard_change_for(clear_before, undoable, &[])
     }
 
     /// Tools that build on the garment wait while cloth starts inside cloth: clearing that comes
@@ -1352,28 +1397,19 @@ impl Atelier {
         if let Some(view) = args.get("view").and_then(Value::as_str) {
             self.turn_to(ctx, view)?;
         }
-        let c = &mut self.camera;
-        if let Some(v) = number(args, "yaw_degrees") {
-            c.yaw = (v.rem_euclid(360.) as f32).to_radians();
-        }
-        if let Some(v) = number(args, "pitch_degrees") {
-            c.pitch = (v.clamp(-89.9, 89.9) as f32).to_radians();
-        }
-        if let Some(v) = number(args, "distance_cm") {
-            c.distance = ((v / 100.) as f32).clamp(0.15, 30.);
-        }
-        if let Some(t) = triple(args.get("target_cm")) {
-            c.target = glam::Vec3::new(t.x as f32, t.y as f32, t.z as f32);
-        }
-        if let Some(v) = number(args, "fov_degrees") {
-            c.fov_degrees = (v as f32).clamp(10., 120.);
-            self.prefs.camera_fov_degrees = c.fov_degrees;
-        }
-        if let Some(o) = args.get("orthographic").and_then(Value::as_bool) {
-            c.orthographic = o;
-        }
-        if args.get("frame").and_then(Value::as_bool) == Some(true) {
-            self.frame_selection_or_all();
+        let scene_bounds = self.view_bounds().all;
+        let viewport_rect = self
+            .authoring
+            .selection
+            .garment_rect
+            .filter(|r| r.width() >= 64. && r.height() >= 64.)
+            .unwrap_or_else(|| {
+                egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280., 960.))
+            });
+        if let Some(fov) =
+            apply_camera_overrides(&mut self.camera, args, scene_bounds, viewport_rect)
+        {
+            self.prefs.camera_fov_degrees = fov;
         }
         ctx.request_repaint();
         if args.get("screenshot").and_then(Value::as_bool) == Some(true) {
@@ -2094,11 +2130,65 @@ pub(super) fn preflight_reset_project(
     }
 }
 
+/// Apply numeric, projection, and framing parameters from MCP `camera` arguments after any named
+/// `view` preset has been applied. When `frame` is `true`, recomputes `camera.target` and
+/// `camera.distance` immediately from `scene_bounds` (the whole garment and avatar) so a stale
+/// off-centre close-up target from a prior shot is never preserved; explicit `target_cm` or
+/// `distance_cm` in the same call override the framed values. Returns `Some(fov_degrees)` when
+/// `fov_degrees` was updated.
+fn apply_camera_overrides(
+    camera: &mut fashioncraft::render::Camera,
+    args: &Value,
+    scene_bounds: Option<(glam::Vec3, glam::Vec3)>,
+    viewport_rect: egui::Rect,
+) -> Option<f32> {
+    if let Some(v) = number(args, "yaw_degrees") {
+        camera.yaw = (v.rem_euclid(360.) as f32).to_radians();
+    }
+    if let Some(v) = number(args, "pitch_degrees") {
+        camera.pitch = (v.clamp(-89.9, 89.9) as f32).to_radians();
+    }
+    let mut updated_fov = None;
+    if let Some(v) = number(args, "fov_degrees") {
+        camera.fov_degrees = (v as f32).clamp(10., 120.);
+        updated_fov = Some(camera.fov_degrees);
+    }
+    if let Some(o) = args.get("orthographic").and_then(Value::as_bool) {
+        camera.orthographic = o;
+    }
+    let explicit_distance = number(args, "distance_cm");
+    let explicit_target = triple(args.get("target_cm"));
+    if args.get("frame").and_then(Value::as_bool) == Some(true)
+        && let Some((lo, hi)) = scene_bounds
+    {
+        camera.pending_frame = None;
+        camera.frame_in((lo + hi) * 0.5, (hi - lo).length() * 0.5, viewport_rect);
+    }
+    if let Some(v) = explicit_distance {
+        camera.distance = ((v / 100.) as f32).clamp(0.15, 30.);
+        camera.pending_frame = None;
+    }
+    if let Some(t) = explicit_target {
+        camera.target = glam::Vec3::new(t.x as f32, t.y as f32, t.z as f32);
+        camera.pending_frame = None;
+    }
+    updated_fov
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{classify_simulation_problem, preflight_reset_project};
-    use fashioncraft::{fitting::FittingProject, garment::presets::GarmentKind};
-    use glam::{DVec2, DVec3};
+    use super::{
+        apply_camera_overrides, classify_simulation_problem, command_target_panels,
+        preflight_reset_project,
+    };
+    use fashioncraft::{
+        authoring::Command,
+        fitting::FittingProject,
+        garment::presets::GarmentKind,
+        render::{Camera, PresetView},
+    };
+    use glam::{DVec2, DVec3, Vec3};
+    use serde_json::json;
     use std::path::PathBuf;
 
     #[test]
@@ -2173,5 +2263,85 @@ mod tests {
             "unexpected preflight error message: {err}"
         );
         assert_eq!(serde_json::to_value(&bad_proj).unwrap(), before_json);
+    }
+
+    #[test]
+    fn camera_frame_recomputes_target_and_distance_and_honors_explicit_overrides() {
+        let mut camera = Camera::new(0.2, 0.1, 0.45, Vec3::new(-0.14, 1.05, 0.13));
+        camera.pending_frame = Some((Vec3::new(9.0, 9.0, 9.0), 0.1));
+        let bounds = Some((Vec3::new(-0.35, 0.0, -0.20), Vec3::new(0.35, 1.72, 0.20)));
+        let rect = eframe::egui::Rect::from_min_size(
+            eframe::egui::Pos2::ZERO,
+            eframe::egui::vec2(1280., 960.),
+        );
+
+        camera.apply_preset(PresetView::Back);
+        apply_camera_overrides(
+            &mut camera,
+            &json!({"view": "back", "frame": true}),
+            bounds,
+            rect,
+        );
+        assert!(camera.pending_frame.is_none());
+        let expected_center = Vec3::new(0.0, 0.86, 0.0);
+        assert!(
+            camera.target.distance(expected_center) < 1e-5,
+            "frame: true must replace stale close-up target with scene center: {:?}",
+            camera.target
+        );
+        assert!(
+            camera.distance > 1.5,
+            "frame: true must recompute full-scene distance: {}",
+            camera.distance
+        );
+
+        // Explicit target_cm in the same call overrides the framed target.
+        apply_camera_overrides(
+            &mut camera,
+            &json!({"view": "back", "frame": true, "target_cm": [12.0, 95.0, -5.0]}),
+            bounds,
+            rect,
+        );
+        assert!(camera.target.distance(Vec3::new(0.12, 0.95, -0.05)) < 1e-5);
+        assert!(camera.distance > 1.5);
+
+        // Explicit distance_cm overrides the framed distance while still updating target.
+        apply_camera_overrides(
+            &mut camera,
+            &json!({"frame": true, "distance_cm": 140.0}),
+            bounds,
+            rect,
+        );
+        assert!(camera.target.distance(expected_center) < 1e-5);
+        assert!((camera.distance - 1.40).abs() < 1e-5);
+
+        // Verify MCP `camera` tool schema documents the verified pitch_degrees sign and frame behavior.
+        let camera_tool = fashioncraft::agent::tools()
+            .into_iter()
+            .find(|t| t.name == "camera")
+            .expect("camera tool listed");
+        let pitch_desc = camera_tool.input_schema["properties"]["pitch_degrees"]["description"]
+            .as_str()
+            .expect("pitch_degrees description");
+        assert!(pitch_desc.contains("downward from above"));
+        assert!(pitch_desc.contains("upward from below"));
+        let frame_desc = camera_tool.input_schema["properties"]["frame"]["description"]
+            .as_str()
+            .expect("frame description");
+        assert!(frame_desc.contains("target_cm"));
+    }
+
+    #[test]
+    fn command_target_panels_extracts_internal_polygon_panel() {
+        let cmd = Command::InternalPolygon {
+            panel: "bodice-front-right".into(),
+            points: vec![
+                DVec2::new(0.1, 0.1),
+                DVec2::new(0.2, 0.1),
+                DVec2::new(0.15, 0.2),
+            ],
+            tangents: vec![],
+        };
+        assert_eq!(command_target_panels(&cmd), vec!["bodice-front-right"]);
     }
 }

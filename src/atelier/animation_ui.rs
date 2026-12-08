@@ -362,14 +362,20 @@ impl Atelier {
     /// Import a BVH motion onto the avatar: its keys replace the animation's pose keys; its
     /// markers and wind and gravity keys stay.
     pub(super) fn import_bvh(&mut self) -> Result<(), String> {
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("BVH", &["bvh"])
-            .pick_file()
-        else {
-            return Ok(());
-        };
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let dialog = rfd::AsyncFileDialog::new().add_filter("BVH", &["bvh"]);
+        self.spawn_pick_file(dialog, |atelier, _ctx, path| {
+            let Some(path) = path else {
+                return;
+            };
+            if let Err(e) = atelier.load_bvh_from(&path) {
+                atelier.status = e;
+            }
+        });
+        Ok(())
+    }
+
+    fn load_bvh_from(&mut self, path: &std::path::Path) -> Result<(), String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let bvh = fashioncraft::bvh_import::parse(&text)?;
         let avatar = self.animated_avatar()?;
         let rest = SurfaceMesh::load_obj(&self.project.avatar_path)?;

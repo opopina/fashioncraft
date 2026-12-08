@@ -506,3 +506,423 @@ fn internal_polygon_creates_closed_shape_validates_and_undoes() {
         serde_json::to_vec(&tri_edit.template).unwrap()
     );
 }
+
+#[test]
+fn internal_polygon_on_wrapped_draped_panel_keeps_drape_and_seams() {
+    use fashioncraft::garment::{
+        seam::{BoundaryRef, Side},
+        template::PanelWrap,
+        transfer::transfer_positions,
+    };
+    use glam::DVec3;
+
+    // Build a two-panel garment where `front` uses a tight cylindrical `PanelWrap` so 3D
+    // arrangement triangles have noticeable chord sagitta relative to the wrapped cylinder.
+    let mut t = authoring::apply(
+        &presets::basic(GarmentKind::Tshirt, 0),
+        Command::Primitive {
+            kind: Primitive::Rectangle,
+            size: DVec2::new(0.50, 0.60),
+            sweep_degrees: 180.,
+            origin: DVec2::ZERO,
+            meshing: MeshingSettings {
+                target_edge_m: 0.06,
+                ..Default::default()
+            },
+            fabric: "woven-reference".into(),
+            replace: true,
+        },
+    )
+    .unwrap()
+    .template;
+    let front_id = t.panels[0].id.clone();
+    t = authoring::apply(
+        &t,
+        Command::Primitive {
+            kind: Primitive::Rectangle,
+            size: DVec2::new(0.25, 0.60),
+            sweep_degrees: 180.,
+            origin: DVec2::new(0.70, 0.0),
+            meshing: MeshingSettings {
+                target_edge_m: 0.06,
+                ..Default::default()
+            },
+            fabric: "woven-reference".into(),
+            replace: false,
+        },
+    )
+    .unwrap()
+    .template;
+    let side_id = t.panels[1].id.clone();
+    for p in &mut t.panels {
+        p.pins.clear();
+        p.pin_points.clear();
+    }
+    t.panel_wraps.insert(
+        front_id.clone(),
+        PanelWrap {
+            axis_x_m: 0.25,
+            radius_m: 0.14,
+            max_angle_degrees: 120.0,
+            half_width_m: None,
+            taper_per_m: None,
+        },
+    );
+    t = authoring::apply(
+        &t,
+        Command::Sew {
+            a: BoundaryRef {
+                panel: front_id.clone(),
+                edge: Some("edge_2".into()),
+                side: Side::Right,
+                range: [0.0, 1.0],
+                reversed: false,
+            },
+            b: BoundaryRef {
+                panel: side_id.clone(),
+                edge: Some("edge_4".into()),
+                side: Side::Left,
+                range: [0.0, 1.0],
+                reversed: false,
+            },
+            reverse: true,
+            ease: false,
+        },
+    )
+    .unwrap()
+    .template;
+
+    let before = t.compile().unwrap();
+    let front_before = before
+        .panels
+        .iter()
+        .find(|p| p.id == front_id)
+        .unwrap()
+        .clone();
+    let side_before = before
+        .panels
+        .iter()
+        .find(|p| p.id == side_id)
+        .unwrap()
+        .clone();
+
+    // Smooth curved drape for `front` (shifted downward and outward with gentle vertical ripple),
+    // with `side` meeting `front`'s right seam edge cleanly.
+    let drape_front = |uv: DVec2| -> DVec3 {
+        let r = 0.17 + 0.012 * (std::f64::consts::PI * uv.y / 0.60).sin();
+        let theta = (uv.x - 0.25) / 0.17;
+        DVec3::new(
+            0.25 + r * theta.sin(),
+            -uv.y - 0.03,
+            -r * (1.0 - theta.cos()),
+        )
+    };
+    let mut draped = before.initial_state.clone();
+    for i in front_before.vertices.clone() {
+        draped.x[i] = drape_front(before.mesh.uv[i]);
+    }
+    for i in side_before.vertices.clone() {
+        let uv = before.mesh.uv[i];
+        let anchor = drape_front(DVec2::new(0.50, uv.y));
+        draped.x[i] = anchor + DVec3::new(0.0, 0.0, -uv.x);
+    }
+    let seam_gap_before = before.seams[0].max_gap(&draped.x);
+    assert!(
+        seam_gap_before < 5e-4,
+        "initial draped seam should be closed (within chord sagitta): {seam_gap_before}"
+    );
+
+    // Add a closed internal polygon cutting across multiple wrapped triangles.
+    let edit = authoring::apply(
+        &t,
+        Command::InternalPolygon {
+            panel: front_id.clone(),
+            points: vec![
+                DVec2::new(0.14, 0.18),
+                DVec2::new(0.36, 0.18),
+                DVec2::new(0.32, 0.42),
+                DVec2::new(0.18, 0.42),
+            ],
+            tangents: vec![],
+        },
+    )
+    .unwrap();
+    let kept = edit.state_keeping_drape(&before, &draped);
+    let front_after = edit
+        .garment
+        .panels
+        .iter()
+        .find(|p| p.id == front_id)
+        .unwrap();
+    assert!(
+        front_after.vertices.len() > front_before.vertices.len(),
+        "InternalPolygon must insert interior mesh vertices"
+    );
+
+    // Compare planar 2D UV transfer against the legacy curved-3D chord transfer.
+    let old_tris: Vec<[usize; 3]> = before.mesh.triangles[front_before.triangles.clone()]
+        .iter()
+        .map(|tri| tri.vertices.map(|v| v - front_before.vertices.start))
+        .collect();
+    let naive_3d = transfer_positions(
+        &before.arrangement_positions[front_before.vertices.clone()],
+        &old_tris,
+        &draped.x[front_before.vertices.clone()],
+        &edit.garment.arrangement_positions[front_after.vertices.clone()],
+    );
+    let exact_on_drape = |uv: DVec2| -> DVec3 {
+        before
+            .material_point(&front_id, uv)
+            .unwrap()
+            .into_iter()
+            .map(|(old_v, w)| draped.x[old_v] * w)
+            .sum()
+    };
+    let worst_surface_error = front_after
+        .vertices
+        .clone()
+        .map(|v| kept.x[v].distance(exact_on_drape(edit.garment.mesh.uv[v])))
+        .fold(0.0_f64, f64::max);
+    let worst_naive_surface_error = front_after
+        .vertices
+        .clone()
+        .zip(&naive_3d)
+        .map(|(v, p)| p.distance(exact_on_drape(edit.garment.mesh.uv[v])))
+        .fold(0.0_f64, f64::max);
+    assert!(
+        worst_surface_error < 1e-9,
+        "planar 2D UV transfer must lie exactly on the draped mesh: {worst_surface_error:.6} m"
+    );
+    assert!(
+        worst_naive_surface_error > 1e-4,
+        "curved 3D chord transfer should exhibit measurable chord error on wrapped panel: {worst_naive_surface_error:.6} m"
+    );
+    let worst_analytic = front_after
+        .vertices
+        .clone()
+        .map(|v| kept.x[v].distance(drape_front(edit.garment.mesh.uv[v])))
+        .fold(0.0_f64, f64::max);
+    assert!(
+        worst_analytic < 8e-3,
+        "planar 2D UV transfer must stay close to draped surface: worst_analytic={worst_analytic:.4} m"
+    );
+    let seam_gap_after = edit.garment.seams[0].max_gap(&kept.x);
+    assert!(
+        seam_gap_after < 5e-4,
+        "remeshing wrapped panel with InternalPolygon must keep seam closed: {seam_gap_after}"
+    );
+    let flat = edit.state_after(&before, &draped);
+    assert!(
+        edit.garment.seams[0].max_gap(&flat.x) > 1e-2,
+        "flat fallback would open the seam significantly"
+    );
+}
+
+#[test]
+fn trench_bodice_front_right_internal_polygon_retains_drape() {
+    use fashioncraft::{
+        avatar::SurfaceMesh,
+        garment::arrangement::load_sidecar,
+        garment_spec::{self, Body, GarmentSpec},
+    };
+    use glam::DVec3;
+    use serde_json::json;
+    use std::{collections::BTreeMap, path::PathBuf};
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/makehuman/mannequin.obj");
+    let surface = SurfaceMesh::load_obj(&path).unwrap();
+    let joints: BTreeMap<String, DVec3> = load_sidecar(&path)
+        .unwrap()
+        .unwrap()
+        .landmarks
+        .into_iter()
+        .map(|l| (l.id, l.position_m))
+        .collect();
+    let body = Body::measure(&surface, &joints).unwrap();
+    let spec: GarmentSpec = serde_json::from_value(json!({"kind": "trench"})).unwrap();
+    let trench = garment_spec::compile(&spec, &body, Some(&surface.vertices)).unwrap();
+    assert!(
+        trench
+            .template
+            .panel_wraps
+            .contains_key("bodice-front-right"),
+        "trench bodice-front-right must use a cylindrical PanelWrap"
+    );
+
+    let before = trench.template.compile().unwrap();
+    let panel_before = before
+        .panels
+        .iter()
+        .find(|p| p.id == "bodice-front-right")
+        .unwrap()
+        .clone();
+
+    // Smooth curved drape across the whole trench (radially displaced from initial wrap).
+    let mut draped = before.initial_state.clone();
+    for (x, rest) in draped.x.iter_mut().zip(&before.arrangement_positions) {
+        let radial = DVec3::new(rest.x, 0.0, rest.z).normalize_or_zero();
+        *x = *rest + radial * (0.018 + 0.006 * (rest.y * 5.0).sin()) - DVec3::Y * 0.025;
+    }
+
+    // Pick the best-conditioned compiled CDT triangle inside `bodice-front-right` and shrink it
+    // around its centroid so the polygon stays strictly inside open fabric away from all outlines
+    // and existing internal lines.
+    let best_tri = before.mesh.triangles[panel_before.triangles.clone()]
+        .iter()
+        .max_by(|a, b| {
+            let inradius = |t: &fashioncraft::model::Triangle| {
+                let [p0, p1, p2] = t.vertices.map(|v| before.mesh.uv[v]);
+                let perim = p0.distance(p1) + p1.distance(p2) + p2.distance(p0);
+                if perim <= 1e-12 {
+                    0.0
+                } else {
+                    2.0 * t.area / perim
+                }
+            };
+            inradius(a).total_cmp(&inradius(b))
+        })
+        .unwrap();
+    let [u0, u1, u2] = best_tri.vertices.map(|v| before.mesh.uv[v]);
+    let centroid = (u0 + u1 + u2) / 3.0;
+    let poly_pts = vec![
+        centroid + (u0 - centroid) * 0.4,
+        centroid + (u1 - centroid) * 0.4,
+        centroid + (u2 - centroid) * 0.4,
+    ];
+
+    let edit = authoring::apply(
+        &trench.template,
+        Command::InternalPolygon {
+            panel: "bodice-front-right".into(),
+            points: poly_pts,
+            tangents: vec![],
+        },
+    )
+    .unwrap();
+    let kept = edit.state_keeping_drape(&before, &draped);
+    let panel_after = edit
+        .garment
+        .panels
+        .iter()
+        .find(|p| p.id == "bodice-front-right")
+        .unwrap();
+    assert!(panel_after.vertices.len() > panel_before.vertices.len());
+
+    // Untouched panels must remain bit-identical, and `bodice-front-right` must stay on the
+    // draped surface rather than collapsing toward its flat arrangement.
+    for old_p in &before.panels {
+        if old_p.id == "bodice-front-right" {
+            continue;
+        }
+        let new_p = edit
+            .garment
+            .panels
+            .iter()
+            .find(|p| p.id == old_p.id)
+            .unwrap();
+        assert_eq!(
+            kept.x[new_p.vertices.clone()],
+            draped.x[old_p.vertices.clone()]
+        );
+    }
+    assert_eq!(before.seams.len(), edit.garment.seams.len());
+    let max_seam_drift = before
+        .seams
+        .iter()
+        .zip(&edit.garment.seams)
+        .map(|(old_s, new_s)| (new_s.max_gap(&kept.x) - old_s.max_gap(&draped.x)).abs())
+        .fold(0.0_f64, f64::max);
+    assert!(
+        max_seam_drift < 2e-3,
+        "trench seams must not open after InternalPolygon on bodice-front-right: drift={max_seam_drift:.4} m"
+    );
+}
+
+#[test]
+fn rejected_edit_rollback_preserves_exact_pre_edit_draped_state() {
+    use fashioncraft::garment::template::PanelWrap;
+    use glam::DVec3;
+
+    let mut t = square(0.6);
+    let panel_id = t.panels[0].id.clone();
+    t.panels[0].pins.clear();
+    t.panels[0].pin_points.clear();
+    t.panel_wraps.insert(
+        panel_id.clone(),
+        PanelWrap {
+            axis_x_m: 0.30,
+            radius_m: 0.16,
+            max_angle_degrees: 110.0,
+            half_width_m: None,
+            taper_per_m: None,
+        },
+    );
+    let before_garment = std::sync::Arc::new(t.compile().unwrap());
+    let mut before_state = before_garment.initial_state.clone();
+    for (k, x) in before_state.x.iter_mut().enumerate() {
+        *x += DVec3::new(0.015, -0.04, 0.025 + 0.005 * (k as f64 * 0.3).sin());
+    }
+    before_state.time = 1.25;
+
+    // Record pre-edit template and snapshot `(before_garment, before_state)` before attempting an edit.
+    let mut history = authoring::History::default();
+    let snapshot = (std::sync::Arc::clone(&before_garment), before_state.clone());
+    history.record(t.clone());
+
+    let attempted = authoring::apply(
+        &t,
+        Command::InternalPolygon {
+            panel: panel_id.clone(),
+            points: vec![
+                DVec2::new(0.18, 0.18),
+                DVec2::new(0.42, 0.18),
+                DVec2::new(0.30, 0.42),
+            ],
+            tangents: vec![],
+        },
+    )
+    .unwrap();
+
+    // Simulate an OGC-rejected attempt whose transient installed state fell back to `flat`.
+    let flattened_after_attempt = attempted.state_after(&before_garment, &before_state);
+    let undone = history.restore(&attempted.template, false).unwrap();
+
+    // Naive undo without snapshot restoration re-transfers from the flattened state and leaves
+    // the panel permanently flat instead of draped.
+    let naive_undone_state =
+        undone.state_keeping_drape(&attempted.garment, &flattened_after_attempt);
+    assert_ne!(
+        naive_undone_state.x, before_state.x,
+        "naive undo from a flattened fallback loses the pre-edit drape"
+    );
+
+    // Restoring the pre-edit `(garment, state)` snapshot after undoing the template leaves the
+    // scene bit-identical to before the rejected attempt, so a subsequent retry keeps the drape.
+    let (restored_garment, restored_state) = snapshot;
+    assert_eq!(
+        serde_json::to_vec(&undone.template).unwrap(),
+        serde_json::to_vec(&t).unwrap()
+    );
+    assert_eq!(restored_state.x, before_state.x);
+    assert_eq!(restored_state.v, before_state.v);
+    assert_eq!(restored_state.time, before_state.time);
+
+    let retry = authoring::apply(
+        &undone.template,
+        Command::InternalPolygon {
+            panel: panel_id,
+            points: vec![
+                DVec2::new(0.20, 0.20),
+                DVec2::new(0.40, 0.20),
+                DVec2::new(0.30, 0.40),
+            ],
+            tangents: vec![],
+        },
+    )
+    .unwrap();
+    let retry_state = retry.state_keeping_drape(&restored_garment, &restored_state);
+    assert_ne!(
+        retry_state.x, retry.garment.initial_state.x,
+        "retrying after snapshot rollback must transfer from the intact pre-edit drape"
+    );
+}

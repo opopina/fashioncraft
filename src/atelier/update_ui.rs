@@ -154,9 +154,6 @@ impl Atelier {
                 }
                 if self.update.manual || (result.update_available && !skipped) {
                     self.update.open = true;
-                } else if let Some(error) = &result.error {
-                    // An automatic check fails silently; the terminal keeps a trace.
-                    eprintln!("FashionCraft: the update check did not answer: {error}");
                 }
                 self.update.result = Some(*result);
             }

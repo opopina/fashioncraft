@@ -207,50 +207,46 @@ impl Problem<'_> {
                 }
             }
         }
-        let assembled: Vec<_> = ids
-            .par_iter()
-            .enumerate()
-            .map(|(local, &v)| {
-                let jet = self.solver.local(
-                    v,
-                    std::array::from_fn(|k| Jet::<3>::variable(self.x[v][k], k)),
-                    self.x,
-                    self.contacts,
-                    self.settings,
-                    self.grab,
-                );
-                let (target, inertia) = self.solver.inertia_target(self.settings, self.state, v);
-                let g = DVec3::from_array(jet.g) + (self.x[v] - target) * inertia;
-                // Keep material/contact local curvature, but assemble the complete
-                // sewing matrix separately, including every off-diagonal coupling.
-                let sewing_diagonal: f64 = self.solver.vertex_stitches[v]
-                    .iter()
-                    .map(|&i| {
-                        let s = &self.solver.stitches[i];
-                        let w = s.terms.iter().find(|&&(j, _)| j == v).unwrap().1;
-                        s.stiffness * w * w
-                    })
-                    .sum();
-                let mut h = DMat3::from_cols_array(&std::array::from_fn::<_, 9, _>(|i| {
-                    jet.h[i % 3][i / 3]
-                })) + DMat3::IDENTITY * (inertia - sewing_diagonal)
+        let assembled: Vec<_> = platform::par_enumerate_map_slice(ids, |(local, &v)| {
+            let jet = self.solver.local(
+                v,
+                std::array::from_fn(|k| Jet::<3>::variable(self.x[v][k], k)),
+                self.x,
+                self.contacts,
+                self.settings,
+                self.grab,
+            );
+            let (target, inertia) = self.solver.inertia_target(self.settings, self.state, v);
+            let g = DVec3::from_array(jet.g) + (self.x[v] - target) * inertia;
+            // Keep material/contact local curvature, but assemble the complete
+            // sewing matrix separately, including every off-diagonal coupling.
+            let sewing_diagonal: f64 = self.solver.vertex_stitches[v]
+                .iter()
+                .map(|&i| {
+                    let s = &self.solver.stitches[i];
+                    let w = s.terms.iter().find(|&&(j, _)| j == v).unwrap().1;
+                    s.stiffness * w * w
+                })
+                .sum();
+            let mut h =
+                DMat3::from_cols_array(&std::array::from_fn::<_, 9, _>(|i| jet.h[i % 3][i / 3]))
+                    + DMat3::IDENTITY * (inertia - sewing_diagonal)
                     - membrane_diagonal[local];
-                let a = h.to_cols_array_2d();
-                let lower = (0..3)
-                    .map(|i| {
-                        a[i][i]
-                            - (0..3)
-                                .filter(|&j| j != i)
-                                .map(|j| a[i][j].abs())
-                                .sum::<f64>()
-                    })
-                    .fold(f64::INFINITY, f64::min);
-                if lower < inertia * 1e-6 {
-                    h += DMat3::IDENTITY * (inertia * 1e-6 - lower);
-                }
-                (h, g)
-            })
-            .collect();
+            let a = h.to_cols_array_2d();
+            let lower = (0..3)
+                .map(|i| {
+                    a[i][i]
+                        - (0..3)
+                            .filter(|&j| j != i)
+                            .map(|j| a[i][j].abs())
+                            .sum::<f64>()
+                })
+                .fold(f64::INFINITY, f64::min);
+            if lower < inertia * 1e-6 {
+                h += DMat3::IDENTITY * (inertia * 1e-6 - lower);
+            }
+            (h, g)
+        });
         if assembled
             .iter()
             .any(|(h, g)| !h.is_finite() || !g.is_finite())
@@ -515,10 +511,9 @@ impl VbdSolver {
                     grab,
                     state,
                 };
-                let updates: Vec<_> = group
-                    .par_iter()
-                    .map(|&i| (i, problem.step(&self.seam_components[i])))
-                    .collect();
+                let updates: Vec<_> = platform::par_map_slice(group, |&i| {
+                    (i, problem.step(&self.seam_components[i]))
+                });
                 for (i, (positions, limited, improvement)) in updates {
                     metrics.attempts += 1;
                     metrics.bound_limited += usize::from(limited);

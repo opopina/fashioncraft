@@ -335,10 +335,7 @@ pub fn author() -> String {
 
 /// The date and time now, UTC, as the Style System Text writes them: `dd-mm-yyyy`, `hh:mm`.
 pub fn now_utc() -> (String, String) {
-    let seconds = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
+    let seconds = crate::platform::unix_timestamp_secs();
     let (days, rest) = (seconds.div_euclid(86_400), seconds.rem_euclid(86_400));
     // Civil date from a day count (Howard Hinnant's days_from_civil, inverted).
     let z = days + 719_468;

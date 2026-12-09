@@ -9,6 +9,7 @@ pub mod dense_contact;
 pub mod discrete_contact;
 mod dual;
 mod primal;
+use crate::platform::Instant;
 use crate::{
     avatar::SurfaceMesh,
     garment::CompiledGarment,
@@ -21,7 +22,7 @@ use constraints::{Constraint, Kind};
 use dual::Dual;
 use glam::{DMat3, DVec3};
 use serde::{Deserialize, Serialize};
-use std::{sync::Arc, time::Instant};
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, clap::ValueEnum)]
 pub enum Algorithm {

@@ -248,7 +248,7 @@ impl Piece {
 }
 
 /// Something in a file that was not imported, with where it is and why.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Issue {
     /// The piece (block) it belongs to; empty for the drawing itself.
     pub piece: String,

@@ -145,6 +145,11 @@ pub fn run(
     work: &Path,
     limit: Duration,
 ) -> Result<ScriptRun, String> {
+    if cfg!(target_arch = "wasm32") {
+        return Err(
+            "Running a Python script requires a native host and is unavailable on wasm32".into(),
+        );
+    }
     let script = script
         .canonicalize()
         .map_err(|e| format!("{}: {e}", script.display()))?;

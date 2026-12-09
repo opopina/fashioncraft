@@ -372,12 +372,19 @@ impl Atelier {
                     }
                 }
             }
+            let edge_name = |edge: Option<&str>| {
+                edge.map_or_else(
+                    || i18n::tr(ui_lang, "boundary").to_owned(),
+                    |e| i18n::boundary_display_name(ui_lang, e),
+                )
+            };
             let row = row.on_hover_text(format!(
-                "{} / {} ↔ {} / {} · {}:{}",
+                "{} · {} / {} ↔ {} / {} · {}:{}",
+                i18n::seam_display_name(ui_lang, &seam.id),
                 piece(&seam.a.panel),
-                seam.a.edge.as_deref().unwrap_or(i18n::tr_ui("boundary")),
+                edge_name(seam.a.edge.as_deref()),
                 piece(&seam.b.panel),
-                seam.b.edge.as_deref().unwrap_or(i18n::tr_ui("boundary")),
+                edge_name(seam.b.edge.as_deref()),
                 1 + seam.a_tail.len(),
                 1 + seam.b_tail.len()
             ));
@@ -401,22 +408,30 @@ impl Atelier {
             return;
         };
         let piece = |panel: &str| {
-            self.project
+            let raw = self
+                .project
                 .template
                 .panels
                 .iter()
                 .find(|p| p.id == panel)
-                .map_or(panel.to_owned(), |p| p.name.clone())
+                .map_or(panel, |p| p.name.as_str());
+            i18n::piece_display_name(ui_lang, raw)
+        };
+        let edge_name = |edge: Option<&str>| {
+            edge.map_or_else(
+                || i18n::tr(ui_lang, "boundary").to_owned(),
+                |e| i18n::boundary_display_name(ui_lang, e),
+            )
         };
         let side_a = format!(
             "{} · {}",
             piece(&seam.a.panel),
-            seam.a.edge.as_deref().unwrap_or(i18n::tr_ui("boundary"))
+            edge_name(seam.a.edge.as_deref())
         );
         let side_b = format!(
             "{} · {}",
             piece(&seam.b.panel),
-            seam.b.edge.as_deref().unwrap_or(i18n::tr_ui("boundary"))
+            edge_name(seam.b.edge.as_deref())
         );
         let accent = super::workspace::accent(ui.visuals());
         ui.add_space(6.);
@@ -429,12 +444,15 @@ impl Atelier {
                 .position(|s| s.id == id)
                 .unwrap_or(0);
             seam_chip(ui, number, &self.project.template.seams, 15.);
-            ui.label(
-                egui::RichText::new(i18n::tr(ui_lang, "Seam"))
-                    .strong()
-                    .color(accent),
-            );
-            ui.label(egui::RichText::new(id).weak());
+            let seam_word = i18n::tr(ui_lang, "Seam");
+            let display_id = i18n::seam_display_name(ui_lang, id);
+            let detail = display_id
+                .strip_prefix(seam_word)
+                .map(str::trim_start)
+                .filter(|rest| !rest.is_empty())
+                .unwrap_or(display_id.as_str());
+            ui.label(egui::RichText::new(seam_word).strong().color(accent));
+            ui.label(egui::RichText::new(detail).weak());
         });
         let label = |ui: &mut egui::Ui, text: &'static str| {
             ui.label(egui::RichText::new(i18n::tr(ui_lang, text)).weak());
@@ -590,16 +608,16 @@ struct SeamColumns {
 impl SeamColumns {
     /// Below this width the Joins column gives its room to the names (it stays in the row's
     /// tooltip).
-    const JOINS_FROM: f32 = 330.;
+    const JOINS_FROM: f32 = 360.;
 
     fn new(width: f32) -> Self {
         let actions = width - 74.;
-        let kind = actions - 46.;
+        let kind = actions - 38.;
         let name = 26.;
         let joins = if width < Self::JOINS_FROM {
             kind
         } else {
-            name + (kind - name) * 0.48
+            name + (kind - name) * 0.56
         };
         Self {
             dot: 11.,

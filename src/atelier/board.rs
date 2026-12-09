@@ -283,6 +283,8 @@ pub(super) struct Board {
     pub guides_ui: super::board_guides::GuidesUi,
     /// The avatar's bust, waist and hip heights, measured once per avatar.
     pub body_levels: BodyLevels,
+    /// Per-panel Schmitt-trigger zoom latch for 2D seam chips and length badges (`195 / 310 px`).
+    pub badge_zoom_latch: std::collections::HashMap<String, bool>,
 }
 
 /// The avatar's bust, waist and hip heights (metres) the board names over the silhouette,
@@ -319,6 +321,7 @@ impl Default for Board {
             media: Default::default(),
             guides_ui: Default::default(),
             body_levels: Default::default(),
+            badge_zoom_latch: Default::default(),
         }
     }
 }
@@ -576,6 +579,7 @@ impl Board {
         self.center = center;
         self.scale = scale;
         self.fitted = true;
+        self.badge_zoom_latch.clear();
     }
     fn snapped(&self, p: DVec2) -> DVec2 {
         if !self.snap {
@@ -1118,24 +1122,69 @@ pub(super) fn active_tool_bar_colors(visuals: &egui::Visuals) -> ActiveToolBarCo
 /// Chip radius, pixels (a 17 px disc).
 const CHIP_RADIUS: f32 = 8.5;
 
-/// Places the length pills clear of the chips and of each other, the selected piece's first,
-/// staggered along their segments (`board_display::stagger`), then draws the pills and the
-/// chips above the pieces. A pill with no free place is left out. Presentation only.
+/// Places seam chips clear of each other and of `obstacles`, places length pills clear of chips,
+/// obstacles, and each other (`board_display::stagger`), then draws pills and chips above pieces.
+/// Presentation only.
 fn paint_pills_and_chips(
     painter: &egui::Painter,
     colors: &super::board_display::BoardColors,
     paper: bool,
     mut pills: Vec<LengthPill>,
-    chips: &[SeamChip],
+    chips: &mut [SeamChip],
+    obstacles: &[egui::Rect],
 ) {
+    // Separate colliding chips and push any chip clear of body-level guide labels before
+    // building the obstacle box list for length pills.
+    for _ in 0..3 {
+        for chip in chips.iter_mut() {
+            for obs in obstacles {
+                let padded = obs.expand(CHIP_RADIUS + 3.);
+                if padded.contains(chip.centre) {
+                    let dx_left = chip.centre.x - padded.left();
+                    let dx_right = padded.right() - chip.centre.x;
+                    let dy_top = chip.centre.y - padded.top();
+                    let dy_bot = padded.bottom() - chip.centre.y;
+                    let min_d = dx_left.min(dx_right).min(dy_top).min(dy_bot);
+                    if min_d == dy_top {
+                        chip.centre.y = padded.top();
+                    } else if min_d == dy_bot {
+                        chip.centre.y = padded.bottom();
+                    } else if min_d == dx_left {
+                        chip.centre.x = padded.left();
+                    } else {
+                        chip.centre.x = padded.right();
+                    }
+                }
+            }
+        }
+        let min_sep = CHIP_RADIUS * 2.2;
+        for a in 0..chips.len() {
+            for b in (a + 1)..chips.len() {
+                let delta = chips[b].centre - chips[a].centre;
+                let dist = delta.length();
+                if dist < min_sep {
+                    let dir = if dist > 1e-3 { delta / dist } else { Vec2::X };
+                    let push = dir * ((min_sep - dist) * 0.5 + 0.25);
+                    chips[a].centre -= push;
+                    chips[b].centre += push;
+                }
+            }
+        }
+    }
     let r = f64::from(CHIP_RADIUS) + 2.;
-    let fixed: Vec<[DVec2; 2]> = chips
+    let mut fixed: Vec<[DVec2; 2]> = chips
         .iter()
         .map(|c| {
             let at = DVec2::new(f64::from(c.centre.x), f64::from(c.centre.y));
             [at - DVec2::splat(r), at + DVec2::splat(r)]
         })
         .collect();
+    for obs in obstacles {
+        fixed.push([
+            DVec2::new(f64::from(obs.min.x - 2.), f64::from(obs.min.y - 2.)),
+            DVec2::new(f64::from(obs.max.x + 2.), f64::from(obs.max.y + 2.)),
+        ]);
+    }
     pills.sort_by_key(|p| !p.selected);
     let candidates: Vec<_> = pills.iter().map(|p| p.candidates.clone()).collect();
     let picks = super::board_display::stagger(&fixed, &candidates);
@@ -1273,18 +1322,66 @@ pub(super) fn outline_bounds(panel: &Panel) -> (DVec2, DVec2) {
             DVec2::new(panel.pattern.width, panel.pattern.height),
         ))
 }
-/// Maximum on-screen dimension (in logical px) below which a non-hovered, non-sewing piece
-/// hides seam-match chips and edge dimension annotations to keep zoomed-out boards readable.
+/// Schmitt-trigger zoom thresholds (logical px of the panel's longest screen extent) for
+/// hiding seam chips and length pills in overview (`< 195`) and revealing them (`> 310`).
 const ZOOMED_OUT_BADGE_MIN_PX: f32 = 195.0;
 const ZOOMED_OUT_BADGE_MAX_PX: f32 = 310.0;
 
-fn should_declutter_panel_badges(extent: Option<egui::Rect>, hovered: bool, tool: Tool) -> bool {
-    !hovered
-        && !matches!(tool, Tool::Sew | Tool::WalkSeam)
-        && extent.is_some_and(|e| {
-            e.width().min(e.height()) < ZOOMED_OUT_BADGE_MIN_PX
-                || e.width().max(e.height()) < ZOOMED_OUT_BADGE_MAX_PX
-        })
+fn update_badge_zoom_latch(was_shown: bool, extent: Option<egui::Rect>) -> bool {
+    let Some(e) = extent else {
+        return false;
+    };
+    let span = e.width().max(e.height());
+    if span < ZOOMED_OUT_BADGE_MIN_PX {
+        false
+    } else if span > ZOOMED_OUT_BADGE_MAX_PX {
+        true
+    } else {
+        was_shown
+    }
+}
+
+fn should_declutter_panel_badges(zoom_shown: bool, hovered: bool, tool: Tool) -> bool {
+    !hovered && !matches!(tool, Tool::Sew | Tool::WalkSeam) && !zoom_shown
+}
+
+/// Emit at most one seam chip centered along a contiguous run of sewn sub-segments on a panel
+/// side, coalescing with any existing same-number chip on the same panel within 2.4 radii.
+fn push_coalesced_chip(
+    chips: &mut Vec<SeamChip>,
+    panel_chip_start: usize,
+    segments: &[(egui::Pos2, f64)],
+    number: usize,
+    tone: Color32,
+    warn: bool,
+    emphasis: bool,
+) {
+    let total_len: f64 = segments.iter().map(|(_, len)| *len).sum();
+    let half = total_len * 0.5;
+    let mut acc = 0.0;
+    let mut centre = segments[0].0;
+    for &(pos, len) in segments {
+        if acc + len >= half {
+            centre = pos;
+            break;
+        }
+        acc += len;
+    }
+    if let Some(existing) = chips[panel_chip_start..]
+        .iter_mut()
+        .find(|c| c.number == number && c.centre.distance(centre) < CHIP_RADIUS * 2.4)
+    {
+        existing.warn |= warn;
+        existing.emphasis |= emphasis;
+        return;
+    }
+    chips.push(SeamChip {
+        centre,
+        number,
+        tone,
+        warn,
+        emphasis,
+    });
 }
 
 /// Millimetre dimension annotation for a selected piece. Presentation only: the
@@ -1646,8 +1743,13 @@ impl Atelier {
     }
 
     /// The bust, waist and hip levels across the board, dashed 3·4 and named in the right
-    /// margin, lined up with the silhouette. Presentation only.
-    fn paint_body_levels(&self, painter: &egui::Painter, rect: egui::Rect, heights: [f64; 3]) {
+    /// margin, lined up with the silhouette. Returns drawn label pill rects for overlap avoidance.
+    fn paint_body_levels(
+        &self,
+        painter: &egui::Painter,
+        rect: egui::Rect,
+        heights: [f64; 3],
+    ) -> Vec<egui::Rect> {
         let levels = super::board_display::silhouette_levels(&self.scene.collider.surface, heights);
         let board = &self.authoring.board;
         let colors = self.prefs.pattern_display.colors();
@@ -1656,6 +1758,7 @@ impl Atelier {
         // Across the whole visible board: far enough either side of the body's frame.
         let reach = f64::from(rect.width().max(rect.height())) / f64::from(board.scale.max(1.));
         let centre = board.world(rect, rect.center());
+        let mut label_rects = Vec::with_capacity(3);
         for (v, name) in levels.into_iter().zip(["Bust", "Waist", "Hip"]) {
             let at = |u: f64| board.screen(rect, DVec2::new(u, v));
             let (a, b) = (at(centre.x - reach * 2.), at(centre.x + reach * 2.));
@@ -1670,7 +1773,7 @@ impl Atelier {
             ));
             // The name at the end of the line nearest the right margin.
             let end = if a.x > b.x { a } else { b };
-            paint_pill(
+            let drawn = paint_pill(
                 painter,
                 &colors,
                 end + Vec2::new(-8., 0.),
@@ -1679,7 +1782,9 @@ impl Atelier {
                 colors.pill_stroke,
                 colors.muted,
             );
+            label_rects.push(drawn);
         }
+        label_rects
     }
 
     /// Docked 1-line status bar along the bottom of the 2D pane: active tool glyph in fuchsia,
@@ -4046,11 +4151,18 @@ impl Atelier {
         if display.print_tiles {
             self.paint_print_tiles(&painter, rect, &colors);
         }
-        if let Some(heights) = body_levels {
-            self.paint_body_levels(&painter, rect, heights);
-        }
-        // The piece under the pointer lights up before a click picks it.
-        let hovered = (self.authoring.tool == Tool::Edit && board.drag.is_none())
+        let guide_rects = if let Some(heights) = body_levels {
+            self.paint_body_levels(&painter, rect, heights)
+        } else {
+            Vec::new()
+        };
+        // The piece under the pointer lights up before a click picks it across all
+        // selection/manipulation tools (including default Transform / Grab).
+        let can_hover_piece = !matches!(
+            self.authoring.tool,
+            Tool::Draw | Tool::Rectangle | Tool::Ellipse | Tool::Sector | Tool::InternalLine
+        );
+        let hovered = (can_hover_piece && board.drag.is_none())
             .then(|| response.hover_pos())
             .flatten()
             .and_then(|pos| self.board_hit(rect, pos))
@@ -4063,6 +4175,7 @@ impl Atelier {
             fashioncraft::garment::grading::apply::seam_lengths(&self.project.template);
         let mut chips: Vec<SeamChip> = vec![];
         let mut pills: Vec<LengthPill> = vec![];
+        let mut zoom_latches: Vec<(String, bool)> = Vec::new();
         if !self.authoring.replace {
             for (i, panel) in self.project.template.panels.iter().enumerate() {
                 let origin = self.board_origin(i);
@@ -4414,9 +4527,17 @@ impl Atelier {
                         .hover
                         .edge()
                         .is_some_and(|e| e.panel == panel.id);
+                let was_zoom_shown = board
+                    .badge_zoom_latch
+                    .get(&panel.id)
+                    .copied()
+                    .unwrap_or(false);
+                let zoom_shown = update_badge_zoom_latch(was_zoom_shown, extent);
+                zoom_latches.push((panel.id.clone(), zoom_shown));
                 let declutter_badges =
-                    should_declutter_panel_badges(extent, panel_hovered, self.authoring.tool);
+                    should_declutter_panel_badges(zoom_shown, panel_hovered, self.authoring.tool);
                 if display.seam_chips && !locked {
+                    let panel_chip_start = chips.len();
                     for (n, seam) in self.project.template.seams.iter().enumerate() {
                         let warn = seam_lengths.get(&seam.id).is_some_and(|lengths| {
                             super::board_display::seam_mismatched(*lengths, seam.allow_ease)
@@ -4433,38 +4554,64 @@ impl Atelier {
                         if declutter_badges && !emphasis {
                             continue;
                         }
-                        for r in seam.references().filter(|r| r.panel == panel.id) {
-                            let Some(edge) = r.edge.as_deref() else {
-                                continue;
-                            };
-                            let Some(points) = poly.named_boundary(edge) else {
-                                continue;
-                            };
-                            let t = (r.range[0] + r.range[1]) * 0.5;
-                            let (at, outward) =
-                                super::board_display::boundary_anchor(&points, t, side);
-                            let p = point(at);
-                            let toward = point(at + outward * 0.01) - p;
-                            let dir = if toward.length_sq() > 0. {
-                                toward.normalized()
-                            } else {
-                                Vec2::ZERO
-                            };
-                            // Outside the cutting line, on the edge normal.
-                            let allowance = poly.seam_allowances.get(edge).copied().unwrap_or(0.)
-                                as f32
-                                * board.scale;
-                            chips.push(SeamChip {
-                                centre: p + dir * (allowance + 13.),
-                                number: n + 1,
-                                tone: super::seam_links::seam_color(
-                                    &self.project.template.seams,
-                                    &seam.id,
-                                    display.paper,
-                                ),
-                                warn,
-                                emphasis,
-                            });
+                        let tone = super::seam_links::seam_color(
+                            &self.project.template.seams,
+                            &seam.id,
+                            display.paper,
+                        );
+                        for side_is_b in [false, true] {
+                            let mut segments: Vec<(egui::Pos2, f64)> = Vec::new();
+                            for r in seam.side(side_is_b) {
+                                if r.panel != panel.id {
+                                    if !segments.is_empty() {
+                                        push_coalesced_chip(
+                                            &mut chips,
+                                            panel_chip_start,
+                                            &segments,
+                                            n + 1,
+                                            tone,
+                                            warn,
+                                            emphasis,
+                                        );
+                                        segments.clear();
+                                    }
+                                    continue;
+                                }
+                                let Some(edge) = r.edge.as_deref() else {
+                                    continue;
+                                };
+                                let Some(points) = poly.named_boundary(edge) else {
+                                    continue;
+                                };
+                                let t = (r.range[0] + r.range[1]) * 0.5;
+                                let (at, outward) =
+                                    super::board_display::boundary_anchor(&points, t, side);
+                                let p = point(at);
+                                let toward = point(at + outward * 0.01) - p;
+                                let dir = if toward.length_sq() > 0. {
+                                    toward.normalized()
+                                } else {
+                                    Vec2::ZERO
+                                };
+                                // Outside the cutting line, on the edge normal.
+                                let allowance =
+                                    poly.seam_allowances.get(edge).copied().unwrap_or(0.) as f32
+                                        * board.scale;
+                                let len_m =
+                                    polyline_length(&points) * (r.range[1] - r.range[0]).abs();
+                                segments.push((p + dir * (allowance + 13.), len_m.max(1e-4)));
+                            }
+                            if !segments.is_empty() {
+                                push_coalesced_chip(
+                                    &mut chips,
+                                    panel_chip_start,
+                                    &segments,
+                                    n + 1,
+                                    tone,
+                                    warn,
+                                    emphasis,
+                                );
+                            }
                         }
                     }
                 }
@@ -4751,7 +4898,14 @@ impl Atelier {
                 }
             }
         }
-        paint_pills_and_chips(&painter, &colors, display.paper, pills, &chips);
+        paint_pills_and_chips(
+            &painter,
+            &colors,
+            display.paper,
+            pills,
+            &mut chips,
+            &guide_rects,
+        );
         // A piece being dragged: how far it has moved, beside the pointer.
         if let Some(Drag::Layout { start, .. }) = &board.drag
             && let Some((_, now)) = &board.layout
@@ -5109,6 +5263,7 @@ impl Atelier {
         if welcome {
             self.welcome_card(ui.ctx(), rect);
         }
+        self.authoring.board.badge_zoom_latch = zoom_latches.into_iter().collect();
     }
     /// Drafting overlay: where the next click will land and why, the live
     /// measurements, and the insert/delete affordances. Presentation only; it
@@ -5317,7 +5472,7 @@ impl Atelier {
                 at,
                 &i18n::trf!(
                     "Insert point on {} · {:.1} mm",
-                    hint.edge,
+                    i18n::boundary_display_name(ui_lang, &hint.edge),
                     hint.at_m * 1000.
                 ),
             );
@@ -5347,6 +5502,7 @@ impl Atelier {
             let at =
                 point(self.board_origin(i) + authoring::rotate_2d(middle, self.board_angle(i)))
                     + Vec2::new(outward.x as f32, outward.y as f32) * 26.;
+            let name = i18n::boundary_display_name(ui_lang, name);
             painter.text(
                 at,
                 egui::Align2::CENTER_CENTER,
@@ -6550,39 +6706,48 @@ mod tests {
         board.fit_corners(rect, &piece_corners);
         assert!(board.close_to_fit(rect, &piece_corners));
 
-        let overview_back = Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            Vec2::new(155., 240.),
-        ));
-        let framed_piece = Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            Vec2::new(240., 420.),
-        ));
-        assert!(should_declutter_panel_badges(
-            overview_back,
+        let rect_of =
+            |w: f32, h: f32| Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(w, h)));
+        // Schmitt-trigger hysteresis: stay hidden up to 310 px when zooming in from overview,
+        // then stay visible back down to 195 px when zooming out.
+        let mut latch = false;
+        for span in [160., 222., 241., 305.] {
+            latch = update_badge_zoom_latch(latch, rect_of(span * 0.5, span));
+            assert!(!latch, "zooming in at {span} px must remain hidden");
+        }
+        latch = update_badge_zoom_latch(latch, rect_of(160., 320.));
+        assert!(latch, "crossing above 310 px latches badges on");
+        for span in [290., 241., 222., 196.] {
+            latch = update_badge_zoom_latch(latch, rect_of(span * 0.5, span));
+            assert!(latch, "zooming out at {span} px must keep badges visible");
+        }
+        latch = update_badge_zoom_latch(latch, rect_of(96., 190.));
+        assert!(!latch, "dropping below 195 px hides badges again");
+
+        assert!(should_declutter_panel_badges(false, false, Tool::Grab));
+        assert!(!should_declutter_panel_badges(false, true, Tool::Grab));
+        assert!(!should_declutter_panel_badges(false, false, Tool::Sew));
+        assert!(!should_declutter_panel_badges(false, false, Tool::WalkSeam));
+        assert!(!should_declutter_panel_badges(true, false, Tool::Grab));
+
+        // Contiguous chain-seam segments coalesce onto a single numbered chip per side run.
+        let mut coalesced = Vec::new();
+        push_coalesced_chip(
+            &mut coalesced,
+            0,
+            &[
+                (egui::pos2(100., 50.), 0.04),
+                (egui::pos2(104., 50.), 0.04),
+                (egui::pos2(108., 50.), 0.04),
+                (egui::pos2(112., 50.), 0.04),
+            ],
+            13,
+            Color32::YELLOW,
             false,
-            Tool::Edit
-        ));
-        assert!(!should_declutter_panel_badges(
-            overview_back,
-            true,
-            Tool::Edit
-        ));
-        assert!(!should_declutter_panel_badges(
-            overview_back,
             false,
-            Tool::Sew
-        ));
-        assert!(!should_declutter_panel_badges(
-            overview_back,
-            false,
-            Tool::WalkSeam
-        ));
-        assert!(!should_declutter_panel_badges(
-            framed_piece,
-            false,
-            Tool::Edit
-        ));
+        );
+        assert_eq!(coalesced.len(), 1);
+        assert_eq!(coalesced[0].number, 13);
 
         // Long Spanish names wrap at word boundaries and never split mid-syllable.
         let ctx = egui::Context::default();

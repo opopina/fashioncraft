@@ -35,7 +35,7 @@ Every field is optional; a spec says only what it knows.
 | `leg_cut` | a bodysuit's or briefs' leg openings at the side: `low`, `classic`, `high` | `classic` |
 | `style_cuts` | style lines and colour blocks, up to 8, applied in order (see below); dresses, tops, skirts and bodysuits only | none |
 | `sleeve_style` | jackets and jumpsuits: `set_in`, `raglan` | `set_in` |
-| `collar` | jackets, jumpsuits, capes: `none`, `band_rib`, `hood`, `stand`; jackets and jumpsuits with set-in sleeves and polos: `polo_rib`, `shirt_collar`; jackets with set-in sleeves and a `single_breasted` or `double_breasted` front: `lapel` (see Tailored coats) | `none`; `polo_rib` for a polo |
+| `collar` | jackets, jumpsuits, capes: `none`, `band_rib`, `hood`, `stand`; jackets and jumpsuits with set-in sleeves and polos: `polo_rib`, `shirt_collar`; jackets with set-in sleeves and a `single_breasted` or `double_breasted` front: `lapel` (see Tailored coats, experimental in v0.2.7) | `none`; `polo_rib` for a polo |
 | `lapel` | with `collar: lapel`: `notched`, `peaked` | `notched` |
 | `belt` | jackets: `true` belts the coat at the waist | none |
 | `cuffs` | jackets, jumpsuits and polos: `none`, `rib` | `none` |
@@ -655,6 +655,8 @@ cuffs with their own plackets, and a placket on jackets. The roll is folded by t
 not at the start.
 
 ## Tailored coats: lapels, breasted fronts, welts and a belt (3 December 2026)
+
+> **Experimental in v0.2.7.** Tailored lapel coats (`blazer`, `trench`, `peacoat`, and jackets with `collar: lapel` and `single_breasted` / `double_breasted`) ship as an experimental preview in `v0.2.7`: all 6 man/woman tailored cases assemble collision-free without OGC errors, reset deterministically, and meet the opt-in 25 s GPU strain/comfort settle checks, while interactive step budgets (`<= 5 s`) can leave the back collar (`collar-upper`) standing upright instead of forming a smooth turned crescent fall and pre-buttoned `TorsoWrap` fronts bowed forward over the chest. Multi-stage collar/front settling is scheduled for `v0.2.8`.
 
 `collar: lapel` with `front_opening: single_breasted` or `double_breasted` on a jacket (and the
 `blazer`, `trench` and `peacoat` styles) builds a tailored front on the jacket's shell

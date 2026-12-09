@@ -413,7 +413,7 @@ impl Atelier {
                             ui.strong(format!(
                                 "{} · {}",
                                 i18n::tr(ui_lang, "Walk seam"),
-                                readout.seam_id
+                                i18n::seam_display_name(ui_lang, &readout.seam_id)
                             ));
                             ui.separator();
                             ui.monospace(format!(

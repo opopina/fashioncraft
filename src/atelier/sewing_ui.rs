@@ -35,7 +35,12 @@ impl SewingAuditUi {
         self.result.is_some() && self.generation == Some(generation)
     }
 
-    fn show(&self, ui: &mut egui::Ui, generation: u64) -> Option<AuditAction> {
+    fn show(
+        &self,
+        ui: &mut egui::Ui,
+        generation: u64,
+        panels: &[fashioncraft::garment::template::Panel],
+    ) -> Option<AuditAction> {
         let lang = i18n::ui_language(ui.ctx());
         let t = |text| i18n::tr(lang, text);
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
@@ -102,7 +107,8 @@ impl SewingAuditUi {
             for seam in &report.seams {
                 ui.push_id(seam.seam_index, |ui| {
                     let mismatch = seam.difference_m.map_or_else(|| t("unresolved").into(), |d| format!("{:+.2} mm", d * 1000.));
-                    let _header = egui::CollapsingHeader::new(super::workspace::section(format!("{} · B − A {mismatch}", seam.seam_id))).show(ui, |ui| {
+                    let display_seam = i18n::seam_display_name(lang, &seam.seam_id);
+                    let _header = egui::CollapsingHeader::new(super::workspace::section(format!("{display_seam} · B − A {mismatch}"))).show(ui, |ui| {
                         if let Some([a, b]) = seam.lengths_m {
                             ui.label(format!("A {:.2} mm · B {:.2} mm", a * 1000., b * 1000.));
                         }
@@ -113,8 +119,16 @@ impl SewingAuditUi {
                         }
                         for (side, segments) in [("A", &seam.a), ("B", &seam.b)] {
                             for segment in segments {
-                                let boundary = segment.edge.clone().unwrap_or_else(|| segment.rectangle_side.map_or_else(|| i18n::tr_ui("unresolved boundary").into(), |side| format!("{side:?}")));
-                                ui.label(format!("{side}: {} / {boundary}", segment.panel_id));
+                                let raw_panel = panels
+                                    .iter()
+                                    .find(|p| p.id == segment.panel_id)
+                                    .map_or(segment.panel_id.as_str(), |p| p.name.as_str());
+                                let piece = i18n::piece_display_name(lang, raw_panel);
+                                let boundary = segment.edge.as_deref().map_or_else(
+                                    || segment.rectangle_side.map_or_else(|| i18n::tr_ui("unresolved boundary").into(), |side| format!("{side:?}")),
+                                    |edge| i18n::boundary_display_name(lang, edge),
+                                );
+                                ui.label(format!("{side}: {piece} / {boundary}"));
                                 for error in &segment.errors {
                                     ui.colored_label(error_color, &error.message);
                                 }
@@ -218,7 +232,9 @@ impl Atelier {
         )))
         .open(reveal.then_some(true))
         .show(ui, |ui| {
-            self.authoring.sewing_audit.show(ui, self.generation)
+            self.authoring
+                .sewing_audit
+                .show(ui, self.generation, &self.project.template.panels)
         })
         .body_returned
         .flatten();
@@ -247,6 +263,7 @@ impl Atelier {
             Some(Err(error)) => return Err(format!("Sewing audit unavailable: {error}")),
             None => return Ok(()),
         };
+        let ui_lang = self.prefs.language;
         let uneven: Vec<String> = report
             .seams
             .iter()
@@ -254,7 +271,7 @@ impl Atelier {
             .map(|s| {
                 format!(
                     "{} {:+.1} mm",
-                    s.seam_id,
+                    i18n::seam_display_name(ui_lang, &s.seam_id),
                     s.difference_m.unwrap_or_default() * 1000.
                 )
             })
@@ -354,9 +371,24 @@ impl Atelier {
                         let details = format!(
                             "{}: {}",
                             if side == 0 { "A" } else { "B" },
-                            refs.iter().map(|r| format!("{} / {}", r.panel,
-                                r.edge.as_deref().unwrap_or(i18n::tr_ui("boundary"))))
-                                .collect::<Vec<_>>().join(" + ")
+                            refs.iter()
+                                .map(|r| {
+                                    let raw_panel = self
+                                        .project
+                                        .template
+                                        .panels
+                                        .iter()
+                                        .find(|p| p.id == r.panel)
+                                        .map_or(r.panel.as_str(), |p| p.name.as_str());
+                                    let piece = i18n::piece_display_name(ui_lang, raw_panel);
+                                    let edge = r.edge.as_deref().map_or_else(
+                                        || i18n::tr(ui_lang, "boundary").to_owned(),
+                                        |e| i18n::boundary_display_name(ui_lang, e),
+                                    );
+                                    format!("{piece} / {edge}")
+                                })
+                                .collect::<Vec<_>>()
+                                .join(" + ")
                         );
                         ui.add(egui::Label::new(egui::RichText::new(&details).small()).truncate())
                             .on_hover_text(details);
@@ -1306,7 +1338,11 @@ mod tests {
         case.template.seams[0].allow_ease = true;
         let before = serde_json::to_string(&case.template).unwrap();
         let id = case.template.seams[0].id.clone();
-        let mut draw = |ui: &mut egui::Ui, c: &mut Case| match c.audit.show(ui, c.generation) {
+        let mut draw = |ui: &mut egui::Ui, c: &mut Case| match c.audit.show(
+            ui,
+            c.generation,
+            &c.template.panels,
+        ) {
             Some(AuditAction::Refresh) => {
                 c.audit.refresh(&c.template, c.generation);
                 c.refreshes += 1;
@@ -1408,7 +1444,7 @@ mod tests {
                 |ui| {
                     egui::CentralPanel::default().show(ui, |ui| {
                         at = ui.next_widget_position() + Vec2::new(30., 9.);
-                        action = cache.show(ui, 1);
+                        action = cache.show(ui, 1, &[]);
                     });
                 },
             );

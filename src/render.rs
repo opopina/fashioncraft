@@ -1916,83 +1916,7 @@ impl Viewport {
             }
         }
         // The rim of thick fabrics: a band joining their two faces along each free edge.
-        let mut edges = std::collections::HashMap::<(usize, usize), (u32, usize)>::new();
-        for (k, thick) in rims.iter().enumerate() {
-            let v = mesh.triangles[thick.face].vertices;
-            for e in 0..3 {
-                let (a, b) = (v[e], v[(e + 1) % 3]);
-                edges.entry((a.min(b), a.max(b))).or_insert((0, k)).0 += 1;
-            }
-        }
-        for (&(a, b), &(count, k)) in &edges {
-            if count != 1 {
-                continue;
-            }
-            let ThickFace {
-                face,
-                towards_front,
-                color: rim_color,
-                roughness,
-                look,
-            } = rims[k];
-            let v = mesh.triangles[face].vertices;
-            let corner = |i: usize| v.iter().position(|&c| c == i).unwrap_or(0);
-            let (ca, cb) = (corner(a), corner(b));
-            let third = v.into_iter().find(|&i| i != a && i != b).unwrap_or(a);
-            let (pa, pb) = (state.x[a].as_vec3(), state.x[b].as_vec3());
-            let along = pb - pa;
-            let mut outward = along.cross(smooth[a] + smooth[b]).normalize_or_zero();
-            if outward.dot(state.x[third].as_vec3() - pa) > 0. {
-                outward = -outward;
-            }
-            let top = |i: usize| state.x[i].as_vec3() + smooth[i] * towards_front;
-            let bot = |i: usize| state.x[i].as_vec3() - smooth[i] * towards_front;
-            let mid = |i: usize| state.x[i].as_vec3() + outward * (towards_front.abs() * 0.90);
-            let rim_shade = rim_color.map(|c| c * 0.58);
-            // Watertight two-quad crowned rim joining both faces cleanly with a darkened edge
-            // bevel so lapels, notches and folded upper collars remain legible head-on.
-            let rim = |corners: [usize; 3]| {
-                look.map(|s| Surface {
-                    back: rim_shade,
-                    uv: corners.map(|c| s.uv[c]),
-                    map_uv: corners.map(|c| s.map_uv[c]),
-                    ..s
-                })
-            };
-            let n = Some([outward; 3]);
-            triangle(
-                [top(a), top(b), mid(b)],
-                rim_shade,
-                false,
-                n,
-                roughness,
-                rim([ca, cb, cb]),
-            );
-            triangle(
-                [top(a), mid(b), mid(a)],
-                rim_shade,
-                false,
-                n,
-                roughness,
-                rim([ca, cb, ca]),
-            );
-            triangle(
-                [mid(a), mid(b), bot(b)],
-                rim_shade,
-                false,
-                n,
-                roughness,
-                rim([ca, cb, cb]),
-            );
-            triangle(
-                [mid(a), bot(b), bot(a)],
-                rim_shade,
-                false,
-                n,
-                roughness,
-                rim([ca, cb, ca]),
-            );
-        }
+        emit_thick_rims(mesh, state, &smooth, &rims, &mut triangle);
         let ghost_end = emitted.get();
         // The X-ray view's construction lines: seams, elastic and tape lines and free edges
         // (straps, hems, necklines) as constant-width ink over a dark halo.
@@ -2512,6 +2436,137 @@ fn read_buffer(device: &wgpu::Device, buffer: &wgpu::Buffer) -> Result<Vec<u8>, 
         .to_vec();
     buffer.unmap();
     Ok(data)
+}
+
+/// Emit a watertight two-quad crowned bevel band along every free boundary edge of `rims`.
+///
+/// Keyed undirected for degree counting while preserving directed edge vertices `(u, v)`, and
+/// averaging outward directions per boundary vertex so adjacent bevel quads share bit-identical
+/// `top`/`mid`/`bot` vertices around curves and 90-degree corners with uniform outward winding.
+fn emit_thick_rims(
+    mesh: &Mesh,
+    state: &State,
+    smooth: &[Vec3],
+    rims: &[ThickFace],
+    triangle: &mut impl FnMut([Vec3; 3], [f32; 3], bool, Option<[Vec3; 3]>, f32, Option<Surface>),
+) {
+    let mut edges = std::collections::HashMap::<(usize, usize), (u32, usize, usize, usize)>::new();
+    for (k, thick) in rims.iter().enumerate() {
+        let v = mesh.triangles[thick.face].vertices;
+        for e in 0..3 {
+            let (u, w) = (v[e], v[(e + 1) % 3]);
+            edges.entry((u.min(w), u.max(w))).or_insert((0, k, u, w)).0 += 1;
+        }
+    }
+    let mut free: Vec<(usize, usize, usize, Vec3)> = Vec::new();
+    let mut vertex_outward = std::collections::HashMap::<usize, Vec3>::new();
+    for &(count, k, u, v_vert) in edges.values() {
+        if count != 1 {
+            continue;
+        }
+        let tri_verts = mesh.triangles[rims[k].face].vertices;
+        let third = tri_verts
+            .into_iter()
+            .find(|&i| i != u && i != v_vert)
+            .unwrap_or(u);
+        let (pu, pv) = (state.x[u].as_vec3(), state.x[v_vert].as_vec3());
+        let mut outward = (pv - pu)
+            .cross(smooth[u] + smooth[v_vert])
+            .normalize_or_zero();
+        if outward.dot(state.x[third].as_vec3() - pu) > 0. {
+            outward = -outward;
+        }
+        if outward.length_squared() < 1e-6 {
+            continue;
+        }
+        *vertex_outward.entry(u).or_insert(Vec3::ZERO) += outward;
+        *vertex_outward.entry(v_vert).or_insert(Vec3::ZERO) += outward;
+        free.push((k, u, v_vert, outward));
+    }
+    free.sort_unstable_by_key(|&(k, u, v_vert, _)| (k, u.min(v_vert), u.max(v_vert)));
+    for (k, mut u, mut v_vert, edge_outward) in free {
+        let ThickFace {
+            face,
+            towards_front,
+            color: rim_color,
+            roughness,
+            look,
+        } = rims[k];
+        let v = mesh.triangles[face].vertices;
+        let corner = |i: usize| v.iter().position(|&c| c == i).unwrap_or(0);
+        let (mut cu, mut cv) = (corner(u), corner(v_vert));
+        let mut nu = vertex_outward
+            .get(&u)
+            .copied()
+            .unwrap_or(edge_outward)
+            .normalize_or_zero();
+        if nu.length_squared() < 0.5 {
+            nu = edge_outward;
+        }
+        let mut nv = vertex_outward
+            .get(&v_vert)
+            .copied()
+            .unwrap_or(edge_outward)
+            .normalize_or_zero();
+        if nv.length_squared() < 0.5 {
+            nv = edge_outward;
+        }
+        let top = |i: usize| state.x[i].as_vec3() + smooth[i] * towards_front;
+        let bot = |i: usize| state.x[i].as_vec3() - smooth[i] * towards_front;
+        let mid = |i: usize, ni: Vec3| state.x[i].as_vec3() + ni * (towards_front.abs() * 0.90);
+        if (top(v_vert) - top(u))
+            .cross(mid(u, nu) - top(u))
+            .dot(edge_outward)
+            < 0.
+        {
+            std::mem::swap(&mut u, &mut v_vert);
+            std::mem::swap(&mut cu, &mut cv);
+            std::mem::swap(&mut nu, &mut nv);
+        }
+        let mid_u = mid(u, nu);
+        let mid_v = mid(v_vert, nv);
+        let rim_shade = rim_color.map(|c| c * 0.58);
+        let rim = |corners: [usize; 3]| {
+            look.map(|s| Surface {
+                back: rim_shade,
+                uv: corners.map(|c| s.uv[c]),
+                map_uv: corners.map(|c| s.map_uv[c]),
+                ..s
+            })
+        };
+        triangle(
+            [top(u), top(v_vert), mid_v],
+            rim_shade,
+            false,
+            Some([nu, nv, nv]),
+            roughness,
+            rim([cu, cv, cv]),
+        );
+        triangle(
+            [top(u), mid_v, mid_u],
+            rim_shade,
+            false,
+            Some([nu, nv, nu]),
+            roughness,
+            rim([cu, cv, cu]),
+        );
+        triangle(
+            [mid_u, mid_v, bot(v_vert)],
+            rim_shade,
+            false,
+            Some([nu, nv, nv]),
+            roughness,
+            rim([cu, cv, cv]),
+        );
+        triangle(
+            [mid_u, bot(v_vert), bot(u)],
+            rim_shade,
+            false,
+            Some([nu, nv, nu]),
+            roughness,
+            rim([cu, cv, cu]),
+        );
+    }
 }
 impl Drop for Viewport {
     fn drop(&mut self) {
@@ -3415,5 +3470,85 @@ mod comfort_tests {
         assert_eq!(colors_hash(None), 0);
         assert_ne!(colors_hash(Some(&colors)), 0);
         assert_ne!(colors_hash(Some(&colors)), colors_hash(Some(&colors[..2])));
+    }
+
+    #[test]
+    fn thick_rim_is_watertight_and_uniformly_outward_wound() {
+        use crate::model::{Material, Pattern, Scene};
+        let (mesh, state) = Pattern {
+            width: 0.24,
+            height: 0.12,
+            nx: 4,
+            ny: 2,
+        }
+        .build(&Material::default(), Scene::Hanging)
+        .unwrap();
+        let mut smooth = vec![Vec3::ZERO; state.x.len()];
+        for t in &mesh.triangles {
+            let p = t.vertices.map(|i| state.x[i].as_vec3());
+            let n = (p[1] - p[0]).cross(p[2] - p[0]);
+            for i in t.vertices {
+                smooth[i] += n;
+            }
+        }
+        for n in &mut smooth {
+            *n = n.normalize_or_zero();
+        }
+        let bit_key = |p: Vec3| [p.x.to_bits(), p.y.to_bits(), p.z.to_bits()];
+        for towards_front in [-0.0012_f32, 0.0012_f32] {
+            let mut all_tris: Vec<[Vec3; 3]> = Vec::new();
+            let mut rims: Vec<ThickFace> = Vec::new();
+            for (face, t) in mesh.triangles.iter().enumerate() {
+                let pts = t.vertices.map(|i| state.x[i].as_vec3());
+                let nrm = t.vertices.map(|i| smooth[i]);
+                for side in [1., -1.] {
+                    all_tris.push([0, 1, 2].map(|k| pts[k] + nrm[k] * (towards_front * side)));
+                }
+                rims.push(ThickFace {
+                    face,
+                    towards_front,
+                    color: [0.8, 0.8, 0.8],
+                    roughness: 0.5,
+                    look: None,
+                });
+            }
+            let mut rim_tris: Vec<([Vec3; 3], [Vec3; 3])> = Vec::new();
+            let mut collect = |pts: [Vec3; 3],
+                               _color: [f32; 3],
+                               _wire: bool,
+                               normals: Option<[Vec3; 3]>,
+                               _roughness: f32,
+                               _surface: Option<Surface>| {
+                let n = normals.expect("rim emits explicit vertex normals");
+                rim_tris.push((pts, n));
+                all_tris.push(pts);
+            };
+            emit_thick_rims(&mesh, &state, &smooth, &rims, &mut collect);
+            assert_eq!(rim_tris.len(), 2 * (4 + 2) * 4, "4 rim tris per free edge");
+            let mut edge_counts = std::collections::HashMap::<([u32; 3], [u32; 3]), usize>::new();
+            for tri in &all_tris {
+                for e in 0..3 {
+                    let ka = bit_key(tri[e]);
+                    let kb = bit_key(tri[(e + 1) % 3]);
+                    let key = if ka <= kb { (ka, kb) } else { (kb, ka) };
+                    *edge_counts.entry(key).or_insert(0) += 1;
+                }
+            }
+            let open_edges = edge_counts.values().filter(|&&c| c < 2).count();
+            assert_eq!(
+                open_edges, 0,
+                "towards_front={towards_front}: found {open_edges} open bevel/corner edges"
+            );
+            for (idx, (pts, n)) in rim_tris.iter().enumerate() {
+                let geom = (pts[1] - pts[0]).cross(pts[2] - pts[0]);
+                assert!(geom.length() > 1e-8, "degenerate rim triangle #{idx}");
+                for corner_n in n {
+                    assert!(
+                        geom.dot(*corner_n) > 0.,
+                        "towards_front={towards_front}: rim triangle #{idx} wound inward"
+                    );
+                }
+            }
+        }
     }
 }

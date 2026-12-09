@@ -937,6 +937,7 @@ impl Atelier {
                 color,
             );
         }
+        let ui_lang = self.prefs.language;
         let chosen = if let Some(seam) = self
             .authoring
             .selection
@@ -946,7 +947,7 @@ impl Atelier {
         {
             Some(format!(
                 "{} · {}:{}",
-                seam.id,
+                i18n::seam_display_name(ui_lang, &seam.id),
                 1 + seam.a_tail.len(),
                 1 + seam.b_tail.len()
             ))
@@ -959,7 +960,7 @@ impl Atelier {
                     .panels
                     .iter()
                     .find(|p| &p.id == id)
-                    .map(|p| p.name.clone())
+                    .map(|p| i18n::piece_display_name(ui_lang, &p.name))
             })
         };
         if let Some(text) = chosen {

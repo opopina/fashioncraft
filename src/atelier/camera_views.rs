@@ -118,12 +118,25 @@ impl Atelier {
         }
     }
 
-    /// Frame the selected pieces, or everything when nothing is selected, in both 3D and 2D.
+    /// Frame the selected pieces, or the whole garment (falling back to the mannequin when no
+    /// garment is loaded), in both 3D and 2D.
     pub(super) fn frame_selection_or_all(&mut self) {
-        let bounds = self.view_bounds();
-        if let Some((lo, hi)) = bounds.selection.or(bounds.all) {
-            self.camera
-                .request_frame((lo + hi) * 0.5, (hi - lo).length() * 0.5);
+        let points = self.framing_points(true);
+        if !points.is_empty() {
+            let viewport_rect = self
+                .authoring
+                .selection
+                .garment_rect
+                .filter(|r| r.width() >= 64. && r.height() >= 64.)
+                .unwrap_or_else(|| {
+                    egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280., 960.))
+                });
+            super::view_controls::frame_points_in_view(
+                &mut self.camera,
+                &points,
+                viewport_rect,
+                true,
+            );
         }
         if let Some(rect) = self
             .authoring

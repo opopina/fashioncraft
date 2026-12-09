@@ -319,7 +319,137 @@ pub(super) fn hint_2d_view(navigation: NavigationMode) -> &'static str {
     }
 }
 
+/// Tight framing margin multiplier applied to projected extremes (~7% margin on every side).
+const TIGHT_FRAME_MARGIN: f32 = 1.16;
+
+/// Frame `points` tightly in `camera` for `viewport_rect` along the current orbit direction.
+///
+/// Projects every point onto the camera's `(right, up, to_eye)` basis, iteratively centers the
+/// perspective NDC bounds so oblique views (`3/4`, isometric, arbitrary yaw) keep symmetric left,
+/// right, top, and bottom margins without world-AABB phantom corners, and recomputes
+/// `camera.distance` for both perspective and orthographic projections.
+pub(super) fn frame_points_in_view(
+    camera: &mut Camera,
+    points: &[glam::Vec3],
+    viewport_rect: egui::Rect,
+    save_pose: bool,
+) {
+    let finite: Vec<glam::Vec3> = points.iter().copied().filter(|p| p.is_finite()).collect();
+    if finite.is_empty() {
+        return;
+    }
+    if save_pose {
+        camera.save_pose();
+    }
+    camera.pending_frame = None;
+    let to_eye = camera.direction();
+    let right = camera.right();
+    let up = camera.up();
+    let (mut u_min, mut u_max) = (f32::INFINITY, f32::NEG_INFINITY);
+    let (mut v_min, mut v_max) = (f32::INFINITY, f32::NEG_INFINITY);
+    let (mut w_min, mut w_max) = (f32::INFINITY, f32::NEG_INFINITY);
+    for &p in &finite {
+        let u = p.dot(right);
+        let v = p.dot(up);
+        let w = p.dot(to_eye);
+        u_min = u_min.min(u);
+        u_max = u_max.max(u);
+        v_min = v_min.min(v);
+        v_max = v_max.max(v);
+        w_min = w_min.min(w);
+        w_max = w_max.max(w);
+    }
+    let mut u_c = 0.5 * (u_min + u_max);
+    let mut v_c = 0.5 * (v_min + v_max);
+    let w_c = 0.5 * (w_min + w_max);
+    let aspect = (viewport_rect.width() / viewport_rect.height().max(1.)).max(1e-3);
+    let tan_v = (camera.fov_radians() * 0.5).tan().max(1e-3);
+    let tan_h = (tan_v * aspect).max(1e-3);
+    let required_distance = |uc: f32, vc: f32| -> f32 {
+        finite.iter().fold(0.15_f32, |d, &p| {
+            let du = (p.dot(right) - uc).abs() * TIGHT_FRAME_MARGIN / tan_h;
+            let dv = (p.dot(up) - vc).abs() * TIGHT_FRAME_MARGIN / tan_v;
+            let dz = p.dot(to_eye) - w_c;
+            if camera.orthographic {
+                d.max(du).max(dv).max(dz + 0.05)
+            } else {
+                d.max(dz + du.max(dv).max(0.05))
+            }
+        })
+    };
+    let mut dist = required_distance(u_c, v_c);
+    if !camera.orthographic {
+        for _ in 0..3 {
+            let (mut nx_min, mut nx_max) = (f32::INFINITY, f32::NEG_INFINITY);
+            let (mut ny_min, mut ny_max) = (f32::INFINITY, f32::NEG_INFINITY);
+            for &p in &finite {
+                let depth = (dist - (p.dot(to_eye) - w_c)).max(0.05);
+                let nx = (p.dot(right) - u_c) / (depth * tan_h);
+                let ny = (p.dot(up) - v_c) / (depth * tan_v);
+                nx_min = nx_min.min(nx);
+                nx_max = nx_max.max(nx);
+                ny_min = ny_min.min(ny);
+                ny_max = ny_max.max(ny);
+            }
+            if nx_min.is_finite() && ny_min.is_finite() {
+                u_c += 0.5 * (nx_min + nx_max) * dist * tan_h;
+                v_c += 0.5 * (ny_min + ny_max) * dist * tan_v;
+                dist = required_distance(u_c, v_c);
+            }
+        }
+    }
+    camera.target = right * u_c + up * v_c + to_eye * w_c;
+    camera.distance = dist.clamp(0.15, 30.);
+}
+
 impl Atelier {
+    /// 3D world points to frame: selected pieces when `include_selection` is true and non-empty,
+    /// else all simulated garment vertices, falling back to the mannequin when no garment is present.
+    pub(super) fn framing_points(&self, include_selection: bool) -> Vec<glam::Vec3> {
+        if include_selection {
+            let mut selected = self.selected_panels();
+            if selected.is_empty() && !self.authoring.selection.panels.is_empty() {
+                selected = self.authoring.selection.panels.iter().cloned().collect();
+            }
+            if !selected.is_empty() {
+                let mut pts = Vec::new();
+                for id in &selected {
+                    if let Some(index) = self
+                        .project
+                        .template
+                        .panels
+                        .iter()
+                        .position(|p| &p.id == id)
+                        && let Some(range) = self.scene.garment.panels.get(index)
+                    {
+                        pts.extend(
+                            self.scene.state.x[range.vertices.clone()]
+                                .iter()
+                                .map(|p| p.as_vec3()),
+                        );
+                    }
+                }
+                if !pts.is_empty() {
+                    return pts;
+                }
+            }
+        }
+        if !self.scene.state.x.is_empty() {
+            return self.scene.state.x.iter().map(|p| p.as_vec3()).collect();
+        }
+        if !self.project.avatar_removed {
+            return self
+                .scene
+                .collider
+                .surface
+                .vertices
+                .iter()
+                .map(|p| p.as_vec3())
+                .collect();
+        }
+        Vec::new()
+    }
+
     /// Framing bounds for the 3D view bar.
     pub(super) fn view_bounds(&self) -> ViewBounds {
         let garment = bounds_of(self.scene.state.x.iter());
@@ -332,16 +462,27 @@ impl Atelier {
             (Some((a, b)), Some((c, d))) => Some((a.min(c), b.max(d))),
             (garment, mannequin) => garment.or(mannequin),
         };
-        let selection = self.authoring.selected.as_ref().and_then(|id| {
-            let index = self
+        let mut selected = self.selected_panels();
+        if selected.is_empty() && !self.authoring.selection.panels.is_empty() {
+            selected = self.authoring.selection.panels.iter().cloned().collect();
+        }
+        let mut selection: Option<(glam::Vec3, glam::Vec3)> = None;
+        for id in &selected {
+            if let Some(index) = self
                 .project
                 .template
                 .panels
                 .iter()
-                .position(|p| &p.id == id)?;
-            let range = self.scene.garment.panels.get(index)?;
-            bounds_of(self.scene.state.x[range.vertices.clone()].iter())
-        });
+                .position(|p| &p.id == id)
+                && let Some(range) = self.scene.garment.panels.get(index)
+                && let Some((lo, hi)) = bounds_of(self.scene.state.x[range.vertices.clone()].iter())
+            {
+                selection = Some(match selection {
+                    Some((a, b)) => (a.min(lo), b.max(hi)),
+                    None => (lo, hi),
+                });
+            }
+        }
         ViewBounds {
             garment,
             all,
@@ -862,5 +1003,74 @@ mod tests {
             egui::Modifiers::NONE,
         );
         assert!(cam_m.distance < dist_before);
+    }
+
+    #[test]
+    fn tight_all_angle_framing_keeps_portrait_garment_centered_without_clipping() {
+        // Synthetic jacket point cloud: wide sleeves along X, narrow front-back torso along Z,
+        // asymmetric waist/shoulder silhouette around Y in [0.65, 1.48].
+        let mut points = Vec::new();
+        for x in [-0.32_f32, -0.18, 0.0, 0.18, 0.32] {
+            for y in [1.18_f32, 1.32, 1.46] {
+                for z in [-0.11_f32, 0.0, 0.12] {
+                    points.push(glam::Vec3::new(x, y, z));
+                }
+            }
+        }
+        for x in [-0.21_f32, 0.0, 0.21] {
+            for y in [0.65_f32, 0.90, 1.15] {
+                for z in [-0.13_f32, 0.0, 0.15] {
+                    points.push(glam::Vec3::new(x, y, z));
+                }
+            }
+        }
+        let portrait = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1139., 1280.));
+        for orthographic in [false, true] {
+            for preset in [
+                PresetView::Front,
+                PresetView::Back,
+                PresetView::Top,
+                PresetView::Left,
+                PresetView::ThreeQuarterLeft,
+                PresetView::Isometric,
+            ] {
+                let mut cam = Camera {
+                    orthographic,
+                    ..Default::default()
+                };
+                cam.apply_preset(preset);
+                frame_points_in_view(&mut cam, &points, portrait, false);
+                let (mut min_x, mut max_x) = (f32::INFINITY, f32::NEG_INFINITY);
+                let (mut min_y, mut max_y) = (f32::INFINITY, f32::NEG_INFINITY);
+                for &p in &points {
+                    let s = cam
+                        .project(p, portrait)
+                        .expect("point should project in front of framed camera");
+                    min_x = min_x.min(s.x / portrait.width());
+                    max_x = max_x.max(s.x / portrait.width());
+                    min_y = min_y.min(s.y / portrait.height());
+                    max_y = max_y.max(s.y / portrait.height());
+                }
+                assert!(
+                    min_x >= 0.055 && 1. - max_x >= 0.055 && min_y >= 0.055 && 1. - max_y >= 0.055,
+                    "{preset:?} (ortho={orthographic}) clipped/tight margins: L={min_x:.3} R={:.3} T={min_y:.3} B={:.3}",
+                    1. - max_x,
+                    1. - max_y
+                );
+                // Tightest axis stays snugly framed and centered within 1%.
+                let min_margin = min_x.min(1. - max_x).min(min_y).min(1. - max_y);
+                assert!(
+                    min_margin <= 0.085,
+                    "{preset:?} (ortho={orthographic}) too loose: min_margin={min_margin:.3}"
+                );
+                assert!(
+                    ((min_x + max_x) * 0.5 - 0.5).abs() < 0.01
+                        && ((min_y + max_y) * 0.5 - 0.5).abs() < 0.01,
+                    "{preset:?} (ortho={orthographic}) off-center: cx={:.3} cy={:.3}",
+                    (min_x + max_x) * 0.5,
+                    (min_y + max_y) * 0.5
+                );
+            }
+        }
     }
 }

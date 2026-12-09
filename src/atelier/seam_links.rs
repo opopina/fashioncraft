@@ -166,6 +166,7 @@ impl Atelier {
                 self.prefs.pattern_display.seam_lines
             };
             if shown || selected || hover {
+                let label = i18n::seam_display_name(self.prefs.language, &seam.id);
                 draw(
                     &seam.guides,
                     seam_color(
@@ -174,7 +175,7 @@ impl Atelier {
                         !in_3d && self.prefs.pattern_display.paper,
                     ),
                     selected || hover,
-                    &seam.id,
+                    &label,
                 );
             }
         }

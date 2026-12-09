@@ -611,6 +611,227 @@ pub(super) fn seam_display_name(language: Language, id: &str) -> String {
     id.to_owned()
 }
 
+fn normalize_ascii_id(raw: &str) -> Option<String> {
+    let mut norm = String::with_capacity(raw.len());
+    let mut prev_sep = false;
+    for ch in raw.trim().chars() {
+        if matches!(ch, ' ' | '-' | '_') {
+            if !prev_sep && !norm.is_empty() {
+                norm.push('-');
+                prev_sep = true;
+            }
+        } else if ch.is_ascii() {
+            norm.push(ch.to_ascii_lowercase());
+            prev_sep = false;
+        } else {
+            return None;
+        }
+    }
+    while norm.ends_with('-') {
+        norm.pop();
+    }
+    (!norm.is_empty()).then_some(norm)
+}
+
+fn standard_boundary_key(norm: &str) -> Option<&'static str> {
+    Some(match norm {
+        "top" => "boundary:top",
+        "bottom" => "boundary:bottom",
+        "left" => "boundary:left",
+        "right" => "boundary:right",
+        "hem" => "boundary:hem",
+        "hem-right" => "boundary:hem-right",
+        "hem-left" => "boundary:hem-left",
+        "armhole" => "boundary:armhole",
+        "armhole-right" => "boundary:armhole-right",
+        "armhole-left" => "boundary:armhole-left",
+        "neck" => "boundary:neck",
+        "neck-front" => "boundary:neck-front",
+        "neck-back" => "boundary:neck-back",
+        "neck-right" => "boundary:neck-right",
+        "neck-left" => "boundary:neck-left",
+        "neck-mid-right" => "boundary:neck-mid-right",
+        "neck-mid-left" => "boundary:neck-mid-left",
+        "neck-end-right" => "boundary:neck-end-right",
+        "neck-end-left" => "boundary:neck-end-left",
+        "neck-bottom" => "boundary:neck-bottom",
+        "neck-seam" => "boundary:neck-seam",
+        "neckline" => "boundary:neckline",
+        "cap" => "boundary:cap",
+        "underarm" => "boundary:underarm",
+        "underarm-front" => "boundary:underarm-front",
+        "underarm-back" => "boundary:underarm-back",
+        "cuff" => "boundary:cuff",
+        "shoulder" => "boundary:shoulder",
+        "side" => "boundary:side",
+        "inseam" => "boundary:inseam",
+        "outseam" => "boundary:outseam",
+        "outseam-upper" => "boundary:outseam-upper",
+        "outseam-lower" => "boundary:outseam-lower",
+        "front" => "boundary:front",
+        "back" => "boundary:back",
+        "front-right" => "boundary:front-right",
+        "front-left" => "boundary:front-left",
+        "back-right" => "boundary:back-right",
+        "back-left" => "boundary:back-left",
+        "front-edge" => "boundary:front-edge",
+        "front-edge-right" => "boundary:front-edge-right",
+        "front-edge-left" => "boundary:front-edge-left",
+        "back-edge" => "boundary:back-edge",
+        "gorge-right" => "boundary:gorge-right",
+        "gorge-left" => "boundary:gorge-left",
+        "lapel-gorge-right" => "boundary:lapel-gorge-right",
+        "lapel-gorge-left" => "boundary:lapel-gorge-left",
+        "lapel-edge-right" => "boundary:lapel-edge-right",
+        "lapel-edge-left" => "boundary:lapel-edge-left",
+        "lapel-notch-right" => "boundary:lapel-notch-right",
+        "lapel-notch-left" => "boundary:lapel-notch-left",
+        "lapel-top-right" => "boundary:lapel-top-right",
+        "lapel-top-left" => "boundary:lapel-top-left",
+        "roll" => "boundary:roll",
+        "roll-line" => "boundary:roll-line",
+        "roll-right" => "boundary:roll-right",
+        "roll-left" => "boundary:roll-left",
+        "attach" => "boundary:attach",
+        "attach-right" => "boundary:attach-right",
+        "attach-left" => "boundary:attach-left",
+        "attach-back" => "boundary:attach-back",
+        "free" => "boundary:free",
+        "free-right" => "boundary:free-right",
+        "free-left" => "boundary:free-left",
+        "free-back-right" => "boundary:free-back-right",
+        "free-back-left" => "boundary:free-back-left",
+        "base" => "boundary:base",
+        "base-right" => "boundary:base-right",
+        "base-left" => "boundary:base-left",
+        "centre" | "center" => "boundary:centre",
+        "centre-front" | "center-front" => "boundary:centre-front",
+        "centre-back" | "center-back" => "boundary:centre-back",
+        "outer" => "boundary:outer",
+        "inner" => "boundary:inner",
+        "crown" => "boundary:crown",
+        "leg" => "boundary:leg",
+        "leg-right" => "boundary:leg-right",
+        "leg-left" => "boundary:leg-left",
+        "hip" => "boundary:hip",
+        "hip-right" => "boundary:hip-right",
+        "hip-left" => "boundary:hip-left",
+        "waist-front-right" => "boundary:waist-front-right",
+        "waist-front-left" => "boundary:waist-front-left",
+        "waist-back-right" => "boundary:waist-back-right",
+        "waist-back-left" => "boundary:waist-back-left",
+        "raglan-front" => "boundary:raglan-front",
+        "raglan-back" => "boundary:raglan-back",
+        "raglan-right" => "boundary:raglan-right",
+        "raglan-left" => "boundary:raglan-left",
+        "slit-right" => "boundary:slit-right",
+        "slit-left" => "boundary:slit-left",
+        "slit-base" => "boundary:slit-base",
+        "strap-right" => "boundary:strap-right",
+        "strap-left" => "boundary:strap-left",
+        "strap-inner" => "boundary:strap-inner",
+        "strap-outer" => "boundary:strap-outer",
+        "strap-root" => "boundary:strap-root",
+        "strap-root-right" => "boundary:strap-root-right",
+        "strap-root-left" => "boundary:strap-root-left",
+        "gusset" => "boundary:gusset",
+        "gusset-front" => "boundary:gusset-front",
+        "gusset-side" => "boundary:gusset-side",
+        "pouch" => "boundary:pouch",
+        "pouch-right" => "boundary:pouch-right",
+        "pouch-left" => "boundary:pouch-left",
+        "cup-right" => "boundary:cup-right",
+        "cup-left" => "boundary:cup-left",
+        "placket-over" => "boundary:placket-over",
+        "placket-under" => "boundary:placket-under",
+        "end-a" => "boundary:end-a",
+        "end-b" => "boundary:end-b",
+        "end-front" => "boundary:end-front",
+        "end-back" => "boundary:end-back",
+        "end-centre" | "end-center" => "boundary:end-centre",
+        "end-side" => "boundary:end-side",
+        "end-plus" => "boundary:end-plus",
+        "end-minus" => "boundary:end-minus",
+        "plus" => "boundary:plus",
+        "minus" => "boundary:minus",
+        "top-right" => "boundary:top-right",
+        "top-left" => "boundary:top-left",
+        "bottom-right" => "boundary:bottom-right",
+        "bottom-left" => "boundary:bottom-left",
+        "top-side-right" => "boundary:top-side-right",
+        "top-side-left" => "boundary:top-side-left",
+        "style" => "boundary:style",
+        "fold" => "boundary:fold",
+        "cut" => "boundary:cut",
+        "dart" => "boundary:dart",
+        "pocket" => "boundary:pocket",
+        "button-bar" => "boundary:button-bar",
+        _ => return None,
+    })
+}
+
+fn boundary_base_key(norm: &str) -> Option<&'static str> {
+    standard_boundary_key(norm)
+        .or_else(|| standard_seam_key(norm).filter(|&k| k != "Seam" && k != "auto-seam"))
+}
+
+/// Display name for a pattern boundary or internal line identifier in `language`: translates
+/// standard garment-template boundary IDs (including structural seam edges, directional suffixes,
+/// and numeric suffixes like `"side-right-2"` or `"attach-back-l1"`) while preserving custom
+/// user-named boundaries verbatim.
+pub(super) fn boundary_display_name(language: Language, name: &str) -> String {
+    if language == Language::English {
+        return name.to_owned();
+    }
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return name.to_owned();
+    }
+    let Some(norm) = normalize_ascii_id(trimmed) else {
+        return name.to_owned();
+    };
+    if let Some(key) = boundary_base_key(&norm) {
+        return match_case(trimmed, tr(language, key));
+    }
+    if let Some((base, suf)) = norm.rsplit_once('-') {
+        if !suf.is_empty() && suf.chars().all(|c| c.is_ascii_digit()) {
+            if let Some(key) = boundary_base_key(base) {
+                return format!("{} {suf}", match_case(trimmed, tr(language, key)));
+            }
+        } else if (suf == "a" || suf == "b")
+            && let Some(key) = boundary_base_key(base)
+        {
+            return format!(
+                "{} {}",
+                match_case(trimmed, tr(language, key)),
+                suf.to_ascii_uppercase()
+            );
+        } else if let Some((side_ch, digits)) = suf
+            .as_bytes()
+            .first()
+            .copied()
+            .zip(suf.get(1..))
+            .filter(|(c, d)| {
+                (*c == b'l' || *c == b'r') && !d.is_empty() && d.chars().all(|x| x.is_ascii_digit())
+            })
+            && let Some(key) = boundary_base_key(base)
+        {
+            let side_tag = match (language, side_ch) {
+                (Language::Spanish, b'l') => "izq.",
+                (Language::Spanish, b'r') => "der.",
+                (Language::Chinese, b'l') => "左",
+                (Language::Chinese, b'r') => "右",
+                _ => "",
+            };
+            return format!(
+                "{} {side_tag} {digits}",
+                match_case(trimmed, tr(language, key))
+            );
+        }
+    }
+    name.to_owned()
+}
+
 /// Concise, localized display label for a fabric name, keeping underlying `Fabric.name` intact.
 ///
 /// - `"{preset} (approx.)"` localizes the preset name and suffix (`" (aprox.)"` in ES, `"（约）"` in ZH).
@@ -839,6 +1060,18 @@ const STATUS_TEMPLATES: &[(&str, &str)] = &[
     (
         "OGC initial intersection between faces {} and {}; reset/rearrange before simulating",
         "Intersección inicial OGC entre las caras {} y {}; restablece o recoloca antes de simular",
+    ),
+    (
+        "All {} seams match within 1 mm",
+        "Las {} costuras coinciden dentro de 1 mm",
+    ),
+    (
+        "{} of {} seams could not be measured · see the audit",
+        "{} de {} costuras no pudieron medirse · consulta la revisión",
+    ),
+    (
+        "{} of {} seams differ by more than 1 mm: {}",
+        "{} de {} costuras difieren en más de 1 mm: {}",
     ),
 ];
 
@@ -6254,6 +6487,137 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
         "bust-dart-right" => "pinza de pecho derecha",
         "bust-dart-left" => "pinza de pecho izquierda",
         "auto-seam" => "autocostura",
+        "boundary:top" => "borde superior",
+        "boundary:bottom" => "borde inferior",
+        "boundary:left" => "borde izquierdo",
+        "boundary:right" => "borde derecho",
+        "boundary:hem" => "bajo",
+        "boundary:hem-right" => "bajo derecho",
+        "boundary:hem-left" => "bajo izquierdo",
+        "boundary:armhole" => "sisa",
+        "boundary:armhole-right" => "sisa derecha",
+        "boundary:armhole-left" => "sisa izquierda",
+        "boundary:neck" => "escote",
+        "boundary:neck-front" => "escote delantero",
+        "boundary:neck-back" => "escote espalda",
+        "boundary:neck-right" => "escote derecho",
+        "boundary:neck-left" => "escote izquierdo",
+        "boundary:neck-mid-right" => "escote medio derecho",
+        "boundary:neck-mid-left" => "escote medio izquierdo",
+        "boundary:neck-end-right" => "extremo derecho de escote",
+        "boundary:neck-end-left" => "extremo izquierdo de escote",
+        "boundary:neck-bottom" => "base de escote",
+        "boundary:neck-seam" => "costura de cuello",
+        "boundary:neckline" => "línea de escote",
+        "boundary:cap" => "copa",
+        "boundary:underarm" => "bajo manga",
+        "boundary:underarm-front" => "bajo manga delantero",
+        "boundary:underarm-back" => "bajo manga espalda",
+        "boundary:cuff" => "puño",
+        "boundary:shoulder" => "hombro",
+        "boundary:side" => "costado",
+        "boundary:inseam" => "entrepierna",
+        "boundary:outseam" => "costado exterior",
+        "boundary:outseam-upper" => "costado exterior superior",
+        "boundary:outseam-lower" => "costado exterior inferior",
+        "boundary:front" => "delantero",
+        "boundary:back" => "espalda",
+        "boundary:front-right" => "delantero derecho",
+        "boundary:front-left" => "delantero izquierdo",
+        "boundary:back-right" => "espalda derecha",
+        "boundary:back-left" => "espalda izquierda",
+        "boundary:front-edge" => "canto delantero",
+        "boundary:front-edge-right" => "canto delantero derecho",
+        "boundary:front-edge-left" => "canto delantero izquierdo",
+        "boundary:back-edge" => "canto de espalda",
+        "boundary:gorge-right" => "escote derecho de solapa",
+        "boundary:gorge-left" => "escote izquierdo de solapa",
+        "boundary:lapel-gorge-right" => "escote de solapa derecho",
+        "boundary:lapel-gorge-left" => "escote de solapa izquierdo",
+        "boundary:lapel-edge-right" => "canto de solapa derecho",
+        "boundary:lapel-edge-left" => "canto de solapa izquierdo",
+        "boundary:lapel-notch-right" => "muesca de solapa derecha",
+        "boundary:lapel-notch-left" => "muesca de solapa izquierda",
+        "boundary:lapel-top-right" => "borde superior de solapa derecha",
+        "boundary:lapel-top-left" => "borde superior de solapa izquierda",
+        "boundary:roll" => "quiebre",
+        "boundary:roll-line" => "línea de quiebre",
+        "boundary:roll-right" => "quiebre derecho",
+        "boundary:roll-left" => "quiebre izquierdo",
+        "boundary:attach" => "unión",
+        "boundary:attach-right" => "unión derecha",
+        "boundary:attach-left" => "unión izquierda",
+        "boundary:attach-back" => "unión espalda",
+        "boundary:free" => "borde libre",
+        "boundary:free-right" => "borde libre derecho",
+        "boundary:free-left" => "borde libre izquierdo",
+        "boundary:free-back-right" => "borde libre espalda derecho",
+        "boundary:free-back-left" => "borde libre espalda izquierdo",
+        "boundary:base" => "base",
+        "boundary:base-right" => "base derecha",
+        "boundary:base-left" => "base izquierda",
+        "boundary:centre" => "centro",
+        "boundary:centre-front" => "centro delantero",
+        "boundary:centre-back" => "centro espalda",
+        "boundary:outer" => "borde exterior",
+        "boundary:inner" => "borde interior",
+        "boundary:crown" => "corona",
+        "boundary:leg" => "pernera",
+        "boundary:leg-right" => "pernera derecha",
+        "boundary:leg-left" => "pernera izquierda",
+        "boundary:hip" => "cadera",
+        "boundary:hip-right" => "cadera derecha",
+        "boundary:hip-left" => "cadera izquierda",
+        "boundary:waist-front-right" => "cintura delantera derecha",
+        "boundary:waist-front-left" => "cintura delantera izquierda",
+        "boundary:waist-back-right" => "cintura espalda derecha",
+        "boundary:waist-back-left" => "cintura espalda izquierda",
+        "boundary:raglan-front" => "raglán delantero",
+        "boundary:raglan-back" => "raglán espalda",
+        "boundary:raglan-right" => "raglán derecho",
+        "boundary:raglan-left" => "raglán izquierdo",
+        "boundary:slit-right" => "abertura derecha",
+        "boundary:slit-left" => "abertura izquierda",
+        "boundary:slit-base" => "base de abertura",
+        "boundary:strap-right" => "tirante derecho",
+        "boundary:strap-left" => "tirante izquierdo",
+        "boundary:strap-inner" => "interior del tirante",
+        "boundary:strap-outer" => "exterior del tirante",
+        "boundary:strap-root" => "raíz del tirante",
+        "boundary:strap-root-right" => "raíz del tirante derecho",
+        "boundary:strap-root-left" => "raíz del tirante izquierdo",
+        "boundary:gusset" => "fuelle",
+        "boundary:gusset-front" => "fuelle delantero",
+        "boundary:gusset-side" => "lateral del fuelle",
+        "boundary:pouch" => "bolsa frontal",
+        "boundary:pouch-right" => "bolsa frontal derecha",
+        "boundary:pouch-left" => "bolsa frontal izquierda",
+        "boundary:cup-right" => "copa derecha",
+        "boundary:cup-left" => "copa izquierda",
+        "boundary:placket-over" => "tapeta superior",
+        "boundary:placket-under" => "tapeta inferior",
+        "boundary:end-a" => "extremo A",
+        "boundary:end-b" => "extremo B",
+        "boundary:end-front" => "extremo delantero",
+        "boundary:end-back" => "extremo espalda",
+        "boundary:end-centre" => "extremo central",
+        "boundary:end-side" => "extremo lateral",
+        "boundary:end-plus" => "extremo +",
+        "boundary:end-minus" => "extremo −",
+        "boundary:plus" => "lado +",
+        "boundary:minus" => "lado −",
+        "boundary:top-right" => "superior derecho",
+        "boundary:top-left" => "superior izquierdo",
+        "boundary:bottom-right" => "inferior derecho",
+        "boundary:bottom-left" => "inferior izquierdo",
+        "boundary:top-side-right" => "costado superior derecho",
+        "boundary:top-side-left" => "costado superior izquierdo",
+        "boundary:style" => "corte de estilo",
+        "boundary:fold" => "doblez",
+        "boundary:cut" => "corte",
+        "boundary:dart" => "pinza",
+        "boundary:pocket" => "bolsillo",
+        "boundary:button-bar" => "presilla de botón",
         _ => return None,
     })
 }
@@ -7076,6 +7440,101 @@ mod tests {
         assert_eq!(
             super::seam_display_name(Language::Chinese, "seam-2"),
             "缝线 2"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Spanish, "seam_1"),
+            "Costura 1"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Chinese, "seam_1"),
+            "缝线 1"
+        );
+
+        assert_eq!(
+            super::boundary_display_name(Language::English, "shoulder-right"),
+            "shoulder-right"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Spanish, "shoulder-right"),
+            "hombro derecho"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Spanish, "side-right"),
+            "costado derecho"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Spanish, "hem"),
+            "bajo"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Spanish, "top"),
+            "borde superior"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Spanish, "lapel-gorge-left"),
+            "escote de solapa izquierdo"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Spanish, "attach-back-l1"),
+            "unión espalda izq. 1"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Chinese, "shoulder-right"),
+            "右肩缝"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Chinese, "hem"),
+            "下摆"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Chinese, "top"),
+            "上边"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Chinese, "lapel-gorge-left"),
+            "左驳头串口线"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Chinese, "attach-back-l1"),
+            "后领拼接边 左 1"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Spanish, "my_custom_edge"),
+            "my_custom_edge"
+        );
+        assert_eq!(
+            super::boundary_display_name(Language::Chinese, "my_custom_edge"),
+            "my_custom_edge"
+        );
+
+        assert_eq!(
+            status(Language::Spanish, "All 12 seams match within 1 mm"),
+            "Las 12 costuras coinciden dentro de 1 mm"
+        );
+        assert_eq!(
+            status(
+                Language::Spanish,
+                "2 of 12 seams could not be measured · see the audit"
+            ),
+            "2 de 12 costuras no pudieron medirse · consulta la revisión"
+        );
+        assert_eq!(
+            status(
+                Language::Spanish,
+                "3 of 29 seams differ by more than 1 mm: Costura 1 +2.0 mm"
+            ),
+            "3 de 29 costuras difieren en más de 1 mm: Costura 1 +2.0 mm"
+        );
+        assert_eq!(
+            status(Language::Chinese, "All 12 seams match within 1 mm"),
+            "全部 12 条缝线都在 1 mm 内匹配"
+        );
+        assert_eq!(
+            status(
+                Language::Chinese,
+                "3 of 29 seams differ by more than 1 mm: 缝线 1 +2.0 mm"
+            ),
+            "有 3 条缝线（共 29 条）相差超过 1 mm：缝线 1 +2.0 mm"
         );
     }
 }

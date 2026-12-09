@@ -1945,13 +1945,15 @@ impl Viewport {
             if outward.dot(state.x[third].as_vec3() - pa) > 0. {
                 outward = -outward;
             }
-            let shift =
-                |i: usize, side: f32| state.x[i].as_vec3() + smooth[i] * (towards_front * side);
-            // The rim shows the fabric's front colour, weave and texture, stretched across
-            // its width: each corner takes the material coordinates of its outline point.
+            let top = |i: usize| state.x[i].as_vec3() + smooth[i] * towards_front;
+            let bot = |i: usize| state.x[i].as_vec3() - smooth[i] * towards_front;
+            let mid = |i: usize| state.x[i].as_vec3() + outward * (towards_front.abs() * 0.90);
+            let rim_shade = rim_color.map(|c| c * 0.58);
+            // Watertight two-quad crowned rim joining both faces cleanly with a darkened edge
+            // bevel so lapels, notches and folded upper collars remain legible head-on.
             let rim = |corners: [usize; 3]| {
                 look.map(|s| Surface {
-                    back: rim_color,
+                    back: rim_shade,
                     uv: corners.map(|c| s.uv[c]),
                     map_uv: corners.map(|c| s.map_uv[c]),
                     ..s
@@ -1959,16 +1961,32 @@ impl Viewport {
             };
             let n = Some([outward; 3]);
             triangle(
-                [shift(a, 1.), shift(b, 1.), shift(b, -1.)],
-                rim_color,
+                [top(a), top(b), mid(b)],
+                rim_shade,
                 false,
                 n,
                 roughness,
                 rim([ca, cb, cb]),
             );
             triangle(
-                [shift(a, 1.), shift(b, -1.), shift(a, -1.)],
-                rim_color,
+                [top(a), mid(b), mid(a)],
+                rim_shade,
+                false,
+                n,
+                roughness,
+                rim([ca, cb, ca]),
+            );
+            triangle(
+                [mid(a), mid(b), bot(b)],
+                rim_shade,
+                false,
+                n,
+                roughness,
+                rim([ca, cb, cb]),
+            );
+            triangle(
+                [mid(a), bot(b), bot(a)],
+                rim_shade,
                 false,
                 n,
                 roughness,

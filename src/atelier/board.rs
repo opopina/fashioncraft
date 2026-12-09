@@ -1275,8 +1275,8 @@ pub(super) fn outline_bounds(panel: &Panel) -> (DVec2, DVec2) {
 }
 /// Maximum on-screen dimension (in logical px) below which a non-hovered, non-sewing piece
 /// hides seam-match chips and edge dimension annotations to keep zoomed-out boards readable.
-const ZOOMED_OUT_BADGE_MIN_PX: f32 = 115.0;
-const ZOOMED_OUT_BADGE_MAX_PX: f32 = 165.0;
+const ZOOMED_OUT_BADGE_MIN_PX: f32 = 195.0;
+const ZOOMED_OUT_BADGE_MAX_PX: f32 = 310.0;
 
 fn should_declutter_panel_badges(extent: Option<egui::Rect>, hovered: bool, tool: Tool) -> bool {
     !hovered
@@ -6550,28 +6550,39 @@ mod tests {
         board.fit_corners(rect, &piece_corners);
         assert!(board.close_to_fit(rect, &piece_corners));
 
-        let small = Some(egui::Rect::from_min_size(
+        let overview_back = Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
-            Vec2::new(80., 140.),
+            Vec2::new(155., 240.),
         ));
-        let narrow_tall = Some(egui::Rect::from_min_size(
+        let framed_piece = Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
-            Vec2::new(95., 220.),
+            Vec2::new(240., 420.),
         ));
-        let large = Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            Vec2::new(170., 120.),
-        ));
-        assert!(should_declutter_panel_badges(small, false, Tool::Edit));
         assert!(should_declutter_panel_badges(
-            narrow_tall,
+            overview_back,
             false,
             Tool::Edit
         ));
-        assert!(!should_declutter_panel_badges(small, true, Tool::Edit));
-        assert!(!should_declutter_panel_badges(small, false, Tool::Sew));
-        assert!(!should_declutter_panel_badges(small, false, Tool::WalkSeam));
-        assert!(!should_declutter_panel_badges(large, false, Tool::Edit));
+        assert!(!should_declutter_panel_badges(
+            overview_back,
+            true,
+            Tool::Edit
+        ));
+        assert!(!should_declutter_panel_badges(
+            overview_back,
+            false,
+            Tool::Sew
+        ));
+        assert!(!should_declutter_panel_badges(
+            overview_back,
+            false,
+            Tool::WalkSeam
+        ));
+        assert!(!should_declutter_panel_badges(
+            framed_piece,
+            false,
+            Tool::Edit
+        ));
 
         // Long Spanish names wrap at word boundaries and never split mid-syllable.
         let ctx = egui::Context::default();

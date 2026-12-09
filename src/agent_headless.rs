@@ -1168,7 +1168,7 @@ impl HeadlessSession {
     /// scene's compiled garment keeps 1.00 throughout. Returns the run's figures.
     pub fn run_simulation(&mut self, seconds: f64, settle: bool) -> Value {
         use crate::garment::sdf_arrange::{
-            SEAM_RAMP_STAGES, needs_seam_ramp, scale_garment_seams, seam_ramp_stage,
+            SEAM_RAMP_STAGES, open_seam_mask, scale_masked_garment_seams, seam_ramp_stage,
         };
         let started = Instant::now();
         self.simulation_error = None;
@@ -1177,7 +1177,8 @@ impl HeadlessSession {
             return json!({"simulated_s": 0., "wall_s": 0., "stopped": "nothing to simulate"});
         }
         let base: Vec<f64> = full.seams.iter().map(|s| s.stiffness).collect();
-        let ramp = needs_seam_ramp(&full, &self.scene.state.x);
+        let mask = open_seam_mask(&full, &self.scene.state.x);
+        let ramp = mask.iter().any(|&b| b);
         let final_stage = SEAM_RAMP_STAGES.len() - 1;
         let (mut stage, scale) = if ramp {
             seam_ramp_stage(0., seconds)
@@ -1186,7 +1187,7 @@ impl HeadlessSession {
         };
         let mut stages = vec![scale];
         let first = if ramp {
-            Arc::new(scale_garment_seams(&full, &base, scale))
+            Arc::new(scale_masked_garment_seams(&full, &base, &mask, scale))
         } else {
             full.clone()
         };
@@ -1227,7 +1228,7 @@ impl HeadlessSession {
                     let garment = if next >= final_stage {
                         full.clone()
                     } else {
-                        Arc::new(scale_garment_seams(&full, &base, scale))
+                        Arc::new(scale_masked_garment_seams(&full, &base, &mask, scale))
                     };
                     if let Err(e) = solver.set_garment(garment) {
                         self.simulation_error = Some(e);

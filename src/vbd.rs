@@ -441,8 +441,11 @@ impl VbdSolver {
         self.world.set_fixed(x, &obstacle.vertices)
     }
 
-    /// Go on with `garment`, the same mesh as the solver's with other rest shapes or pressure
-    /// (a fabric key's): elements read it from the next step on.
+    /// Go on with `garment`, the same mesh as the solver's with other rest shapes, seam
+    /// stiffnesses, or pressure (a fabric key's or a seam stiffness ramp's): verifies mesh and
+    /// seam/sample topology match, refreshes `self.stitches` so vertex sweeps,
+    /// [`Self::audit_energy`], and `seam_blocks` remain on the same implicit objective, and
+    /// swaps `self.garment` from the next step on.
     pub fn set_garment(&mut self, garment: Arc<CompiledGarment>) -> Result<(), String> {
         let (a, b) = (&self.garment.mesh, &garment.mesh);
         if a.uv.len() != b.uv.len()
@@ -453,6 +456,27 @@ impl VbdSolver {
                 .any(|(s, t)| s.vertices != t.vertices)
         {
             return Err("The new garment is another mesh".into());
+        }
+        let (sa, sb) = (&self.garment.seams, &garment.seams);
+        let sample_count: usize = sb.iter().map(|s| s.samples.len()).sum();
+        if sample_count != self.stitches.len()
+            || sa.len() != sb.len()
+            || sa.iter().zip(sb).any(|(u, v)| {
+                u.samples.len() != v.samples.len()
+                    || u.samples
+                        .iter()
+                        .zip(&v.samples)
+                        .any(|(p, q)| p.point.terms.len() != q.point.terms.len())
+            })
+        {
+            return Err("The new garment has different seams".into());
+        }
+        let mut idx = 0usize;
+        for seam in sb {
+            for sample in &seam.samples {
+                self.stitches[idx].stiffness = seam.stiffness * sample.weight_m;
+                idx += 1;
+            }
         }
         self.garment = garment;
         Ok(())
@@ -1084,5 +1108,49 @@ impl VbdSolver {
         metrics.step_ms = start.elapsed().as_secs_f64() * 1000.0;
         metrics.solve_ms = metrics.step_ms - metrics.detection_ms;
         Ok(metrics)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_garment_synchronizes_stitch_stiffnesses_and_step_result() {
+        let t = crate::garment::GarmentTemplate::two_panel_demo();
+        let full = Arc::new(t.compile().unwrap());
+        let base: Vec<f64> = full.seams.iter().map(|s| s.stiffness).collect();
+        let scaled = Arc::new(crate::garment::sdf_arrange::scale_garment_seams(
+            &full, &base, 0.25,
+        ));
+        let mut state_ramped = full.initial_state.clone();
+        let mut state_fresh = full.initial_state.clone();
+        let mut solver_ramped = VbdSolver::new(scaled, None, &state_ramped).unwrap();
+        let mut solver_fresh = VbdSolver::new(full.clone(), None, &state_fresh).unwrap();
+        assert!(!solver_fresh.stitches.is_empty());
+        for (r, f) in solver_ramped.stitches.iter().zip(&solver_fresh.stitches) {
+            assert!((r.stiffness - f.stiffness * 0.25).abs() <= 1e-9);
+        }
+
+        solver_ramped.set_garment(full.clone()).unwrap();
+        for (r, f) in solver_ramped.stitches.iter().zip(&solver_fresh.stitches) {
+            assert!((r.stiffness - f.stiffness).abs() <= 1e-12);
+        }
+
+        let settings = VbdSettings::default();
+        solver_ramped
+            .step(&mut state_ramped, &settings, None)
+            .unwrap();
+        solver_fresh
+            .step(&mut state_fresh, &settings, None)
+            .unwrap();
+        for (a, b) in state_ramped.x.iter().zip(&state_fresh.x) {
+            assert!(a.distance(*b) <= 1e-12);
+        }
+
+        let mut no_seam = t;
+        no_seam.seams.clear();
+        let diff = Arc::new(no_seam.compile().unwrap());
+        assert!(solver_ramped.set_garment(diff).is_err());
     }
 }

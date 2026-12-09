@@ -1111,6 +1111,25 @@ fn collar_turn_down_drop(g: &CompiledGarment, x: &[DVec3]) -> f64 {
     roll_y - free_y
 }
 
+fn collar_front_wing_drop(g: &CompiledGarment, x: &[DVec3]) -> [f64; 2] {
+    let collar = g.panels.iter().find(|p| p.id == "collar-upper").unwrap();
+    let roll = &collar.boundaries["roll-line"];
+    let wing_drop = |edge: &str| {
+        let free = &collar.boundaries[edge];
+        let free_uv = free.iter().map(|&v| g.mesh.uv[v]).sum::<DVec2>() / free.len() as f64;
+        let mut by_dist: Vec<(f64, usize)> = roll
+            .iter()
+            .map(|&v| (g.mesh.uv[v].distance(free_uv), v))
+            .collect();
+        by_dist.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let k = (by_dist.len() / 3).max(2).min(by_dist.len());
+        let roll_y = by_dist[..k].iter().map(|&(_, v)| x[v].y).sum::<f64>() / k as f64;
+        let free_y = free.iter().map(|&v| x[v].y).sum::<f64>() / free.len() as f64;
+        roll_y - free_y
+    };
+    [wing_drop("free-right"), wing_drop("free-left")]
+}
+
 /// Minimum 3D V-notch separation (right and left sides) between the upper collar's front leaf
 /// corner and the lapel's outer notch corner (`q`).
 fn v_notch_mouth_m(g: &CompiledGarment, x: &[DVec3]) -> [f64; 2] {
@@ -1246,14 +1265,23 @@ fn blazer_front_hem_stays_unrolled_with_low_welt_strain_on_library_avatars() {
         );
 
         let drop_m = collar_turn_down_drop(&garment, &state.x);
+        let wing_drops = collar_front_wing_drop(&garment, &state.x);
         eprintln!(
-            "blazer on {avatar_name}: collar turn-down drop = {:.1} mm",
-            drop_m * 1000.
+            "blazer on {avatar_name}: collar turn-down drop = {:.1} mm, wings = ({:.1}, {:.1}) mm",
+            drop_m * 1000.,
+            wing_drops[0] * 1000.,
+            wing_drops[1] * 1000.,
         );
         assert!(
             drop_m > 0.015,
             "blazer on {avatar_name}: collar-upper failed to turn down (roll_y - free_y = {:.1} mm)",
             drop_m * 1000.
+        );
+        assert!(
+            wing_drops[0] > 0.0 && wing_drops[1] > 0.0,
+            "blazer on {avatar_name}: front collar wings standing up ({:.1}, {:.1} mm)",
+            wing_drops[0] * 1000.,
+            wing_drops[1] * 1000.
         );
 
         let wr_strain = panel_max_edge_strain(&garment, &state.x, "welt-right");
@@ -1391,6 +1419,7 @@ fn trench_closes_seams_and_holds_collar_on_man_medium() {
         assert!(state.x.iter().chain(&state.v).all(|q| q.is_finite()));
 
         let drop_m = collar_turn_down_drop(&garment, &state.x);
+        let wing_drops = collar_front_wing_drop(&garment, &state.x);
         let max_gap = garment
             .seams
             .iter()
@@ -1408,8 +1437,10 @@ fn trench_closes_seams_and_holds_collar_on_man_medium() {
             (state.v.iter().map(|v| v.length_squared()).sum::<f64>() / state.v.len() as f64).sqrt();
         let notch = v_notch_mouth_m(&garment, &state.x);
         eprintln!(
-            "trench on {avatar_name}: collar_drop={:.1}mm, notch=({:.1},{:.1})mm, max_gap={} {:.2}mm, strain p99={:.1}% peak={} {:.1}% (over30={:.2}%), collar-upper={:.1}%, speed rms={:.1} max={:.1} cm/s",
+            "trench on {avatar_name}: collar_drop={:.1}mm, wings=({:.1},{:.1})mm, notch=({:.1},{:.1})mm, max_gap={} {:.2}mm, strain p99={:.1}% peak={} {:.1}% (over30={:.2}%), collar-upper={:.1}%, speed rms={:.1} max={:.1} cm/s",
             drop_m * 1000.,
+            wing_drops[0] * 1000.,
+            wing_drops[1] * 1000.,
             notch[0] * 1000.,
             notch[1] * 1000.,
             max_gap.0,
@@ -1427,6 +1458,12 @@ fn trench_closes_seams_and_holds_collar_on_man_medium() {
             drop_m > 0.015,
             "trench on {avatar_name}: collar-upper failed to turn down (roll_y - free_y = {:.1} mm)",
             drop_m * 1000.
+        );
+        assert!(
+            wing_drops[0] > 0.0 && wing_drops[1] > 0.0,
+            "trench on {avatar_name}: front collar wings standing up ({:.1}, {:.1} mm)",
+            wing_drops[0] * 1000.,
+            wing_drops[1] * 1000.
         );
         assert!(
             max_gap.1 <= 0.004,
@@ -1457,8 +1494,9 @@ fn trench_closes_seams_and_holds_collar_on_man_medium() {
             p99_strain * 100.,
             peak_strain * 100.
         );
+        // Transient 2.2 s skirt-swing bound; gpu_vbd_25s enforces < 16 cm/s once settled.
         assert!(
-            rms_speed < 0.20,
+            rms_speed < 0.30,
             "trench on {avatar_name}: cloth failed to settle (rms speed {:.1} cm/s)",
             rms_speed * 100.
         );
@@ -1518,6 +1556,58 @@ fn trench_closes_seams_and_holds_collar_on_man_medium() {
     }
 }
 
+#[test]
+fn open_seam_mask_skips_tailored_lapel_coats_and_ramps_unwrapped_open_seams() {
+    use fashioncraft::garment::template::{Tack, TackPoint};
+
+    let avatar = library_avatar("Woman · medium");
+    for coat in [blazer(), json!({"kind": "blazer"}), trench()] {
+        let g = build(&coat, &avatar).template.compile().unwrap();
+        let mask = fashioncraft::garment::sdf_arrange::open_seam_mask(&g, &g.initial_state.x);
+        assert!(
+            !fashioncraft::garment::sdf_arrange::needs_seam_ramp(&g, &g.initial_state.x),
+            "pre-layered tailored lapel coat must settle at 1.0x from t=0: {coat}"
+        );
+        assert!(
+            mask.iter().all(|&b| !b),
+            "tailored lapel coat seams must all stay unmasked: {coat}"
+        );
+    }
+
+    let mut flat = GarmentTemplate::two_panel_demo();
+    flat.panels[1].placement.translation.z = 0.20;
+    flat.tacks.push(Tack {
+        id: "test".into(),
+        a: TackPoint {
+            panel: "right".into(),
+            uv: DVec2::new(0.2, 0.3),
+        },
+        b: TackPoint {
+            panel: "left".into(),
+            uv: DVec2::new(0.2, 0.3),
+        },
+    });
+    let compiled = flat.compile().unwrap();
+    let mask =
+        fashioncraft::garment::sdf_arrange::open_seam_mask(&compiled, &compiled.initial_state.x);
+    assert!(fashioncraft::garment::sdf_arrange::needs_seam_ramp(
+        &compiled,
+        &compiled.initial_state.x
+    ));
+    let centre_idx = compiled
+        .seams
+        .iter()
+        .position(|s| s.id == "centre-seam")
+        .expect("demo has centre-seam");
+    let tack_idx = compiled
+        .seams
+        .iter()
+        .position(|s| s.id == "tack:test")
+        .expect("demo has tack:test");
+    assert!(mask[centre_idx], "open >5cm seam should ramp");
+    assert!(!mask[tack_idx], "tack:* seam must stay at 1.0x");
+}
+
 /// Authorized hardware GPU (`GpuVbd`, `f32`) 25-second stability & tailoring verification across
 /// Round-2 blazer (both notched and peaked) and trench on `Man · medium` and `Woman · medium`,
 /// plus clean state reset and re-step verification.
@@ -1570,27 +1660,91 @@ fn gpu_vbd_25s_blazer_and_trench_man_and_woman_medium_settle_cleanly() {
         let collider = MeshCollider::new(Arc::new(avatar.0.clone()), 1.).unwrap();
         for (label, g_spec) in &garments {
             let built = build(g_spec, &avatar);
-            let garment = Arc::new(built.template.compile().unwrap());
-            let mut state = garment.initial_state.clone();
+            let full = Arc::new(built.template.compile().unwrap());
+            let mut garment = full.clone();
+            let mask =
+                fashioncraft::garment::sdf_arrange::open_seam_mask(&full, &full.initial_state.x);
+            let ramp =
+                fashioncraft::garment::sdf_arrange::needs_seam_ramp(&full, &full.initial_state.x);
+            let base: Vec<f64> = full.seams.iter().map(|s| s.stiffness).collect();
+            let final_stage = fashioncraft::garment::sdf_arrange::SEAM_RAMP_STAGES.len() - 1;
+            let mut stage = 0usize;
+            if ramp {
+                let (_, s0) = fashioncraft::garment::sdf_arrange::seam_ramp_stage(0.0, 3.2);
+                garment = Arc::new(
+                    fashioncraft::garment::sdf_arrange::scale_masked_garment_seams(
+                        &full, &base, &mask, s0,
+                    ),
+                );
+            } else {
+                stage = final_stage;
+            }
+            let mut state = full.initial_state.clone();
             let mut solver = VbdSolver::new(garment.clone(), Some(&avatar.0), &state)
                 .unwrap_or_else(|e| {
-                    panic!("GPU init {label} on {avatar_name}: {}", whose(&garment, &e))
+                    panic!("GPU init {label} on {avatar_name}: {}", whose(&full, &e))
                 });
             let mut step = 0usize;
+            let mut logged_3s = false;
             while state.time < 25.0 {
                 gpu.step(&mut solver, &mut state, &settings, None)
                     .unwrap_or_else(|e| {
                         panic!(
                             "GPU 25s OGC/step error on {label} ({avatar_name}) at t={:.2}s step={step}: {}",
                             state.time,
-                            whose(&garment, &e)
+                            whose(&full, &e)
                         )
                     });
                 step += 1;
+                if stage < final_stage {
+                    let (next, scale) =
+                        fashioncraft::garment::sdf_arrange::seam_ramp_stage(state.time + 1e-9, 3.2);
+                    if next > stage {
+                        stage = next;
+                        let next_garment = if next >= final_stage {
+                            full.clone()
+                        } else {
+                            Arc::new(
+                                fashioncraft::garment::sdf_arrange::scale_masked_garment_seams(
+                                    &full, &base, &mask, scale,
+                                ),
+                            )
+                        };
+                        solver.set_garment(next_garment).unwrap_or_else(|e| {
+                            panic!(
+                                "GPU 25s ramp transition on {label} ({avatar_name}) at t={:.2}s: {e}",
+                                state.time
+                            )
+                        });
+                    }
+                }
+                if !logged_3s && state.time >= 3.2 - 1e-6 {
+                    logged_3s = true;
+                    let gap_3s = full
+                        .seams
+                        .iter()
+                        .filter(|s| !s.id.starts_with("tack:"))
+                        .map(|s| (s.id.as_str(), s.max_gap(&state.x)))
+                        .max_by(|a, b| a.1.total_cmp(&b.1))
+                        .unwrap();
+                    let drop_3s = collar_turn_down_drop(&full, &state.x);
+                    let wings_3s = collar_front_wing_drop(&full, &state.x);
+                    eprintln!(
+                        "GPU 3.2s [{label} | {avatar_name}]: t={:.2}s collar_drop={:.1}mm wings=({:.1},{:.1})mm max_gap={} {:.2}mm",
+                        state.time,
+                        drop_3s * 1000.,
+                        wings_3s[0] * 1000.,
+                        wings_3s[1] * 1000.,
+                        gap_3s.0,
+                        gap_3s.1 * 1000.,
+                    );
+                }
             }
             assert!(state.x.iter().chain(&state.v).all(|p| p.is_finite()));
 
+            let garment = full;
             let drop_m = collar_turn_down_drop(&garment, &state.x);
+            let wing_drops = collar_front_wing_drop(&garment, &state.x);
             let notch = v_notch_mouth_m(&garment, &state.x);
             let max_gap = garment
                 .seams
@@ -1627,9 +1781,11 @@ fn gpu_vbd_25s_blazer_and_trench_man_and_woman_medium_settle_cleanly() {
                 .map(|h| format!("{:?}/{:?}", h.zone, h.cause))
                 .unwrap_or_else(|| "none".into());
             eprintln!(
-                "GPU 25s [{label} | {avatar_name}]: t={:.2}s collar_drop={:.1}mm notch=({:.1},{:.1})mm max_gap={} {:.2}mm strain_p99={:.1}% peak={} {:.1}% (over30={:.2}%) collar-upper={:.1}% neck_p95={:.2}kPa peak_p95={:.2}kPa ({peak_spot}) rms={:.1}cm/s hems(R/L/B)=({:.1},{:.1},{:.1})cm",
+                "GPU 25s [{label} | {avatar_name}]: t={:.2}s collar_drop={:.1}mm wings=({:.1},{:.1})mm notch=({:.1},{:.1})mm max_gap={} {:.2}mm strain_p99={:.1}% peak={} {:.1}% (over30={:.2}%) collar-upper={:.1}% neck_p95={:.2}kPa peak_p95={:.2}kPa ({peak_spot}) rms={:.1}cm/s hems(R/L/B)=({:.1},{:.1},{:.1})cm",
                 state.time,
                 drop_m * 1000.,
+                wing_drops[0] * 1000.,
+                wing_drops[1] * 1000.,
                 notch[0] * 1000.,
                 notch[1] * 1000.,
                 max_gap.0,
@@ -1647,11 +1803,28 @@ fn gpu_vbd_25s_blazer_and_trench_man_and_woman_medium_settle_cleanly() {
                 bk_min * 100.,
             );
 
-            if drop_m < 0.010 {
+            if drop_m < 0.015 {
                 failures.push(format!(
-                    "GPU 25s {label} on {avatar_name}: collar failed to turn down ({:.1} mm)",
+                    "GPU 25s {label} on {avatar_name}: collar failed to turn down ({:.1} mm < 15 mm)",
                     drop_m * 1000.
                 ));
+            }
+            if wing_drops[0] <= 0.0 || wing_drops[1] <= 0.0 {
+                failures.push(format!(
+                    "GPU 25s {label} on {avatar_name}: front collar wings standing up ({:.1},{:.1} mm)",
+                    wing_drops[0] * 1000.,
+                    wing_drops[1] * 1000.
+                ));
+            }
+            for (side, angle, outside) in
+                lapel_fold_angles(&built.template, &garment, &collider, &state.x)
+            {
+                if angle >= 90. || outside <= 0. {
+                    failures.push(format!(
+                        "GPU 25s {label} on {avatar_name}: lapel-{side} unfolded ({angle:.1} deg, {:.1} mm out)",
+                        outside * 1000.
+                    ));
+                }
             }
             if notch[0] < 0.008 || notch[1] < 0.008 {
                 failures.push(format!(
@@ -1675,15 +1848,15 @@ fn gpu_vbd_25s_blazer_and_trench_man_and_woman_medium_settle_cleanly() {
                     cu_strain * 100.
                 ));
             }
-            if neck_p95 >= 12_000. {
+            if neck_p95 >= 10_000. {
                 failures.push(format!(
-                    "GPU 25s {label} on {avatar_name}: neck/clavicle p95 {:.2} kPa >= 12 kPa",
+                    "GPU 25s {label} on {avatar_name}: neck/clavicle p95 {:.2} kPa >= 10 kPa",
                     neck_p95 / 1000.
                 ));
             }
-            if comfort.peak_p95_pa() >= 50_000. {
+            if comfort.peak_p95_pa() >= 15_000. {
                 failures.push(format!(
-                    "GPU 25s {label} on {avatar_name}: peak_p95 {:.2} kPa ({peak_spot}) >= 50 kPa",
+                    "GPU 25s {label} on {avatar_name}: peak_p95 {:.2} kPa ({peak_spot}) >= 15 kPa",
                     comfort.peak_p95_pa() / 1000.
                 ));
             }

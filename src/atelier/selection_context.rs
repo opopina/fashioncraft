@@ -131,18 +131,32 @@ impl SelectionContext {
                     t(if *seams == 1 { "seam" } else { "seams" })
                 ),
             ),
-            Self::Panel { name } => (t("Piece"), name.clone()),
+            Self::Panel { name } => (t("Piece"), i18n::piece_display_name(lang, name)),
             Self::Points { panel, count } => (
                 t("Points"),
                 format!(
-                    "{panel} · {count} {}",
+                    "{} · {count} {}",
+                    i18n::piece_display_name(lang, panel),
                     t(if *count == 1 { "point" } else { "points" })
                 ),
             ),
-            Self::Segment { panel, edge } => (t("Segment"), format!("{panel} · {edge}")),
-            Self::Handle { panel } => (t("Bézier handle"), panel.clone()),
-            Self::Seam { a, b } => (t("Seam"), format!("{a} ↔ {b}")),
-            Self::InternalLine { panel, line } => (t("Internal line"), format!("{panel} · {line}")),
+            Self::Segment { panel, edge } => (
+                t("Segment"),
+                format!("{} · {edge}", i18n::piece_display_name(lang, panel)),
+            ),
+            Self::Handle { panel } => (t("Bézier handle"), i18n::piece_display_name(lang, panel)),
+            Self::Seam { a, b } => (
+                t("Seam"),
+                format!(
+                    "{} ↔ {}",
+                    i18n::piece_display_name(lang, a),
+                    i18n::piece_display_name(lang, b)
+                ),
+            ),
+            Self::InternalLine { panel, line } => (
+                t("Internal line"),
+                format!("{} · {line}", i18n::piece_display_name(lang, panel)),
+            ),
             Self::Trim { kind } => (t("Trim"), kind.clone()),
             Self::ComfortHotspot { label, kpa } => {
                 (t("Comfort hotspot"), format!("{label} · {kpa:.1} kPa"))
@@ -305,12 +319,17 @@ mod tests {
             panel: Some("Front"),
             ..Default::default()
         };
+        let seam_ctx = derive(&seam);
         assert_eq!(
-            derive(&seam),
+            seam_ctx,
             SelectionContext::Seam {
                 a: "Front".into(),
                 b: "Back".into()
             }
+        );
+        assert_eq!(
+            seam_ctx.label(i18n::Language::Spanish),
+            ("Costura", "Delantero ↔ Espalda".to_owned())
         );
         let hot = ContextInput {
             hotspot: Some(("armhole", 5.4)),

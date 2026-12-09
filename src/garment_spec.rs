@@ -2184,13 +2184,24 @@ fn finish(
     }
     let (mut template, shifts) = into_template(&d, fabrics)?;
     details(&mut template, &mut d, &shifts)?;
+    let tailored_coat = spec.kind == Kind::Jacket
+        && matches!(
+            spec.front_opening,
+            Some(FrontOpening::SingleBreasted | FrontOpening::DoubleBreasted)
+        );
+    let coat_thickness_mm = if tailored_coat {
+        (preset.properties().thickness * 1000. * 3.0).clamp(1.8, 2.8)
+    } else {
+        0.0
+    };
     for (id, preset, rgb) in looks {
-        if let Some(rgb) = rgb {
+        if let Some(rgb) = rgb.or(tailored_coat.then_some([232, 235, 240])) {
             template.fabric_appearance.insert(
                 id,
                 FabricAppearance {
                     color_srgb: rgb,
                     roughness: if preset.id == "silk" { 0.35 } else { 0.8 },
+                    render_thickness_mm: coat_thickness_mm,
                     ..Default::default()
                 },
             );

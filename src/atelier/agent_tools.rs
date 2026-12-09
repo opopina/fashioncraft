@@ -20,6 +20,7 @@ struct AgentShot;
 #[derive(Clone)]
 struct SeamRamp {
     base_stiffnesses: Vec<f64>,
+    ramped_mask: Vec<bool>,
     start_time: f64,
     stage: usize,
     budget_s: f64,
@@ -462,16 +463,24 @@ impl Atelier {
         })
     }
 
-    fn apply_seam_ramp_scale(&mut self, ctx: &egui::Context, base: &[f64], scale: f64) {
+    fn apply_seam_ramp_scale(
+        &mut self,
+        ctx: &egui::Context,
+        base: &[f64],
+        mask: &[bool],
+        scale: f64,
+    ) {
         if self.scene.garment.seams.len() != base.len() {
             return;
         }
-        self.scene.garment =
-            std::sync::Arc::new(fashioncraft::garment::sdf_arrange::scale_garment_seams(
+        self.scene.garment = std::sync::Arc::new(
+            fashioncraft::garment::sdf_arrange::scale_masked_garment_seams(
                 &self.scene.garment,
                 base,
+                mask,
                 scale,
-            ));
+            ),
+        );
         self.generation += 1;
         if self.playing {
             let _ = self.submit(ctx, false);
@@ -480,10 +489,11 @@ impl Atelier {
 
     fn begin_seam_ramp(&mut self, ctx: &egui::Context, budget_s: f64) {
         ctx.data_mut(|d| d.remove::<SeamRamp>(seam_ramp_id()));
-        if !fashioncraft::garment::sdf_arrange::needs_seam_ramp(
+        let ramped_mask = fashioncraft::garment::sdf_arrange::open_seam_mask(
             &self.scene.garment,
             &self.scene.state.x,
-        ) {
+        );
+        if !ramped_mask.iter().any(|&b| b) {
             return;
         }
         let base_stiffnesses: Vec<f64> = self
@@ -499,13 +509,14 @@ impl Atelier {
                 seam_ramp_id(),
                 SeamRamp {
                     base_stiffnesses: base_stiffnesses.clone(),
+                    ramped_mask: ramped_mask.clone(),
                     start_time: self.scene.state.time,
                     stage,
                     budget_s,
                 },
             );
         });
-        self.apply_seam_ramp_scale(ctx, &base_stiffnesses, scale);
+        self.apply_seam_ramp_scale(ctx, &base_stiffnesses, &ramped_mask, scale);
     }
 
     fn step_seam_ramp(&mut self, ctx: &egui::Context, started: Instant) -> bool {
@@ -529,7 +540,7 @@ impl Atelier {
         let final_stage = fashioncraft::garment::sdf_arrange::SEAM_RAMP_STAGES.len() - 1;
         if next_stage > ramp.stage {
             ramp.stage = next_stage;
-            self.apply_seam_ramp_scale(ctx, &ramp.base_stiffnesses, scale);
+            self.apply_seam_ramp_scale(ctx, &ramp.base_stiffnesses, &ramp.ramped_mask, scale);
             if next_stage >= final_stage {
                 ctx.data_mut(|d| d.remove::<SeamRamp>(seam_ramp_id()));
                 return true;
@@ -547,7 +558,7 @@ impl Atelier {
             saved
         });
         if let Some(ramp) = ramp {
-            self.apply_seam_ramp_scale(ctx, &ramp.base_stiffnesses, 1.0);
+            self.apply_seam_ramp_scale(ctx, &ramp.base_stiffnesses, &ramp.ramped_mask, 1.0);
         }
     }
 
@@ -897,11 +908,6 @@ impl Atelier {
         let touched = self.changed_panels_since(&sigs_before);
         let mut note: Option<String> = None;
         match descriptor.id {
-            commands::CommandId::ResetSimulation => {
-                if self.start_problem().is_some() {
-                    self.separate_ogc_for_panels(&[]);
-                }
-            }
             commands::CommandId::Undo | commands::CommandId::Redo => {
                 if clear_before && self.blocker().is_some() {
                     self.separate_ogc_for_panels(&touched);

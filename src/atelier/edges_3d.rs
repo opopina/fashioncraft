@@ -170,26 +170,7 @@ impl Atelier {
         let avatar_shown = self.avatar_shown();
         let show = matches!(self.authoring.tool, Tool::Edit | Tool::Sew);
         let lines_shown = self.prefs.garment_display.internal_lines;
-        let visible_boxes: Vec<(usize, glam::DVec3, glam::DVec3)> = self
-            .scene
-            .garment
-            .panels
-            .iter()
-            .enumerate()
-            .filter(|(_, p)| self.panel_shown_3d(&p.id) && !p.triangles.is_empty())
-            .map(|(idx, p)| {
-                let (mut lo, mut hi) = (
-                    glam::DVec3::splat(f64::INFINITY),
-                    glam::DVec3::splat(f64::NEG_INFINITY),
-                );
-                for v in p.vertices.clone() {
-                    let pt = self.scene.state.x[v];
-                    lo = lo.min(pt);
-                    hi = hi.max(pt);
-                }
-                (idx, lo, hi)
-            })
-            .collect();
+        let visible_boxes = std::cell::OnceCell::new();
         let ray_hits_box = |origin: glam::DVec3,
                             dir: glam::DVec3,
                             max_t: f64,
@@ -220,7 +201,15 @@ impl Atelier {
             }
             true
         };
-        let is_occluded = |va: usize, vb: usize| -> bool {
+        let shown_ids: std::collections::HashSet<&str> = self
+            .scene
+            .garment
+            .panels
+            .iter()
+            .filter(|p| self.panel_shown_3d(&p.id) && !p.triangles.is_empty())
+            .map(|p| p.id.as_str())
+            .collect();
+        let is_occluded = |panel_idx: usize, va: usize, vb: usize| -> bool {
             let mid = (self.scene.state.x[va] + self.scene.state.x[vb]) * 0.5;
             let delta = mid - eye;
             let dist = delta.length();
@@ -231,8 +220,30 @@ impl Atelier {
             if avatar_shown && self.scene.collider.occludes_ray(eye, dir, dist - 0.0015) {
                 return true;
             }
-            visible_boxes.iter().any(|&(idx, lo, hi)| {
-                if !ray_hits_box(eye, dir, dist - 0.002, lo, hi) {
+            let boxes = visible_boxes.get_or_init(|| {
+                self.scene
+                    .garment
+                    .panels
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, p)| shown_ids.contains(p.id.as_str()))
+                    .map(|(idx, p)| {
+                        let (mut lo, mut hi) = (
+                            glam::DVec3::splat(f64::INFINITY),
+                            glam::DVec3::splat(f64::NEG_INFINITY),
+                        );
+                        for v in p.vertices.clone() {
+                            let pt = self.scene.state.x[v];
+                            lo = lo.min(pt);
+                            hi = hi.max(pt);
+                        }
+                        (idx, lo, hi)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            boxes.iter().any(|&(idx, lo, hi)| {
+                let margin = if idx == panel_idx { 0.005 } else { 0.002 };
+                if !ray_hits_box(eye, dir, dist - margin, lo, hi) {
                     return false;
                 }
                 self.scene.garment.mesh.triangles[self.scene.garment.panels[idx].triangles.clone()]
@@ -245,11 +256,11 @@ impl Atelier {
                                 dir,
                                 tri.vertices.map(|v| self.scene.state.x[v]),
                             )
-                            .is_some_and(|(d, _)| d < dist - 0.002)
+                            .is_some_and(|(d, _)| d < dist - margin)
                     })
             })
         };
-        for panel in &self.scene.garment.panels {
+        for (panel_idx, panel) in self.scene.garment.panels.iter().enumerate() {
             if !self.panel_shown_3d(&panel.id) {
                 continue;
             }
@@ -294,7 +305,7 @@ impl Atelier {
                 };
                 let passive = !active && !hover && endpoint.is_none();
                 for pair in ids.windows(2) {
-                    if passive && is_occluded(pair[0], pair[1]) {
+                    if passive && is_occluded(panel_idx, pair[0], pair[1]) {
                         continue;
                     }
                     if let (Some(a), Some(b)) = (

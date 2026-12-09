@@ -200,7 +200,8 @@ impl Atelier {
             .iter()
             .map(|p| (p.id.as_str(), p.name.as_str()))
             .collect();
-        let piece = |id: &str| names.get(id).copied().unwrap_or(id).to_owned();
+        let piece =
+            |id: &str| i18n::piece_display_name(ui_lang, names.get(id).copied().unwrap_or(id));
         let chosen = self.edge_seams();
         let width = ui.available_width().max(220.);
         let columns = SeamColumns::new(width);
@@ -287,10 +288,11 @@ impl Atelier {
                         color,
                     );
                 };
+                let base_name = i18n::seam_display_name(ui_lang, &seam.id);
                 let name = if off {
-                    format!("{} ({})", seam.id, i18n::tr(ui_lang, "off"))
+                    format!("{base_name} ({})", i18n::tr(ui_lang, "off"))
                 } else {
-                    seam.id.clone()
+                    base_name
                 };
                 text(
                     ui,

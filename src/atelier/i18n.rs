@@ -487,6 +487,130 @@ pub(super) fn piece_display_name(language: Language, name: &str) -> String {
     name.to_owned()
 }
 
+fn standard_seam_key(raw: &str) -> Option<&'static str> {
+    let mut norm = String::with_capacity(raw.len());
+    let mut prev_sep = false;
+    for ch in raw.trim().chars() {
+        if matches!(ch, ' ' | '-' | '_') {
+            if !prev_sep && !norm.is_empty() {
+                norm.push('-');
+                prev_sep = true;
+            }
+        } else if ch.is_ascii() {
+            norm.push(ch.to_ascii_lowercase());
+            prev_sep = false;
+        } else {
+            return None;
+        }
+    }
+    while norm.ends_with('-') {
+        norm.pop();
+    }
+    Some(match norm.as_str() {
+        "shoulder-right" => "shoulder-right",
+        "shoulder-left" => "shoulder-left",
+        "side-right" => "side-right",
+        "side-left" => "side-left",
+        "sleeve-right" => "sleeve-right",
+        "sleeve-left" => "sleeve-left",
+        "sleeve-right-front" => "sleeve-right-front",
+        "sleeve-left-front" => "sleeve-left-front",
+        "sleeve-right-back" => "sleeve-right-back",
+        "sleeve-left-back" => "sleeve-left-back",
+        "sleeve-right-underarm" => "sleeve-right-underarm",
+        "sleeve-left-underarm" => "sleeve-left-underarm",
+        "cuff-right" => "cuff-right",
+        "cuff-left" => "cuff-left",
+        "cuff-right-attach" => "cuff-right-attach",
+        "cuff-left-attach" => "cuff-left-attach",
+        "cuff-right-closing" => "cuff-right-closing",
+        "cuff-left-closing" => "cuff-left-closing",
+        "collar-attach" => "collar-attach",
+        "collar-stand-attach" => "collar-stand-attach",
+        "collar-upper-attach" => "collar-upper-attach",
+        "collar-roll" => "collar-roll",
+        "collar-closing" => "collar-closing",
+        "lapel-right-roll" | "lapel-roll-right" => "lapel-right-roll",
+        "lapel-left-roll" | "lapel-roll-left" => "lapel-left-roll",
+        "belt-closing" => "belt-closing",
+        "belt-side-right" => "belt-side-right",
+        "belt-side-left" => "belt-side-left",
+        "welt-right" => "welt-right",
+        "welt-left" => "welt-left",
+        "welt-right-stitch" => "welt-right-stitch",
+        "welt-left-stitch" => "welt-left-stitch",
+        "pocket-right-stitch" => "pocket-right-stitch",
+        "pocket-left-stitch" => "pocket-left-stitch",
+        "pocket-stitch" => "pocket-stitch",
+        "pocket-attach" => "pocket-attach",
+        "hood-attach" => "hood-attach",
+        "hood-crown" => "hood-crown",
+        "hood-right" => "hood-right",
+        "hood-left" => "hood-left",
+        "hood-seam" => "hood-seam",
+        "placket-base" => "placket-base",
+        "placket-over-attach" => "placket-over-attach",
+        "placket-under-attach" => "placket-under-attach",
+        "front-center" => "front-center",
+        "back-center" => "back-center",
+        "centre-seam" | "center-seam" => "centre-seam",
+        "hem-band" => "hem-band",
+        "hem-band-attach" => "hem-band-attach",
+        "hem-band-closing" => "hem-band-closing",
+        "raglan-front-right" => "raglan-front-right",
+        "raglan-front-left" => "raglan-front-left",
+        "raglan-back-right" => "raglan-back-right",
+        "raglan-back-left" => "raglan-back-left",
+        "waist" => "waist",
+        "waist-front" => "waist-front",
+        "waist-back" => "waist-back",
+        "waist-right" => "waist-right",
+        "waist-left" => "waist-left",
+        "waistband-attach" => "waistband-attach",
+        "waistband-closing" => "waistband-closing",
+        "waistband-front" => "waistband-front",
+        "waistband-back" => "waistband-back",
+        "waistband-right" => "waistband-right",
+        "waistband-left" => "waistband-left",
+        "crotch" => "crotch",
+        "inseam-right" => "inseam-right",
+        "inseam-left" => "inseam-left",
+        "outseam-right" => "outseam-right",
+        "outseam-left" => "outseam-left",
+        "bust-dart-right" => "bust-dart-right",
+        "bust-dart-left" => "bust-dart-left",
+        "auto-seam" => "auto-seam",
+        "seam" => "Seam",
+        _ => return None,
+    })
+}
+
+/// Display name for a seam identifier in `language`: translates standard garment-template
+/// seam IDs (including optional numeric suffixes like `"seam-1"` or `"shoulder-right-2"`)
+/// while preserving custom user-named seam IDs verbatim.
+pub(super) fn seam_display_name(language: Language, id: &str) -> String {
+    if language == Language::English {
+        return id.to_owned();
+    }
+    let trimmed = id.trim();
+    if trimmed.is_empty() {
+        return id.to_owned();
+    }
+    if let Some(key) = standard_seam_key(trimmed) {
+        return match_case("Seam", tr(language, key));
+    }
+    if let Some(split) = trimmed.rfind(['-', '_', ' ']) {
+        let (base, num) = (&trimmed[..split], &trimmed[split + 1..]);
+        if !num.is_empty()
+            && num.chars().all(|c| c.is_ascii_digit())
+            && let Some(key) = standard_seam_key(base)
+        {
+            return format!("{} {num}", match_case("Seam", tr(language, key)));
+        }
+    }
+    id.to_owned()
+}
+
 /// Concise, localized display label for a fabric name, keeping underlying `Fabric.name` intact.
 ///
 /// - `"{preset} (approx.)"` localizes the preset name and suffix (`" (aprox.)"` in ES, `"（约）"` in ZH).
@@ -6057,6 +6181,79 @@ fn ux_spanish(text: &str) -> Option<&'static str> {
         "OGC trust-region invariant failed" => "Falló el invariante de región de confianza OGC",
         "OGC degenerate face; step rejected" => "Cara degenerada OGC; paso rechazado",
         "OGC degenerate initial face" => "Cara inicial degenerada OGC",
+        "shoulder-right" => "hombro derecho",
+        "shoulder-left" => "hombro izquierdo",
+        "side-right" => "costado derecho",
+        "side-left" => "costado izquierdo",
+        "sleeve-right" => "manga derecha",
+        "sleeve-left" => "manga izquierda",
+        "sleeve-right-front" => "manga derecha delantera",
+        "sleeve-left-front" => "manga izquierda delantera",
+        "sleeve-right-back" => "manga derecha espalda",
+        "sleeve-left-back" => "manga izquierda espalda",
+        "sleeve-right-underarm" => "bajo manga derecha",
+        "sleeve-left-underarm" => "bajo manga izquierda",
+        "cuff-right" => "puño derecho",
+        "cuff-left" => "puño izquierdo",
+        "cuff-right-attach" => "unión del puño derecho",
+        "cuff-left-attach" => "unión del puño izquierdo",
+        "cuff-right-closing" => "cierre del puño derecho",
+        "cuff-left-closing" => "cierre del puño izquierdo",
+        "collar-attach" => "unión del cuello",
+        "collar-stand-attach" => "unión del pie de cuello",
+        "collar-upper-attach" => "unión de la pala del cuello",
+        "collar-roll" => "quiebre del cuello",
+        "collar-closing" => "cierre del cuello",
+        "lapel-right-roll" => "quiebre de solapa derecha",
+        "lapel-left-roll" => "quiebre de solapa izquierda",
+        "belt-closing" => "cierre del cinturón",
+        "belt-side-right" => "cinturón costado derecho",
+        "belt-side-left" => "cinturón costado izquierdo",
+        "welt-right" => "vivo derecho",
+        "welt-left" => "vivo izquierdo",
+        "welt-right-stitch" => "pespunte del vivo derecho",
+        "welt-left-stitch" => "pespunte del vivo izquierdo",
+        "pocket-right-stitch" => "pespunte del bolsillo derecho",
+        "pocket-left-stitch" => "pespunte del bolsillo izquierdo",
+        "pocket-stitch" => "pespunte del bolsillo",
+        "pocket-attach" => "unión del bolsillo",
+        "hood-attach" => "unión de la capucha",
+        "hood-crown" => "corona de la capucha",
+        "hood-right" => "capucha derecha",
+        "hood-left" => "capucha izquierda",
+        "hood-seam" => "costura de la capucha",
+        "placket-base" => "base de la tapeta",
+        "placket-over-attach" => "unión de tapeta superior",
+        "placket-under-attach" => "unión de tapeta inferior",
+        "front-center" => "centro delantero",
+        "back-center" => "centro espalda",
+        "centre-seam" => "costura central",
+        "hem-band" => "cinturilla del bajo",
+        "hem-band-attach" => "unión del bajo",
+        "hem-band-closing" => "cierre de cinturilla del bajo",
+        "raglan-front-right" => "raglán delantero derecho",
+        "raglan-front-left" => "raglán delantero izquierdo",
+        "raglan-back-right" => "raglán espalda derecho",
+        "raglan-back-left" => "raglán espalda izquierdo",
+        "waist" => "cintura",
+        "waist-front" => "cintura delantera",
+        "waist-back" => "cintura espalda",
+        "waist-right" => "cintura derecha",
+        "waist-left" => "cintura izquierda",
+        "waistband-attach" => "unión de la pretina",
+        "waistband-closing" => "cierre de la pretina",
+        "waistband-front" => "pretina delantera",
+        "waistband-back" => "pretina espalda",
+        "waistband-right" => "pretina derecha",
+        "waistband-left" => "pretina izquierda",
+        "crotch" => "tiro",
+        "inseam-right" => "entrepierna derecha",
+        "inseam-left" => "entrepierna izquierda",
+        "outseam-right" => "costado exterior derecho",
+        "outseam-left" => "costado exterior izquierdo",
+        "bust-dart-right" => "pinza de pecho derecha",
+        "bust-dart-left" => "pinza de pecho izquierda",
+        "auto-seam" => "autocostura",
         _ => return None,
     })
 }
@@ -6851,6 +7048,34 @@ mod tests {
                 "OGC separation is numerically unresolved; state unchanged. Inspect or rearrange the touching region"
             ),
             "OGC 分离在数值上未收敛，状态未更改。请检查或重新排布接触区域"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::English, "shoulder-right"),
+            "shoulder-right"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Spanish, "shoulder-right"),
+            "Hombro derecho"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Spanish, "collar-stand-attach"),
+            "Unión del pie de cuello"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Spanish, "seam-2"),
+            "Costura 2"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Spanish, "custom-mi-costura"),
+            "custom-mi-costura"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Chinese, "shoulder-right"),
+            "右肩缝"
+        );
+        assert_eq!(
+            super::seam_display_name(Language::Chinese, "seam-2"),
+            "缝线 2"
         );
     }
 }

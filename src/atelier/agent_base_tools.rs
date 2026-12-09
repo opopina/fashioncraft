@@ -1417,14 +1417,16 @@ impl Atelier {
         }
         let bounds = self.view_bounds();
         let scene_bounds = bounds.garment.or(bounds.all);
-        let viewport_rect = self
-            .authoring
-            .selection
-            .garment_rect
-            .filter(|r| r.width() >= 64. && r.height() >= 64.)
-            .unwrap_or_else(|| {
-                egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280., 960.))
-            });
+        let default_rect = || egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280., 960.));
+        let viewport_rect = if args.get("screenshot").and_then(Value::as_bool) == Some(true) {
+            default_rect()
+        } else {
+            self.authoring
+                .selection
+                .garment_rect
+                .filter(|r| r.width() >= 64. && r.height() >= 64.)
+                .unwrap_or_else(default_rect)
+        };
         if let Some(fov) =
             apply_camera_overrides(&mut self.camera, args, scene_bounds, viewport_rect)
         {
@@ -2151,10 +2153,10 @@ pub(super) fn preflight_reset_project(
 
 /// Apply numeric, projection, and framing parameters from MCP `camera` arguments after any named
 /// `view` preset has been applied. When `frame` is `true`, recomputes `camera.target` and
-/// `camera.distance` immediately from `scene_bounds` (the whole garment and avatar) so a stale
-/// off-centre close-up target from a prior shot is never preserved; explicit `target_cm` or
-/// `distance_cm` in the same call override the framed values. Returns `Some(fov_degrees)` when
-/// `fov_degrees` was updated.
+/// `camera.distance` immediately from `scene_bounds` (garment bounds preferred over full scene)
+/// by projecting the bounding box onto the current camera axes with a tight 10% margin; explicit
+/// `target_cm` or `distance_cm` in the same call override the framed values. Returns
+/// `Some(fov_degrees)` when `fov_degrees` was updated.
 fn apply_camera_overrides(
     camera: &mut fashioncraft::render::Camera,
     args: &Value,
@@ -2180,8 +2182,28 @@ fn apply_camera_overrides(
     if args.get("frame").and_then(Value::as_bool) == Some(true)
         && let Some((lo, hi)) = scene_bounds
     {
+        let center = (lo + hi) * 0.5;
         camera.pending_frame = None;
-        camera.frame_in((lo + hi) * 0.5, (hi - lo).length() * 0.5, viewport_rect);
+        camera.target = center;
+        let to_eye = camera.direction();
+        let right = camera.right();
+        let up = camera.up();
+        let (mut half_x, mut half_y, mut front_z) = (1e-3_f32, 1e-3_f32, 0.0_f32);
+        for sx in [lo.x, hi.x] {
+            for sy in [lo.y, hi.y] {
+                for sz in [lo.z, hi.z] {
+                    let offset = glam::Vec3::new(sx, sy, sz) - center;
+                    half_x = half_x.max(offset.dot(right).abs());
+                    half_y = half_y.max(offset.dot(up).abs());
+                    front_z = front_z.max(offset.dot(to_eye));
+                }
+            }
+        }
+        let aspect = (viewport_rect.width() / viewport_rect.height().max(1.)).max(1e-3);
+        let tan_v = (camera.fov_radians() * 0.5).tan().max(1e-3);
+        let tan_h = (tan_v * aspect).max(1e-3);
+        let dist = ((half_y / tan_v).max(half_x / tan_h)) * 1.10 + front_z;
+        camera.distance = dist.clamp(0.15, 30.);
     }
     if let Some(v) = explicit_distance {
         camera.distance = ((v / 100.) as f32).clamp(0.15, 30.);

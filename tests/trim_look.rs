@@ -1,6 +1,6 @@
 //! The 3D look of trims: coloured triangles lying on a piece's front face, a little off the
-//! cloth so they draw over it. A button is a disc with four holes centred on its point; a
-//! buttonhole, zipper and topstitch follow their material paths.
+//! cloth so they draw over it. A button is a 3D disc (top, back and rim) with four holes
+//! centred on its point; a buttonhole, zipper and topstitch follow their material paths.
 use fashioncraft::garment::{
     GarmentTemplate,
     trims::{TRIM_LIFT_M, Trim, TrimKind, trim_triangles},
@@ -38,14 +38,18 @@ fn a_button_is_a_disc_with_four_holes_on_the_front_face() {
         diameter_m: 0.02,
     });
     let tris = trim_triangles(&trims, &g, &g.initial_state.x);
-    assert_eq!(tris.len(), 16 * 5, "a 16-sided disc and four holes");
+    assert_eq!(
+        tris.len(),
+        16 * 8,
+        "a 16-sided 3D button (front, back and rim) and four holes"
+    );
     let (origin, n) = front(&g);
     let centre = tris[0].points[0];
     for t in &tris {
         for p in t.points {
             let height = (p - origin).dot(n);
             assert!(
-                height > 0. && height < TRIM_LIFT_M + 0.002,
+                height > 0. && height < TRIM_LIFT_M + 0.0025,
                 "on the front: {height}"
             );
             assert!(p.distance(centre) <= 0.0101, "within the button");

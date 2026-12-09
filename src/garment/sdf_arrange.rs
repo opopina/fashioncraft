@@ -101,13 +101,34 @@ pub struct SeparateReport {
     pub cleared: bool,
 }
 
-/// Whether the garment currently has an active seam whose 3D gap exceeds
-/// [`SEAM_RAMP_GAP_THRESHOLD_M`].
-pub fn needs_seam_ramp(garment: &CompiledGarment, x: &[DVec3]) -> bool {
+/// Per-seam mask of active open seams (> [`SEAM_RAMP_GAP_THRESHOLD_M`], `0.05 m`) eligible for the
+/// gentle implicit stiffness ramp: pre-layered tailored lapel coats (`lapel-*-roll`) start on
+/// collision-free 3D wraps and settle cleanly at `1.0x` stiffness from `t = 0`; on other garments
+/// only open assembly seams > 5 cm participate while vertex tacks (`tack:*`) and rolled fold seams
+/// (`*-roll`) remain at `1.0x` throughout.
+pub fn open_seam_mask(garment: &CompiledGarment, x: &[DVec3]) -> Vec<bool> {
+    if garment
+        .seams
+        .iter()
+        .any(|s| s.id.starts_with("lapel-") && s.id.ends_with("-roll"))
+    {
+        return vec![false; garment.seams.len()];
+    }
     garment
         .seams
         .iter()
-        .any(|s| s.max_gap(x) > SEAM_RAMP_GAP_THRESHOLD_M)
+        .map(|s| {
+            !s.id.starts_with("tack:")
+                && !s.id.ends_with("-roll")
+                && s.max_gap(x) > SEAM_RAMP_GAP_THRESHOLD_M
+        })
+        .collect()
+}
+
+/// Whether the garment currently has an active seam whose 3D gap exceeds
+/// [`SEAM_RAMP_GAP_THRESHOLD_M`].
+pub fn needs_seam_ramp(garment: &CompiledGarment, x: &[DVec3]) -> bool {
+    open_seam_mask(garment, x).into_iter().any(|b| b)
 }
 
 /// Stage index (`0..SEAM_RAMP_STAGES.len()`) and stiffness scale for `elapsed_sim_s` simulated
@@ -125,11 +146,13 @@ pub fn seam_ramp_stage(elapsed_sim_s: f64, budget_s: f64) -> (usize, f64) {
     }
 }
 
-/// Return a clone of `garment` whose compiled seam stiffnesses equal `base_stiffnesses[i] * scale`
-/// (clamped to positive finite values), keeping all rest geometry and topology identical.
-pub fn scale_garment_seams(
+/// Return a clone of `garment` whose compiled seam stiffnesses are scaled to
+/// `base_stiffnesses[i] * scale` (clamped to positive finite values) where `mask[i]` is `true`,
+/// keeping unmasked seams at `base_stiffnesses[i]` and all rest geometry/topology identical.
+pub fn scale_masked_garment_seams(
     garment: &CompiledGarment,
     base_stiffnesses: &[f64],
+    mask: &[bool],
     scale: f64,
 ) -> CompiledGarment {
     let mut out = garment.clone();
@@ -138,10 +161,30 @@ pub fn scale_garment_seams(
     } else {
         1.0
     };
-    for (seam, &base) in out.seams.iter_mut().zip(base_stiffnesses) {
-        seam.stiffness = (base * s).max(1.0);
+    for ((seam, &base), &ramped) in out
+        .seams
+        .iter_mut()
+        .zip(base_stiffnesses)
+        .zip(mask.iter().chain(std::iter::repeat(&false)))
+    {
+        seam.stiffness = if ramped {
+            (base * s).max(1.0)
+        } else {
+            base.max(1.0)
+        };
     }
     out
+}
+
+/// Return a clone of `garment` whose compiled seam stiffnesses equal `base_stiffnesses[i] * scale`
+/// (clamped to positive finite values), keeping all rest geometry and topology identical.
+pub fn scale_garment_seams(
+    garment: &CompiledGarment,
+    base_stiffnesses: &[f64],
+    scale: f64,
+) -> CompiledGarment {
+    let all = vec![true; garment.seams.len()];
+    scale_masked_garment_seams(garment, base_stiffnesses, &all, scale)
 }
 
 // ---------------------------------------------------------------------------------------

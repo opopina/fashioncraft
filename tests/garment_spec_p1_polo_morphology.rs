@@ -247,9 +247,11 @@ fn a_muscular_mans_long_sleeved_polo_is_built_whole() {
             );
         }
     }
-    // At rest a sleeve and its cuff (with its tipping) are the arm's length along its joints
-    // less 2 cm, whatever their start in 3D.
+    // At rest a set-in sleeve and its cuff (with its tipping) span from the acromion shoulder
+    // seam (`arm + body.sleeve_cap_rise()`) to `WRIST_GAP` (2 cm) above the wrist, whatever their
+    // start in 3D.
     let arm = body.arm_length(0).min(body.arm_length(1));
+    let expected = arm + body.sleeve_cap_rise() - WRIST_GAP;
     for side in ["right", "left"] {
         let sleeve = rest_height(t, &format!("sleeve-{side}"));
         let cuff: f64 = t
@@ -260,8 +262,10 @@ fn a_muscular_mans_long_sleeved_polo_is_built_whole() {
             .sum();
         let whole = sleeve + cuff;
         assert!(
-            (whole - (arm - WRIST_GAP)).abs() < 0.015,
-            "sleeve-{side} {sleeve:.3} + cuff {cuff:.3} = {whole:.3} m, the arm {arm:.3} m"
+            (whole - expected).abs() < 0.015,
+            "sleeve-{side} {sleeve:.3} + cuff {cuff:.3} = {whole:.3} m, expected {expected:.3} m \
+             (arm {arm:.3} m + cap rise {:.3} m - WRIST_GAP)",
+            body.sleeve_cap_rise()
         );
     }
     let garment = starts_clear(t, &avatar.0, "the report's polo");

@@ -1246,6 +1246,22 @@ impl Body {
         shoulder.distance(elbow) + elbow.distance(self.wrists[k])
     }
 
+    /// Distance along the narrower arm's axis from the skeletal shoulder joint upward to the
+    /// acromion shoulder seam (`shoulder_y - 0.025 * scale()`), clamped to `0..=0.07` m. Set-in
+    /// long sleeves add this rise to [`Self::arm_length`] (and start that much higher along the
+    /// arm) so the sleeve cap meets the shoulder seam without pulling the cuff up the forearm.
+    pub fn sleeve_cap_rise(&self) -> f64 {
+        let rise = (0..2)
+            .map(|k| {
+                let [joint, wrist] = [self.arms[k][0], self.wrists[k]];
+                let down = (wrist - joint).normalize_or_zero();
+                let acromion = DVec3::new(joint.x, self.shoulder_y - 0.025 * self.scale(), joint.z);
+                (joint - acromion).dot(down).clamp(0., 0.07)
+            })
+            .fold(f64::INFINITY, f64::min);
+        if rise.is_finite() { rise } else { 0. }
+    }
+
     /// The hem of a full-length sleeve, round: the wrist with ease, and at least what a hand
     /// passes through.
     pub fn wrist_hem(&self) -> f64 {
@@ -2983,9 +2999,9 @@ fn crossed_fronts(
 /// long sleeve's hem is at least `hem_least` round. Returns the sleeve's length, its hem's
 /// width and the cuff's depth.
 ///
-/// A long sleeve and its cuff are, at rest, as long as the arm along its joints (shoulder to
-/// elbow to wrist) less [`WRIST_GAP`]: the 2D outline is the cloth's rest geometry and never
-/// depends on where the sleeve starts in 3D. Until 30 November 2026 a sleeve started lower on
+/// A long sleeve and its cuff are, at rest, as long as the arm along its joints plus
+/// [`Body::sleeve_cap_rise`] less [`WRIST_GAP`]: the 2D outline is the cloth's rest geometry and
+/// never depends on where the sleeve starts in 3D. Until 30 November 2026 a sleeve started lower on
 /// a bulky arm (to clear it) was cut that much shorter, and once the cap's seams pulled it up
 /// onto the shoulder its rib cuff ended halfway up a muscular forearm, stretched 48 %.
 #[allow(clippy::too_many_arguments)]
@@ -3021,19 +3037,7 @@ fn add_sleeves(
     // Set-in shoulder seams sit `cap_rise` above-and-inward of the shoulder joint along the arm
     // axis; including it in both rest length and `gaps` starts the cap at the shoulder seam and
     // prevents the armhole from pulling long sleeves up into mid-forearm during draping.
-    let cap_rise = if long {
-        let rise = (0..2)
-            .map(|k| {
-                let [joint, wrist] = [body.arms[k][0], body.wrists[k]];
-                let down = (wrist - joint).normalize_or_zero();
-                let acromion = DVec3::new(joint.x, body.shoulder_y - 0.025 * body.scale(), joint.z);
-                (joint - acromion).dot(down).clamp(0., 0.07)
-            })
-            .fold(f64::INFINITY, f64::min);
-        if rise.is_finite() { rise } else { 0. }
-    } else {
-        0.
-    };
+    let cap_rise = if long { body.sleeve_cap_rise() } else { 0. };
     let whole = if long {
         (body.arm_length(0).min(body.arm_length(1)) + cap_rise - WRIST_GAP).max(cap + 0.05)
     } else {

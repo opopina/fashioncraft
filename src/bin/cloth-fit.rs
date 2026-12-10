@@ -80,11 +80,11 @@ struct Args {
     /// Compare contacts and movement balls with the full f64 detector every step (slow).
     #[arg(long, requires = "gpu_sim")]
     check_gpu_contacts: bool,
-    /// Topologically weld closed eligible seams into shared degrees of freedom (enabled by
-    /// default; retained for compatibility).
+    /// Enable opt-in two-phase topological seam welding for closed eligible seams.
     #[arg(long)]
     weld_seams: bool,
-    /// Disable topological seam welding and keep eligible seams on penalty springs.
+    /// Explicitly disable topological seam welding (overrides `"weld_seams": true` in saved
+    /// projects).
     #[arg(long, conflicts_with = "weld_seams")]
     no_weld_seams: bool,
 }

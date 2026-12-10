@@ -2516,7 +2516,13 @@ fn emit_thick_rims(
         }
         let thick = rims[k];
         let tri_verts = thick.groups;
-        let normal_at = |i: usize| if thick.flip_normal { -smooth[i] } else { smooth[i] };
+        let normal_at = |i: usize| {
+            if thick.flip_normal {
+                -smooth[i]
+            } else {
+                smooth[i]
+            }
+        };
         let third = tri_verts
             .into_iter()
             .find(|&i| i != u && i != v_vert)

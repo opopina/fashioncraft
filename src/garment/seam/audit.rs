@@ -219,7 +219,7 @@ pub fn report(template: &GarmentTemplate) -> Result<SewingAudit, String> {
     geometry.inactive_seams.clear();
     geometry.seam_folds.clear();
     geometry.seam_zippers.clear();
-    let garment = geometry.compile_for_audit(template)?;
+    let garment = geometry.compile()?;
     let mut seams = Vec::new();
     let mut ownership = Ownership::new();
     let mut endpoints = Endpoints::new();

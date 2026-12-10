@@ -3031,11 +3031,14 @@ mod command_action_tests {
             author_x: scene.state.x.clone(),
             mesh,
         });
-        let settings = VbdSettings::default();
+        let settings = VbdSettings {
+            weld_seams: true,
+            ..Default::default()
+        };
         assert!(WeldedRenderCache::active(&slot, &settings, false, &scene).is_some());
         assert!(WeldedRenderCache::active(&slot, &settings, true, &scene).is_none());
-        let mut disabled = settings.clone();
-        disabled.weld_seams = false;
+        let disabled = VbdSettings::default();
+        assert!(!disabled.weld_seams);
         assert!(WeldedRenderCache::active(&slot, &disabled, false, &scene).is_none());
 
         scene.state.x[0].x += 1e-3;
@@ -3075,6 +3078,7 @@ mod command_action_tests {
             dt: 1.0 / 60.0,
             iterations: 10,
             gravity: glam::DVec3::ZERO,
+            weld_seams: true,
             ..Default::default()
         };
         while draped.time < 0.8 && solver.welded_seam_count() == 0 {

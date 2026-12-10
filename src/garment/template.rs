@@ -944,17 +944,31 @@ pub struct CompiledGarment {
 }
 
 impl CompiledGarment {
-    /// Vertex pairs kept out of OGC contact checks along sewn/torn seams, including
-    /// transitive multi-seam vertex-junction equivalence classes and T-junction split
-    /// endpoints so draped welded corners remain OGC-valid across re-initialization.
-    pub fn seam_contact_exclusions(&self) -> BTreeSet<[usize; 2]> {
+    /// Vertex pairs kept out of OGC contact checks along sewn/torn seams, plus transitive
+    /// multi-seam vertex-junction equivalence classes and T-junction split endpoints for seams
+    /// that are already welded shut (`max_gap <= 0.1 mm`) in `x`, so reloaded draped welded
+    /// corners remain OGC-valid across re-initialization without relaxing unwelded contacts.
+    pub fn welded_corner_contact_exclusions(&self, x: &[DVec3]) -> BTreeSet<[usize; 2]> {
         let mut excluded: BTreeSet<[usize; 2]> = self
             .seams
             .iter()
             .flat_map(|s| s.contact_exclusions())
             .collect();
         let n = self.mesh.uv.len();
-        if n == 0 || self.seams.is_empty() {
+        if n == 0 || x.len() != n || self.seams.is_empty() {
+            return excluded;
+        }
+        const WELDED_GAP_TOL: f64 = 1e-4;
+        let closed_seams: Vec<usize> = self
+            .seams
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| {
+                !s.id.starts_with("tack:") && !s.pairs.is_empty() && s.max_gap(x) <= WELDED_GAP_TOL
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if closed_seams.is_empty() {
             return excluded;
         }
         let mut mesh_edges: HashSet<(usize, usize)> =
@@ -985,11 +999,8 @@ impl CompiledGarment {
         };
         let build_classes = |tol: f64| -> Vec<usize> {
             let mut parent: Vec<usize> = (0..n).collect();
-            for seam in &self.seams {
-                if seam.id.starts_with("tack:") || seam.pairs.is_empty() {
-                    continue;
-                }
-                for &[a, b] in &seam.pairs {
+            for &si in &closed_seams {
+                for &[a, b] in &self.seams[si].pairs {
                     if let (Some(ua), Some(ub)) = (endpoint_of(a, tol), endpoint_of(b, tol)) {
                         let ra = find_root(&mut parent, ua);
                         let rb = find_root(&mut parent, ub);
@@ -1024,7 +1035,7 @@ impl CompiledGarment {
         }
         classes.retain(|_, members| members.len() >= 2);
 
-        // Rule A: all pairwise members within each multi-seam vertex junction class.
+        // Rule A: all pairwise members within each welded multi-seam vertex junction class.
         for members in classes.values() {
             for i in 0..members.len() {
                 for j in (i + 1)..members.len() {
@@ -1036,12 +1047,9 @@ impl CompiledGarment {
             }
         }
 
-        // Rule B: T-junctions where a junction corner meets an interior split seam edge.
-        for seam in &self.seams {
-            if seam.id.starts_with("tack:") || seam.pairs.is_empty() {
-                continue;
-            }
-            for &[a, b] in &seam.pairs {
+        // Rule B: T-junctions where a welded junction corner meets an interior split seam edge.
+        for &si in &closed_seams {
+            for &[a, b] in &self.seams[si].pairs {
                 for (pt_end, pt_edge) in [(a, b), (b, a)] {
                     let Some(u) = endpoint_of(pt_end, active_tol) else {
                         continue;
@@ -1103,36 +1111,27 @@ impl GarmentTemplate {
         .map_err(|e| e.to_string())
     }
     pub fn compile(&self) -> Result<CompiledGarment, String> {
-        self.compile_with_conformal_source(self)
+        self.compile_inner(false)
     }
 
-    pub(crate) fn compile_for_audit(
-        &self,
-        source: &GarmentTemplate,
-    ) -> Result<CompiledGarment, String> {
-        self.compile_with_conformal_source(source)
+    /// Opt-in 2D conformal seam meshing: aligns paired outer-contour polygon boundaries across
+    /// eligible seams during constrained Delaunay triangulation so topological seam welding can
+    /// merge them without runtime boundary edge splits.
+    pub fn compile_conformal(&self) -> Result<CompiledGarment, String> {
+        self.compile_inner(true)
     }
 
-    fn compile_with_conformal_source(
-        &self,
-        conformal_source: &GarmentTemplate,
-    ) -> Result<CompiledGarment, String> {
+    fn compile_inner(&self, conformal: bool) -> Result<CompiledGarment, String> {
         // A graded garment compiles in the sizes on show; the derived template carries no
         // grading, so this does not recurse.
         if let Some(grading) = &self.grading {
             grading.validate()?;
             if let Some(sized) = super::grading::apply::view(self)? {
-                if std::ptr::eq(self, conformal_source) {
-                    return sized.compile();
-                }
-                if let Some(sized_source) = conformal_source.grading.as_ref().and_then(|g| {
-                    g.validate()
-                        .ok()
-                        .and_then(|_| super::grading::apply::view(conformal_source).ok().flatten())
-                }) {
-                    return sized.compile_for_audit(&sized_source);
-                }
-                return sized.compile_for_audit(conformal_source);
+                return if conformal {
+                    sized.compile_conformal()
+                } else {
+                    sized.compile()
+                };
             }
         }
         if let Some(id) = self
@@ -1473,22 +1472,27 @@ impl GarmentTemplate {
             }
             panel_materials.push(f.properties.bind(panel.grain_degrees));
         }
-        let conformal_meshes =
-            super::conformal::build_conformal_polygons(conformal_source, &panel_materials)?;
-        for ((panel, material), prebuilt_poly) in self
-            .panels
-            .iter()
-            .zip(panel_materials)
-            .zip(conformal_meshes)
-        {
-            let (mut mesh, mut boundaries) = if let Some(built) = prebuilt_poly {
-                (built.mesh, built.boundaries)
-            } else {
-                (
-                    panel.pattern.build(&material, Scene::Sphere)?.0,
-                    BTreeMap::new(),
-                )
-            };
+        let mut conformal_meshes = if conformal {
+            Some(super::conformal::build_conformal_polygons(
+                self,
+                &panel_materials,
+            )?)
+        } else {
+            None
+        };
+        for (idx, (panel, material)) in self.panels.iter().zip(panel_materials).enumerate() {
+            let (mut mesh, mut boundaries) =
+                if let Some(built) = conformal_meshes.as_mut().and_then(|v| v[idx].take()) {
+                    (built.mesh, built.boundaries)
+                } else if let Some(polygon) = &panel.polygon {
+                    let built = polygon.build(&material)?;
+                    (built.mesh, built.boundaries)
+                } else {
+                    (
+                        panel.pattern.build(&material, Scene::Sphere)?.0,
+                        BTreeMap::new(),
+                    )
+                };
             let vertex_start = out.mesh.uv.len();
             let tri_start = out.mesh.triangles.len();
             let material_id = out.materials.len();

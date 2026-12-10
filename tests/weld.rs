@@ -53,9 +53,8 @@ fn every_seam_point_is_merged_with_its_partner_into_one_closed_surface() {
     let triangles = front_triangles(&project.template, garment);
     let all = vec![true; garment.panels.len()];
     let w = weld(garment, &triangles, &all);
-    // 2D conformal seam meshing aligns paired polygon boundaries across different target edge
-    // sizes during compilation so export welding needs no runtime edge splits.
-    assert!(w.added.is_empty());
+    // The pieces' meshes do not match along the seams: vertices had to be added.
+    assert!(!w.added.is_empty());
     let seams: Vec<_> = garment
         .seams
         .iter()
@@ -261,35 +260,15 @@ fn a_welded_obj_shares_its_seam_vertices_between_pieces() {
 }
 
 #[test]
-fn mismatched_refined_seam_splits_and_merges_into_one_closed_surface() {
-    use fashioncraft::garment::meshing::RefineZone;
-
-    let mut project = shirt();
-    let compiled_base = project.compile().unwrap();
-    let back_tris = compiled_base.garment.panels[1].triangles.clone();
-    let zone = RefineZone {
-        triangles: compiled_base.garment.mesh.triangles[back_tris]
-            .iter()
-            .map(|t| t.rest)
-            .collect(),
-        edge_m: 0.015,
-    };
-    project.template.panels[1]
-        .polygon
-        .as_mut()
-        .unwrap()
-        .meshing
-        .as_mut()
-        .unwrap()
-        .refine
-        .push(zone);
-
-    let scene = project.compile().unwrap();
-    let garment = &scene.garment;
-    let triangles = front_triangles(&project.template, garment);
+fn opt_in_conformal_compilation_welds_mismatched_shirt_without_added_splits() {
+    let project = shirt();
+    let garment = project.template.compile_conformal().unwrap();
+    let triangles = front_triangles(&project.template, &garment);
     let all = vec![true; garment.panels.len()];
-    let w = weld(garment, &triangles, &all);
-    assert!(!w.added.is_empty());
+    let w = weld(&garment, &triangles, &all);
+    // Opt-in 2D conformal seam meshing aligns paired polygon boundaries across different target
+    // edge sizes during compilation so export welding needs no runtime edge splits.
+    assert!(w.added.is_empty());
 
     for seam in garment.seams.iter().filter(|s| !s.id.starts_with("tack:")) {
         for [a, b] in &seam.pairs {
@@ -306,9 +285,6 @@ fn mismatched_refined_seam_splits_and_merges_into_one_closed_surface() {
         let turn = if w.flipped[k] { -1. } else { 1. };
         let after: f64 = turn * w.triangles[k].iter().map(|t| area(&uv, t)).sum::<f64>();
         assert!((before - after).abs() < 1e-9 * before.abs());
-        for v in &w.piece_added[k] {
-            assert!(w.triangles[k].iter().any(|t| t.contains(v)));
-        }
     }
     let uses = edge_uses(&w, 0..garment.panels.len());
     assert!(uses.values().all(|u| *u <= 2));

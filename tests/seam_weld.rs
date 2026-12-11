@@ -1239,3 +1239,77 @@ fn welded_render_projector_covers_reloaded_drape_and_animation_frames() {
         closed_count - 1
     );
 }
+
+#[test]
+fn trousers_four_way_crotch_welds_and_toggles_off_cleanly() {
+    use fashioncraft::garment::presets::TrousersMeasurements;
+
+    let template = presets::trousers(&TrousersMeasurements::default(), 1).unwrap();
+    let mut project = FittingProject::basic(GarmentKind::Tshirt, 1, mannequin());
+    project.template = template;
+    project.prearrange = false;
+    let scene = project.compile().unwrap();
+    let mut state = scene.state.clone();
+    let mut solver =
+        VbdSolver::new(scene.garment.clone(), Some(&scene.collider.surface), &state).unwrap();
+
+    // 1. Drape initially with weld_seams=false (matching desktop editor defaults) until close.
+    let off = VbdSettings {
+        dt: 1.0 / 60.0,
+        iterations: 16,
+        damping: 1.5,
+        friction: 0.3,
+        weld_seams: false,
+        ..Default::default()
+    };
+    for _ in 0..90 {
+        solver.step(&mut state, &off, None).unwrap();
+    }
+
+    // 2. Toggle weld_seams=true on the 4-panel trousers (10 seams incl. 4-way crotch junction).
+    let on = VbdSettings {
+        weld_seams: true,
+        ..off.clone()
+    };
+    let total_seams = scene.garment.seams.len();
+    let mut m_on = Default::default();
+    for _ in 0..180 {
+        m_on = solver.step(&mut state, &on, None).unwrap();
+        if m_on.welded_seams == total_seams {
+            break;
+        }
+    }
+    assert_eq!(
+        m_on.welded_seams, total_seams,
+        "expected all {total_seams} trouser seams (incl. 4-way crotch) to weld, got {}",
+        m_on.welded_seams
+    );
+    for id in [
+        "centre-front",
+        "crotch-front",
+        "crotch-back",
+        "inseam-right",
+        "inseam-left",
+    ] {
+        assert!(solver.is_seam_welded(id), "expected {id} to be welded");
+    }
+    assert_eq!(m_on.max_seam_gap_m, 0.0);
+
+    // 3. Toggle weld_seams back off: outer OgcWorld must accept coincident 4-way crotch corners
+    //    and T-junctions without failing OGC separation.
+    for step_idx in 0..30 {
+        let m_off = solver
+            .step(&mut state, &off, None)
+            .unwrap_or_else(|e| panic!("unweld step {step_idx} failed: {e}"));
+        assert_eq!(m_off.welded_seams, 0);
+    }
+    assert!(state.x.iter().chain(&state.v).all(|p| p.is_finite()));
+
+    // 4. Toggle weld_seams back on once more to verify repeated toggling stays valid.
+    for step_idx in 0..15 {
+        let m_re = solver
+            .step(&mut state, &on, None)
+            .unwrap_or_else(|e| panic!("re-weld step {step_idx} failed: {e}"));
+        assert!(m_re.welded_seams > 0);
+    }
+}

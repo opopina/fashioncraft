@@ -200,6 +200,57 @@ pub(crate) struct SeamWeldMap {
 }
 
 impl SeamWeldMap {
+    /// Author vertex pairs that coincide or form split-edge T-junctions under this welded map
+    /// (for example 3-way or 4-way seam corners like a trouser crotch) and therefore must be
+    /// excluded from OGC contact checks when unwelding back to separate author DOFs.
+    pub(crate) fn unweld_contact_exclusions(&self) -> Vec<[usize; 2]> {
+        let mut author_members: Vec<Vec<usize>> = vec![Vec::new(); self.solver_vertices];
+        for (v, &g) in self.author_to_solver.iter().enumerate() {
+            if g < self.solver_vertices {
+                author_members[g].push(v);
+            }
+        }
+        let mut split_edges: Vec<Vec<[usize; 2]>> = vec![Vec::new(); self.solver_vertices];
+        for &(edge, _t, g) in &self.added_splits {
+            if g < self.solver_vertices {
+                split_edges[g].push(edge);
+            }
+        }
+        let mut out = Vec::new();
+        for g in 0..self.solver_vertices {
+            let members = &author_members[g];
+            for i in 0..members.len() {
+                for j in (i + 1)..members.len() {
+                    let (u, v) = (members[i], members[j]);
+                    out.push([u.min(v), u.max(v)]);
+                }
+            }
+            let edges = &split_edges[g];
+            for &u in members {
+                for &[e0, e1] in edges {
+                    if u != e0 {
+                        out.push([u.min(e0), u.max(e0)]);
+                    }
+                    if u != e1 {
+                        out.push([u.min(e1), u.max(e1)]);
+                    }
+                }
+            }
+            for i in 0..edges.len() {
+                for j in (i + 1)..edges.len() {
+                    for a in edges[i] {
+                        for b in edges[j] {
+                            if a != b {
+                                out.push([a.min(b), a.max(b)]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// Remap a `Grab` from author vertex indices to welded solver vertex indices while keeping
     /// strictly ascending `patch` vertices and unit total weights.
     pub(crate) fn remap_grab(&self, grab: &Grab) -> Grab {
@@ -1817,6 +1868,19 @@ impl VbdSolver {
         }
     }
 
+    /// Clear any active welded runtime while transferring its merged corner and split-edge
+    /// T-junction exclusions to the outer `OgcWorld` so subsequent unwelded steps do not fail
+    /// OGC separation on coincident multi-seam corners.
+    pub(crate) fn clear_welded(&mut self) -> bool {
+        if let Some(prev_rt) = self.welded.take() {
+            self.world
+                .extend_excluded(prev_rt.map.unweld_contact_exclusions());
+            true
+        } else {
+            false
+        }
+    }
+
     /// Update `self.welded` for the current `settings.weld_seams` flag and `state`, transitioning
     /// any newly closed statically eligible seam into shared solver degrees of freedom when
     /// transactional OGC validation accepts it.
@@ -1830,7 +1894,7 @@ impl VbdSolver {
             return;
         }
         if !settings.weld_seams {
-            if self.welded.take().is_some() {
+            if self.clear_welded() {
                 self.weld_retry_after.fill(0);
             }
             self.alm_blocked_seams.clear();
@@ -1921,11 +1985,11 @@ impl VbdSolver {
                         self.welded = Some(rt);
                     }
                     Err(_) => {
-                        self.welded = None;
+                        self.clear_welded();
                     }
                 }
             } else {
-                self.welded = None;
+                self.clear_welded();
             }
         }
 

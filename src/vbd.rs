@@ -555,7 +555,7 @@ impl VbdSolver {
             }
         }
         self.garment = garment;
-        self.welded = None;
+        self.clear_welded();
         self.weld_retry_after.clear();
         self.alm_blocked_seams.clear();
         self.weld_close_steps.clear();

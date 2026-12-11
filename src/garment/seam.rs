@@ -298,6 +298,11 @@ pub struct CompiledSeam {
     pub stiffness: f64,
     pub lengths: [f64; 2],
     pub notches: Vec<[f64; 2]>,
+    /// Whether only part of the seam's length is sewn (such as a partially closed zipper).
+    pub partial: bool,
+    /// Whether this seam carries a finite breaking strength (`Template::seam_strengths`), keeping
+    /// it on tension-measurable penalty springs rather than merging its vertices.
+    pub breakable: bool,
     /// The points a torn stretch would sew: not sewn, but the solvers keep their two sides out
     /// of each other's contacts as when they were, so a seam torn while its sides still touch
     /// (a stitch that just broke) simulates on from there.
@@ -470,6 +475,8 @@ impl CompiledSeam {
             stiffness: spec.stiffness,
             lengths: [a.length, b.length],
             notches: spec.notches.clone(),
+            partial: until < 1. - 1e-9,
+            breakable: false,
             torn,
         })
     }

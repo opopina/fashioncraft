@@ -22,6 +22,8 @@ pub(super) struct Work {
     pub scene: FittingScene,
     pub settings: VbdSettings,
     pub grab: Option<Grab>,
+    /// Seam IDs that cannot weld (for example, breakable seams).
+    pub unweldable_seams: Vec<String>,
     pub gpu: bool,
     pub ctx: egui::Context,
     pub playing: bool,
@@ -30,6 +32,7 @@ pub(super) struct Work {
 pub(super) struct Done {
     pub generation: u64,
     pub had_grab: bool,
+    pub welded: Option<fashioncraft::vbd::WeldedRenderMesh>,
     pub result: Result<(State, VbdMetrics), String>,
 }
 pub(super) type Latest = Arc<Mutex<Option<Done>>>;
@@ -270,6 +273,7 @@ fn start_inner(
                         *last = avatar;
                     }
                     let solver = &mut cache.as_mut().unwrap().1;
+                    solver.set_unweldable_seams(w.unweldable_seams.iter().cloned());
                     let metrics = if w.gpu {
                         gpu.as_ref()
                             .ok_or_else(|| {
@@ -331,9 +335,17 @@ fn start_inner(
                     || slot
                         .as_ref()
                         .is_some_and(|d| d.generation == w.generation && d.had_grab);
+                let welded = if result.is_ok() {
+                    cache
+                        .as_ref()
+                        .and_then(|(_, solver, _)| solver.welded_render_mesh())
+                } else {
+                    None
+                };
                 *slot = Some(Done {
                     generation: w.generation,
                     had_grab,
+                    welded,
                     result,
                 });
                 drop(slot);
@@ -416,6 +428,7 @@ mod final_diagnostics_transport_tests {
             scene,
             settings: VbdSettings::default(),
             grab: None,
+            unweldable_seams: Vec::new(),
             gpu: true,
             ctx: egui::Context::default(),
             playing: true,
@@ -487,6 +500,7 @@ mod final_diagnostics_transport_tests {
             },
             settings: settings.clone(),
             grab: None,
+            unweldable_seams: Vec::new(),
             gpu,
             ctx: egui::Context::default(),
             playing: false,
@@ -585,6 +599,7 @@ mod final_diagnostics_transport_tests {
                 Some(Done {
                     generation: first.generation,
                     had_grab: first.had_grab,
+                    welded: first.welded.clone(),
                     result: first.result.clone()
                 }),
                 12
@@ -714,6 +729,7 @@ mod final_diagnostics_transport_tests {
             scene,
             settings: settings.clone(),
             grab: None,
+            unweldable_seams: Vec::new(),
             gpu: false,
             ctx: egui::Context::default(),
             playing: false,
@@ -801,6 +817,7 @@ mod final_diagnostics_transport_tests {
                     scene: project.compile().unwrap(),
                     settings: settings.clone(),
                     grab: None,
+                    unweldable_seams: Vec::new(),
                     gpu,
                     ctx: egui::Context::default(),
                     playing: false,

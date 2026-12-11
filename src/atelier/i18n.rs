@@ -3678,6 +3678,11 @@ fn spanish(text: &str) -> Option<&'static str> {
         "Snap to" => "Ajustar a",
         "Lock in 2D" => "Bloquear en 2D",
         "Full-speed falls" => "Caídas a toda velocidad",
+        "Weld closed seams" => "Soldar costuras cerradas",
+        "Merge closed seam boundaries into shared vertices so seams stay tightly closed under tension without penalty-spring gaps. Breakable seams, torn seams, partial zippers and internal-line seams remain on springs" => {
+            "Une los bordes de costuras cerradas en vértices compartidos para evitar huecos por tensión. Las costuras rompibles, rasgadas, cremalleras parciales y líneas internas mantienen resortes"
+        }
+        "Welded seams: {}" => "Costuras soldadas: {}",
         "Pause at rest" => "Pausar en reposo",
         "Tool names under the icons" => "Nombres bajo los iconos",
         "Keyboard shortcuts" => "Atajos de teclado",

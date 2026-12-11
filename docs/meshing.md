@@ -25,10 +25,10 @@ The constant transform is `q = (dot(p,a)/(h*r), dot(p,b)/h)`, where `a,b` are ro
 ## Pipeline
 
 1. Validate a simple positively oriented outer contour and unique names; also validate clockwise holes and disjoint internal lines when present.
-2. Sample boundaries by metric length and insert them as constraints.
+2. Sample boundaries by metric length and insert them as constraints. Default `GarmentTemplate::compile()` triangulates each polygon panel independently. Opt-in `GarmentTemplate::compile_conformal()` (`src/garment/conformal.rs`) synchronizes same-layer, non-solidified outer-contour polygon seams within a `1.8x` effective boundary segment density ratio (covering both `target_edge_m` and curved `flatten` polyline segments, including notched/chained/reversed/eased segments, straight or curved Bézier) using the denser sub-interval metric count, resamples covered eased (`allow_ease`) curved seam ranges cleanly by arclength in `PreparedPolygon` (`src/garment/polygon.rs`) while keeping un-eased curved polylines exact, and propagates any boundary Steiner points inserted during CDT refinement across up to three passes so matching seam edges share exact vertex correspondences while keeping each panel's independent 2D rest coordinates. Simulation-only seam state (`seam_tears`, `seam_zippers`, `inactive_seams`, `seam_strengths`, `deactivated_panels`), cross-layer/solidified joints, extreme multi-scale or curved-flatness density mismatches (`> 1.8x`), and post-CDT `RefineZone` subdivisions are excluded from conformal planning, and any panel whose synced triangulation exceeds its vertex budget falls back transactionally to unsynced meshing.
 3. Refine Delaunay with Steiner points, an area bound and target angle. Boundary edges may subdivide.
 4. Check actual areas. If needed, add centers of oversized faces and repeat, for at most eight passes within a global vertex budget.
-5. Remove exterior faces, reconstruct ordered boundary chains and compile masses, elements and seams from UVs.
+5. Apply any local `RefineZone` longest-edge propagation, remove exterior faces, reconstruct ordered boundary chains and compile masses, elements and seams from UVs.
 
 Exhausting the budget produces an explicit error, never a silently incomplete mesh. Fitting caches carry a template/UV/triangle signature: a mesh change invalidates saved positions.
 

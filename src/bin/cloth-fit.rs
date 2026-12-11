@@ -80,6 +80,13 @@ struct Args {
     /// Compare contacts and movement balls with the full f64 detector every step (slow).
     #[arg(long, requires = "gpu_sim")]
     check_gpu_contacts: bool,
+    /// Enable opt-in two-phase topological seam welding for closed eligible seams.
+    #[arg(long)]
+    weld_seams: bool,
+    /// Explicitly disable topological seam welding (overrides `"weld_seams": true` in saved
+    /// projects).
+    #[arg(long, conflicts_with = "weld_seams")]
+    no_weld_seams: bool,
 }
 fn run_ogc(
     args: &Args,
@@ -112,6 +119,11 @@ fn run_ogc(
     }
     if let Some(parts) = args.max_substeps {
         settings.max_substeps = parts;
+    }
+    if args.no_weld_seams {
+        settings.weld_seams = false;
+    } else if args.weld_seams {
+        settings.weld_seams = true;
     }
     settings.validate()?;
     project.simulation = Some(settings.clone());
@@ -194,7 +206,11 @@ fn run_ogc(
     let report = serde_json::json!({"backend":if args.gpu_sim{"hybrid-cpu-ogc-gpu-vbd"}else{"cpu-f64-vbd-ogc"},"steps":args.steps,"settings":settings,"cpu_contact_filter":args.cpu_contact_filter,"check_gpu_contacts":args.check_gpu_contacts,"check_gpu_gradients":args.check_gpu_gradients,
         "vertices":scene.state.x.len(),"triangles":scene.garment.mesh.triangles.len(),"wall_ms":wall_ms,
         "mean_step_ms":if rows.is_empty(){0.}else{wall_ms/rows.len() as f64},"last":rows.last(),
-        "seams":scene.garment.seams.iter().map(|s|serde_json::json!({"id":s.id,"max_gap_m":s.max_gap(&scene.state.x)})).collect::<Vec<_>>(),
+        "seams":scene.garment.seams.iter().map(|s|{
+            let welded = solver.is_seam_welded(&s.id);
+            let gap = if welded { 0.0 } else { s.max_gap(&scene.state.x) };
+            serde_json::json!({"id":s.id,"welded":welded,"max_gap_m":gap})
+        }).collect::<Vec<_>>(),
         "scope":if settings.friction>0.{"OGC two-sided VF/EE normal contact, self-contact, sparse directional bounds with isotropic fallback; local seam exclusions; lagged smoothed Coulomb friction (normal force and basis from the start of each step); fixed iteration budgets do not certify equilibrium"}else{"OGC two-sided VF/EE normal contact, self-contact, sparse directional bounds with isotropic fallback; local seam exclusions; no friction; fixed iteration budgets do not certify equilibrium"}});
     fs::write(
         args.output.join("run.json"),

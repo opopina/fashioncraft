@@ -284,6 +284,33 @@ impl OgcWorld {
         std::mem::take(&mut self.fixed_moved)
     }
 
+    /// Add extra excluded vertex pairs (used when unwelding shared seam DOFs back to author
+    /// vertices whose multi-seam corners or split T-junctions coincide), refreshing neighbor
+    /// lists, clearing cached candidates, and bumping `spatial_id` so GPU contact filters
+    /// re-upload the updated exclusion adjacency.
+    pub fn extend_excluded(&mut self, pairs: impl IntoIterator<Item = [usize; 2]>) {
+        let n = self.excluded_neighbors.len();
+        let mut added = false;
+        for [a, b] in pairs {
+            let (lo, hi) = (a.min(b), a.max(b));
+            if lo == hi || hi >= n {
+                continue;
+            }
+            if self.excluded.insert([lo, hi]) {
+                self.excluded_neighbors[lo].push(hi);
+                self.excluded_neighbors[hi].push(lo);
+                added = true;
+            }
+        }
+        if added {
+            for adjacent in &mut self.excluded_neighbors {
+                adjacent.sort_unstable();
+            }
+            self.candidates = None;
+            self.spatial_id = next_spatial_id();
+        }
+    }
+
     pub fn new(
         x: &[DVec3],
         triangles: Vec<[usize; 3]>,

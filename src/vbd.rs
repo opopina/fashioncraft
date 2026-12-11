@@ -19,7 +19,12 @@ pub mod grab;
 mod local_step;
 mod prediction;
 mod seam_blocks;
+pub mod seam_weld;
 pub use seam_blocks::SeamBlockMetrics;
+pub use seam_weld::{
+    RENDER_CLOSED_GAP_M, WeldedRenderMesh, WeldedRenderProjector, WeldedRenderTopology,
+    WeldedRenderTriangle, build_welded_render_projector, closed_eligible_seam_mask,
+};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct VbdSettings {
@@ -50,6 +55,11 @@ pub struct VbdSettings {
         skip_serializing_if = "is_default_max_substeps"
     )]
     pub max_substeps: usize,
+    /// Opt-in two-phase topological seam welding: merge closed seams into shared degrees of
+    /// freedom once their boundaries meet, eliminating the elastic penalty-spring gap under
+    /// tension while keeping each triangle's independent 2D material rest geometry.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub weld_seams: bool,
 }
 /// Most parts a step is split into by default: at 1/60 s with the 3 mm contact distance,
 /// enough for cloth moving at about 3.4 m/s, as fast as it falls in a 60 cm drop.
@@ -245,6 +255,7 @@ impl Default for VbdSettings {
             wind: None,
             floor: None,
             max_substeps: DEFAULT_MAX_SUBSTEPS,
+            weld_seams: false,
         }
     }
 }
@@ -382,14 +393,19 @@ pub struct VbdMetrics {
     pub truncated_vertices: usize,
     pub minimum_distance_m: f64,
     pub max_seam_gap_m: f64,
+    pub welded_seams: usize,
     pub extension_p95_percent: f64,
     pub extension_max_percent: f64,
     pub residual_rms_n: Option<f64>,
 }
 #[derive(Clone)]
-struct Stitch {
-    terms: Vec<(usize, f64)>,
-    stiffness: f64,
+pub(crate) struct Stitch {
+    pub(crate) seam_index: usize,
+    pub(crate) terms: Vec<(usize, f64)>,
+    pub(crate) stiffness: f64,
+    /// Scaled ALM dual multiplier `shift = lambda / rho` (metres, world space).
+    /// Strictly zero whenever ALM is inactive (`weld_seams == false` or ineligible seam).
+    pub(crate) alm_shift: DVec3,
 }
 #[derive(Clone)]
 pub struct VbdSolver {
@@ -408,7 +424,7 @@ pub struct VbdSolver {
     pub world: OgcWorld,
     triangles: Vec<Vec<usize>>,
     hinges: Vec<Vec<usize>>,
-    stitches: Vec<Stitch>,
+    pub(crate) stitches: Vec<Stitch>,
     vertex_stitches: Vec<Vec<usize>>,
     /// Elastic and tape springs touching each vertex (indices into `garment.lines`).
     pub(crate) vertex_lines: Vec<Vec<usize>>,
@@ -431,14 +447,74 @@ pub struct VbdSolver {
     /// Each moving vertex's own friction coefficient, from its fabric; empty when no fabric
     /// sets one, so every contact takes the scene's.
     fabric_friction: Vec<Option<f64>>,
+    /// Active conforming-welded runtime when closed eligible seams have been merged into shared DOFs.
+    pub(crate) welded: Option<seam_weld::WeldedRuntime>,
+    /// Seam IDs that must remain on penalty springs (for example, breakable seams).
+    pub(crate) unweldable_seams: BTreeSet<String>,
+    pub(crate) weld_step_counter: u64,
+    pub(crate) weld_retry_after: Vec<u64>,
+    pub(crate) alm_override: bool,
+    pub(crate) alm_blocked_seams: BTreeSet<String>,
+    pub(crate) weld_close_steps: Vec<u32>,
+    pub(crate) weld_last_gap: Vec<f64>,
 }
 impl VbdSolver {
+    /// Exclude `ids` from topological seam welding (used for breakable seams so they keep
+    /// measurable stitch pulls and can tear under tension). Rebuilds any active weld if an
+    /// already-welded seam is now excluded.
+    pub fn set_unweldable_seams(&mut self, ids: impl IntoIterator<Item = String>) {
+        self.unweldable_seams = ids.into_iter().collect();
+    }
+
+    /// Number of closed seams currently topologically welded into shared solver DOFs.
+    pub fn welded_seam_count(&self) -> usize {
+        self.welded.as_ref().map_or(0, |rt| rt.seam_count)
+    }
+
+    /// Whether the named seam is currently merged into shared solver DOFs.
+    pub fn is_seam_welded(&self, seam_id: &str) -> bool {
+        let Some(rt) = &self.welded else {
+            return false;
+        };
+        self.garment
+            .seams
+            .iter()
+            .position(|s| s.id == seam_id)
+            .and_then(|si| rt.seam_mask.get(si).copied())
+            .unwrap_or(false)
+    }
+
+    /// Split-mesh render data for seamless 3D viewport shading and rims when seams are welded.
+    pub fn welded_render_mesh(&self) -> Option<WeldedRenderMesh> {
+        self.welded
+            .as_ref()
+            .map(seam_weld::WeldedRuntime::render_mesh)
+    }
+
+    /// Total welded solver mass and linear momentum `(mass, momentum)` when seams are welded.
+    pub fn welded_mass_and_momentum(&self) -> Option<(f64, DVec3)> {
+        self.welded
+            .as_ref()
+            .map(seam_weld::WeldedRuntime::mass_and_momentum)
+    }
+
+    /// Number of boundary split vertices introduced at runtime when welding seams.
+    pub fn welded_added_splits(&self) -> usize {
+        self.welded
+            .as_ref()
+            .map_or(0, |rt| rt.map.added_splits.len())
+    }
+
     /// Move the obstacle (the avatar, with the floor when it has one) to `obstacle`, the same
     /// mesh in a new position, while the cloth is at `x`. Small moves are pushed through the
     /// contact barrier like any other motion of the cloth relative to the body.
     pub fn set_obstacle(&mut self, x: &[DVec3], obstacle: &SurfaceMesh) -> Result<(), String> {
         obstacle.validate()?;
-        self.world.set_fixed(x, &obstacle.vertices)
+        self.world.set_fixed(x, &obstacle.vertices)?;
+        if let Some(rt) = &mut self.welded {
+            rt.inner.set_obstacle(&rt.state.x, obstacle)?;
+        }
+        Ok(())
     }
 
     /// Go on with `garment`, the same mesh as the solver's with other rest shapes, seam
@@ -479,6 +555,14 @@ impl VbdSolver {
             }
         }
         self.garment = garment;
+        self.clear_welded();
+        self.weld_retry_after.clear();
+        self.alm_blocked_seams.clear();
+        self.weld_close_steps.clear();
+        self.weld_last_gap.clear();
+        for s in &mut self.stitches {
+            s.alm_shift = DVec3::ZERO;
+        }
         Ok(())
     }
 
@@ -511,7 +595,7 @@ impl VbdSolver {
         }
         let mut excluded = BTreeSet::new();
         let mut stitches = Vec::new();
-        for seam in &garment.seams {
+        for (seam_index, seam) in garment.seams.iter().enumerate() {
             for sample in &seam.samples {
                 for (a, wa) in &sample.point.terms {
                     for (b, wb) in &sample.point.terms {
@@ -521,16 +605,29 @@ impl VbdSolver {
                     }
                 }
                 stitches.push(Stitch {
+                    seam_index,
                     terms: sample.point.terms.clone(),
                     stiffness: seam.stiffness * sample.weight_m,
+                    alm_shift: DVec3::ZERO,
                 });
             }
         }
         // Torn stretches keep their sides out of each other's contacts, as when sewn.
         excluded.extend(garment.seams.iter().flat_map(|s| s.contact_exclusions()));
-        let mut world = OgcWorld::new(&x, faces, n, excluded)?;
+        let base_excluded_len = excluded.len();
+        let mut world = OgcWorld::new(&x, faces.clone(), n, excluded)?;
         world.set_inert(garment.inert.clone())?;
-        world.validate_start(&x)?;
+        if let Err(first_err) = world.validate_start(&x) {
+            let corner_excluded = garment.welded_corner_contact_exclusions(&state.x);
+            if corner_excluded.len() > base_excluded_len {
+                let mut retry = OgcWorld::new(&x, faces, n, corner_excluded)?;
+                retry.set_inert(garment.inert.clone())?;
+                retry.validate_start(&x).map_err(|_| first_err)?;
+                world = retry;
+            } else {
+                return Err(first_err);
+            }
+        }
         world.directional_bounds = true;
         let mut triangles = vec![vec![]; n];
         let mut hinges = vec![vec![]; n];
@@ -597,6 +694,14 @@ impl VbdSolver {
             solid_rotation: vec![],
             collision: vec![],
             fabric_friction: vec![],
+            welded: None,
+            unweldable_seams: BTreeSet::new(),
+            weld_step_counter: 0,
+            weld_retry_after: vec![],
+            alm_override: false,
+            alm_blocked_seams: BTreeSet::new(),
+            weld_close_steps: vec![],
+            weld_last_gap: vec![],
         };
         let mut collision = vec![None; n];
         let mut fabric_friction = vec![None; n];
@@ -833,7 +938,7 @@ impl VbdSolver {
         }
         for i in &self.vertex_stitches[v] {
             let s = &self.stitches[*i];
-            let mut d = [S::c(0.0); 3];
+            let mut d = s.alm_shift.to_array().map(S::c);
             for (j, w) in &s.terms {
                 let q = get(*j);
                 for k in 0..3 {
@@ -889,6 +994,48 @@ impl VbdSolver {
         grab: Option<&Grab>,
     ) -> Result<VbdMetrics, String> {
         settings.validate()?;
+        let n = self.garment.mesh.uv.len();
+        if state.x.len() != n
+            || state.v.len() != n
+            || !state.time.is_finite()
+            || state.x.iter().chain(&state.v).any(|v| !v.is_finite())
+        {
+            return Err("Invalid VBD state".into());
+        }
+        if let Some(g) = grab
+            && (g.vertices.iter().any(|i| *i >= n)
+                || !g.target.is_finite()
+                || !g.stiffness.is_finite()
+                || g.stiffness <= 0.0
+                || g.weights.iter().any(|w| !w.is_finite() || *w < 0.0)
+                || (g.weights.iter().sum::<f64>() - 1.0).abs() > 1e-8
+                || !g.valid_patch(n))
+        {
+            return Err("Invalid mouse attachment".into());
+        }
+        self.update_seam_welds(&*state, settings);
+        if let Some(rt) = &mut self.welded {
+            let old_velocity = state.v.clone();
+            rt.sync_from_author(state);
+            rt.last_previous = Some(rt.state.clone());
+            let remapped_grab = grab.map(|g| rt.map.remap_grab(g));
+            let inner_settings = VbdSettings {
+                weld_seams: false,
+                ..settings.clone()
+            };
+            let mut metrics =
+                rt.inner
+                    .step(&mut rt.state, &inner_settings, remapped_grab.as_ref())?;
+            rt.map.scatter_state(&rt.state, state);
+            rt.record_author(state);
+            metrics.motion =
+                Some(
+                    self.motion
+                        .record(&old_velocity, state, settings.dt, &self.garment),
+                );
+            metrics.welded_seams = rt.seam_count;
+            return Ok(metrics);
+        }
         let parts = self.parts(state, settings);
         if parts <= 1 {
             return self.step_once(state, settings, grab);
@@ -1012,6 +1159,7 @@ impl VbdSolver {
                 clipped += usize::from(b);
             }
         }
+        let mut vertex_truncated = vec![false; n];
         for sweep in 0..settings.iterations {
             if clipped > 0 && clipped as f64 >= settings.contact.refresh_fraction * n as f64 {
                 let detect = Instant::now();
@@ -1053,6 +1201,7 @@ impl VbdSolver {
                 metrics.contact_profile += contacts.profile;
             }
             clipped = 0;
+            vertex_truncated.fill(false);
             let mut residual = 0.0;
             for color in &colors {
                 let updates: Vec<_> = color
@@ -1076,6 +1225,7 @@ impl VbdSolver {
                 for (v, p, c, r) in updates {
                     x[v] = p;
                     clipped += usize::from(c);
+                    vertex_truncated[v] |= c;
                     residual += r;
                 }
             }
@@ -1095,6 +1245,7 @@ impl VbdSolver {
             state.x[i] = *position;
         }
         state.time += dt;
+        self.update_seam_alm(&state.x, &vertex_truncated, settings);
         self.prediction.record(&old_velocity, state, settings);
         metrics.motion = Some(self.motion.record(&old_velocity, state, dt, &self.garment));
         metrics.time_s = state.time;

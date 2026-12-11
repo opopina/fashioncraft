@@ -455,6 +455,8 @@ impl Atelier {
         self.drag_plane = None;
         self.issue.invalidate();
         self.metrics = None;
+        self.welded_render = None;
+        self.welded_fallback = None;
         self.simulation_error = None;
         self.status = i18n::tr(
             self.prefs.language,
@@ -572,6 +574,8 @@ impl Atelier {
                     }
                     self.issue.invalidate();
                     self.metrics = None;
+                    self.welded_render = None;
+                    self.welded_fallback = None;
                     self.simulation_error = None;
                     self.grab = None;
                     self.drag_plane = None;
@@ -802,6 +806,8 @@ impl Atelier {
         self.pending = false;
         self.playing = false;
         self.metrics = None;
+        self.welded_render = None;
+        self.welded_fallback = None;
         self.simulation_error = None;
         self.grab = None;
         self.drag_plane = None;

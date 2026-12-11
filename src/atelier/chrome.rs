@@ -438,6 +438,9 @@ impl Atelier {
                                 m.detection_ms,
                                 1000. * m.max_seam_gap_m
                             ));
+                            if m.welded_seams > 0 {
+                                ui.small(i18n::trf!("Welded seams: {}", m.welded_seams));
+                            }
                             ui.small(i18n::trf!(
                                 "Extension: 95% of rest area ≤ {:.1}% · max {:.1}%",
                                 m.extension_p95_percent, m.extension_max_percent
@@ -1075,6 +1078,30 @@ impl Atelier {
         };
         let construction = comfort && display.xray_construction;
         let texture_offsets = self.texture_offsets_per_face();
+        if self.settings.weld_seams
+            && self.authoring.preview.is_none()
+            && super::WeldedRenderCache::active(
+                &self.welded_render,
+                &self.settings,
+                false,
+                &self.scene,
+            )
+            .is_none()
+        {
+            let unweldable: std::collections::BTreeSet<String> = self
+                .project
+                .template
+                .seam_strengths
+                .keys()
+                .cloned()
+                .collect();
+            let _ = super::WeldedFallbackCache::resolve(
+                &mut self.welded_fallback,
+                &self.scene.garment,
+                &self.scene.state,
+                &unweldable,
+            );
+        }
         // High quality: twice the pixels each way, averaged down when shown.
         let supersample = if display.high_quality { 2. } else { 1. };
         let texture = self.viewport.draw_scene(
@@ -1127,6 +1154,21 @@ impl Atelier {
                         opacity: display.xray_opacity,
                         construction_lines: display.xray_construction,
                         lines: &self.scene.garment.lines,
+                    }),
+                    welded: super::WeldedRenderCache::active(
+                        &self.welded_render,
+                        &self.settings,
+                        self.authoring.preview.is_some(),
+                        &self.scene,
+                    )
+                    .or_else(|| {
+                        if !self.settings.weld_seams || self.authoring.preview.is_some() {
+                            return None;
+                        }
+                        self.welded_fallback
+                            .as_ref()
+                            .filter(|c| c.matches(&self.scene.garment, &self.scene.state))
+                            .and_then(|c| c.mesh.as_ref())
                     }),
                 },
             },

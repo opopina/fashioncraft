@@ -169,49 +169,42 @@ impl PolygonPattern {
             .map(|(edge, value)| format!("Ignored target length for boundary {edge}: {value}"))
             .collect()
     }
-    pub fn build(&self, m: &Material) -> Result<MeshedPolygon, String> {
-        m.validate()?;
-        let n = self.points.len();
-        if !(3..=4096).contains(&n)
-            || self.edges.len() != n
-            || self.subdivisions > 4
-            || self.points.iter().any(|p| !p.is_finite())
-        {
-            return Err(
-                "Polygon requires 3..4096 points, one edge name per point and 0..4 subdivisions"
-                    .into(),
-            );
-        }
-        let mut names = BTreeSet::new();
-        for name in &self.edges {
-            if name.is_empty()
-                || name.len() > 80
-                || !name
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
-                || !names.insert(name)
-            {
-                return Err("Invalid/duplicate polygon edge name".into());
-            }
-        }
-        if self
-            .curves
-            .iter()
-            .any(|(name, points)| !names.contains(name) || points.iter().any(|p| !p.is_finite()))
-        {
-            return Err("Invalid Bézier edge name or control point".into());
-        }
-        self.validate_markings()?;
+}
+#[derive(Clone)]
+pub(crate) struct PreparedPolygon {
+    pub(crate) points: Vec<DVec2>,
+    pub(crate) segments: Vec<String>,
+    pub(crate) owners: Vec<usize>,
+    pub(crate) edge_polylines: BTreeMap<String, Vec<DVec2>>,
+    pub(crate) edge_subseg_ranges: BTreeMap<String, (usize, usize)>,
+    pub(crate) settings: MeshingSettings,
+}
+
+impl PreparedPolygon {
+    fn assemble(
+        polygon: &PolygonPattern,
+        edge_polylines: BTreeMap<String, Vec<DVec2>>,
+        settings: MeshingSettings,
+    ) -> Result<Self, String> {
         let mut points = vec![];
         let mut segments = vec![];
         let mut owners = vec![];
-        for i in 0..n {
-            let samples = self.edge_points(i)?;
+        let mut edge_subseg_ranges = BTreeMap::new();
+        for (i, name) in polygon.edges.iter().enumerate() {
+            let samples = edge_polylines
+                .get(name)
+                .ok_or_else(|| format!("Missing polyline for boundary edge {name}"))?;
+            if samples.len() < 2 || samples.iter().any(|p| !p.is_finite()) {
+                return Err(format!("Invalid polyline samples for boundary edge {name}"));
+            }
+            let start = points.len();
             for (j, p) in samples[..samples.len() - 1].iter().enumerate() {
                 points.push(*p);
                 segments.push(format!("@part_{i}_{j}"));
                 owners.push(i);
             }
+            let end = points.len();
+            edge_subseg_ranges.insert(name.clone(), (start, end));
             if points.len() > 4096 {
                 return Err("Contour subdivision budget exceeded".into());
             }
@@ -236,20 +229,130 @@ impl PolygonPattern {
         if area <= 1e-8 {
             return Err("Polygon must have positive signed area in (u,v)".into());
         }
-        super::domain::validate(self, &points)?;
-        let settings = self.meshing_settings();
+        super::domain::validate(polygon, &points)?;
+        Ok(Self {
+            points,
+            segments,
+            owners,
+            edge_polylines,
+            edge_subseg_ranges,
+            settings,
+        })
+    }
+
+    pub(crate) fn with_edge_polylines(
+        &self,
+        polygon: &PolygonPattern,
+        overrides: &BTreeMap<String, Vec<DVec2>>,
+    ) -> Result<PreparedPolygon, String> {
+        let mut edge_polylines = BTreeMap::new();
+        for name in &polygon.edges {
+            let samples = overrides
+                .get(name)
+                .unwrap_or_else(|| &self.edge_polylines[name])
+                .clone();
+            edge_polylines.insert(name.clone(), samples);
+        }
+        Self::assemble(polygon, edge_polylines, self.settings.clone())
+    }
+
+    pub(crate) fn edge_chain_from_base(
+        &self,
+        edge_name: &str,
+        base_boundaries: &BTreeMap<String, Vec<usize>>,
+    ) -> Result<Vec<usize>, String> {
+        let &(start, end) = self
+            .edge_subseg_ranges
+            .get(edge_name)
+            .ok_or_else(|| format!("Unknown polygon boundary {edge_name}"))?;
+        let mut chain = Vec::new();
+        for seg in &self.segments[start..end] {
+            let ids = base_boundaries
+                .get(seg)
+                .ok_or_else(|| format!("Missing contour segment {seg}"))?;
+            if chain.is_empty() {
+                chain.extend_from_slice(ids);
+            } else {
+                if chain.last() != ids.first() {
+                    return Err("Disconnected curved boundary".into());
+                }
+                chain.extend_from_slice(&ids[1..]);
+            }
+        }
+        Ok(chain)
+    }
+
+    pub(crate) fn triangulate_base(
+        &self,
+        polygon: &PolygonPattern,
+        edge_stations: &BTreeMap<String, Vec<f64>>,
+    ) -> Result<meshing::BaseTriangulation, String> {
+        let mut seg_stations = vec![Vec::new(); self.segments.len()];
+        let mut any_stations = false;
+        for (edge_name, stations) in edge_stations {
+            let Some(&(start, end)) = self.edge_subseg_ranges.get(edge_name) else {
+                continue;
+            };
+            let Some(polyline) = self.edge_polylines.get(edge_name) else {
+                continue;
+            };
+            let m = polyline.len().saturating_sub(1);
+            if m == 0 || m != end - start {
+                continue;
+            }
+            let mut cum = Vec::with_capacity(polyline.len());
+            cum.push(0.0);
+            for w in polyline.windows(2) {
+                cum.push(*cum.last().unwrap() + w[0].distance(w[1]));
+            }
+            let total = *cum.last().unwrap();
+            if total <= 1e-12 {
+                continue;
+            }
+            for &s in stations {
+                if !s.is_finite() || s <= 1e-7 || s >= 1.0 - 1e-7 {
+                    continue;
+                }
+                let target = s * total;
+                let j = cum
+                    .partition_point(|d| *d <= target)
+                    .saturating_sub(1)
+                    .min(m - 1);
+                let span = cum[j + 1] - cum[j];
+                if span <= 1e-12 {
+                    continue;
+                }
+                let local_t = (target - cum[j]) / span;
+                if local_t > 1e-7 && local_t < 1.0 - 1e-7 {
+                    seg_stations[start + j].push(local_t);
+                    any_stations = true;
+                }
+            }
+        }
+        meshing::triangulate_base_with_stations(
+            &self.points,
+            &self.segments,
+            &polygon.holes,
+            &polygon.lines,
+            &self.settings,
+            any_stations.then_some(&seg_stations),
+        )
+    }
+
+    pub(crate) fn finish(
+        &self,
+        polygon: &PolygonPattern,
+        base: meshing::BaseTriangulation,
+        m: &Material,
+    ) -> Result<MeshedPolygon, String> {
         let meshing::TriangulatedContour {
             uv,
             faces,
             boundaries: parts,
-        } = if self.holes.is_empty() && self.lines.is_empty() {
-            meshing::triangulate(&points, &segments, &settings)?
-        } else {
-            meshing::triangulate_domain(&points, &segments, &self.holes, &self.lines, &settings)?
-        };
+        } = base.finish()?;
         let mut boundaries = BTreeMap::<String, Vec<usize>>::new();
-        for (part, owner) in segments.iter().zip(owners) {
-            let chain = boundaries.entry(self.edges[owner].clone()).or_default();
+        for (part, owner) in self.segments.iter().zip(&self.owners) {
+            let chain = boundaries.entry(polygon.edges[*owner].clone()).or_default();
             let ids = &parts[part];
             if chain.is_empty() {
                 chain.extend_from_slice(ids);
@@ -260,12 +363,12 @@ impl PolygonPattern {
                 chain.extend_from_slice(&ids[1..]);
             }
         }
-        for hole in &self.holes {
+        for hole in &polygon.holes {
             for name in &hole.edges {
                 boundaries.insert(name.clone(), parts[name].clone());
             }
         }
-        for line in &self.lines {
+        for line in &polygon.lines {
             boundaries.insert(line.id.clone(), parts[&line.id].clone());
         }
         let count = uv.len();
@@ -316,5 +419,56 @@ impl PolygonPattern {
             mesh.masses[i] = mesh.rest_area[i] * m.density;
         }
         Ok(MeshedPolygon { mesh, boundaries })
+    }
+}
+
+impl PolygonPattern {
+    pub(crate) fn prepare(&self) -> Result<PreparedPolygon, String> {
+        let n = self.points.len();
+        if !(3..=4096).contains(&n)
+            || self.edges.len() != n
+            || self.subdivisions > 4
+            || self.points.iter().any(|p| !p.is_finite())
+        {
+            return Err(
+                "Polygon requires 3..4096 points, one edge name per point and 0..4 subdivisions"
+                    .into(),
+            );
+        }
+        let mut names = BTreeSet::new();
+        for name in &self.edges {
+            if name.is_empty()
+                || name.len() > 80
+                || !name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+                || !names.insert(name)
+            {
+                return Err("Invalid/duplicate polygon edge name".into());
+            }
+        }
+        if self
+            .curves
+            .iter()
+            .any(|(name, points)| !names.contains(name) || points.iter().any(|p| !p.is_finite()))
+        {
+            return Err("Invalid Bézier edge name or control point".into());
+        }
+        self.validate_markings()?;
+        let mut edge_polylines = BTreeMap::new();
+        for i in 0..n {
+            let samples = self.edge_points(i)?;
+            edge_polylines.insert(self.edges[i].clone(), samples);
+        }
+        let settings = self.meshing_settings();
+        settings.validate()?;
+        PreparedPolygon::assemble(self, edge_polylines, settings)
+    }
+
+    pub fn build(&self, m: &Material) -> Result<MeshedPolygon, String> {
+        m.validate()?;
+        let prepared = self.prepare()?;
+        let base = prepared.triangulate_base(self, &BTreeMap::new())?;
+        prepared.finish(self, base, m)
     }
 }

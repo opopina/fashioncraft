@@ -258,3 +258,34 @@ fn a_welded_obj_shares_its_seam_vertices_between_pieces() {
     assert_eq!(summary.faces, 2 * faces + 2 * open);
     assert_eq!(summary.vertices, 2 * w.groups);
 }
+
+#[test]
+fn opt_in_conformal_compilation_welds_mismatched_shirt_without_added_splits() {
+    let project = shirt();
+    let garment = project.template.compile_conformal().unwrap();
+    let triangles = front_triangles(&project.template, &garment);
+    let all = vec![true; garment.panels.len()];
+    let w = weld(&garment, &triangles, &all);
+    // Opt-in 2D conformal seam meshing aligns paired polygon boundaries across different target
+    // edge sizes during compilation so export welding needs no runtime edge splits.
+    assert!(w.added.is_empty());
+
+    for seam in garment.seams.iter().filter(|s| !s.id.starts_with("tack:")) {
+        for [a, b] in &seam.pairs {
+            let (a, b) = (w.vertex_at(*a).unwrap(), w.vertex_at(*b).unwrap());
+            assert_eq!(w.group[a], w.group[b], "{}", seam.id);
+        }
+    }
+    let uv = w.extend(&garment.mesh.uv, |a, b, t| a.lerp(b, t));
+    for (k, piece) in garment.panels.iter().enumerate() {
+        let before: f64 = triangles[piece.triangles.clone()]
+            .iter()
+            .map(|t| area(&uv, t))
+            .sum();
+        let turn = if w.flipped[k] { -1. } else { 1. };
+        let after: f64 = turn * w.triangles[k].iter().map(|t| area(&uv, t)).sum::<f64>();
+        assert!((before - after).abs() < 1e-9 * before.abs());
+    }
+    let uses = edge_uses(&w, 0..garment.panels.len());
+    assert!(uses.values().all(|u| *u <= 2));
+}

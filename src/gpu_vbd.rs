@@ -289,9 +289,56 @@ impl GpuVbd {
         settings: &VbdSettings,
         grab: Option<&Grab>,
     ) -> Result<VbdMetrics, String> {
+        settings.validate()?;
         if solver.world.experimental_interior_edges || solver.world.experimental_primitive_distances
         {
             return Err("Experimental contact laws are CPU-only".into());
+        }
+        let n = solver.garment.mesh.uv.len();
+        if state.x.len() != n
+            || state.v.len() != n
+            || !state.time.is_finite()
+            || state.x.iter().chain(&state.v).any(|p| !p.is_finite())
+        {
+            return Err("Invalid GPU VBD state".into());
+        }
+        if let Some(g) = grab
+            && (g.vertices.iter().any(|i| *i >= n)
+                || !g.target.is_finite()
+                || !g.stiffness.is_finite()
+                || g.stiffness <= 0.
+                || g.weights.iter().any(|w| !w.is_finite() || *w < 0.)
+                || (g.weights.iter().sum::<f64>() - 1.).abs() > 1e-8
+                || !g.valid_patch(n))
+        {
+            return Err("Invalid GPU mouse attachment".into());
+        }
+        solver.update_seam_welds(&*state, settings);
+        if let Some(rt) = &mut solver.welded {
+            let old_velocity = state.v.clone();
+            rt.sync_from_author(state);
+            rt.last_previous = Some(rt.state.clone());
+            let remapped_grab = grab.map(|g| rt.map.remap_grab(g));
+            let inner_settings = VbdSettings {
+                weld_seams: false,
+                ..settings.clone()
+            };
+            let mut metrics = self.step(
+                &mut rt.inner,
+                &mut rt.state,
+                &inner_settings,
+                remapped_grab.as_ref(),
+            )?;
+            rt.map.scatter_state(&rt.state, state);
+            rt.record_author(state);
+            metrics.welded_seams = rt.seam_count;
+            metrics.motion = Some(solver.motion.record(
+                &old_velocity,
+                state,
+                settings.dt,
+                &solver.garment,
+            ));
+            return Ok(metrics);
         }
         let start = Instant::now();
         // A step whose motion its contacts cannot allow at once is split, as on the CPU.
@@ -371,7 +418,7 @@ impl GpuVbd {
         let radius = solver.prepare_collision(settings)?;
         let rq = (radius + motion).clamp(radius * 2., radius * 4.);
         let g = solver.garment.clone();
-        let rest_changed = {
+        let (rest_changed, alm_changed) = {
             let mut prepared = self.prepared.borrow_mut();
             let changed = prepared
                 .as_ref()
@@ -379,7 +426,8 @@ impl GpuVbd {
             if changed {
                 *prepared = Some(Prepared::new(g.clone()));
             }
-            changed
+            let alm_changed = prepared.as_mut().unwrap().sync_alm(&solver.stitches);
+            (changed, alm_changed)
         };
         let prepared = self.prepared.borrow();
         let prepared = prepared.as_ref().unwrap();
@@ -389,6 +437,7 @@ impl GpuVbd {
         let (mut precision_ms, mut precision_vertices) = (0., 0);
         let mut gpu_compute_ms = None::<f64>;
         let mut truncated_vertices = 0;
+        let mut clipped_flags = vec![false; n];
         // The iterate, with the fixed geometry after the moving vertices.
         let mut current = x.clone();
         let mut remaining = settings.iterations;
@@ -637,7 +686,7 @@ impl GpuVbd {
                     n,
                     bytemuck::cast_slice(&prepared.terms),
                     bytemuck::cast_slice(&prepared.incident),
-                    rest_changed && round == 0,
+                    (rest_changed || alm_changed) && round == 0,
                 ),
             );
             profile.upload_ms += upload_start.elapsed().as_secs_f64() * 1000.;
@@ -668,21 +717,25 @@ impl GpuVbd {
                 if let Some(ms) = gpu_ms {
                     *gpu_compute_ms.get_or_insert(0.) += ms;
                 }
-                let clipped = (0..n)
-                    .filter(|&i| {
-                        let ball = &balls[i];
-                        let p = values[i];
-                        let reach = DVec3::new(
-                            (p[0] - ball[0]) as f64,
-                            (p[1] - ball[1]) as f64,
-                            (p[2] - ball[2]) as f64,
-                        )
-                        .length();
-                        !on_cpu[i]
-                            && g.mesh.pins[i].is_none()
-                            && reach >= ball[3] as f64 * (1. - CLIPPED_SHARE)
-                    })
-                    .count();
+                clipped_flags.fill(false);
+                let mut clipped = 0usize;
+                for i in 0..n {
+                    let ball = &balls[i];
+                    let p = values[i];
+                    let reach = DVec3::new(
+                        (p[0] - ball[0]) as f64,
+                        (p[1] - ball[1]) as f64,
+                        (p[2] - ball[2]) as f64,
+                    )
+                    .length();
+                    if !on_cpu[i]
+                        && g.mesh.pins[i].is_none()
+                        && reach >= ball[3] as f64 * (1. - CLIPPED_SHARE)
+                    {
+                        clipped_flags[i] = true;
+                        clipped += 1;
+                    }
+                }
                 truncated_vertices += clipped;
                 if remaining == 0
                     || (clipped > 0
@@ -734,6 +787,9 @@ impl GpuVbd {
                     if !contacts.contains(i, p, 1e-12) {
                         return Err("f64 OGC trust-region check failed; state unchanged".into());
                     }
+                    if p.distance(contacts.centers[i]) >= contacts.radii[i] * (1. - CLIPPED_SHARE) {
+                        clipped_flags[i] = true;
+                    }
                     new[i] = p;
                 }
             }
@@ -764,6 +820,7 @@ impl GpuVbd {
             }
         }
         state.time += dt;
+        solver.update_seam_alm(&state.x, &clipped_flags, settings);
         solver.prediction.record(&old_velocity, state, settings);
         let motion_metrics = solver.motion.record(&old_velocity, state, dt, &g);
         let [extension_p95_percent, extension_max_percent] =
@@ -1048,8 +1105,29 @@ struct Prepared {
     terms: Vec<Term>,
     ranges: Vec<[usize; 2]>,
     incident: Vec<u32>,
+    stitch_term_start: usize,
 }
 impl Prepared {
+    fn sync_alm(&mut self, stitches: &[crate::vbd::Stitch]) -> bool {
+        let mut changed = false;
+        for (k, s) in stitches.iter().enumerate() {
+            let Some(term) = self.terms.get_mut(self.stitch_term_start + k) else {
+                break;
+            };
+            let target = [
+                (-s.alm_shift.x) as f32,
+                (-s.alm_shift.y) as f32,
+                (-s.alm_shift.z) as f32,
+                0.0,
+            ];
+            if term.c != target {
+                term.c = target;
+                changed = true;
+            }
+        }
+        changed
+    }
+
     fn new(garment: Arc<CompiledGarment>) -> Self {
         let g = &garment;
         let mut terms = Vec::new();
@@ -1088,6 +1166,7 @@ impl Prepared {
             t.a[1] = line.stiffness as f32;
             terms.push(t);
         }
+        let stitch_term_start = terms.len();
         for seam in &g.seams {
             for s in &seam.samples {
                 let stitch = four_terms(&s.point.terms);
@@ -1118,6 +1197,7 @@ impl Prepared {
             terms,
             ranges,
             incident,
+            stitch_term_start,
         }
     }
 }

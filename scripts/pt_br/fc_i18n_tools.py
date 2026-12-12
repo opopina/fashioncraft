@@ -8,7 +8,8 @@ Cada linha de `PT_DIR/*.tsv` é uma tradução indexada pelo texto exato em ingl
 
 Linhas que começam com `#` são comentários. Texto sem linha aqui cai para o inglês.
 
-    python3 -I fc_i18n_tools.py check PT_DIR
+    python3 -I fc_i18n_tools.py check PT_DIR REPO_DIR
+    python3 -I fc_i18n_tools.py missing PT_DIR REPO_DIR
     python3 -I fc_i18n_tools.py generate PT_DIR OUT_RS
 """
 import re
@@ -32,7 +33,7 @@ def decode(text):
 
 
 def read_pt(pt_dir):
-    rows, problems, seen = [], [], {}
+    rows, problems, seen, pending = [], [], {}, []
     for path in sorted(Path(pt_dir).glob("*.tsv")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip() or line.lstrip().startswith("#"):
@@ -41,19 +42,24 @@ def read_pt(pt_dir):
             if len(parts) != 3:
                 problems.append(f"{path.name}:{number}: esperadas 3 colunas")
                 continue
-            kind, english, portuguese = (decode(p.strip()) for p in parts)
+            kind, english, portuguese = (decode(p) for p in parts)
+            kind = kind.strip()
             if kind not in ("key", "status", "extra"):
                 problems.append(f"{path.name}:{number}: tipo desconhecido {kind!r}")
                 continue
-            if not english or not portuguese:
-                problems.append(f"{path.name}:{number}: texto inglês ou português vazio")
+            if not english:
+                problems.append(f"{path.name}:{number}: texto inglês vazio")
+                continue
+            if not portuguese:
+                # A line with no translation is pending work: keep its key for `missing`.
+                pending.append((kind, english))
                 continue
             if english.count("{}") != portuguese.count("{}"):
                 problems.append(
                     f"{path.name}:{number}: placeholders divergem: {english!r} / {portuguese!r}"
                 )
-            if "  " in portuguese or "\n" in portuguese:
-                problems.append(f"{path.name}:{number}: espaço duplo ou quebra de linha")
+            if "  " in portuguese:
+                problems.append(f"{path.name}:{number}: espaço duplo")
             key = (kind, english)
             if key in seen:
                 if seen[key] != portuguese:
@@ -61,7 +67,7 @@ def read_pt(pt_dir):
                 continue
             seen[key] = portuguese
             rows.append((kind, english, portuguese))
-    return rows, problems
+    return rows, problems, pending
 
 
 def rust_string(text):
@@ -159,11 +165,28 @@ def generate(rows, out_path):
     subprocess.run(["rustfmt", "--edition", "2024", out_path], check=True)
 
 
+def repo_entries(repo):
+    """As chaves em inglês das tabelas de espanhol e dos textos passados por tr_ui/trf!."""
+    import importlib.util
+
+    path = Path(repo) / "scripts/zh_cn/fc_i18n_tools.py"
+    spec = importlib.util.spec_from_file_location("zh_i18n_tools", path)
+    zh = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(zh)
+    entries = zh.extract(repo)
+    keys = {("status" if e["table"] == "status" else "key", e["key"]) for e in entries}
+    spanish = {e["key"] for e in entries if e["table"] != "status"}
+    for english, _, _ in zh.wrapped_literals(repo):
+        if english not in spanish:
+            keys.add(("extra", english))
+    return keys
+
+
 def main(argv):
-    if len(argv) < 2 or argv[0] not in ("check", "generate"):
+    if len(argv) < 2 or argv[0] not in ("check", "generate", "missing"):
         sys.exit(__doc__)
     command, pt_dir, *more = argv
-    rows, problems = read_pt(pt_dir)
+    rows, problems, pending = read_pt(pt_dir)
     for problem in problems:
         print(problem)
     if problems:
@@ -171,7 +194,18 @@ def main(argv):
     kinds = {}
     for kind, _, _ in rows:
         kinds[kind] = kinds.get(kind, 0) + 1
-    print(f"linhas: {len(rows)} ({', '.join(f'{k}={v}' for k, v in sorted(kinds.items()))})")
+    print(f"traduzidas: {len(rows)} ({', '.join(f'{k}={v}' for k, v in sorted(kinds.items()))})")
+    if more and Path(more[0]).is_dir():
+        needed = repo_entries(more[0])
+        done = {(kind, english) for kind, english, _ in rows}
+        missing = sorted(needed - done - set(pending))
+        print(
+            f"cobertura: {len(needed) - len(missing) - len(pending)}/{len(needed)} "
+            f"({len(pending)} pendentes no TSV)"
+        )
+        if command == "missing":
+            for kind, english in missing:
+                print(f"{kind}\t{english}\t")
     if command == "generate":
         generate(rows, more[0])
         print(f"escrito {more[0]}")

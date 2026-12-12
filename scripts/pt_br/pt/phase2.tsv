@@ -1,4 +1,4 @@
-# Fase 2: traduções pendentes. Preencha a terceira coluna; linhas vazias são ignoradas.
+# Phase 2: pending translations. Fill the third column; empty lines are ignored.
 key	To the start	Início
 key	Play	Reproduzir
 key	Pause	Pausar
@@ -269,11 +269,11 @@ key	Wear it over the garment on the board, which stays (simulate that one first)
 key	This takes every piece off the board; unsaved changes are lost.	Isso remove todas as peças da prancha; alterações não salvas são perdidas.
 key	The garment on the board is still laid out flat: simulate it first, then add this one over it	A roupa na prancha ainda está plana: simule-a primeiro e depois adicione esta sobre ela
 key	Added over the garment on the board, on an outer layer: simulate to drape it	Adicionada sobre a roupa da prancha, em uma camada externa: simule para drapejá-la
-key	Dart	Prega
+key	Dart	Pence
 key	English	Inglês
 key	Español	Espanhol
 key	Select and move	Selecionar e mover
-key	Grab cloth · pins and tacks	Pegar tecido · alfinetes e fixações
+key	Grab cloth · pins and tacks	Pegar tecido · alfinetes e alinhavos
 key	Tool rail	Barra de ferramentas
 key	Workspace profiles…	Perfis de espaço de trabalho…
 key	Commands…	Comandos…
@@ -299,7 +299,7 @@ key	Add at board center	Adicionar no centro da prancha
 key	Add button	Adicionar botão
 key	Add buttonhole	Adicionar casa de botão
 key	Add collinear Bézier handles; the outline is unchanged	Adicionar alças Bézier colineares; o contorno não muda
-key	Add diamond dart	Adicionar prega diamante
+key	Add diamond dart	Adicionar pence diamante
 key	Add evenly spaced guides from this one	Adicionar guias igualmente espaçadas a partir desta
 key	Add graphic…	Adicionar gráfico…
 key	Add internal shape	Adicionar forma interna
@@ -365,7 +365,7 @@ key	Bake the look	Fixar a aparência
 key	Quads	Quads
 key	Weld seams	Soldar costuras
 key	Retopology	Retopologia
-key	Each piece remeshed as quads of this size along its grain, lying on the drape; pieces stay apart	Cada peça remalhada como quads deste tamanho ao longo da trama, sobre o drapejamento; as peças permanecem separadas
+key	Each piece remeshed as quads of this size along its grain, lying on the drape; pieces stay apart	Cada peça remalhada como quads deste tamanho ao longo do fio, sobre o drapejamento; as peças permanecem separadas
 key	Each seam's two edges joined vertex to vertex, so the pieces make one connected mesh; vertices are added where the two sides' meshes differ	As duas bordas de cada costura unidas vértice a vértice, formando uma malha conectada; vértices são adicionados onde as malhas dos lados diferem
 key	Neighbouring triangles joined into quads where they make a flat, convex, nearly rectangular one	Triângulos vizinhos unidos em quads quando formam um plano, convexo e quase retangular
 key	Colours, fabric textures and prints painted into one image, with every piece packed into it	Cores, texturas de tecido e estampas pintadas em uma imagem, com todas as peças empacotadas nela
@@ -444,7 +444,7 @@ key	Duplicate	Duplicar
 key	Earth	Terra
 key	Ease · E	Folga · E
 key	Edges	Bordas
-key	Edit either piece. Shape, curves, internal lines and grain update together on release. Placement and fabric stay independent.	Edite qualquer uma das peças. Forma, curvas, linhas internas e trama são atualizadas juntas ao soltar. Posição e tecido permanecem independentes.
+key	Edit either piece. Shape, curves, internal lines and grain update together on release. Placement and fabric stay independent.	Edite qualquer uma das peças. Forma, curvas, linhas internas e fio são atualizadas juntas ao soltar. Posição e tecido permanecem independentes.
 key	Edit ranges / chain…	Editar intervalos / cadeia…
 key	Elastic	Elástico
 key	Enter commits a pair · Ctrl+Enter commits a chain	Enter confirma um par · Ctrl+Enter confirma uma cadeia
@@ -527,7 +527,7 @@ key	Locked in 2D	Bloqueado em 2D
 key	MIRROR ACTIVE PIECE	ESPELHAR PEÇA ATIVA
 key	Make avatar…	Criar avatar…
 key	Make the library folder so you can drop files in it	Crie a pasta da biblioteca para poder soltar arquivos nela
-key	Make the two pieces meet at an angle across this seam, like a pressed collar or a turned facing	Fazer as duas peças se encontrarem em ângulo nesta costura, como uma gola passada ou um contrafixo virado
+key	Make the two pieces meet at an angle across this seam, like a pressed collar or a turned facing	Fazer as duas peças se encontrarem em ângulo nesta costura, como uma gola passada ou uma vista virada
 key	Make this corner sharp	Deixar este canto agudo
 key	Match length to the	Igualar comprimento ao
 key	Match up at	Alinhar em
@@ -604,7 +604,7 @@ key	Refresh	Atualizar
 key	Remesh	Remalhar
 key	Remove	Remover
 key	Remove seams, pins, internal lines and target lengths first.	Remova primeiro costuras, alfinetes, linhas internas e comprimentos alvo.
-key	Remove tacks	Remover fixações
+key	Remove tacks	Remover alinhavos
 key	Remove the cloth inside this closed shape	Remover o tecido dentro desta forma fechada
 key	Remove this point and rejoin its two boundaries (Del)	Remover este ponto e reunir suas duas bordas (Del)
 key	Remove this segment from the draft	Remover este segmento do rascunho
@@ -673,7 +673,7 @@ key	Select a piece to edit its fabric.	Selecione uma peça para editar seu tecid
 key	Set exact length	Definir comprimento exato
 key	Sewing at cursor	Costura no cursor
 key	Sewing audit	Auditoria de costura
-key	Sewn boundaries and those with targets, allowances or notches keep their points.	Bordas costuradas e as que têm alvos, margens ou marcas mantêm seus pontos.
+key	Sewn boundaries and those with targets, allowances or notches keep their points.	Bordas costuradas e as que têm alvos, margens ou piquetes mantêm seus pontos.
 key	Shapes created in one go, the first one included	Formas criadas de uma vez, incluindo a primeira
 key	Shapes, mirrors and booleans near the cursor	Formas, espelhos e operações booleanas perto do cursor
 key	Shift-click two pieces. The active piece is A.	Shift-clique em duas peças. A peça ativa é A.
@@ -771,7 +771,7 @@ key	Creating a piece	Criando uma peça
 key	Moving points	Movendo pontos
 key	Setting a length	Definindo um comprimento
 key	Adding a point	Adicionando um ponto
-key	Adding a dart	Adicionando uma prega
+key	Adding a dart	Adicionando uma pence
 key	Adding pleats	Adicionando pregas
 key	Editing a piece	Editando uma peça
 key	Sewing segments	Costurando segmentos
@@ -784,7 +784,7 @@ key	Grading sizes	Graduando tamanhos
 key	Reading the size chart	Lendo a tabela de medidas
 key	Rendering	Renderizando
 key	The Assistant (Window › Assistant) works in this window with Claude, ChatGPT, Gemini or a local model; set its connection in its own window.	O Assistente (Janela › Assistente) trabalha nesta janela com Claude, ChatGPT, Gemini ou um modelo local; configure a conexão em sua própria janela.
-key	Tack	Fixação
+key	Tack	Alinhavo
 key	Target	Alvo
 key	Technical view · Alt+0	Vista técnica · Alt+0
 key	The highlighted edge is side A. The next edge becomes side B.	A borda realçada é o lado A. A próxima borda vira o lado B.
@@ -826,7 +826,7 @@ key	every	cada
 key	from skin	desde a pele
 key	|stretch − 1| against the same range for every fabric	|alongamento − 1| na mesma faixa para cada tecido
 key	180° is flat; less folds toward the piece's front, more away from it	180° é plano; menos dobra para a frente da peça, mais para trás
-key	A diamond hole of this width and height at Centre, its upper and lower legs sewn together: it closes into a dart along the height	Um furo em losango com esta largura e altura no Centro, com as pernas superior e inferior costuradas: ele fecha em uma prega ao longo da altura
+key	A diamond hole of this width and height at Centre, its upper and lower legs sewn together: it closes into a dart along the height	Um furo em losango com esta largura e altura no Centro, com as pernas superior e inferior costuradas: ele fecha em uma pence ao longo da altura
 key	A flat sketch: plain garment colour with outline and silhouette lines	Um esboço plano: cor simples da roupa com linhas de contorno e silhueta
 key	A steady breeze. Cloth feels pressure drag where it faces the flow, and the same drag slows it as it falls	Uma brisa constante. O tecido sente arrasto de pressão onde encara o fluxo, e esse mesmo arrasto o desacelera ao cair
 key	Add Bézier handles	Adicionar alças Bézier
@@ -851,9 +851,9 @@ key	Click a boundary to choose its panel, then draw inside · Enter: finish	Cliq
 key	Click a second segment: the one that differs takes the other's length, moving the end chosen above	Clique em um segundo segmento: o que difere assume o comprimento do outro, movendo a extremidade escolhida acima
 key	Click another internal line of this piece; grouped lines move together	Clique em outra linha interna desta peça; linhas agrupadas se movem juntas
 key	Click on the cloth to pin it	Clique no tecido para fixá-lo
-key	Click on the cloth to tack it	Clique no tecido para prendê-lo
+key	Click on the cloth to tack it	Clique no tecido para alinhavá-lo
 key	Click the cloth to pin a point where it is · drag a box to pin an area · click a pin to remove it · Cmd+drag removes the pins in a box	Clique no tecido para fixar um ponto onde ele está · arraste uma caixa para fixar uma área · clique em um alfinete para removê-lo · Cmd+arraste remove os alfinetes em uma caixa
-key	Click two points of the cloth to hold them together, like a basting stitch	Clique em dois pontos do tecido para mantê-los juntos, como um punto de alinhavo
+key	Click two points of the cloth to hold them together, like a basting stitch	Clique em dois pontos do tecido para mantê-los juntos, como um ponto de alinhavo
 key	Close contour	Fechar contorno
 key	Commit or cancel the multi-edge seam before simulating	Confirme ou cancele a costura de múltiplas bordas antes de simular
 key	Commit the seam	Confirmar a costura
@@ -880,7 +880,7 @@ key	Pick one of the shape's segments	Escolha um dos segmentos da forma
 key	Open the wedge by 0.1° to 90°	Abrir a cunha de 0,1° a 90°
 key	DXF panels added · move and sew them in the workspace · Undo is available	Painéis DXF adicionados · mova-os e costure-os no espaço de trabalho · Desfazer está disponível
 key	Damping	Amortecimento
-key	Diamond dart added and sewn	Prega diamante adicionada e costurada
+key	Diamond dart added and sewn	Pence diamante adicionada e costurada
 key	Distances to the outline from the cursor while drawing an internal line, and from the selected internal line	Distâncias até o contorno a partir do cursor ao desenhar uma linha interna, e a partir da linha interna selecionada
 key	Drag a graphic to move it · its corners scale it · its top handle turns it (Shift: 15°) · Delete removes it	Arraste um gráfico para movê-lo · os cantos o escalam · a alça superior o gira (Shift: 15°) · Delete o remove
 key	Drag points to edit · Shift+click to add · drag empty space to box select · Ctrl+C / Ctrl+V	Arraste pontos para editar · Shift+clique para adicionar · arraste em área vazia para seleção por caixa · Ctrl+C / Ctrl+V
@@ -893,7 +893,7 @@ key	Eyedropper: no cloth there	Conta-gotas: não há tecido ali
 key	Fabric appearance is unchanged	A aparência do tecido não mudou
 key	Finish line	Concluir linha
 key	Finish or cancel the current drawing, placement or sewing before importing patterns	Conclua ou cancele o desenho, a posição ou a costura atuais antes de importar moldes
-key	First point chosen · click the point to tack it to	Primeiro ponto escolhido · clique no ponto ao qual prendê-lo
+key	First point chosen · click the point to tack it to	Primeiro ponto escolhido · clique no ponto ao qual alinhavá-lo
 key	Flip	Inverter
 key	Flipped	Invertido
 key	Fold angle	Ângulo da dobra
@@ -968,7 +968,7 @@ key	Sew	Costurar
 key	Shape cloned as a piece of the same fabric	Forma clonada como peça do mesmo tecido
 key	Share of the curve points kept; the start value keeps this piece within 0.5 mm	Fração dos pontos da curva mantida; o valor inicial mantém esta peça dentro de 0,5 mm
 key	Simulation layer. Where pieces of different layers touch, only the higher (outer) one gives way, so it settles over the lower one. 0: no layer. Reset to 0 once the garment has settled	CAMADA de simulação. Onde peças de camadas diferentes se tocam, apenas a superior (externa) cede, assentando sobre a inferior. 0: sem camada. Redefina para 0 quando a roupa estabilizar
-key	Size the piece draws in to along this grain direction, in percent of its cut size, as a fabric that shrinks. 100 % is none	Quanto a peça encolhe nesta direção da trama, em percentual do tamanho de corte, como um tecido que encolhe. 100 % significa nenhum
+key	Size the piece draws in to along this grain direction, in percent of its cut size, as a fabric that shrinks. 100 % is none	Quanto a peça encolhe nesta direção do fio, em percentual do tamanho de corte, como um tecido que encolhe. 100 % significa nenhum
 key	Space the pieces left to right	Espaçar as peças da esquerda para a direita
 key	Space the pieces top to bottom	Espaçar as peças de cima para baixo
 key	Split the piece in two along this line, carried on to the outline, and sew the halves together; seams crossing the cut are split, not lost	Dividir a peça em dois ao longo desta linha, estendendo-a até o contorno, e costurar as metades; costuras que cruzam o corte são divididas, não perdidas
@@ -976,8 +976,8 @@ key	Start moved to this boundary · click its end	Início movido para esta borda
 key	Superimpose works on pieces sewn to another piece	Sobrepor funciona em peças costuradas a outra peça
 key	Swap the piece's front and back faces: the fabric's back colour shows on the side that showed its front. Only the look changes	Trocar a frente e o verso da peça: a cor de trás do tecido aparece no lado que mostrava a frente. Apenas a aparência muda
 key	T-shirt drafted from the measurements	Camiseta modelada a partir das medidas
-key	Tacked · the two points are drawn together	Presa · os dois pontos são desenhados juntos
-key	Tacks removed	Fixações removidas
+key	Tacked · the two points are drawn together	Alinhavado · os dois pontos são desenhados juntos
+key	Tacks removed	Alinhavos removidos
 key	Target length must be a positive finite value	O comprimento alvo deve ser um valor finito positivo
 key	Templates · browse original examples or import a native template	Modelos · navegue pelos exemplos originais ou importe um modelo nativo
 key	Tension at which a fabric counts as stretched to its wearable limit (100 %)	Tensão em que um tecido é considerado esticado até seu limite de uso (100 %)
@@ -1016,7 +1016,7 @@ key	Click a segment	Clique em um segmento
 key	Click edges in sewing order. Enter switches A/B. Reverse changes one segment.	Clique nas bordas na ordem da costura. Enter troca A/B. Inverter muda um segmento.
 key	Clockwise	Sentido horário
 key	Counterclockwise	Sentido anti-horário
-key	Dart preview	Pré-visualização da prega
+key	Dart preview	Pré-visualização da pence
 key	Deactivated with its seams: held in place, not sewn, other cloth passes through it	Desativada com suas costuras: mantida no lugar, não costurada, outro tecido passa por ela
 key	Deactivated: held in place, other cloth passes through it	Desativada: mantida no lugar, outro tecido passa por ela
 key	Delete point (Del)	Excluir ponto (Del)
@@ -1119,8 +1119,8 @@ key	Add point	Adicionar ponto
 key	Curve point	Ponto de curva
 key	Target length	Comprimento alvo
 key	Seam allowance	Margem de costura
-key	Notch	Marca
-key	Remove notch	Remover marca
+key	Notch	Piquete
+key	Remove notch	Remover piquete
 key	Move piece in 2D	Mover peça em 2D
 key	Transform on the board	Transformar na prancha
 key	Delete piece	Excluir peça
@@ -1181,7 +1181,7 @@ key	Object	Objeto
 key	Fabrics	Tecidos
 key	Seams	Costuras
 key	Select the pieces cut from this fabric	Selecione as peças cortadas deste tecido
-key	Tacks	Fixações
+key	Tacks	Alinhavos
 key	Internal lines with folds	Linhas internas com dobras
 key	Elastic lines	Linhas elásticas
 key	Archived pieces	Peças arquivadas
@@ -1256,7 +1256,7 @@ key	English (inches)	Inglês (polegadas)
 key	Only the selected pieces	Apenas as peças selecionadas
 key	Pieces to cut	Peças a cortar
 key	As drawn, and mirrored (the file's Quantity: R,L).	Como desenhadas e espelhadas (Quantidade no arquivo: R,E).
-key	Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. No grading yet.	Cada peça é um bloco com linhas de corte e costura, marcas, linha de trama, nome, tamanho e quantidade. Curvas são escritas como pontos dentro de 0,25 mm. Ainda sem graduação.
+key	Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. No grading yet.	Cada peça é um bloco com linhas de corte e costura, piquetes, linha do fio, nome, tamanho e quantidade. Curvas são escritas como pontos dentro de 0,25 mm. Ainda sem graduação.
 key	Save DXF…	Salvar DXF…
 key	Choose DXF…	Escolher DXF…
 key	mm per unit (blank = file units)	mm por unidade (em branco = unidades do arquivo)
@@ -1265,8 +1265,8 @@ key	Scale changed — update and review again	Escala alterada — atualize e rev
 key	sample size	tamanho da amostra
 key	size	tamanho
 key	boundaries	bordas
-key	notches	marcas
-key	grain	trama
+key	notches	piquetes
+key	grain	fio
 key	seam allowance	margem de costura
 key	Not imported	Não importado
 key	Mesh spacing (mm, 3–500)	Espaçamento da malha (mm, 3–500)
@@ -1303,7 +1303,7 @@ key	Slash and spread along the selected line	Cortar e expandir ao longo da linha
 key	Merge the pieces of the selected seam	Unir as peças da costura selecionada
 key	Unfold the piece across the selected segment	Desdobrar a peça ao longo do segmento selecionado
 key	Extend the selected line to the outline	Estender a linha selecionada até o contorno
-key	Add a diamond dart to the selected piece	Adicionar uma prega diamante à peça selecionada
+key	Add a diamond dart to the selected piece	Adicionar uma pence diamante à peça selecionada
 key	Avatar pose…	Pose do avatar…
 key	Show the avatar's skeleton	Mostrar o esqueleto do avatar
 key	Put the avatar at rest	Colocar o avatar em repouso
@@ -1334,8 +1334,8 @@ key	Paper / cutting table	Papel / mesa de corte
 key	A light cutting-table sheet for the 2D board only; menus and panels stay as they are	Uma folha clara de mesa de corte apenas para a prancha 2D; menus e painéis permanecem como estão
 key	Pattern information	Informações do molde
 key	Mesh	Malha
-key	tack	fixação
-key	tacks	fixações
+key	tack	alinhavo
+key	tacks	alinhavos
 key	Assign	Atribuir
 key	Copy fabric	Copiar tecido
 key	Assign fabric	Atribuir tecido
@@ -1452,7 +1452,7 @@ key	None	Nenhum
 key	Pick	Escolher
 key	Plain	Simples
 key	Repeat	Repetir
-key	Repeat an image over the fabric along its grain	Repetir uma imagem sobre o tecido ao longo da trama
+key	Repeat an image over the fabric along its grain	Repetir uma imagem sobre o tecido ao longo do fio
 key	Roughness	Rugosidade
 key	Satin	Cetim
 key	Shared by panels using this fabric. Does not change its mechanics.	Compartilhado pelos painéis que usam este tecido. Não altera sua mecânica.
@@ -1728,14 +1728,14 @@ key	The script works on the open garment through the fashioncraft module: fashio
 key	Run	Executar
 key	Choose another…	Escolher outro…
 key	Output	Saída
-key	Edit texture on the board: drag a piece's texture, set its size, turn and grain	Editar textura na prancha: arraste a textura de uma peça, defina tamanho, rotação e trama
+key	Edit texture on the board: drag a piece's texture, set its size, turn and grain	Editar textura na prancha: arraste a textura de uma peça, defina tamanho, rotação e fio
 key	Edit texture on the cloth: drag a piece's texture in the 3D view	Editar textura no tecido: arraste a textura de uma peça na vista 3D
-key	Drag on a piece to move its texture · the window sets size, turn and grain	Arraste sobre uma peça para mover sua textura · a janela define tamanho, rotação e trama
+key	Drag on a piece to move its texture · the window sets size, turn and grain	Arraste sobre uma peça para mover sua textura · a janela define tamanho, rotação e fio
 key	Texture moved	Textura movida
 key	Edit texture	Editar textura
 key	Select a piece, or drag on one, to move its texture	Selecione uma peça ou arraste sobre ela para mover sua textura
 key	Texture position	Posição da textura
-key	Grain of this piece	Trama desta peça
+key	Grain of this piece	Fio desta peça
 key	Turns the warp and weft of this piece, and its texture with them	Gira a urdidura e a trama desta peça, e sua textura com elas
 key	Fabric texture	Textura do tecido
 key	This fabric has no texture image; add one in the Fabric tab	Este tecido não tem imagem de textura; adicione uma na aba Tecido
@@ -1764,9 +1764,9 @@ key	Mesh the selected cloth finer: its triangles split in half, the rest of the 
 key	Mesh the selected pieces evenly again	Malhar as peças selecionadas uniformemente novamente
 key	The selected pieces have no subdivided zones	As peças selecionadas não têm zonas subdivididas
 key	Select mesh with a brush	Selecionar malha com um pincel
-key	Mesh the selected pieces as quads along their grain	Malhar as peças selecionadas como quads ao longo da trama
+key	Mesh the selected pieces as quads along their grain	Malhar as peças selecionadas como quads ao longo do fio
 key	Mesh the selected pieces as free triangles	Malhar as peças selecionadas como triângulos livres
-key	Meshed as quads along the grain	Malhado como quads ao longo da trama
+key	Meshed as quads along the grain	Malhado como quads ao longo do fio
 key	Meshed as triangles	Malhado como triângulos
 key	A fabric's look from a texture set	A aparência de um tecido a partir de um conjunto de texturas
 key	Texture set › Import › From a folder: Substance's exported maps	Conjunto de texturas › Importar › De uma pasta: mapas exportados pela Substance
@@ -1837,7 +1837,7 @@ key	Select an open internal line on the board first	Selecione primeiro uma linha
 key	Shape traced as a new piece of the same fabric	Forma traçada como uma peça nova do mesmo tecido
 key	Mend	Consertar
 key	Sew this stretch again	Costurar este trecho novamente
-key	Piping along the selected seam or segment	Paspal ao longo da costura ou segmento selecionado
+key	Piping along the selected seam or segment	Vivo ao longo da costura ou segmento selecionado
 key	Select a seam or a segment first	Selecione primeiro uma costura ou um segmento
 key	Steam brush: shrink or stretch the cloth where you paint it	Pincel de vapor: encolher ou esticar o tecido onde você pinta
 key	Brush steam onto a piece on the board, then simulate · right-drag pans	Aplique vapor com o pincel em uma peça na prancha e simule · arraste direito move a vista
@@ -1854,9 +1854,9 @@ key	Steamed · simulate to see the cloth take its new size	Com vapor · simule p
 key	Puckering along the selected seam or segment	Enrugamento ao longo da costura ou segmento selecionado
 key	Draw this line in a little, as a tight seam does, so the cloth beside it puckers	Recuar um pouco esta linha, como faz uma costura apertada, para que o tecido ao lado enrugue
 key	Select a seam, a segment or an internal line first	Selecione primeiro uma costura, um segmento ou uma linha interna
-key	Pleat sewing: tack the selected set of pleats shut at their segment	Costura de pregas: prender o conjunto de pregas selecionado fechado em seu segmento
+key	Pleat sewing: tack the selected set of pleats shut at their segment	Costura de pregas: alinhavar o conjunto de pregas selecionado fechado em seu segmento
 key	Select a line of a set of pleats on the board first	Selecione primeiro uma linha de um conjunto de pregas na prancha
-key	Pleats tacked shut at their segment	Pregas presas fechadas em seu segmento
+key	Pleats tacked shut at their segment	Pregas alinhavadas fechadas em seu segmento
 key	Click on the cloth	Clique no tecido
 key	Pieces laid out as on the board, in front of the avatar · Reset 3D arrangement puts them back	Peças dispostas como na prancha, à frente do avatar · Redefinir disposição 3D as recoloca
 key	Pressure on the body · tension × curvature	Pressão no corpo · tensão × curvatura
@@ -1875,7 +1875,7 @@ key	Fold the other side of the line instead	Dobrar antes o outro lado da linha
 key	Select an internal line on the board first	Selecione primeiro uma linha interna na prancha
 key	Release the pins on that side before folding it	Solte os alfinetes desse lado antes de dobrá-lo
 key	One pleat along the selected segment	Uma prega ao longo do segmento selecionado
-key	Select the segment the pleats start from (a waist, a yoke) on the board	Selecione na prancha o segmento de onde as pregas partem (uma cintura, uma cava)
+key	Select the segment the pleats start from (a waist, a yoke) on the board	Selecione na prancha o segmento de onde as pregas partem (uma cintura, uma pala)
 key	Number of pleats	Número de pregas
 key	Depth	Profundidade
 key	Each pleat takes up twice its depth of fabric	Cada prega consome o dobro de sua profundidade em tecido
@@ -2004,10 +2004,10 @@ key	Hanging load	Carga suspensa
 key	Length between marks	Comprimento entre as marcas
 key	Remove reading	Remover leitura
 key	Add reading	Adicionar leitura
-key	Cantilever at 41.5°	Mensão a 41,5°
+key	Cantilever at 41.5°	Balanço a 41,5°
 key	Overhang when the tip touches the 41.5° line: the mean of four readings, both ends, face up and face down.	Saliência quando a ponta toca a linha de 41,5°: média de quatro leituras, nas duas extremidades, face para cima e para baixo.
-key	Warp overhang	Salição da urdidura
-key	Weft overhang	Salição da trama
+key	Warp overhang	Saliência da urdidura
+key	Weft overhang	Saliência da trama
 key	Friction (optional)	Atrito (opcional)
 key	Slide angle	Ângulo de deslizamento
 key	Fit fabric	Ajustar tecido
@@ -2024,9 +2024,9 @@ key	Simulation friction set to	Atrito da simulação definido como
 key	Fabric fitted · compare the readings, then save or apply it	Tecido ajustado · compare as leituras e salve ou aplique
 key	Fitting the warp strip…	Ajustando a tira de urdidura…
 key	Fitting the weft strip…	Ajustando a tira de trama…
-key	Fitting the bias strip…	Ajustando a tira de bies…
-key	Fitting the weft cantilever…	Ajustando a mensão de trama…
-key	Fitting the warp cantilever…	Ajustando a mensão de urdidura…
+key	Fitting the bias strip…	Ajustando a tira de viés…
+key	Fitting the weft cantilever…	Ajustando o balanço de trama…
+key	Fitting the warp cantilever…	Ajustando o balanço de urdidura…
 key	Running every test with the fitted fabric…	Executando todos os testes com o tecido ajustado…
 key	Fitted fabric	Tecido ajustado
 key	The readings changed: fit again before saving	As leituras mudaram: ajuste novamente antes de salvar
@@ -2035,7 +2035,7 @@ key	Readings and virtual tests	Leituras e testes virtuais
 key	Test	Teste
 key	Measured	Medido
 key	Simulated	Simulado
-key	Cantilever	Mensão
+key	Cantilever	Balanço
 key	virtual tests solved	testes virtuais resolvidos
 key	Name the fabric first	Nomeie o tecido primeiro
 key	Cancelled	Cancelado
@@ -2056,15 +2056,15 @@ key	Each load must be between 1 g and 50 kg	Cada carga deve estar entre 1 g e 50
 key	Each reading must be longer than the gauge length: the strip stretches	Cada leitura deve ser maior que o comprimento entre marcas: a tira se estica
 key	A reading is more than three times the gauge length	Uma leitura é mais de três vezes o comprimento entre marcas
 key	Measure at least the warp or the weft strip	Meça ao menos a tira de urdidura ou a de trama
-key	Cantilever overhang must be between 5 and 1000 mm	A saliência da mensão deve estar entre 5 e 1000 mm
+key	Cantilever overhang must be between 5 and 1000 mm	A saliência do balanço deve estar entre 5 e 1000 mm
 key	Slide angle must be between 1 and 56°	O ângulo de deslizamento deve estar entre 1 e 56°
 key	Garments	Roupas
 key	Avatars	Avatares
 key	Images	Imagens
 key	Add to piece	Adicionar à peça
 key	Cutting	Corte
-key	Grain lines	Linhas de trama
-key	Draws each piece's grain line with arrows at both ends, turned with the piece	Desenha a linha de trama de cada peça com setas nas duas extremidades, girando com a peça
+key	Grain lines	Linhas do fio
+key	Draws each piece's grain line with arrows at both ends, turned with the piece	Desenha a linha do fio de cada peça com setas nas duas extremidades, girando com a peça
 key	Cutting data	Dados de corte
 key	on the fold	na dobra
 key	On the fold	Na dobra
@@ -2082,7 +2082,7 @@ key	The straight boundary the piece is laid on the fold along; the DXF export wr
 key	What the piece is cut from in the cutting room: shell, lining, interfacing…	De que a peça é cortada na sala de corte: tecido principal, forro, entretela…
 key	Cutting data never changes the drape. The DXF-AAMA/ASTM export and the 1:1 print use it.	Os dados de corte nunca alteram o drapejamento. A exportação DXF-AAMA/ASTM e a impressão 1:1 os usam.
 key	As drawn, and mirrored (the file's Quantity: R,L). Each piece starts from its cutting data; a change here is for this export only.	Como desenhada e espelhada (Quantidade no arquivo: R,E). Cada peça parte de seus dados de corte; uma mudança aqui vale apenas para esta exportação.
-key	Each piece is a block with its cut and sew lines, notches, grain line, fold line, buttons as drill holes, name, size, quantity, category and notes. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF.	Cada peça é um bloco com linhas de corte e costura, marcas, linha de trama, linha de dobra, botões como furos de broca, nome, tamanho, quantidade, categoria e notas. Curvas são escritas como pontos dentro de 0,25 mm. Uma roupa graduada sai no tamanho base, com as regras de graduação em um arquivo .rul ao lado do DXF.
+key	Each piece is a block with its cut and sew lines, notches, grain line, fold line, buttons as drill holes, name, size, quantity, category and notes. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF.	Cada peça é um bloco com linhas de corte e costura, piquetes, linha do fio, linha de dobra, botões como furos de broca, nome, tamanho, quantidade, categoria e notas. Curvas são escritas como pontos dentro de 0,25 mm. Uma roupa graduada sai no tamanho base, com as regras de graduação em um arquivo .rul ao lado do DXF.
 key	Fit a fabric to a workshop's tests of your own	Ajustar um tecido aos testes da sua própria oficina
 key	2D board	Prancha 2D
 key	3D view	Vista 3D
@@ -2264,16 +2264,16 @@ key	Sew these edges	Costurar estas bordas
 key	Sew with easing	Costurar com folga
 key	Apply seam changes	Aplicar alterações da costura
 key	Apply with easing	Aplicar com folga
-key	Add notch	Adicionar marca
+key	Add notch	Adicionar piquete
 key	Apply allowance	Aplicar margem
 key	Apply construction	Aplicar construção
-key	Apply dart	Aplicar prega
+key	Apply dart	Aplicar pence
 key	At	Em
-key	Cancel dart	Cancelar prega
+key	Cancel dart	Cancelar pence
 key	Clear allowance	Limpar margem
-key	Cut-and-sewn dart…	Prega cortada e costurada…
+key	Cut-and-sewn dart…	Pence cortada e costurada…
 key	Marks the sewing line; the cut edge is drawn unmarked.	Marca a linha de costura; a borda de corte é desenhada sem marca.
-key	No notches on this boundary.	Não há marcas nesta borda.
+key	No notches on this boundary.	Não há piquetes nesta borda.
 key	Offset this boundary outward to make the cutting line	Deslocar esta borda para fora para formar a linha de corte
 key	Preview on the 2D board. Apply cuts away the triangle and sews its legs; the full contour is validated on Apply.	Pré-visualização na prancha 2D. Aplicar recorta o triângulo e costura suas pernas; o contorno completo é validado ao Aplicar.
 key	Slit: 1 mm from each end; V: its full span stays inside	Fenda: 1 mm de cada extremidade; V: toda a extensão fica dentro
@@ -2296,21 +2296,21 @@ key	Prolonged	Prolongado
 key	Walk seam	Caminhar costura
 key	Walked	Caminhada
 key	Exit	Sair
-key	Add notch pair	Adicionar par de marcas
-key	Matched notches	Marcas correspondentes
-key	Matched notches added	Marcas correspondentes adicionadas
+key	Add notch pair	Adicionar par de piquetes
+key	Matched notches	Piquetes correspondentes
+key	Matched notches added	Piquetes correspondentes adicionados
 key	Ctrl+Z to undo	Ctrl+Z para desfazer
-key	Move along the seam or use Left/Right arrows · Shift+Click adds notches · Esc exits	Mova ao longo da costura ou use as setas Esquerda/Direita · Shift+Click adiciona marcas · Esc sai
+key	Move along the seam or use Left/Right arrows · Shift+Click adds notches · Esc exits	Mova ao longo da costura ou use as setas Esquerda/Direita · Shift+Click adiciona piquetes · Esc sai
 key	Walk seam · click any sewn edge to roll side B along side A · Esc to exit	Caminhar costura · clique em qualquer borda costurada para rolar o lado B sobre o lado A · Esc para sair
-key	Shift+Click · place matched notches on both sides in one undo step	Shift+Click · coloca marcas correspondentes nos dois lados em uma etapa de desfazer
-key	Roll side B along stationary side A by arclength to check ease and notches	Rolar o lado B sobre o lado A imóvel por comprimento de arco para verificar folga e marcas
-key	Roll side B along stationary side A on the 2D board to check ease and notches	Rolar o lado B sobre o lado A imóvel na prancha 2D para verificar folga e marcas
-key	A matched notch pair is already at this seam position	Já há um par de marcas correspondentes nesta posição da costura
-key	Side A needs a named polygon boundary for a notch	O lado A precisa de uma borda poligonal nomeada para uma marca
-key	Side B needs a named polygon boundary for a notch	O lado B precisa de uma borda poligonal nomeada para uma marca
-key	Notches require an editable polygon panel	Marcas exigem um painel poligonal editável
-key	Notch boundary must be an outer edge or hole rim	A borda da marca deve ser externa ou uma borda de furo
-key	A notch needs a named outer or hole boundary	Uma marca exige uma borda externa ou de furo nomeada
+key	Shift+Click · place matched notches on both sides in one undo step	Shift+Click · coloca piquetes correspondentes nos dois lados em uma etapa de desfazer
+key	Roll side B along stationary side A by arclength to check ease and notches	Rolar o lado B sobre o lado A imóvel por comprimento de arco para verificar folga e piquetes
+key	Roll side B along stationary side A on the 2D board to check ease and notches	Rolar o lado B sobre o lado A imóvel na prancha 2D para verificar folga e piquetes
+key	A matched notch pair is already at this seam position	Já há um par de piquetes correspondentes nesta posição da costura
+key	Side A needs a named polygon boundary for a notch	O lado A precisa de uma borda poligonal nomeada para um piquete
+key	Side B needs a named polygon boundary for a notch	O lado B precisa de uma borda poligonal nomeada para um piquete
+key	Notches require an editable polygon panel	Piquetes exigem um painel poligonal editável
+key	Notch boundary must be an outer edge or hole rim	A borda do piquete deve ser externa ou uma borda de furo
+key	A notch needs a named outer or hole boundary	Um piquete exige uma borda externa ou de furo nomeada
 key	Export glTF	Exportar glTF
 key	Export FBX	Exportar FBX
 key	Rigged to the avatar skeleton	Com esqueleto vinculado ao avatar
@@ -2363,7 +2363,7 @@ key	Drag on the 2D board to create a circular arc sector piece	Arraste na pranch
 key	Add a spiral flounce piece on the 2D board	Adicionar uma peça babado espiral na prancha 2D
 key	Add a rectangular internal shape or cutout	Adicionar uma forma ou recorte interno retangular
 key	Add an elliptical internal shape or cutout	Adicionar uma forma ou recorte interno elíptico
-key	Add an internal diamond dart inside the selected piece	Adicionar uma prega diamante interna dentro da peça selecionada
+key	Add an internal diamond dart inside the selected piece	Adicionar uma pence diamante interna dentro da peça selecionada
 key	Convert an internal shape into a separate pattern piece	Converter uma forma interna em uma peça de molde separada
 key	Split a piece along the selected internal line and sew both halves	Dividir uma peça ao longo da linha interna selecionada e costurar as duas metades
 key	Cut and open a piece along an internal line to add fullness	Cortar e abrir uma peça ao longo de uma linha interna para adicionar volume
@@ -2384,7 +2384,7 @@ key	Add decorative topstitching along a boundary	Adicionar pesponto decorativo a
 key	Add topstitching along a sewn seam	Adicionar pesponto ao longo de uma costura
 key	Add topstitching along a partial span of an edge	Adicionar pesponto ao longo de um trecho parcial de uma borda
 key	Add seam gathering ripples along a boundary or internal line	Adicionar ondulações de franzimento ao longo de uma borda ou linha interna
-key	Add a corded piping trim along a boundary	Adicionar um paspal com cordão ao longo de uma borda
+key	Add a corded piping trim along a boundary	Adicionar um vivo com cordão ao longo de uma borda
 key	Click on a piece in 2D to place buttons	Clique em uma peça em 2D para posicionar botões
 key	Click on a piece in 2D to place buttonholes	Clique em uma peça em 2D para posicionar casas de botão
 key	Connect buttons to matching buttonholes for simulation	Conectar botões às casas de botão correspondentes para a simulação
@@ -2540,7 +2540,7 @@ key	Layer: {}\nEntity: {}\n{}	Camada: {}\nEntidade: {}\n{}
 key	Closed panel outline	Contorno fechado do painel
 key	Unsupported entities ({})	Entidades não suportadas ({})
 key	Choose fabric	Escolher tecido
-key	Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild.	Trama: 90°. As peças novas são dispostas à direita do avatar e do tecido. Painéis existentes inalterados mantêm seu drapejamento; os caches da simulação são reconstruídos.
+key	Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild.	Fio: 90°. As peças novas são dispostas à direita do avatar e do tecido. Painéis existentes inalterados mantêm seu drapejamento; os caches da simulação são reconstruídos.
 key	Import only selected outlines; ignore all remaining paths and unsupported entities	Importar apenas os contornos selecionados; ignorar os demais caminhos e entidades não suportadas
 key	Add {} panel(s)	Adicionar {} painel(is)
 key	Individual authored pins	Alfinetes modelados individuais
@@ -2729,7 +2729,7 @@ key	Topstitching	Pesponto
 key	Saves the JSON project, the patterns, the OBJ garment and the previews into the session folder.	Salva o projeto JSON, os moldes, a roupa OBJ e as pré-visualizações na pasta da sessão.
 key	Strengthened · simulated stiffer until released	Reforçado · simulado mais rígido até ser liberado
 key	Back to the fabric's own stiffness	Voltar à rigidez própria do tecido
-key	Diamond dart (30 × 150 mm) added at the middle of the piece and sewn	Prega diamante (30 × 150 mm) adicionada ao centro da peça e costurada
+key	Diamond dart (30 × 150 mm) added at the middle of the piece and sewn	Pence diamante (30 × 150 mm) adicionada ao centro da peça e costurada
 key	Simulation paused · paint problem faces, then Export report	Simulação pausada · pinte as faces com problema e exporte o relatório
 key	Move mode · simulation paused · moved pieces keep their drape	Modo mover · simulação pausada · peças movidas mantêm seu drapejamento
 key	Edit mode · simulation paused	Modo editar · simulação pausada
@@ -2760,7 +2760,7 @@ key	Lines grouped · they move together	Linhas agrupadas · elas se movem juntas
 key	First edge selected · click the second edge in either view	Primeira borda selecionada · clique na segunda borda em qualquer vista
 key	Seam preview ready · click Sew beside the cursor or press Enter	Pré-visualização da costura pronta · clique em Costurar ao lado do cursor ou pressione Enter
 key	Export: {}	Exportação: {}
-key	Notch position must be inside the boundary	A posição da marca deve ficar dentro da borda
+key	Notch position must be inside the boundary	A posição do piquete deve ficar dentro da borda
 key	Rotate mode · simulation paused · moved pieces keep their drape	Modo girar · simulação pausada · peças movidas mantêm seu drapejamento
 key	Close shape	Fechar forma
 key	Shared by {} pieces	Compartilhada por {} peças
@@ -2792,7 +2792,7 @@ key	create_piece	criar_peça
 key	move_points	mover_pontos
 key	set_segment_length	definir_comprimento_segmento
 key	add_point	adicionar_ponto
-key	add_dart	adicionar_prega
+key	add_dart	adicionar_pence
 key	add_pleats	adicionar_pregas
 key	piece_edit	editar_peça
 key	sew	costurar
@@ -2838,7 +2838,7 @@ key	cuff-left-attach	punho-esquerdo-união
 key	cuff-right-closing	punho-direito-fechamento
 key	cuff-left-closing	punho-esquerdo-fechamento
 key	collar-attach	gola-união
-key	collar-stand-attach	base-da-gola-união
+key	collar-stand-attach	pé-da-gola-união
 key	collar-upper-attach	gola-superior-união
 key	collar-roll	gola-volta
 key	collar-closing	gola-fechamento
@@ -2878,19 +2878,19 @@ key	waist-front	cintura-frente
 key	waist-back	cintura-costas
 key	waist-right	cintura-direita
 key	waist-left	cintura-esquerda
-key	waistband-attach	cinturão-união
-key	waistband-closing	cinturão-fechamento
-key	waistband-front	cinturão-frente
-key	waistband-back	cinturão-costas
-key	waistband-right	cinturão-direito
-key	waistband-left	cinturão-esquerdo
+key	waistband-attach	cós-união
+key	waistband-closing	cós-fechamento
+key	waistband-front	cós-frente
+key	waistband-back	cós-costas
+key	waistband-right	cós-direito
+key	waistband-left	cós-esquerdo
 key	crotch	gancho
 key	inseam-right	costura-interna-direita
 key	inseam-left	costura-interna-esquerda
 key	outseam-right	costura-externa-direita
 key	outseam-left	costura-externa-esquerda
-key	bust-dart-right	prega-de-busto-direita
-key	bust-dart-left	prega-de-busto-esquerda
+key	bust-dart-right	pence-de-busto-direita
+key	bust-dart-left	pence-de-busto-esquerda
 key	auto-seam	costura-automática
 key	boundary:top	borda:topo
 key	boundary:bottom	borda:fundo
@@ -2941,8 +2941,8 @@ key	boundary:lapel-gorge-right	borda:lapela-entalhe-direito
 key	boundary:lapel-gorge-left	borda:lapela-entalhe-esquerdo
 key	boundary:lapel-edge-right	borda:lapela-borda-direita
 key	boundary:lapel-edge-left	borda:lapela-borda-esquerda
-key	boundary:lapel-notch-right	borda:lapela-marca-direita
-key	boundary:lapel-notch-left	borda:lapela-marca-esquerda
+key	boundary:lapel-notch-right	borda:lapela-piquete-direita
+key	boundary:lapel-notch-left	borda:lapela-piquete-esquerda
 key	boundary:lapel-top-right	borda:lapela-topo-direito
 key	boundary:lapel-top-left	borda:lapela-topo-esquerdo
 key	boundary:roll	borda:volta
@@ -3020,7 +3020,7 @@ key	boundary:top-side-left	borda:topo-lateral-esquerdo
 key	boundary:style	borda:estilo
 key	boundary:fold	borda:dobra
 key	boundary:cut	borda:corte
-key	boundary:dart	borda:prega
+key	boundary:dart	borda:pence
 key	boundary:pocket	borda:bolso
 key	boundary:button-bar	borda:barra-de-botoes
 key	Points of measure	Pontos de medida
@@ -3053,7 +3053,7 @@ key	Point	Ponto
 key	Grade	Graduar
 key	Equal step	Passo igual
 key	Curve	Curva
-key	Notches	Marcas
+key	Notches	Piquetes
 key	Boundary	Borda
 key	Place	Posicionar
 key	Follows	Segue
@@ -3090,7 +3090,7 @@ key	Move the selected point in the size shown in 3D	Mover o ponto selecionado no
 key	Select a point and show a size other than the base to use the arrows.	Selecione um ponto e mostre um tamanho diferente da base para usar as setas.
 key	A grade point grows by its own rule; a proportional point follows the grade points around it	Um ponto de graduação cresce pela sua própria regra; um ponto proporcional segue os pontos de graduação ao redor
 key	Equal step: every size grows from the one before by what the size above the base grows	Passo igual: cada tamanho cresce em relação ao anterior o mesmo que o tamanho acima da base
-key	How each notch follows its boundary; the extra distance moves it away from the end it keeps (from the start for proportional ones).	Como cada marca segue sua borda; a distância extra a afasta da extremidade mantida (do início, para pontos proporcionais).
+key	How each notch follows its boundary; the extra distance moves it away from the end it keeps (from the start for proportional ones).	Como cada piquete segue sua borda; a distância extra o afasta da extremidade mantida (do início, para pontos proporcionais).
 key	Graphics follow the piece. Add an offset (mm) or a size (% of the base, proportions locked) per size.	Gráficos acompanham a peça. Adicione um deslocamento (mm) ou um tamanho (% da base, proporções travadas) por tamanho.
 key	Points of measure are read in every size: create sizes first (2D Pattern › Grading › Sizes and grade rules).	Pontos de medida são lidos em cada tamanho: crie os tamanhos primeiro (Moldes 2D › Graduação › Tamanhos e regras de graduação).
 key	No points of measure yet. Add one from the selection below.	Ainda não há pontos de medida. Adicione um a partir da seleção abaixo.
@@ -3109,7 +3109,7 @@ key	rules	regras
 key	The pieces carry grade rule numbers, but no .rul file is beside the DXF: they come in ungraded.	As peças trazem números de regras de graduação, mas não há arquivo .rul ao lado do DXF: elas entram sem graduação.
 key	Import the grade rules	Importar as regras de graduação
 key	Rule table	Tabela de regras
-key	Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF.	Cada peça é um bloco com linhas de corte e costura, marcas, linha de trama, nome, tamanho e quantidade. Curvas são escritas como pontos dentro de 0,25 mm. Uma roupa graduada sai no tamanho base, com as regras em um arquivo .rul ao lado do DXF.
+key	Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF.	Cada peça é um bloco com linhas de corte e costura, piquetes, linha do fio, nome, tamanho e quantidade. Curvas são escritas como pontos dentro de 0,25 mm. Uma roupa graduada sai no tamanho base, com as regras em um arquivo .rul ao lado do DXF.
 key	Boundaries	Bordas
 key	Add the selected boundary	Adicionar a borda selecionada
 key	Clear	Limpar
@@ -3136,7 +3136,7 @@ key	Insert size	Inserir tamanho
 key	Add size	Adicionar tamanho
 key	Remove size	Remover tamanho
 key	Assign size group	Atribuir grupo de tamanhos
-key	Notch grading	Graduação de marcas
+key	Notch grading	Graduação de piquetes
 key	Graphic grading	Graduação de gráficos
 key	Add measurement	Adicionar medida
 key	Rename measurement	Renomear medida

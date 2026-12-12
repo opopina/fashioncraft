@@ -6886,6 +6886,25 @@ mod tests {
         assert_eq!(tr(Language::Portuguese, "Arms down"), "Braços abaixados");
     }
 
+    #[test]
+    fn brazilian_sewing_terms_are_distinct() {
+        let t = |text| tr(Language::Portuguese, text);
+        assert_eq!(t("Dart"), "Pence");
+        assert_eq!(t("Pleats"), "Pregas");
+        assert_eq!(t("grain"), "fio");
+        assert_eq!(t("Weft"), "Trama");
+        assert_eq!(t("Bias"), "Viés");
+        assert_eq!(t("Cantilever"), "Balanço");
+        assert_eq!(t("Warp overhang"), "Saliência da urdidura");
+        assert_eq!(t("yoke"), "pala");
+        assert_eq!(t("boundary:armhole"), "borda:cava");
+        assert_eq!(t("waistband"), "cós");
+        assert_eq!(t("Piping"), "Vivo");
+        assert_eq!(t("facing"), "vista");
+        assert_eq!(t("Notch"), "Piquete");
+        assert_eq!(t("Tack"), "Alinhavo");
+    }
+
     /// Every label of the Preferences window, the viewport display menu, the dock, the
     /// simulation states and the welcome card has its Spanish.
     #[test]

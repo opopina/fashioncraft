@@ -1,5 +1,5 @@
-# Núcleo da interface pt-BR: menus, Preferências/chrome, poses e templates de status.
-# Uma linha por texto: tipo<TAB>inglês<TAB>português. Edite este arquivo, não o .rs gerado.
+# Brazilian Portuguese core interface: menus, Preferences/chrome, poses and status templates.
+# One line per text: kind<TAB>English<TAB>Portuguese. Edit this file, not the generated .rs.
 key	2D only	Somente 2D
 key	2D patterns at 1:1…	Moldes 2D em 1:1…
 key	2D snapping	Ajuste 2D
@@ -58,7 +58,7 @@ key	Delete animation	Excluir animação
 key	Delete avatar	Excluir avatar
 key	Delete scene and props	Excluir cena e acessórios
 key	Detach all pins from avatar	Soltar todos os alfinetes do avatar
-key	Diamond dart	Prega diamante
+key	Diamond dart	Pence diamante
 key	Display	Exibição
 key	Draw style line	Desenhar linha de estilo
 key	Dress	Vestido
@@ -145,7 +145,7 @@ key	Pieces	Peças
 key	Pin (box)	Alfinete (caixa)
 key	Pin (lasso)	Alfinete (laço)
 key	Pins	Alfinetes
-key	Piping	Paspal
+key	Piping	Vivo
 key	Plain colour	Cor simples
 key	Play animation	Reproduzir animação
 key	Pleat sewing	Costura de prega
@@ -397,10 +397,10 @@ status	Size X/Y/Z: {} / {} / {} m	Tamanho X/Y/Z: {} / {} / {} m
 status	Min: {}, {}, {} m · Max: {}, {}, {} m	Mín: {}, {}, {} m · Máx: {}, {}, {} m
 status	Graphic {} lies across the cut; move it first	O gráfico {} atravessa o corte; mova-o primeiro
 status	Trim {} lies across the cut; move it first	O aviamento {} atravessa o corte; mova-o primeiro
-status	Tack {} lies across the cut; move it first	A fixação {} atravessa o corte; mova-a primeiro
+status	Tack {} lies across the cut; move it first	O alinhavo {} atravessa o corte; mova-o primeiro
 status	Graphic {} lies outside the new outline; move it first	O gráfico {} está fora do novo contorno; mova-o primeiro
 status	Trim {} lies outside the new outline; move it first	O aviamento {} está fora do novo contorno; mova-o primeiro
-status	Tack {} lies outside the new outline; move it first	A fixação {} está fora do novo contorno; mova-a primeiro
+status	Tack {} lies outside the new outline; move it first	O alinhavo {} está fora do novo contorno; mova-o primeiro
 status	Internal line {} lies outside the new outline; delete it first	A linha interna {} está fora do novo contorno; exclua-a primeiro
 status	Capturing the take… frame {} of {}	Capturando a tomada… quadro {} de {}
 status	Copied {} panels and {} internal seams · Ctrl+V to paste	{} peças e {} costuras internas copiadas · Ctrl+V para colar

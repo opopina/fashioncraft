@@ -175,14 +175,14 @@ fn portuguese_note(note: &Note) -> String {
     let dir = |d: &Direction| match d {
         Direction::Warp => "a urdidura",
         Direction::Weft => "a trama",
-        Direction::Bias => "o bies",
+        Direction::Bias => "o viés",
     };
     match note {
         Note::StretchCopied { direction, from } => {
             format!("Sem tira de {}: estica como {}", dir(direction), dir(from))
         }
         Note::ShearEstimated => {
-            "Sem tira de bies: o cisalhamento é estimado como 4 % da rigidez da urdidura e da trama"
+            "Sem tira de viés: o cisalhamento é estimado como 4 % da rigidez da urdidura e da trama"
                 .into()
         }
         Note::BendingCopied { direction, from } => {

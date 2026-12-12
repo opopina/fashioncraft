@@ -5457,7 +5457,7 @@ pub(super) fn portuguese(text: &str) -> Option<&'static str> {
         "upper collar" => "gola superior",
         "under collar" => "gola inferior",
         "collar stand" => "pé da gola",
-        "collar fall" => "lapo da gola",
+        "collar fall" => "pala da gola",
         "sleeve" => "manga",
         "sleeve left" => "manga esquerda",
         "sleeve right" => "manga direita",

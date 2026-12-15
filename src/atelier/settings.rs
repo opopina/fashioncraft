@@ -679,6 +679,33 @@ mod tests {
         assert_eq!(super::parse("not json"), super::Preferences::default());
     }
 
+    #[test]
+    fn japanese_language_is_saved_and_reloaded() {
+        use super::super::i18n::Language;
+
+        let path = scratch_path("japanese-language-prefs");
+        let _ = std::fs::remove_file(&path);
+        let prefs = Preferences {
+            language: Language::Japanese,
+            ..Preferences::default()
+        };
+
+        save(&path, &prefs).unwrap();
+        let saved = std::fs::read_to_string(&path).unwrap();
+        assert!(saved.contains("\"language\": \"japanese\""), "{saved}");
+        assert_eq!(load(&path).language, Language::Japanese);
+        assert_eq!(
+            parse(r#"{"language":"Japanese"}"#).language,
+            Language::Japanese
+        );
+        assert_eq!(
+            parse(r#"{"language":"日本語"}"#).language,
+            Language::Japanese
+        );
+
+        let _ = std::fs::remove_file(&path);
+    }
+
     use super::*;
 
     fn sample() -> Preferences {
@@ -949,6 +976,10 @@ mod tests {
         prefs.language = Language::English;
         let english = drawn(&mut prefs).join("\n");
         assert!(english.contains("Snap step (mm)"), "{english}");
+        prefs.language = Language::Japanese;
+        let japanese = drawn(&mut prefs).join("\n");
+        assert!(japanese.contains("日本語"), "{japanese}");
+        assert!(japanese.contains("Snap step (mm)"), "{japanese}");
     }
 
     #[test]

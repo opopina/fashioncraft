@@ -310,12 +310,14 @@ pub(super) fn cut_label(language: Language, cutting: &CutInfo, on_fold: bool) ->
         Language::Spanish => format!("Cortar ×{total}"),
         Language::Chinese => format!("裁剪 ×{total}"),
         Language::English => format!("Cut ×{total}"),
+        Language::Japanese => format!("Cut ×{total}"),
     };
     if on_fold {
         text.push_str(match language {
             Language::Spanish => " · Al doblez",
             Language::Chinese => " · 对折裁剪",
             Language::English => " · On fold",
+            Language::Japanese => " · On fold",
         });
     }
     if cutting.left > 0 {
@@ -324,18 +326,21 @@ pub(super) fn cut_label(language: Language, cutting: &CutInfo, on_fold: bool) ->
                 Language::Spanish => " · Par simétrico",
                 Language::Chinese => " · 镜像对",
                 Language::English => " · Mirrored pair",
+                Language::Japanese => " · Mirrored pair",
             });
         } else if cutting.right == 0 {
             text.push_str(match language {
                 Language::Spanish => " · En espejo",
                 Language::Chinese => " · 镜像",
                 Language::English => " · Mirrored",
+                Language::Japanese => " · Mirrored",
             });
         } else {
             text.push_str(&match language {
                 Language::Spanish => format!(" · {} + {} en espejo", cutting.right, cutting.left),
                 Language::Chinese => format!(" · {} + {} 镜像", cutting.right, cutting.left),
                 Language::English => format!(" · {} + {} mirrored", cutting.right, cutting.left),
+                Language::Japanese => format!(" · {} + {} mirrored", cutting.right, cutting.left),
             });
         }
     }
@@ -547,6 +552,9 @@ pub(super) fn sew_status(language: Language, mismatched: usize) -> String {
         // Chinese has no plural forms: one line counts for every number.
         (Language::Chinese, 0) => "可以缝合".into(),
         (Language::Chinese, n) => format!("{n} 条缝线长度不一致"),
+        (Language::Japanese, 0) => "Ready to sew".into(),
+        (Language::Japanese, 1) => "1 seam differs in length".into(),
+        (Language::Japanese, n) => format!("{n} seams differ in length"),
     }
 }
 
@@ -567,18 +575,21 @@ pub(super) fn cut_badge(
             Language::Spanish => "Al doblez",
             Language::Chinese => "对折裁剪",
             Language::English => "On fold",
+            Language::Japanese => "On fold",
         })
     } else if cutting.left > 0 && cutting.left == cutting.right {
         Some(match language {
             Language::Spanish => "Par",
             Language::Chinese => "成对",
             Language::English => "Pair",
+            Language::Japanese => "Pair",
         })
     } else if cutting.left > 0 {
         Some(match language {
             Language::Spanish => "Espejo",
             Language::Chinese => "镜像",
             Language::English => "Mirrored",
+            Language::Japanese => "Mirrored",
         })
     } else {
         None
@@ -1109,6 +1120,10 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
+            cut_label(Language::Japanese, &cut(2, 1), false),
+            cut_label(Language::English, &cut(2, 1), false)
+        );
+        assert_eq!(
             cut_label(Language::English, &cut(1, 0), true),
             "Cut ×1 · On fold"
         );
@@ -1299,6 +1314,14 @@ mod tests {
 
     #[test]
     fn the_panel_status_and_cut_badges_read_in_both_languages() {
+        assert_eq!(
+            sew_status(Language::Japanese, 0),
+            sew_status(Language::English, 0)
+        );
+        assert_eq!(
+            sew_status(Language::Japanese, 2),
+            sew_status(Language::English, 2)
+        );
         assert_eq!(sew_status(Language::English, 0), "Ready to sew");
         assert_eq!(sew_status(Language::Spanish, 0), "Listo para coser");
         assert_eq!(sew_status(Language::English, 2), "2 seams differ in length");
@@ -1319,6 +1342,10 @@ mod tests {
             left,
             ..Default::default()
         };
+        assert_eq!(
+            cut_badge(Language::Japanese, &cut(1, 0), true),
+            cut_badge(Language::English, &cut(1, 0), true)
+        );
         assert_eq!(
             cut_badge(Language::English, &cut(1, 0), true),
             ("×1".into(), Some("On fold"))

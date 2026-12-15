@@ -6,6 +6,8 @@
 //! Text drawn where a `Language` value is at hand takes it: [`tr`], [`tr_any`], [`status`].
 //! Text drawn where none is, as in a window of its own, asks for the language the interface
 //! is shown in: [`tr_ui`] for a text, [`trf!`] for one with values.
+//! Japanese is selectable, but its translations are added in a later step and currently fall
+//! back to the English source text.
 use super::chinese;
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
@@ -20,6 +22,8 @@ pub(super) enum Language {
     Spanish,
     #[serde(alias = "Chinese", alias = "中文", alias = "简体中文", alias = "汉语")]
     Chinese,
+    #[serde(alias = "Japanese", alias = "日本語")]
+    Japanese,
 }
 
 thread_local! {
@@ -28,13 +32,19 @@ thread_local! {
 }
 
 impl Language {
-    pub(super) const ALL: [Self; 3] = [Self::English, Self::Spanish, Self::Chinese];
+    pub(super) const ALL: [Self; 4] = [
+        Self::English,
+        Self::Spanish,
+        Self::Chinese,
+        Self::Japanese,
+    ];
     /// The language's own name.
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::English => "English",
             Self::Spanish => "Español",
             Self::Chinese => "中文",
+            Self::Japanese => "日本語",
         }
     }
 
@@ -49,8 +59,9 @@ impl Language {
     }
 
     /// Maps a single POSIX/BCP-47 locale tag to a supported interface language, returning
-    /// `None` for unrecognized tags (`fr_FR`, `ja_JP`, Traditional Chinese, etc.) and never
-    /// selecting `Chinese` unless `chinese_available` is true.
+    /// `None` for unrecognized tags (`fr_FR`, Traditional Chinese, etc.) and never selecting
+    /// `Chinese` unless `chinese_available` is true. Japanese tags are recognized here, but
+    /// `from_locale_tags` deliberately excludes Japanese from automatic language selection.
     ///
     /// Explicit POSIX `C` / `POSIX` locales (including `C.UTF-8`) map to `Some(Self::English)`
     /// so `LC_ALL=C` or `LC_MESSAGES=C` forces English instead of falling through to `LANG` or
@@ -65,6 +76,7 @@ impl Language {
         match primary.as_str() {
             "c" | "posix" | "en" => Some(Self::English),
             "es" => Some(Self::Spanish),
+            "ja" => Some(Self::Japanese),
             "zh" => {
                 // Stop before BCP-47 singleton extensions (`-u-`, `-t-`, `-x-`).
                 let rest: Vec<String> = parts.take_while(|part| part.len() > 1).collect();
@@ -87,8 +99,9 @@ impl Language {
         }
     }
 
-    /// Picks the first supported language from an ordered sequence of locale tags or
-    /// colon-separated `LANGUAGE` lists, defaulting to `English`.
+    /// Picks the first automatically selectable language from an ordered sequence of locale tags
+    /// or colon-separated `LANGUAGE` lists, defaulting to `English`. Japanese is recognized by
+    /// `from_locale_tag` but is not selected automatically in this stage.
     pub(super) fn from_locale_tags<'a>(
         tags: impl IntoIterator<Item = &'a str>,
         chinese_available: bool,
@@ -96,7 +109,11 @@ impl Language {
         for entry in tags {
             for tag in entry.split(':') {
                 if let Some(lang) = Self::from_locale_tag(tag, chinese_available) {
-                    return lang;
+                    // Japanese can be selected explicitly, but automatic language selection
+                    // remains limited to languages with translation support.
+                    if lang != Self::Japanese {
+                        return lang;
+                    }
                 }
             }
         }
@@ -321,6 +338,7 @@ fn translated(language: Language, text: &str) -> Option<&'static str> {
         Language::English => None,
         Language::Spanish => spanish(text),
         Language::Chinese => chinese::chinese(text),
+        Language::Japanese => None,
     }
 }
 
@@ -849,6 +867,7 @@ pub(super) fn fabric_display_name(language: Language, name: &str) -> String {
             let preset = tr_any(language, base);
             return match language {
                 Language::English => format!("{preset} (approx.)"),
+                Language::Japanese => format!("{preset} (approx.)"),
                 Language::Spanish => format!("{preset} (aprox.)"),
                 Language::Chinese => format!("{preset}（约）"),
             };
@@ -1102,6 +1121,9 @@ fn fill_in<'a>(template: &str, text: &'a str) -> Option<Vec<&'a str>> {
 fn status_direct(language: Language, text: &str) -> Option<String> {
     if let Some(t) = translated(language, text) {
         return Some(t.to_owned());
+    }
+    if language == Language::Japanese {
+        return None;
     }
     if language == Language::Chinese {
         let mut templates: Vec<&(&str, &str)> = chinese::TEMPLATES
@@ -7059,6 +7081,25 @@ mod tests {
     }
 
     #[test]
+    fn language_list_includes_japanese_with_its_native_name() {
+        assert_eq!(
+            Language::ALL,
+            [
+                Language::English,
+                Language::Spanish,
+                Language::Chinese,
+                Language::Japanese
+            ]
+        );
+        assert_eq!(Language::Japanese.name(), "日本語");
+        assert_eq!(tr(Language::Japanese, "Something new"), "Something new");
+        assert_eq!(
+            status(Language::Japanese, "Patterns at 1:1 saved: 1 pages in a.svg"),
+            "Patterns at 1:1 saved: 1 pages in a.svg"
+        );
+    }
+
+    #[test]
     fn locale_tags_map_to_supported_languages_and_require_chinese_font() {
         for tag in [
             "zh",
@@ -7109,9 +7150,26 @@ mod tests {
                 "{tag}"
             );
         }
-        for tag in ["fr-FR", "ja-JP", "und", ""] {
+        for tag in ["fr-FR", "und", ""] {
             assert_eq!(Language::from_locale_tag(tag, true), None, "{tag}");
         }
+        for tag in ["ja", "ja-JP", "ja_JP", "ja_JP.UTF-8", "ja-Jpan-JP"] {
+            assert_eq!(
+                Language::from_locale_tag(tag, false),
+                Some(Language::Japanese),
+                "{tag}"
+            );
+            // Japanese can be selected explicitly, but automatic detection remains deferred.
+            assert_eq!(
+                Language::from_locale_tags([tag], true),
+                Language::English,
+                "{tag}"
+            );
+        }
+        assert_eq!(
+            Language::from_locale_tags(["ja_JP:es_ES"], true),
+            Language::Spanish
+        );
         assert_eq!(
             Language::from_locale_tags(["fr_FR:zh_CN:en_US"], true),
             Language::Chinese

@@ -5,8 +5,8 @@
 <h1 align="center">FashionCraft</h1>
 
 <p align="center">
-  <strong>Open-source 3D garment design.</strong><br>
-  Draw patterns in 2D, sew them, dress an avatar and watch the garment drape in 3D.
+  <strong>オープンソースの3D衣服デザインツール.</strong><br>
+  2Dで型紙を描き、縫い合わせ、アバターに着せて、3D空間で衣服のドレープ（布の垂れ方）を確認できます。
 </p>
 
 <p align="center">
@@ -36,228 +36,332 @@
 </p>
 
 > [!NOTE]
-> **FashionCraft is an early alpha.** It already covers the whole path from pattern to draped
-> garment, but expect rough edges, slow or restless simulation on dense garments and cases that
-> still fail. Reports with a small example are very welcome in
-> [Issues](https://github.com/opopina/fashioncraft/issues).
+> **FashionCraftは現在、初期アルファ版です.** I型紙の作成から衣服のドレープ表現まで、一連の作業に対応しています。ただし、まだ不安定な部分があります。衣服の密度が高い場合、シミュレーションが遅くなったり、動作が不安定になったり、正常に動作しない場合があります。
+不具合を報告する際は、簡単な再現用サンプルを添えていただけると助かります。報告は
+> [Issues](https://github.com/opopina/fashioncraft/issues).からお願いします。
 
-## Highlights
+## 主な特徴
 
-- **Pattern and drape in one window.** A 2D pattern board and a 3D view side by side, with cloth
-  simulated on the GPU. The workflow follows familiar desktop 3D pattern CAD workflows.
-- **Works with your pattern CAD.** DXF-AAMA and DXF-ASTM in and out, grading with points of
-  measure and `.rul` rule tables, and a 1:1 PDF print.
-- **Avatars ready to dress.** Twelve ready-made bodies, a body generator from twenty measurements,
-  and a 104-bone skeleton for poses and walks.
-- **Exports for 3D pipelines.** OBJ, glTF/GLB, FBX, Alembic, USD/USDZ and point caches, fabric maps
-  included in glTF, USD, OBJ and FBX, plus a photoreal GPU render.
-- **An Assistant that uses the AI you already have.** Claude Code, Codex (ChatGPT), Gemini CLI or
-  Antigravity with your own login, an API key, or a local model, including parametric garment
-  compilation (`garment_spec`) across dresses, tops, polos/shirts, outerwear, trousers, jumpsuits,
-  bodysuits, capes and underwear/swimwear, plus **Body comfort (X-ray)** (`Alt+8`) checks. Every
-  step it takes can be undone.
-- **Free and open.** MIT-licensed, on Windows, macOS and Linux, in English, Spanish and Simplified
-  Chinese.
+- **型紙作成からドレープ表現まで、ひとつの画面で** 2Dの型紙作成画面と3Dビューを並べて表示し、GPUによる布シミュレーションを利用できます。一般的なデスクトップ向け3D型紙CADと同じようなワークフローを採用しています。
+- **既存の型紙CADとの連携** DXF-AAMAおよびDXF-ASTM形式のインポート・エクスポートに対応。採寸ポイントや.rul拡張子のルールテーブルを使用したグレーディング、原寸大PDF印刷にも対応しています。
+- **すぐに衣服を着せられるアバター** 12種類の既成ボディを収録。20か所の採寸値からボディを生成でき、ポーズや歩行に使用できる104ボーンのスケルトンを備えています。
+- **3D制作パイプライン向けのエクスポート** OBJ、glTF/GLB、FBX、Alembic、USD/USDZ、ポイントキャッシュ形式に対応。glTF、USD、OBJ、FBXにはファブリックマップも含められます。GPUによるフォトリアルレンダリングも利用できます。
+- **普段使用しているAIをアシスタントに** Claude Code、Codex（ChatGPT）、Gemini CLI、Antigravityを、自分のアカウントやAPIキー、ローカルモデルで利用できます。
+ドレス、トップス、ポロシャツ・シャツ、アウター、ズボン、ジャンプスーツ、ボディスーツ、ケープ、下着・水着などのパラメトリックな衣服生成（garment_spec）に対応しています。それに加え **ボディコンフォート（X線表示）** (`Alt+8`)による確認も可能です。アシスタントが行った操作は、すべて取り消せます。
+- **無料のオープンソース** MITライセンスで公開されており、Windows、macOS、Linuxで利用できます。
+- 
+### バージョン0.2.8の新機能
 
-### New in 0.2.8
+今回は修正を中心としたリリースです。新しいツールの追加はありません。
 
-A fix release: no new tools.
-
-- **Reported bugs:** Delete removes the selected seam or 2D internal line and keeps the pieces
-  (#55, #56); appearance edits apply to the selected piece by default (#43); the decorative
-  zipper is labelled as such (#48); free sewing snaps to corners (#44).
-- **Pattern output for production:** self-sewn darts print as stitching lines with drill holes,
-  unfolded pieces no longer say "on the fold", 1:1 print uses the active size, and box pleats take
-  up 4 times their depth (#65); removing a size from one size group no longer changes the others.
-- **DXF-AAMA/ASTM from real pattern CAD:** real CAD exports import with fitted curves and
-  notches, and graded sizes follow the CAD's own graded outlines. Some rule-table cases are still
-  limited; the release notes list them.
-- **Garments:** neck bands over set-in sleeves (bomber, stand-collar jacket) now join 3 cm off the
-  shoulder, so no band corner sits where the shoulder seam closes.
-- **Unchanged:** Superimpose works as in 0.2.7; its fix for curved or moved targets (#42) moves to
-  0.2.9.
-
-## See it in action
+- **報告された不具合の修正**:Deleteキーで選択中の縫い目や2D内部線を削除できるようになり、型紙パーツ自体は保持されるようになりました（#55、#56）。
+外観の編集は、初期状態では選択中のパーツに適用されるようになりました（#43）。
+装飾用ファスナーが装飾用であると分かる表示に変更されました（#48）。
+フリー縫製では角にスナップするようになりました（#44）。
+- **製造向けの型紙出力:** 自分で縫い合わせるダーツは、ドリル穴付きの縫製線として印刷されるようになりました。
+展開済みのパーツに「折り目」という表示が残らなくなりました。
+原寸大印刷では現在選択されているサイズが使用されます。
+ボックスプリーツの必要幅が、深さの4倍になるよう修正されました（#65）。
+また、あるサイズグループからサイズを削除しても、ほかのグループに影響しなくなりました。
+- **実際の型紙CADからのDXF-AAMA/ASTM読み込み：** 実際のCADから出力されたデータを、フィットした曲線やノッチを含めて読み込めるようになりました。
+サイズ展開された型紙は、CAD側で作成されたサイズ別の輪郭に従います。
+ルールテーブルについては、まだ一部制限があります。詳細はリリースノートを確認してください。
+- **衣服関連:** セットインスリーブを使用する衣服（ボンバージャケットやスタンドカラージャケットなど）では、襟バンドが肩から3cmずれた位置で接続されるようになりました。これにより、肩の縫い目が閉じる位置に襟バンドの角が重ならなくなります。
+- **変更なし:** Superimposeは0.2.7と同じように動作します。曲線や移動した対象に関する修正（#42）は0.2.9に持ち越されます。
+- 
+## 動作紹介
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="https://www.youtube.com/watch?v=ugbX1SzTV9I"><img src="docs/media/cargo-promo-poster.jpg" alt="Watch the cargo trousers video on YouTube"></a>
-      <p><strong>Cargo trousers, from scratch to the runway</strong> (47 s). A real 4 min 20 s
-      session shown in 24 seconds: pieces drawn on the board, sewing, pockets with topstitching and
-      buttons, denim, the simulation and a request to the Assistant. Then the same trousers walking,
-      rendered in Blender Cycles. Also on
+      <p><strong>カーゴパンツ：最初の型紙からランウェイまで</strong> (47 s). 実際の4分20秒の作業を24秒にまとめた映像です。
+型紙の作成、縫製、ステッチ付きポケットとボタンの追加、デニム生地の設定、シミュレーション、アシスタントへの依頼までを紹介しています。
+その後、同じパンツをBlender Cyclesでレンダリングし、歩行させています。
       <a href="https://www.tiktok.com/@ricoptech/video/7711128682286353682">TikTok</a>.</p>
     </td>
     <td width="50%" valign="top">
       <a href="https://www.youtube.com/watch?v=V25IB4gy7MY"><img src="docs/media/vest-demo-poster.jpg" alt="Watch the vest demo on YouTube"></a>
-      <p><strong>A vest in 2 minutes 33 seconds</strong>, in one take: an avatar from the library,
-      the back and front drawn with the polygon tool, a mirrored front, sewing, simulation, wool in
-      charcoal grey, and buttons fastened through their buttonholes.</p>
+      <p><strong>2分33秒で作るベスト</strong>, ライブラリからアバターを選び、ポリゴンツールで背面と前面を描き、前面をミラーリングして、縫製とシミュレーションを行います。
+        チャコールグレーのウール生地を設定し、ボタンホールにボタンを留めるところまで紹介しています。</p>
     </td>
   </tr>
 </table>
 
-The vest was recorded with the app's own demo mode (`FASHIONCRAFT_DEMO=vest`). Three more demos
-drive the same interface: `FASHIONCRAFT_DEMO=outfit` (drafted trousers and an overshirt),
-`FASHIONCRAFT_DEMO=cargo` (cargo trousers) and `FASHIONCRAFT_DEMO=layered` (a four-layer outfit on
-a 178 cm body). A demo sets the language and layout it needs in its own window and leaves your
-preferences as they were.
+このベストは、アプリ内のデモモード（FASHIONCRAFT_DEMO=vest）を使用して録画されています。
+同じインターフェースを使用したデモとして、次の3種類も用意されています。
+・FASHIONCRAFT_DEMO=outfit：作成したズボンとオーバーシャツ
+・FASHIONCRAFT_DEMO=cargo：カーゴパンツ
+・FASHIONCRAFT_DEMO=layered：身長178cmのボディに着せた4層構造の衣服
+デモは、それぞれのウィンドウ内で必要な言語とレイアウトを設定します。ユーザー自身の環境設定は変更されません。
 
-## Download
+## ダウンロード
 
-The buttons above download version 0.2.8. Every file is in the
+上部のダウンロードボタンから、バージョン0.2.8をダウンロードできます。
 [latest release](https://github.com/opopina/fashioncraft/releases/latest):
 
 | System | File | How to install |
 |---|---|---|
-| **Windows** 10 and 11 (64-bit) | [`fashioncraft-0.2.8-windows-x64.msi`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-windows-x64.msi) | Run it. It installs for your user, needs no administrator, and adds FashionCraft to the Start menu; uninstall it from Settings › Apps. |
-| | [`fashioncraft-0.2.8-windows-x64-portable.zip`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-windows-x64-portable.zip) | No installation: unzip it anywhere and open `fashioncraft.exe`. |
-| **macOS** 11 or newer (Apple silicon and Intel) | [`fashioncraft-0.2.8-macos-universal.dmg`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-macos-universal.dmg) | Open it and drag FashionCraft to Applications. |
-| **Linux** (x86-64) | [`fashioncraft-0.2.8-linux-x86_64.AppImage`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-linux-x86_64.AppImage) | Make it executable (`chmod +x`) and run it; works on most distributions. Also listed in the [AppImage catalog](https://appimage.github.io/FashionCraft/). |
-| | [`fashioncraft-0.2.8-linux-x86_64.tar.gz`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-linux-x86_64.tar.gz) | Unpack it and run `bin/fashioncraft`. |
+| **Windows** 10 and 11 (64-bit) | [`fashioncraft-0.2.8-windows-x64.msi`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-windows-x64.msi) | ファイルを実行してください。ユーザー単位でインストールされるため、管理者権限は必要ありません。スタートメニューにFashionCraftが追加されます。アンインストールは「設定」→「アプリ」から行えます。|
+| | [`fashioncraft-0.2.8-windows-x64-portable.zip`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-windows-x64-portable.zip) | インストール不要です。任意の場所に展開し、fashioncraft.exeを開いてください。 |
+| **macOS** 11 以降 (Apple silicon and Intel) | [`fashioncraft-0.2.8-macos-universal.dmg`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-macos-universal.dmg) | ファイルを開き、FashionCraftをApplicationsフォルダにドラッグしてください。 |
+| **Linux** (x86-64) | [`fashioncraft-0.2.8-linux-x86_64.AppImage`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-linux-x86_64.AppImage) |実行権限を付与（chmod +x）して実行してください。多くのディストリビューションで動作します。AppImageカタログにも掲載されています。 [AppImage catalog](https://appimage.github.io/FashionCraft/). |
+| | [`fashioncraft-0.2.8-linux-x86_64.tar.gz`](https://github.com/opopina/fashioncraft/releases/download/v0.2.8/fashioncraft-0.2.8-linux-x86_64.tar.gz) |展開し、bin/fashioncraftを実行してください。 |
 
-`SHA256SUMS.txt` and `update.json` in each release let you check the files; installed copies can also check for releases from **Help › Check for updates…** or `fashioncraft-cli update --check` (see [`docs/updates.md`](docs/updates.md)).
+各リリースに含まれるSHA256SUMS.txtとupdate.jsonを使用して、ファイルを確認できます。インストール済みのアプリからも、次の方法でアップデートを確認できます。
+、「ヘルプ」→「アップデートを確認…」、fashioncraft-cli update --check
+詳細はアップデートに関する説明を参照してください。[`docs/updates.md`](docs/updates.md)).
 
-The builds are not signed yet, so the first launch shows a warning:
+初回起動時の注意:
 
-- **Windows:** "Windows protected your PC". Choose **More info › Run anyway**.
-- **macOS:** the app is blocked. Open **System Settings › Privacy & Security** and choose
-  **Open Anyway**.
+現在、配布ビルドには署名が付与されていません。そのため、初回起動時に警告が表示されます。
 
-On a computer without a graphics driver (a virtual machine, a remote desktop) FashionCraft draws in
-software and simulates on the CPU: it works, but slowly.
+- **Windows:** 「WindowsによってPCが保護されました」と表示された場合は、**詳細情報 › 実行**を押してください.
+- **macOS:** アプリがブロックされた場合は、「システム設定」→「プライバシーとセキュリティ」を開き、「このまま開く」を選択してください。 **システム設定 › プライバシーとセキュリティ** を開き
+  **このまま開く**を選択してください.
 
-## Quick start
+グラフィックドライバーがないコンピューター（仮想マシンやリモートデスクトップなど）では、FashionCraftはソフトウェア描画とCPUによるシミュレーションを使用します。動作はしますが、処理速度は遅くなります。
 
-1. Open FashionCraft. The Home screen offers a new empty project, templates (T-shirt, dress, skirt,
-   trousers), **Open…** and your recent projects.
-2. Pick a template, or draw your pieces on the 2D board.
-3. Sew the pieces together with the sewing tools.
-4. Press **Simulate** (Space) and watch the garment drape on the avatar.
-5. Change fabrics and colours, then export the garment for 3D tools or the patterns as DXF-AAMA for
-   your pattern CAD or cutter.
+## クイックスタート
 
-Or open **Window › Assistant** (or the right-hand dock) and ask, for example: *"Draft a denim
-skirt for this avatar, simulate it and show me how it falls."* You can also compile complete
-garments from descriptions or reference photos (`garment_spec`) and verify seam gaps, fabric
-strain and 9-zone body comfort (`check_garment`).
+1. FashionCraftを起動します。ホーム画面から、新しい空のプロジェクト、テンプレート（Tシャツ、ドレス、スカート、ズボン）、「開く…」、最近使用したプロジェクトを選択できます。
+2. テンプレートを選択するか、2Dボード上で型紙パーツを描きます。
+3. 縫製ツールを使用して、パーツ同士を縫い合わせます。
+4.  **シミュレート** （Spaceキー）を押すと、アバター上で衣服がどのように垂れるかを確認できます。
+5. 生地や色を変更し、衣服を3Dツール向けにエクスポートするか、型紙をDXF-AAMA形式で出力します。型紙CADやカッターで利用できます。
+また **ウィンドウ › アシスタント** (or the right-hand dock) を開くか、右側のドックからAIアシスタントを呼び出して、次のように依頼することもできます。: *「このアバターに合うデニムスカートを作成し、シミュレーションして、どのような形に垂れるか見せてください。」*
 
-## Features
+説明文や参考写真から衣服全体を生成することもできます（garment_spec）。
+さらに、縫い目の隙間、生地のひずみ、9つのゾーンに分けたボディコンフォート（check_garment）を確認できます。
 
-The menus follow the usual garment-design layout: File, Edit, 3D Garment, 2D Pattern, Sewing,
-Materials, Avatar, Animation, Render, Display, Settings and Window.
+## 機能一覧
 
-- **2D patterns:** polygons, rectangles, ellipses, arc sectors, spirals and freehand shapes;
-  internal lines, shapes and darts; mirrored pieces, booleans, trace, cut and sew, slash and
-  spread, merge and unfold; cut/seam-allowance lines (board and DXF layer 15), live `Tab`
-  numeric entry (`length`/`angle` or `width`/`height`), rulers, smart guides and grid snapping.
-  T-shirt, skirt and trousers drafted from measurements, plus parametric `*_specification.json`
-  garment import (**File › Add › Garment**). DXF-AAMA and DXF-ASTM import and export for pattern
-  CAD, plotters and cutters; DXF and SVG import; and a 1:1 PDF print of the patterns for a home
-  printer, a print shop, a plotter roll or a projector, with a test square on every page, a page
-  of instructions and a printer check ([printing](docs/printing.md)).
-- **Grading:** sizes and grade rules, points of measure with tolerances, a review that lays every
-  size over the base, and the `.rul` rule table.
-- **Sewing:** segment, free and M:N sewing, automatic sewing, easing, length checks, pleats, seams
-  that break under load, and torn seams.
-- **3D garment:** arrangement points on the body, SDF collision-clear shell arrangement, fold
-  arrangement, superimpose, re-drape and auto fit on a straight-arm draping A-pose with
-  wrist-length sleeves. Cloth simulation on the GPU, with friction, pins, freezing, strengthening
-  and layers; strain, stress, pressure and **Body comfort (X-ray)** (`Alt+8`) maps with 9-zone
-  hotspots and seam/trim load attribution; steam and puckering.
-- **Fabrics and trims:** fabric presets with colour, normal, roughness, displacement, opacity and
-  metalness maps; real fabrics measured from simple workshop tests; prints and logos on the pattern
-  or on the 3D garment; buttons and buttonholes, zippers, piping, tape and topstitching; a UV
-  editor.
-- **Avatars:** a library of twelve ready-made bodies with skin, eyes and hair, and clean bare-skin
-  defaults on adult (`18+`) avatars. A two-tab **Quick | Measurements** body generator (`cm`
-  sliders, `Female | Male` selector, front contour) from gender, age, build and twenty
-  measurements, using MakeHuman's CC0 shapes with the settings of NAVER LABS Europe's
-  [Anny](https://github.com/naver/anny), and Anny's 104-bone skeleton with hand-painted skin
-  weights. Avatar import from OBJ, glTF/VRM, FBX, USD and Alembic, with an automatic skeleton;
-  an avatar editor, tape and girth measures, poses (`Rest`, `Relaxed`, `Arms down`, `T-pose`,
-  `Step`) and BVH motion.
-- **Animation, render and export:** record takes on the GPU or the CPU, with the cloth following a
-  walking body; a photoreal GPU path tracer with HDR light and depth of field; export OBJ (with
-  optional quad retopology and welded seams), glTF/GLB, FBX, Alembic, USD/USDZ, PC2 and MDD point
-  caches and OBJ sequences; capture video of the 3D view.
-- **Workspace:** a dark/light desktop-studio interface: a right-hand dockable drawer with a 36 px
-  icon rail and pinnable, flyout or floating panels (`Object browser`, `Property editor`,
-  `Body comfort`, `Assistant`, `Avatar`, `Library`, `History`), bidirectional 2D↔3D edge hover
-  sync, 5-state simulation indicators (`Empty`, `Stale`, `Simulating`, `Settled`, `Paused`),
-  display menus and property rows with info tips. English, Spanish and Simplified Chinese, a
-  command palette, Python scripting and project recovery.
+メニューは一般的な衣服デザインソフトと同じ構成になっています。
+ファイル、編集、3D衣服、2D型紙、縫製、素材、アバター、アニメーション、レンダリング、表示、設定、ウィンドウ。
 
+- **2D型紙:** ポリゴン、長方形、楕円、扇形、らせん、フリーハンド図形の作成、内部線、内部図形、ダーツの作成、パーツのミラーリング、ブーリアン演算、トレース、カット＆ソー、スラッシュ＆スプレッド、結合、展開、カット線・縫い代線の作成（ボードおよびDXFレイヤー15）、Tabキーによる数値入力（length / angle または width / height）、ルーラー、スマートガイド、グリッドスナップ
+
+採寸値からTシャツ、スカート、ズボンを作成できます。
+パラメトリックな衣服データ（*_specification.json）の読み込みにも対応しています。
+**「ファイル」→「追加」→「衣服」**から読み込めます。
+型紙CAD、プロッター、カッター向けにDXF-AAMAおよびDXF-ASTMのインポート・エクスポートが可能です。
+DXFおよびSVGの読み込みにも対応しています。
+型紙を原寸大のPDFとして印刷できます。家庭用プリンター、印刷所、プロッター、プロジェクターで使用できます。
+各ページにはテスト用の正方形、説明ページ、プリンター確認機能が含まれています。
+詳細は印刷ガイドを参照してください。 ([printing](docs/printing.md)).
+
+- **グレーディング（サイズ展開）:** ・サイズとグレーディングルールの設定
+・許容差付き採寸ポイントの設定
+・すべてのサイズを基準サイズに重ねて確認するレビュー機能
+・.rul拡張子ルールテーブルへの対応
+
+- **縫製:** ・セグメント縫製
+・フリー縫製
+・M:N縫製
+・自動縫製
+・いせ込み
+・長さの確認
+・プリーツ
+・荷重によって破断する縫い目
+・破れた縫い目の表現
+- **3D 衣服:**・身体上への配置ポイント
+・SDF衝突判定を利用したシェル配置
+・折りたたみ配置
+・重ね合わせ（Superimpose）
+・再ドレープ
+・腕をまっすぐ下ろしたドレーピング用Aポーズへの自動フィット（手首までの袖に対応）
+
+GPUによる布シミュレーションに対応しています。
+摩擦、ピン留め、固定、補強、レイヤー設定が可能です。
+また、次の情報をマップで確認できます。
+
+・ひずみ
+・応力
+・圧力
+・**ボディコンフォート（X線表示）**（Alt+8）
+
+9つのゾーンに分けた負荷の高い箇所を表示し、縫い目や装飾パーツが受ける荷重の原因も確認できます。
+スチーム表現やパッカリング（縫い縮み）にも対応しています。
+
+- **生地と装飾パーツ:** ・色、ノーマル、ラフネス、ディスプレイスメント、透明度、メタルネスの各マップを備えた生地プリセット
+・簡単な作業場でのテストから実際の生地特性を測定
+・型紙上または3D衣服上への柄やロゴの配置
+・ボタンとボタンホール
+・ファスナー
+・パイピング
+・テープ
+・ステッチ
+・UVエディター
+- **アバター:** 肌、目、髪を備えた12種類の既成ボディを収録しています。
+成人（18歳以上）アバターでは、初期状態で自然な素肌が設定されています。
+2つのタブ「簡易」と「採寸」を備えたボディ生成機能を搭載しています。
+性別、年齢、体格、20か所の採寸値からボディを生成できます。
+
+・cm単位のスライダー
+・女性/ 男性の選択
+・正面輪郭の表示
+
+MakeHumanのCC0ライセンスの形状データを使用し、NAVER LABS EuropeのAnnyの設定を採用しています。
+Annyの104ボーンスケルトンと、手作業で設定されたスキンウェイトを使用しています。
+
+対応するアバターのインポート形式：
+
+・OBJ
+・glTF / VRM
+・FBX
+・USD
+・Alembic
+
+インポート時にはスケルトンを自動生成できます。
+そのほか、アバターエディター、メジャーによる採寸、周囲寸法の測定、ポーズ設定、BVHモーションに対応しています。
+
+利用できるポーズ：
+
+・休息
+・リラックス
+・腕を下ろす
+・ポーズ
+・歩行
+
+  [Anny](https://github.com/naver/anny)
+  
+- **アニメーション・レンダリング・エクスポート:** ・GPUまたはCPUによるアニメーション記録
+・歩行する身体の動きに合わせた布のシミュレーション
+・HDRライトと被写界深度に対応したフォトリアルGPUパストレーサー
+・OBJ出力（任意で四角形ポリゴンへのリトポロジーと縫い目の結合が可能）
+・glTF / GLB
+・FBX
+・Alembic
+・USD / USDZ
+・PC2、MDDポイントキャッシュ
+・OBJシーケンス
+・3Dビューの動画撮影
+
+- **ワークスペース**
+
+ダークモードとライトモードを備えたデスクトップスタジオ風のインターフェースです。
+右側にはドッキング可能なドロワーがあり、36pxのアイコンレールと、固定・フライアウト・フローティング表示に対応したパネルを備えています。
+利用できるパネル：
+・オブジェクトブラウザー
+・プロパティエディター
+・ボディコンフォート
+・アシスタント
+・アバター
+・ライブラリ
+・履歴
+
+2Dと3Dの境界にカーソルを合わせることで、双方向の同期表示ができます。
+シミュレーション状態は、次の5段階で表示されます。
+
+・空
+・古い
+・シミュレーション中
+・安定
+・一時停止
+
+表示メニュー、情報ヒント付きプロパティ行、英語・スペイン語・簡体字中国語、コマンドパレット、Pythonスクリプト、プロジェクト復旧機能を備えています。
 ![The avatar library](docs/screenshots/avatar-library.png)
 
-## The Assistant and AI agents
+## アシスタントとAIエージェント
 
-Open **Window › Assistant** and ask for what you need. The Assistant sees the whole garment (every
-piece, seam and fabric, and the avatar's measurements), works in the open project as you watch,
-and checks its own work after simulating. Every edit goes through the same commands as the menus,
-so Undo takes any step back.
+**「ウィンドウ」→「アシスタント」** を開き、必要な作業を依頼できます。
 
-It runs on the AI you already use:
+アシスタントは衣服全体の情報を把握できます。
 
-- **Claude Code**, **Codex** (ChatGPT), **Gemini CLI** or **Antigravity**, with your own login;
-- an **API key** for Claude, ChatGPT or Gemini, saved in the system keychain;
-- or a **local model**.
+・すべての型紙パーツ
+・縫い目
+・生地
+・アバターの採寸値
 
-You can attach pictures, PDFs, tables and DXF or SVG patterns.
+開いているプロジェクト内で作業を行い、その様子を確認できます。また、シミュレーション後には自分の作業内容をチェックします。
+すべての編集操作は、メニューと同じコマンドを通じて実行されるため、Undo（元に戻す）ですべての手順を取り消せます。
 
-MCP clients can drive FashionCraft too. Turn on **Settings › AI agents › Let AI agents use
-FashionCraft** and copy the entry shown there into Claude Desktop, Claude Code, Cursor or another
-MCP client. See [AI agents and the Assistant](docs/agents.md).
+利用できるAI:
 
-## File formats
+・**Claude Code**
+・**Codex（ChatGPT）**
+・**Gemini CLI**
+・**Antigravity**
 
-| Data | Opens | Saves or exports |
+各サービスの自分のアカウントで利用できます。
+そのほか、Claude、ChatGPT、GeminiのAPIキーをシステムのキーチェーンに保存して利用する方法や、ローカルモデルにも対応しています。
+画像、PDF、表、DXF・SVG形式の型紙を添付できます。
+MCPクライアントからFashionCraftを操作することもできます。
+
+ **「設定」→「AIエージェント」→「AIエージェントによるFashionCraftの使用を許可」** 表示された設定情報をClaude Desktop、Claude Code、Cursor、その他のMCPクライアントにコピーしてください。
+詳細はAIエージェントとアシスタントを参照してください。 [AI agents and the Assistant](docs/agents.md).
+
+ちなみにですがこの翻訳を描いてる私はやりかたが全くわからなかったので、Chatgptにセッティングを任せました。
+まったく分からない場合はAIに聞くのをおススメします。
+
+## ファイル形式
+
+| データ | 読み込み | 保存・エクスポート |
 |---|---|---|
-| Project | FashionCraft project JSON (also ClothCraft's) | Project JSON with its `.assets` folder |
-| 2D patterns | DXF-AAMA and DXF-ASTM (D6673) pieces; closed outlines from DXF (generic planar) and SVG; parametric `*_specification.json` | DXF-AAMA, DXF-ASTM (D6673), 1:1 PDF, SVG |
-| Avatar | OBJ, glTF/GLB, FBX, USD, Alembic; BVH motion | glTF/GLB, FBX |
-| Garment | — | OBJ + MTL, glTF/GLB, FBX, Alembic, USD/USDZ, PC2, MDD, OBJ sequence |
+| プロジェクト | FashionCraft project JSON (also ClothCraft's) |  `.assets` フォルダを含むプロジェクトJSON |
+| 2D型紙| DXF-AAMA、DXF-ASTM（D6673）、DXFの閉じた輪郭（一般的な平面図形）、SVG、パラメトリックな*_specification.json | DXF-AAMA, DXF-ASTM (D6673), 1:1 PDF, SVG |
+| アバター| OBJ, glTF/GLB, FBX, USD, Alembic; BVH motion | glTF/GLB, FBX |
+| 衣服 | — | OBJ + MTL, glTF/GLB, FBX, Alembic, USD/USDZ, PC2, MDD, OBJ シーケンス|
 
-Proprietary commercial project formats are not supported; open exchange formats are. See the
-[input/output contracts](docs/interoperability.md). DXF-AAMA/ASTM pieces carry their cut and sew
-lines, notches, grain line, name, size and quantity, and units. A graded garment goes out in its
-base size with its grade rules in a `.rul` file beside the DXF, and a DXF with its `.rul` comes in
-graded ([grading](docs/grading.md)). Fold (mirror) lines go out and come back in; drill holes for
-buttons and dart apexes go out but are not read back. See
+独自の商用プロジェクト形式には対応していません。オープンな交換形式に対応しています。
+詳細は入出力仕様を参照してください。
+[input/output contracts](docs/interoperability.md). 
+
+DXF-AAMA/ASTM形式の型紙には、次の情報が含まれます。
+・裁断線と縫製線
+・ノッチ
+・地の目線
+・名前
+・サイズ
+・数量
+・単位
+
+サイズ展開された衣服を出力する場合、基準サイズとグレーディングルールを記載した.rulファイルがDXFと一緒に出力されます。
+DXFと.rulファイルを一緒に読み込むことで、サイズ展開された型紙を取り込めます。
+
+詳細はグレーディングを参照してください。 ([grading](docs/grading.md)). 
+
+折り線（ミラー線）は出力・再読み込みの両方に対応しています。
+ボタンやダーツの頂点用のドリル穴は出力できますが、再読み込みには対応していません。
+詳細はDXF-AAMA/ASTMの入出力を参照してください。
 [what goes in and out](docs/dxf-aama-astm.md).
 
-## Platform status
-
-| Platform | Status |
+## プラットフォームの対応状況
+| プラットフォーム| 状況 |
 |---|---|
-| **macOS** | The main platform, tested on Apple silicon. |
-| **Windows** | Tested on Windows 11 (x64): the installer and the full vest demo. |
-| **Linux** | Tested on Arch (Hyprland, NVIDIA). The AppImage is started on a bare Ubuntu in CI before every release. |
+| **macOS** | メインの開発・テスト環境。Appleシリコンでテスト済み。|
+| **Windows** |Windows 11（x64）でテスト済み。インストーラーとベストのデモを確認済み。 |
+| **Linux** | Arch（Hyprland、NVIDIA）でテスト済み。AppImageはリリース前にCI環境のUbuntu上で起動確認されています。 |
 
-**Physics:** the GPU simulation is the fast path, for takes too: when the body moves, the GPU finds
-contacts again within each step, so a walking leg no longer passes through the trousers. Dense
-garments can still keep moving or snag on the body (a sleeve on a spread thumb, for example), a
-little cloth can still sink into a bending knee in a walk, and the CPU path is slow on fine meshes.
-Tailored coats (blazer, trench, peacoat) are still an experimental preview; on Linux x86 the
-trench's lapel notch drapes slightly narrower than on macOS. See [the contact model](docs/ogc.md).
+**物理シミュレーションについて:** GPUシミュレーションは、アニメーション記録時にも高速な処理を実現します。
+身体が動くと、各ステップでGPUが接触判定を再計算します。そのため、歩行中に脚がズボンを突き抜ける問題が起こりにくくなっています。
+ただし、密度の高い衣服では、布が動き続けたり身体に引っかかったりすることがあります。例えば、広げた親指に袖が引っかかる場合があります。
+歩行中に曲げた膝へ、少量の布が沈み込むこともあります。
+細かいメッシュではCPUによるシミュレーションが遅くなります。
+テーラードコート（ブレザー、トレンチコート、ピーコート）は、まだ実験的なプレビュー機能です。
+Linux x86では、トレンチコートのラペルの切り込み部分が、macOSよりわずかに狭く垂れる場合があります。
 
-## Build from source
+詳細は接触モデルを参照してください。 [the contact model](docs/ogc.md).
 
-With Rust stable installed, from the repository root:
+## ソースコードからのビルド
+Rust stableをインストールした状態で、リポジトリのルートディレクトリから次のコマンドを実行してください。:
 
 ```sh
 cargo run --release --locked --bin fashioncraft
 ```
+3Dビューを使用するには、wgpuがサポートするグラフィックアダプターが必要です。
 
-The 3D view needs a graphics adapter supported by [wgpu](https://wgpu.rs) (Metal, Vulkan or
-DirectX 12). On Linux you also need the Wayland or X11 and Vulkan libraries and
-`xdg-desktop-portal` for the file dialogs.
+対応するAPI：
+・Metal
+・Vulkan
+・DirectX 12
+Linuxでは、WaylandまたはX11、Vulkanライブラリ、ファイルダイアログ用のxdg-desktop-portalも必要です。
 
-## Contributing
+## 開発への参加
 
-Issues with a small example, the steps you took and what you expected are the most useful
-contribution. For code, run the checks before sending a change:
+簡単な再現用サンプル、実行した手順、期待していた結果を添えた不具合報告が、特に役立ちます。
+
+コードを変更して提出する場合は、送信前に次のチェックを実行してください。:
 
 ```sh
 cargo fmt --all -- --check
@@ -265,26 +369,31 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [architecture notes](docs/architecture.md).
+詳細は[CONTRIBUTING.md](CONTRIBUTING.md) アーキテクチャに関する説明を参照してください。[architecture notes](docs/architecture.md).
 
-## Credits and license
+## クレジット・ライセンス
 
-FashionCraft is [MIT-licensed](LICENSE).
+FashionCraft は [MIT-licensed](LICENSE)で公開されています。
 
-FashionCraft is made by Ricardo Rivadeneira with Claude Opus 5.5, Anthropic's AI model.
-
-It started from [ClothCraft](https://github.com/erythrofr/ClothCraft) by erythrofr and the ClothCraft
-contributors (MIT). Its physics engine, document model and first editor come from there, and their
-copyright notice is kept in [LICENSE](LICENSE); [CONTRIBUTORS.md](CONTRIBUTORS.md) lists the people
-involved. Some authoring and camera tools were adapted from FireflyTheReal / julienfoss's fork
+FashionCraftはRicardo Rivadeneiraによって制作され、AnthropicのAIモデルClaude Opus 5.5が使用されています。
+本プロジェクトは、erythrofrおよびClothCraftのコントリビューターによる [ClothCraft](https://github.com/erythrofr/ClothCraft) （MITライセンス）をもとに始まりました。
+物理エンジン、ドキュメントモデル、最初のエディターはClothCraftから引き継がれています。著作権表示は [LICENSE](LICENSE);に保持されています。
+関係者は [CONTRIBUTORS.md](CONTRIBUTORS.md) に記載されています。
+一部の作成ツールとカメラツールは、FireflyTheReal / julienfossのフォークから取り入れられています。詳細は統合に関する説明を参照してください。
 ([notes](docs/firefly-integration.md)).
 
-The bundled bodies, skins, eyes, hair and skin weights are MakeHuman's CC0 assets; the body settings
-and the compact skeleton follow NAVER LABS Europe's [Anny](https://github.com/naver/anny) (Apache
-2.0). These, the fonts and other third-party material are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The icon is documented in the
+同梱されているボディ、肌、目、髪、スキンウェイトは、MakeHumanのCC0ライセンス素材です。
+
+ボディ設定とコンパクトなスケルトンは、NAVER LABS Europeの[Anny](https://github.com/naver/anny) (Apache
+2.0). に基づいています。
+これらの素材、フォント、その他のサードパーティ素材については、
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)を観覧してください。 アイコンについては、アートワークの記録を参照してください。
 [artwork record](assets/branding/README.md).
 
-FashionCraft is not affiliated with any commercial garment software vendor; any trademarks belong
-to their owners. Only public manuals informed the workflow
-([references](docs/manual-study.md)); no proprietary code, files, icons or garments are included.
+
+
+FashionCraftは、いかなる商用アパレルソフトウェアベンダーとも提携関係にはありません。すべての商標は
+それぞれの所有者に帰属します。ワークフローについては、公開されているマニュアルのみに基づいており
+（[参考文献](docs/manual-study.md)）、独自のコード、ファイル、アイコン、またはアパレル製品は一切含まれていません。
+
+これは有志による非公式の翻訳です。翻訳にはchatgptとdeepl翻訳を使用しており、つたない知識と中学の頃に使ってた綺麗な辞書が貢献しております。

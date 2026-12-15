@@ -58,6 +58,8 @@ embedded in the binary: the studio reads it from disk at run time, and the relea
 macOS app bundle, the Windows portable folder and installer, the Linux tarball and AppImage)
 carry it with its licence in their `assets/fonts/` folder.
 
+Noto Sans JP Regular (`NotoSansJP-Regular.otf`), the Japanese face for the Japanese interface, is Noto Sans CJK from [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk) (`Sans/SubsetOTF/JP`, version 2.004): Copyright 2014-2021 Adobe, under the SIL Open Font License 1.1, kept beside it as `OFL-NotoSansJP.txt`. It sits unchanged in `assets/fonts/` and is not embedded in the binary: the studio reads it from disk at run time, and the release packages (the macOS app bundle, the Windows portable folder and installer, the Linux tarball and AppImage) carry it with its licence in their `assets/fonts/` folder.
+
 ## App icon
 
 The FashionCraft icon's drawing (`assets/branding/source/vicuna-chatgpt.webp`) was generated with

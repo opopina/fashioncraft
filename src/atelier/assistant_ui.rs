@@ -3,6 +3,8 @@
 //! tools run here, on the window's queue, like an MCP client's (see `agent_hub`).
 #[path = "antigravity_cli.rs"]
 mod antigravity_cli;
+#[path = "assistant_history.rs"]
+mod assistant_history;
 #[path = "claude_cli.rs"]
 mod claude_cli;
 #[path = "cli_process.rs"]
@@ -95,6 +97,15 @@ pub(super) struct AssistantUi {
     always: std::collections::HashSet<(String, Kind)>,
     /// This conversation's log in the session folder (assistant-logs/), once it has begun.
     log: Option<PathBuf>,
+    /// Whether the History window is open, and the saved conversations it lists.
+    history_open: bool,
+    history_items: Vec<assistant_history::HistoryItem>,
+    /// The saved conversation this chat is writing to, with its creation and last-save times.
+    history_current_id: Option<String>,
+    history_created_at: u64,
+    history_updated_at: u64,
+    /// The History list was read once at startup.
+    history_loaded: bool,
 }
 
 /// A conversation's usage, added up from each request's report.
@@ -170,6 +181,12 @@ impl Default for AssistantUi {
             settings_jump: None,
             always: Default::default(),
             log: None,
+            history_open: false,
+            history_items: Vec::new(),
+            history_current_id: None,
+            history_created_at: 0,
+            history_updated_at: 0,
+            history_loaded: false,
         }
     }
 }
@@ -1247,6 +1264,7 @@ impl Atelier {
                     if let Some((_, (_, end))) = self.assistant.turn_times.iter_mut().next_back() {
                         end.get_or_insert_with(std::time::Instant::now);
                     }
+                    self.assistant_save_history();
                 }
             }
         }
@@ -1255,6 +1273,7 @@ impl Atelier {
             self.assistant.entries.push(Entry::Problem(
                 i18n::tr(self.prefs.language, "The assistant stopped unexpectedly.").into(),
             ));
+            self.assistant_save_history();
         }
         if ended_now && self.assistant.worker.is_none() {
             self.assistant_answer_asked(Answer::Refused);
@@ -1281,8 +1300,130 @@ impl Atelier {
         }
     }
 
-    /// Start a new conversation, forgetting the transcript.
-    pub(super) fn assistant_new_conversation(&mut self) {
+    /// Saves the current conversation to the session's conversation history. Nothing is saved
+    /// while a turn is running: a half-finished tool call must not become the saved history.
+    pub(super) fn assistant_save_history(&mut self) {
+        if self.assistant.worker.is_some() {
+            return;
+        }
+        let (messages, provider) = {
+            let conversation = self
+                .assistant
+                .conversation
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            (conversation.messages().to_vec(), conversation.provider())
+        };
+        if messages.is_empty() && self.assistant.entries.is_empty() {
+            return;
+        }
+        let now = assistant_history::now_unix();
+        if self.assistant.history_created_at == 0 {
+            self.assistant.history_created_at = now;
+        }
+        if self.assistant.history_current_id.is_none() {
+            self.assistant.history_current_id = Some(assistant_history::new_id());
+        }
+        let id = self
+            .assistant
+            .history_current_id
+            .clone()
+            .unwrap_or_default();
+        self.assistant.history_updated_at = now;
+        let stored = assistant_history::StoredConversation {
+            version: assistant_history::VERSION,
+            id,
+            title: assistant_history::title_from_entries(&self.assistant.entries),
+            created_at: self.assistant.history_created_at,
+            updated_at: now,
+            provider: provider.id().to_owned(),
+            messages,
+            entries: assistant_history::from_entries(&self.assistant.entries),
+            usage: assistant_history::StoredUsage::from_totals(&self.assistant.usage),
+            last_model: self.assistant.last_model.clone(),
+            log_file: self
+                .assistant
+                .log
+                .as_ref()
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().into_owned()),
+        };
+        if assistant_history::save(&self.output, &stored).is_ok() {
+            self.assistant.history_items = assistant_history::list(&self.output);
+        }
+    }
+
+    /// Replaces the Assistant's live state with a saved conversation.
+    fn assistant_apply_history(&mut self, stored: assistant_history::StoredConversation) {
+        let provider =
+            Provider::from_id(&stored.provider).unwrap_or_else(|| self.assistant_provider());
+        *self
+            .assistant
+            .conversation
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Conversation::restore(provider, stored.messages);
+        self.assistant.entries = assistant_history::to_entries(&stored.entries);
+        self.assistant.calls.clear();
+        self.assistant.replies.clear();
+        self.assistant.failure = None;
+        self.assistant.sent.clear();
+        self.assistant.pending.clear();
+        self.assistant.usage = stored.usage.to_totals();
+        self.assistant.restore_points.clear();
+        self.assistant.turn_times.clear();
+        self.assistant.pending_note = None;
+        self.assistant.queued = None;
+        self.assistant.asking = None;
+        self.assistant.asked_at = None;
+        self.assistant.last_model = stored.last_model;
+        self.assistant.log = stored
+            .log_file
+            .as_ref()
+            .map(|name| self.output.join("assistant-logs").join(name));
+        self.assistant.history_current_id = Some(stored.id);
+        self.assistant.history_created_at = stored.created_at;
+        self.assistant.history_updated_at = stored.updated_at;
+        self.assistant.history_open = false;
+    }
+
+    /// Loads the saved conversation list at startup and restores the newest readable one.
+    fn assistant_restore_history(&mut self) {
+        if self.assistant.history_loaded {
+            return;
+        }
+        self.assistant.history_loaded = true;
+        self.assistant.history_items = assistant_history::list(&self.output);
+        for item in self.assistant.history_items.clone() {
+            if let Ok(stored) = assistant_history::load(&self.output, &item.id)
+                && !stored.messages.is_empty()
+            {
+                self.assistant_apply_history(stored);
+                break;
+            }
+        }
+    }
+
+    /// Switches to a saved conversation after saving the current one.
+    fn assistant_open_history(&mut self, id: &str) {
+        if self.assistant.worker.is_some() {
+            return;
+        }
+        self.assistant_save_history();
+        if let Ok(stored) = assistant_history::load(&self.output, id) {
+            self.assistant_apply_history(stored);
+            self.assistant.history_items = assistant_history::list(&self.output);
+        }
+    }
+
+    fn assistant_delete_history(&mut self, id: &str) {
+        let _ = assistant_history::delete(&self.output, id);
+        self.assistant.history_items = assistant_history::list(&self.output);
+        if self.assistant.history_current_id.as_deref() == Some(id) {
+            self.assistant_clear_conversation();
+        }
+    }
+
+    fn assistant_clear_conversation(&mut self) {
         let provider = self.assistant_provider();
         *self
             .assistant
@@ -1294,12 +1435,85 @@ impl Atelier {
         self.assistant.replies.clear();
         self.assistant.failure = None;
         self.assistant.sent.clear();
+        self.assistant.pending.clear();
         self.assistant.usage = Totals::default();
         self.assistant.restore_points.clear();
         self.assistant.turn_times.clear();
         self.assistant.pending_note = None;
         self.assistant.queued = None;
+        self.assistant.asking = None;
+        self.assistant.asked_at = None;
         self.assistant.log = None;
+        self.assistant.history_current_id = None;
+        self.assistant.history_created_at = 0;
+        self.assistant.history_updated_at = 0;
+    }
+
+    /// Start a new conversation, keeping the previous one in the History list.
+    pub(super) fn assistant_new_conversation(&mut self) {
+        self.assistant_save_history();
+        self.assistant_clear_conversation();
+    }
+
+    /// The History window: saved conversations, newest first, to open or delete.
+    fn assistant_history_window(&mut self, ctx: &egui::Context) {
+        if !self.assistant.history_open {
+            return;
+        }
+        let lang = self.prefs.language;
+        let tr = |text| i18n::tr(lang, text);
+        let items = self.assistant.history_items.clone();
+        let current = self.assistant.history_current_id.clone();
+        let mut open = true;
+        let mut open_id = None;
+        let mut delete_id = None;
+        egui::Window::new(tr("History"))
+            .open(&mut open)
+            .resizable(false)
+            .default_width(360.)
+            .show(ctx, |ui| {
+                if items.is_empty() {
+                    ui.label(tr("No saved conversations yet"));
+                }
+                egui::ScrollArea::vertical()
+                    .max_height(360.)
+                    .show(ui, |ui| {
+                        for item in &items {
+                            ui.horizontal(|ui| {
+                                let title = if item.title.is_empty() {
+                                    tr("Untitled conversation").to_owned()
+                                } else {
+                                    item.title.clone()
+                                };
+                                let provider = Provider::from_id(&item.provider)
+                                    .map(|p| p.short_label())
+                                    .unwrap_or(item.provider.as_str());
+                                let label = format!(
+                                    "{title}\n{} · {provider}",
+                                    assistant_history::format_time(item.updated_at)
+                                );
+                                let selected = current.as_deref() == Some(item.id.as_str());
+                                if ui
+                                    .add(egui::Button::new(label).selected(selected))
+                                    .clicked()
+                                {
+                                    open_id = Some(item.id.clone());
+                                }
+                                if ui.small_button(tr("Delete")).clicked() {
+                                    delete_id = Some(item.id.clone());
+                                }
+                            });
+                        }
+                    });
+            });
+        self.assistant.history_open = open;
+        if let Some(id) = open_id {
+            self.assistant_open_history(&id);
+            self.assistant.history_open = false;
+        }
+        if let Some(id) = delete_id {
+            self.assistant_delete_history(&id);
+        }
     }
 
     /// Puts the project back as it was before the message at `at` in the chat (an undo
@@ -1606,6 +1820,7 @@ impl Atelier {
             )));
             return;
         }
+        let mut starts_new_history = false;
         let first = {
             let mut conversation = self
                 .assistant
@@ -1618,11 +1833,17 @@ impl Atelier {
                         "A new conversation with {}.",
                         settings.provider.label()
                     )));
+                    starts_new_history = true;
                 }
                 *conversation = Conversation::new(settings.provider);
             }
             conversation.is_empty()
         };
+        if starts_new_history {
+            self.assistant.history_current_id = None;
+            self.assistant.history_created_at = 0;
+            self.assistant.history_updated_at = 0;
+        }
         // Automatic: the small model for simple steps, the large one for new garments and fixes.
         let suggested = settings.provider.suggested_models();
         if self.prefs.ai.model_auto && !suggested.is_empty() {
@@ -2532,6 +2753,14 @@ impl Atelier {
                     {
                         self.assistant_new_conversation();
                     }
+                    if ui
+                        .selectable_label(self.assistant.history_open, tr("History"))
+                        .on_hover_text(tr("Saved conversations"))
+                        .clicked()
+                    {
+                        self.assistant.history_items = assistant_history::list(&self.output);
+                        self.assistant.history_open = !self.assistant.history_open;
+                    }
                     if super::icons::icon_only(
                         ui,
                         super::icons::Icon::Sliders,
@@ -2894,6 +3123,7 @@ impl Atelier {
         if self.assistant_shooting() {
             return;
         }
+        self.assistant_restore_history();
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
         let lang = self.prefs.language;
@@ -2911,6 +3141,7 @@ impl Atelier {
                 let settings = self.assistant_settings();
                 let accent = super::workspace::accent(ui.visuals());
                 self.assistant_header(ui, &settings, busy);
+                self.assistant_history_window(ctx);
                 if let Some(missing) = settings.missing() {
                     // What is missing, and the way to the settings that fix it.
                     ui.add_space(2.);

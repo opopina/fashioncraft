@@ -27,6 +27,7 @@ its header. **Connection** sets it up:
 | Gemini (Google) | The model name, as Google lists it | Google's OpenAI-compatible address | A Gemini API key, or `GEMINI_API_KEY` |
 | Gemini (Gemini CLI) | Leave blank for the Gemini CLI default, or enter a model | Detected on this computer | Your Gemini CLI login |
 | Antigravity (Google CLI) | Leave blank for the Antigravity default, or enter a model | Detected on this computer | Your Antigravity CLI (`agy`) login |
+| OpenCode (OpenCode V2 CLI) | Leave blank for the OpenCode default, or enter a model | Detected on this computer | Your OpenCode login and configured provider |
 | Local model | The name your server shows, for example `ollama list` | `http://localhost:11434/v1` (Ollama); LM Studio uses `http://localhost:1234/v1` | None |
 
 Leave the address empty to use the one shown. Any service with OpenAI's chat-completions API works
@@ -62,6 +63,18 @@ request; garment edits already applied can be undone in the editor.
 `gemini` in read-only headless mode (`--approval-mode plan --skip-trust --output-format json`) with
 your existing Gemini CLI login and passes requested screenshots as temporary files (`@view-N.png`).
 Set `FASHIONCRAFT_GEMINI` to pick a specific executable. External MCP access can stay off.
+
+**OpenCode through OpenCode V2 CLI (`opencode`).** Select **OpenCode (OpenCode V2 CLI)** under
+Connection. The assistant runs `opencode run --format json` in an isolated temporary working
+directory, sending the system message, tool catalogue and conversation as the prompt on standard
+input and any requested screenshots as `--file view-N.png`. It uses your existing OpenCode login
+and configured default model. The model menu asks `opencode models` for the available
+`provider/model` IDs and caches them, with **Refresh models** beside the field to reload the list.
+Leave Model at **OpenCode default** for the default, or pick one of the listed models to pass it as
+`--model`. OpenCode's newline-delimited JSON text events are read back as the
+usual `{"text","tool","arguments"}` reply, and FashionCraft executes the requested garment tools
+in the open editor. External MCP access can stay off. Set `FASHIONCRAFT_OPENCODE` to pick a
+specific executable.
 
 **Google Antigravity through Antigravity CLI (`agy`).** Select **Antigravity (Google CLI)** under
 Connection. The assistant runs `agy` in sandboxed headless streaming mode with `--json-schema`

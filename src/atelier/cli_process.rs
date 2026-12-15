@@ -403,6 +403,30 @@ pub(super) fn attach_usage(answer: &mut Value, output: &mut File) {
                 output_tokens = o;
                 found = true;
             }
+            if let Some(Value::Object(tokens)) = m.get("tokens")
+                && let (Some(i), Some(o)) = (
+                    tokens.get("input").and_then(Value::as_u64),
+                    tokens.get("output").and_then(Value::as_u64),
+                )
+            {
+                let read = tokens
+                    .get("cache")
+                    .and_then(|c| c.get("read"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                (input, cached, output_tokens, found) = (i + read, read, o, true);
+            }
+            if m.get("type").and_then(Value::as_str) == Some("step-finish")
+                && let Some(c) = m.get("cost").and_then(Value::as_f64)
+            {
+                cost = Some(c);
+            }
+            if m.get("type").and_then(Value::as_str) == Some("step-finish")
+                && let Some(name) = m.get("modelID").and_then(Value::as_str)
+                && !name.trim().is_empty()
+            {
+                model = Some(name.trim().to_owned());
+            }
             if let Some(Value::Object(models)) = m.get("models") {
                 let (mut i, mut c, mut o) = (0, 0, 0);
                 for model in models.values() {

@@ -11,6 +11,8 @@ mod cli_process;
 mod codex_cli;
 #[path = "gemini_cli.rs"]
 mod gemini_cli;
+#[path = "opencode_cli.rs"]
+mod opencode_cli;
 
 use super::agent_hub::{Job, QUEUED, wait_for};
 use super::assistant_keys::{self, Source};
@@ -85,6 +87,10 @@ pub(super) struct AssistantUi {
     turn_times: std::collections::BTreeMap<usize, (std::time::Instant, Option<std::time::Instant>)>,
     /// The model the last message went to (with Automatic, the one picked for it).
     last_model: String,
+    /// The models OpenCode reports, loaded on demand when that provider is shown.
+    opencode_models: Vec<String>,
+    opencode_models_loaded: bool,
+    opencode_models_error: Option<String>,
     /// The project notes being edited in the new chat, one per line.
     notes_edit: Option<String>,
     /// Settings › the section last chosen, and one to scroll to.
@@ -165,6 +171,9 @@ impl Default for AssistantUi {
             asked_at: None,
             turn_times: Default::default(),
             last_model: String::new(),
+            opencode_models: Vec::new(),
+            opencode_models_loaded: false,
+            opencode_models_error: None,
             notes_edit: None,
             settings_section: 0,
             settings_jump: None,
@@ -1725,6 +1734,7 @@ impl Atelier {
                     Provider::ClaudeCli => Box::new(claude_cli::Cli(&stopped)),
                     Provider::GeminiCli => Box::new(gemini_cli::Cli(&stopped)),
                     Provider::AntigravityCli => Box::new(antigravity_cli::Cli(&stopped)),
+                    Provider::OpenCodeCli => Box::new(opencode_cli::Cli(&stopped)),
                     _ => Box::new(Http::new()),
                 };
                 let mut conversation = conversation.lock().unwrap_or_else(|e| e.into_inner());
@@ -1793,11 +1803,27 @@ impl Atelier {
         }
     }
 
+    /// Asks OpenCode which models it offers and caches the list for the model menus.
+    fn load_opencode_models(&mut self) {
+        self.assistant.opencode_models_loaded = true;
+        match opencode_cli::models() {
+            Ok(models) => {
+                self.assistant.opencode_models = models;
+                self.assistant.opencode_models_error = None;
+            }
+            Err(error) => self.assistant.opencode_models_error = Some(error.to_string()),
+        }
+    }
+
     /// Provider, model, address and key, at the top of the window.
     fn assistant_connection(&mut self, ui: &mut egui::Ui) {
         let lang = self.prefs.language;
         let tr = |text| i18n::tr(lang, text);
         let provider = self.assistant_provider();
+        if provider == Provider::OpenCodeCli && !self.assistant.opencode_models_loaded {
+            self.load_opencode_models();
+        }
+        let mut refresh_opencode = false;
         settings_row(ui, tr("Who answers"), |ui| {
             egui::ComboBox::from_id_salt("assistant.provider")
                 .selected_text(provider.label())
@@ -1812,10 +1838,16 @@ impl Atelier {
                             self.prefs.ai.model_large.clear();
                             self.prefs.ai.base_url.clear();
                             self.assistant.key_message = None;
+                            if p == Provider::OpenCodeCli {
+                                refresh_opencode = true;
+                            }
                         }
                     }
                 });
         });
+        if refresh_opencode {
+            self.load_opencode_models();
+        }
         let provider = self.assistant_provider();
         let missing = self.assistant_settings().missing();
         settings_row(ui, "", |ui| {
@@ -1833,75 +1865,125 @@ impl Atelier {
         let suggested = provider.suggested_models();
         settings_row(ui, tr("Model"), |ui| {
             ui.vertical(|ui| {
-                if !suggested.is_empty() {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 0.;
-                        for (auto, label) in [(true, "Automatic"), (false, "Always the same")] {
+                if provider == Provider::OpenCodeCli {
+                    let current = self.prefs.ai.model.trim().to_owned();
+                    let mut chosen = None;
+                    egui::ComboBox::from_id_salt("assistant.opencode_model")
+                        .selected_text(if current.is_empty() {
+                            tr("OpenCode default").to_owned()
+                        } else {
+                            fashioncraft::assistant::model_name(&current)
+                        })
+                        .width(ui.available_width().min(260.))
+                        .show_ui(ui, |ui| {
                             if ui
-                                .selectable_label(self.prefs.ai.model_auto == auto, tr(label))
+                                .selectable_label(current.is_empty(), tr("OpenCode default"))
                                 .clicked()
                             {
-                                self.prefs.ai.model_auto = auto;
-                                self.prefs_dirty = true;
+                                chosen = Some(String::new());
                             }
-                        }
-                    });
-                }
-                if self.prefs.ai.model_auto && !suggested.is_empty() {
-                    let (small, large) = self.assistant_auto_models(suggested);
-                    egui::Grid::new("assistant.auto_models")
-                        .num_columns(2)
-                        .spacing([10., 6.])
-                        .show(ui, |ui| {
-                            for (label, chosen, field) in [
-                                ("Simple steps", small, 0),
-                                ("New garments and fixes", large, 1),
-                            ] {
-                                ui.label(egui::RichText::new(tr(label)).size(12.).weak());
-                                egui::ComboBox::from_id_salt(("assistant.auto_model", field))
-                                    .selected_text(fashioncraft::assistant::model_name(&chosen))
-                                    .show_ui(ui, |ui| {
-                                        for id in suggested {
-                                            if ui
-                                                .selectable_label(
-                                                    *id == chosen,
-                                                    fashioncraft::assistant::model_name(id),
-                                                )
-                                                .clicked()
-                                            {
-                                                let slot = if field == 0 {
-                                                    &mut self.prefs.ai.model_small
-                                                } else {
-                                                    &mut self.prefs.ai.model_large
-                                                };
-                                                *slot = (*id).to_owned();
-                                                self.prefs_dirty = true;
-                                            }
-                                        }
-                                    });
-                                ui.end_row();
+                            for id in &self.assistant.opencode_models {
+                                if ui
+                                    .selectable_label(
+                                        *id == current,
+                                        fashioncraft::assistant::model_name(id),
+                                    )
+                                    .clicked()
+                                {
+                                    chosen = Some(id.clone());
+                                }
                             }
                         });
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(tr(
-                                "Changing a colour does not need the large model; drawing a \
-                                 garment does.",
-                            ))
-                            .size(11.5)
-                            .weak(),
-                        )
-                        .wrap(),
-                    );
+                    if let Some(id) = chosen {
+                        self.prefs.ai.model = id;
+                        self.prefs.ai.model_auto = false;
+                        self.prefs_dirty = true;
+                    }
+                    ui.horizontal(|ui| {
+                        if ui.button(tr("Refresh models")).clicked() {
+                            refresh_opencode = true;
+                        }
+                        if let Some(error) = &self.assistant.opencode_models_error {
+                            ui.add(
+                                egui::Label::new(egui::RichText::new(error).size(11.5).weak())
+                                    .wrap(),
+                            );
+                        }
+                    });
                 } else {
-                    ui.add(
-                        egui::TextEdit::singleline(&mut self.prefs.ai.model)
-                            .hint_text(provider.model_hint())
-                            .desired_width(ui.available_width().min(260.)),
-                    );
+                    if !suggested.is_empty() {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 0.;
+                            for (auto, label) in [(true, "Automatic"), (false, "Always the same")] {
+                                if ui
+                                    .selectable_label(self.prefs.ai.model_auto == auto, tr(label))
+                                    .clicked()
+                                {
+                                    self.prefs.ai.model_auto = auto;
+                                    self.prefs_dirty = true;
+                                }
+                            }
+                        });
+                    }
+                    if self.prefs.ai.model_auto && !suggested.is_empty() {
+                        let (small, large) = self.assistant_auto_models(suggested);
+                        egui::Grid::new("assistant.auto_models")
+                            .num_columns(2)
+                            .spacing([10., 6.])
+                            .show(ui, |ui| {
+                                for (label, chosen, field) in [
+                                    ("Simple steps", small, 0),
+                                    ("New garments and fixes", large, 1),
+                                ] {
+                                    ui.label(egui::RichText::new(tr(label)).size(12.).weak());
+                                    egui::ComboBox::from_id_salt(("assistant.auto_model", field))
+                                        .selected_text(fashioncraft::assistant::model_name(&chosen))
+                                        .show_ui(ui, |ui| {
+                                            for id in suggested {
+                                                if ui
+                                                    .selectable_label(
+                                                        *id == chosen,
+                                                        fashioncraft::assistant::model_name(id),
+                                                    )
+                                                    .clicked()
+                                                {
+                                                    let slot = if field == 0 {
+                                                        &mut self.prefs.ai.model_small
+                                                    } else {
+                                                        &mut self.prefs.ai.model_large
+                                                    };
+                                                    *slot = (*id).to_owned();
+                                                    self.prefs_dirty = true;
+                                                }
+                                            }
+                                        });
+                                    ui.end_row();
+                                }
+                            });
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(tr(
+                                    "Changing a colour does not need the large model; drawing a \
+                                 garment does.",
+                                ))
+                                .size(11.5)
+                                .weak(),
+                            )
+                            .wrap(),
+                        );
+                    } else {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.prefs.ai.model)
+                                .hint_text(provider.model_hint())
+                                .desired_width(ui.available_width().min(260.)),
+                        );
+                    }
                 }
             });
         });
+        if refresh_opencode {
+            self.load_opencode_models();
+        }
         if provider == Provider::ClaudeCli {
             ui.small(tr(
                 "Uses your Claude Code login. Messages and requested screenshots go to Claude.",
@@ -1921,6 +2003,12 @@ impl Atelier {
         if provider == Provider::AntigravityCli {
             ui.small(tr(
                 "Uses your Antigravity CLI (agy) login. Messages and requested screenshots go to Google Antigravity.",
+            ));
+            return;
+        }
+        if provider == Provider::OpenCodeCli {
+            ui.small(tr(
+                "Uses your OpenCode login and default model. Messages and requested screenshots go to the provider configured in OpenCode.",
             ));
             return;
         }
@@ -2566,6 +2654,9 @@ impl Atelier {
     /// and Other… for the connection settings.
     fn assistant_model_menu(&mut self, ui: &mut egui::Ui, settings: &Settings, shown: &str) {
         let lang = self.prefs.language;
+        if settings.provider == Provider::OpenCodeCli && !self.assistant.opencode_models_loaded {
+            self.load_opencode_models();
+        }
         let current = self.prefs.ai.model.trim().to_owned();
         let mut options: Vec<String> = vec![String::new()];
         options.extend(
@@ -2575,6 +2666,11 @@ impl Atelier {
                 .iter()
                 .map(|m| (*m).to_owned()),
         );
+        for id in &self.assistant.opencode_models {
+            if !options.contains(id) {
+                options.push(id.clone());
+            }
+        }
         if !options.contains(&current) {
             options.push(current.clone());
         }

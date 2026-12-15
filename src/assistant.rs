@@ -180,12 +180,13 @@ pub enum Provider {
     Gemini,
     GeminiCli,
     AntigravityCli,
+    OpenCodeCli,
     /// Any server with the OpenAI chat-completions API on this computer: Ollama, LM Studio…
     Local,
 }
 
 impl Provider {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Anthropic,
         Self::ClaudeCli,
         Self::OpenAi,
@@ -193,6 +194,7 @@ impl Provider {
         Self::Gemini,
         Self::GeminiCli,
         Self::AntigravityCli,
+        Self::OpenCodeCli,
         Self::Local,
     ];
 
@@ -200,7 +202,11 @@ impl Provider {
     pub fn is_cli(self) -> bool {
         matches!(
             self,
-            Self::CodexCli | Self::ClaudeCli | Self::GeminiCli | Self::AntigravityCli
+            Self::CodexCli
+                | Self::ClaudeCli
+                | Self::GeminiCli
+                | Self::AntigravityCli
+                | Self::OpenCodeCli
         )
     }
 
@@ -214,6 +220,7 @@ impl Provider {
             Self::Gemini => "gemini",
             Self::GeminiCli => "gemini-cli",
             Self::AntigravityCli => "antigravity-cli",
+            Self::OpenCodeCli => "opencode-cli",
             Self::Local => "local",
         }
     }
@@ -229,6 +236,7 @@ impl Provider {
             Self::Gemini => "Gemini (Google)",
             Self::GeminiCli => "Gemini (Gemini CLI)",
             Self::AntigravityCli => "Antigravity (Google CLI)",
+            Self::OpenCodeCli => "OpenCode (OpenCode V2 CLI)",
             Self::Local => "Local model (Ollama, LM Studio…)",
         }
     }
@@ -242,6 +250,7 @@ impl Provider {
             Self::Gemini => "Gemini",
             Self::GeminiCli => "Gemini CLI",
             Self::AntigravityCli => "Antigravity",
+            Self::OpenCodeCli => "OpenCode",
             Self::Local => "Local model",
         }
     }
@@ -272,6 +281,7 @@ impl Provider {
             Self::Gemini => "the model name, as Google lists it",
             Self::GeminiCli => "Gemini CLI default",
             Self::AntigravityCli => "Antigravity default",
+            Self::OpenCodeCli => "OpenCode default",
             Self::Local => "the model name, as `ollama list` shows it",
         }
     }
@@ -279,7 +289,11 @@ impl Provider {
         match self {
             Self::Anthropic => "https://api.anthropic.com/v1",
             Self::OpenAi => "https://api.openai.com/v1",
-            Self::CodexCli | Self::ClaudeCli | Self::GeminiCli | Self::AntigravityCli => "",
+            Self::CodexCli
+            | Self::ClaudeCli
+            | Self::GeminiCli
+            | Self::AntigravityCli
+            | Self::OpenCodeCli => "",
             Self::Gemini => "https://generativelanguage.googleapis.com/v1beta/openai",
             Self::Local => "http://localhost:11434/v1",
         }
@@ -294,7 +308,8 @@ impl Provider {
             | Self::CodexCli
             | Self::ClaudeCli
             | Self::GeminiCli
-            | Self::AntigravityCli => None,
+            | Self::AntigravityCli
+            | Self::OpenCodeCli => None,
         }
     }
     pub fn needs_key(self) -> bool {

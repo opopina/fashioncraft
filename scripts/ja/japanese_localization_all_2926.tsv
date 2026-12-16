@@ -1,0 +1,2926 @@
+status	Piece traced on the body ({} % stretch on average) · simulate to settle	身体上にトレースしたパーツ（平均伸縮率：{}%）· シミュレーションしてなじませてください
+status	Piece made, but it cannot start on the body ({}); it starts in front	パーツを作成しましたが、身体上に配置できません（{}）。前方に配置されます
+status	Patterns at 1:1 saved: 1 pages in {}	原寸（1:1）の型紙を保存しました：{}ページ（{}）
+status	Patterns at 1:1 saved: {} pages in {}	原寸（1:1）の型紙を保存しました：{}ページ（{}）
+status	Alembic saved: {} frames in {}	Alembicを保存しました：{}フレーム（{}）
+status	Avatar made to {} / {} / {} / {} / {} / {} cm · confirm to replace the current one	アバターを{} / {} / {} / {} / {} / {} cmに設定しました · 現在のアバターと置き換えるには確定してください
+status	Source: {}	ソース：{}
+status	Recorded {} frames · scrub the timeline to play the take back	{}フレームを記録しました · タイムラインをスクラブしてテイクを再生できます
+status	Recording stopped after {} frames	{}フレームで録画を停止しました
+status	Recording… {} %	録画中… {}%
+status	{} vertices · {} triangles	{}頂点 · {}三角形
+status	Size X/Y/Z: {} / {} / {} m	サイズ X/Y/Z：{} / {} / {} m
+status	Min: {}, {}, {} m · Max: {}, {}, {} m	最小：{}, {}, {} m · 最大：{}, {}, {} m
+status	Graphic {} lies across the cut; move it first	グラフィック{}が裁断線にかかっています。先に移動してください
+status	Trim {} lies across the cut; move it first	トリム{}が裁断線にかかっています。先に移動してください
+status	Tack {} lies across the cut; move it first	留め具{}が裁断線にかかっています。先に移動してください
+status	Graphic {} lies outside the new outline; move it first	グラフィック{}が新しい輪郭の外側にあります。先に移動してください
+status	Trim {} lies outside the new outline; move it first	トリム{}が新しい輪郭の外側にあります。先に移動してください
+status	Tack {} lies outside the new outline; move it first	留め具{}が新しい輪郭の外側にあります。先に移動してください
+status	Internal line {} lies outside the new outline; delete it first	内部線{}が新しい輪郭の外側にあります。先に削除してください
+status	Capturing the take… frame {} of {}	テイクを記録中… {} / {}フレーム
+status	Copied {} panels and {} internal seams · Ctrl+V to paste	{}個のパーツと{}本の内部縫い目をコピーしました · Ctrl+Vで貼り付け
+status	Exported {}: {} vertices, {} faces, {} textures	{}を書き出しました：{}頂点、{}面、{}テクスチャ
+status	Exported {} rigged, with the take as an animation	{}をリグ付きで書き出しました。テイクはアニメーションとして含まれます
+status	Exported {} rigged to the avatar skeleton	{}をアバターの骨格にリギングして書き出しました
+status	Exported {} with the take as an animation	{}をテイクのアニメーション付きで書き出しました
+status	Exported {}	{}を書き出しました
+status	Guide at {}	ガイドを{}に配置しました
+status	Guide moved to {}	ガイドを{}に移動しました
+status	Internal line → {} · now click inside this panel	内部線 → {} · このパーツの内側をクリックしてください
+status	Key set at {} s	{}秒の位置にキーを設定しました
+status	MDD cache saved: {} frames in {}	MDDキャッシュを保存しました：{}フレーム（{}）
+status	Motion: {}	モーション：{}
+status	Moving into the pose over {} steps…	{}ステップかけてポーズに移行しています…
+status	Moving into the pose… {} %	ポーズに移行しています… {}%
+status	Not superimposed: the pieces would start intersecting ({})	重ねて配置できません：パーツ同士が交差します（{}）
+status	OBJ sequence saved: {} frames of the cloth and the avatar in {}	OBJシーケンスを保存しました：布とアバターの{}フレーム（{}）
+status	Open failed; current document retained: {}	開けませんでした。現在のドキュメントは保持されています：{}
+status	Point cache saved: {} frames in {}	ポイントキャッシュを保存しました：{}フレーム（{}）
+status	Preferences could not be saved: {}	環境設定を保存できませんでした：{}
+status	Reaching with the {}	{}に手を伸ばしています
+status	Recovery save failed: {}	復元用の保存に失敗しました：{}
+status	Report failed: {}	レポートの作成に失敗しました：{}
+status	Report saved · path copied · {}	レポートを保存しました · パスをコピーしました · {}
+status	Save failed: {}	保存に失敗しました：{}
+status	Selection inverted: {} selected	選択範囲を反転しました：{}個を選択
+status	View “{}” saved with the project	ビュー「{}」をプロジェクトと一緒に保存しました
+status	View “{}” updated	ビュー「{}」を更新しました
+status	View “{}” deleted	ビュー「{}」を削除しました
+status	{} back on the arrangement · the rest keeps its drape	{}を配置画面に戻しました · ほかのパーツの着装状態は維持されます
+status	{} panels selected · drag to arrange in 2D · Ctrl+C to copy	{}個のパーツを選択しました · ドラッグして2Dで配置 · Ctrl+Cでコピー
+status	{} panels selected · {} · {} · moved pieces keep their drape	{}個のパーツを選択しました · {} · {} · 移動したパーツの着装状態は維持されます
+status	{}: select a piece, then click the point to place it	{}：パーツを選択し、配置する点をクリックしてください
+status	Motion imported: {} keys over {} s from {}	モーションを読み込みました：{}個のキー、{}秒、ソース：{}
+status	{} added · the points stay where they are	{}を追加しました · 配置点はそのままです
+status	AI agent ({}): {}	AIエージェント（{}）：{}
+status	AI agents could not start: {}	AIエージェントを起動できませんでした：{}
+status	OGC initial intersection between faces {} and {}; reset/rearrange before simulating	OGCの初期状態で面{}と面{}が交差しています。シミュレーション前にリセットまたは再配置してください
+status	All {} seams match within 1 mm	すべての{}本の縫い目が1 mm以内で一致しています
+status	{} of {} seams could not be measured · see the audit	{} / {}本の縫い目を測定できませんでした · 縫い合わせの確認を参照してください
+status	{} of {} seams differ by more than 1 mm: {}	{}本の縫い目に1 mmを超える差があります：{}
+key	To the start	最初に戻る
+key	Play	再生
+key	Pause	一時停止
+key	frame	フレーム
+key	frames	フレーム
+key	Playback speed	再生速度
+key	Loop	ループ再生
+key	Set key	キーを設定
+key	Key the pose being edited in the Pose window, or the avatar's pose, at this time	ポーズウィンドウで編集中のポーズ、またはアバターのポーズを、この時点のキーとして記録します
+key	Delete key	キーを削除
+key	Walk in place	その場で歩く
+key	Raise arms	腕を上げる
+key	Wave	手を振る
+key	Twist	ひねる
+key	Use motion	モーションを使用
+key	Replace the keys with this motion, starting from the avatar's pose	アバターのポーズを起点に、このモーションでキーを置き換えます
+key	Add marker	マーカーを追加
+key	Frames recorded per second	1秒あたりの録画フレーム数
+key	Stop	停止
+key	Simulate the cloth while the avatar moves, from the drape as it is now	現在の着装状態から、アバターの動きに合わせて布をシミュレーションします
+key	Take	テイク
+key	Clear take	テイクをクリア
+key	About FashionCraft	FashionCraftについて
+key	Settings…	設定…
+key	Services	サービス
+key	Hide FashionCraft	FashionCraftを隠す
+key	Hide Others	ほかを隠す
+key	Show All	すべてを表示
+key	Quit FashionCraft	FashionCraftを終了
+key	Files & formats…	ファイルと形式…
+key	Presentation…	プレゼンテーション…
+key	Simulating	シミュレーション中
+key	Ready	準備完了
+key	Seams of this piece	このパーツの縫い目
+key	Render quality (3D view)	描画品質（3Dビュー）
+key	Smooth edges	エッジを滑らかにする
+key	Soft ground shadow	柔らかい地面の影
+key	Floor grid	床のグリッド
+key	Show trims and pins	トリムとピンを表示
+key	Maps	マップ
+key	Properties	プロパティ
+key	Property editor	プロパティエディター
+key	Design	デザイン
+key	Search commands	コマンドを検索
+key	Space	スペース
+key	No trims yet: add them from the 2D tool row.	装飾はまだありません。2Dツールバーから追加してください。
+key	No graphics yet.	グラフィックはまだありません。
+key	Fabric type	生地の種類
+key	Particle distance (mm)	粒子間隔（mm）
+key	Joins	接続
+key	Type	種類
+key	Seam	縫い目
+key	Side A	辺A
+key	Side B	辺B
+key	segments	線分
+key	More tools	その他のツール
+key	Shape by size	サイズから形状を作成
+key	Shape by size…	サイズから形状を作成…
+key	Select	選択
+key	Select with	選択方法
+key	More tools: the corner triangle or a right-click	その他のツール：角の三角形をクリックするか、右クリックしてください
+key	Back to before this message	このメッセージの前に戻る
+key	This piece	このパーツ
+key	This job is getting long:	この作業は長くなっています：
+key	of the model's time	モデルの処理時間のうち
+key	Nothing is on the body yet.	まだ身体上に何も配置されていません。
+key	Not simulated for	シミュレーションされていない時間：
+key	A simpler way is often quicker: start from the drafted garment, simulate it and adjust it, the details after.	もっと簡単な方法の方が早いことがよくあります。まず作成済みの服から始めてシミュレーションし、調整してから細部を追加します。
+key	Ask for the simpler way	簡単な方法を依頼する
+key	It stops after this step and then gets that request	このステップの後で停止し、その依頼を受け取ります
+key	Let it go on	続行する
+key	Do it the simpler way: start from the drafted garment, simulate it and show it to me; we add the details after.	もっと簡単な方法で進めてください。作成済みの服から始めてシミュレーションし、結果を見せてください。細部は後から追加します。
+key	to the avatar's measurements	アバターの寸法に合わせる
+key	settings	設定
+key	a T-shirt	Tシャツ
+key	a shirt	シャツ
+key	a dress	ドレス
+key	a skirt	スカート
+key	trousers	ズボン
+key	Light woven cotton	薄手の綿織物
+key	Cotton-blend jersey	綿混紡ジャージー
+key	Thick woven wool	厚手のウール織物
+key	Denim	デニム
+key	Thick nappa leather	厚手のナッパレザー
+key	Light silk	薄手のシルク
+key	Linen	リネン
+key	Nylon ripstop	ナイロンリップストップ
+key	Stretch knit / Lycra	ストレッチニット／ライクラ
+key	white	白
+key	ivory	アイボリー
+key	cream	クリーム
+key	beige	ベージュ
+key	camel	キャメル
+key	light grey	ライトグレー
+key	grey	グレー
+key	charcoal	チャコール
+key	black	黒
+key	navy	ネイビー
+key	blue	青
+key	light blue	水色
+key	teal	青緑
+key	green	緑
+key	olive	オリーブ
+key	khaki	カーキ
+key	yellow	黄色
+key	mustard	マスタード
+key	orange	オレンジ
+key	red	赤
+key	burgundy	バーガンディ
+key	pink	ピンク
+key	fuchsia	フューシャ
+key	purple	紫
+key	lilac	ライラック
+key	brown	茶色
+key	The connection failed; trying again	接続に失敗しました。再試行しています
+key	Could not reach the model after 3 tries:	3回試行しましたが、モデルに接続できませんでした：
+key	Check the connection, then write "continue" to go on from here.	接続を確認してから「続行」と入力すると、ここから再開します。
+key	more in the steps	ステップの残り
+key	What shall we do?	どうしますか？
+key	there is no garment yet	まだ服がありません
+key	there is a garment of	服があります：
+key	there is a skirt of	スカートがあります：
+key	there are trousers of	ズボンがあります：
+key	there is a shirt of	シャツがあります：
+key	In	この中で
+key	this project	このプロジェクト
+key	on the avatar	アバター上
+key	Ask for a change, a new garment or a check.	変更、新しい服、または確認したいことを依頼してください。
+key	For this project	このプロジェクトでは
+key	Draft a skirt for this avatar	このアバター用のスカートを作成
+key	Draft a shirt for this avatar	このアバター用のシャツを作成
+key	Make a garment from a photo	写真から服を作成
+key	What can you do here?	ここでは何ができますか？
+key	Make a shirt to go with this skirt	このスカートに合うシャツを作成
+key	Make a shirt to go with these trousers	このズボンに合うシャツを作成
+key	Make a skirt to go with this shirt	このシャツに合うスカートを作成
+key	Make a garment to go with this one	これに合う服を作成
+key	Check seams, strain and pressure	縫い目、伸縮、圧迫を確認
+key	Grade it to sizes S, M and L	サイズS・M・Lにグレーディング
+key	Show me the size chart	サイズ表を表示
+key	Make it from a photo	写真から作成
+key	Remembered for this project	このプロジェクト用に記憶した内容
+key	One note per line: who it is for, sizes, fabrics, the workshop's rules	1行につき1項目：対象者、サイズ、生地、作業場のルール
+key	Save notes	メモを保存
+key	Nothing yet. What you or the assistant note here goes to every conversation about this project.	まだ何もありません。ここにあなたやアシスタントが記録した内容は、このプロジェクトのすべての会話に引き継がれます。
+key	Edit project notes	プロジェクトメモを編集
+key	Each project also keeps its own notes, read at the start too.	各プロジェクトには専用のメモがあり、会話の開始時にも読み込まれます。
+key	Noting for the project	プロジェクトについて記録する
+key	Who answers	応答するモデル
+key	Ready to use	すぐに使える
+key	Automatic	自動
+key	Always the same	常に同じ
+key	Simple steps	簡単なステップ
+key	New garments and fixes	新しい服と修正
+key	Changing a colour does not need the large model; drawing a garment does.	色の変更には大きなモデルは不要ですが、服の作成には必要です。
+key	Instructions	指示
+key	Permissions	権限
+key	Limits and usage	制限と使用量
+key	Own instructions	独自の指示
+key	Defaults	既定値
+key	Permissions, review, pictures, spend cap and Automatic as they come; the connection and your instructions stay	権限、確認、画像、支出上限、自動設定は引き継がれます。接続設定とあなたの指示も保持されます。
+key	They go at the start of every conversation, in every project.	すべての会話の開始時に、すべてのプロジェクトで適用されます。
+key	For example: I work for a school uniform workshop. Measure in centimetres and use sizes by age. Ask me the size before exporting.	例：私は学校制服の作業場で働いています。寸法はセンチメートルで測り、年齢別のサイズを使ってください。書き出す前にサイズを確認してください。
+key	What it does inside the project is undone with Undo. What leaves the project is not.	プロジェクト内で行った操作は「元に戻す」で取り消せます。プロジェクト外に出たものは取り消せません。
+key	Edit patterns and garments	型紙と服を編集
+key	Drawing, sewing, changing fabrics and colours	描画、縫い合わせ、生地や色の変更
+key	Simulate and take pictures	シミュレーションと撮影
+key	Moves the cloth; does not change the pattern	布を動かします。型紙は変更しません。
+key	Read what you attach	添付ファイルを読み込む
+key	Photos, tables, PDF, DXF and SVG	写真、表、PDF、DXF、SVG
+key	Save the project	プロジェクトを保存
+key	Overwrites the project's file	プロジェクトのファイルを上書きします。
+key	Export and write files	書き出しとファイル作成
+key	OBJ, glTF, pictures, outside the project	OBJ、glTF、画像などをプロジェクトの外に保存
+key	Without asking	確認せずに
+key	Ask first	最初に確認する
+key	of your plan's limit	プランの上限のうち
+key	of the model's context	モデルのコンテキストのうち
+key	Nothing used yet in this conversation	この会話ではまだ使用されていません
+key	This conversation	この会話
+key	tokens	トークン
+key	Pictures	画像
+key	After each simulation	各シミュレーションの後
+key	Only when needed	必要なときだけ
+key	Spend cap	支出上限
+key	per conversation · API key only	会話ごと · APIキーのみ
+key	It stops a conversation once it has cost this much, from published prices; 0: no cap	公開価格に基づき、この金額に達すると会話を停止します。0は上限なしです。
+key	Open the Assistant's settings	アシスタントの設定を開く
+key	Auto	自動
+key	A small model for simple steps, a large one for new garments and fixes	簡単な作業には小型モデル、新しい服や修正には大型モデルを使用します。
+key	This conversation reached its spend cap	この会話は支出上限に達しました
+key	Start a new chat, or raise the cap in Settings › Limits and usage.	新しいチャットを開始するか、「設定」›「制限と使用量」で上限を引き上げてください。
+key	Spend cap reached	支出上限に到達
+key	it stops after this step.	このステップの後で停止します。
+key	Change the project	プロジェクトを変更
+key	Simulate or take a picture	シミュレーションまたは撮影
+key	Open what you attached	添付ファイルを開く
+key	Save the project on your computer	パソコンにプロジェクトを保存
+key	Save a file on your computer	パソコンにファイルを保存
+key	Outside the project: Undo does not delete it.	プロジェクトの外に保存されます。「元に戻す」では削除されません。
+key	Undo takes it back.	「元に戻す」で取り消せます。
+key	Allow	許可
+key	Always in this project	このプロジェクトでは常に許可
+key	It stops asking for this kind of step in this project until FashionCraft closes	FashionCraftを終了するまで、このプロジェクトではこの種類の操作について確認しません。
+key	No	いいえ
+key	Allowed	許可済み
+key	Allowed in this project	このプロジェクトでは許可
+key	Not allowed	許可されていません
+key	Paused after	一時停止：
+key	steps	ステップ
+key	Look at how it goes in the 3D view. You can go on, tell it something else or go back.	3Dビューで進行状況を確認してください。続行する、別の指示を出す、または戻ることができます。
+key	Back to before the pause	一時停止前の状態に戻る
+key	Put the project back as it was before these steps (Undo brings them back)	これらのステップを実行する前の状態にプロジェクトを戻します（「元に戻す」で復元できます）。
+key	Or tell it something else (Enter sends)	または、別の指示を出してください（Enterで送信）。
+key	What it may do without asking is chosen in Settings › Permissions.	確認なしで実行できる操作は、「設定」›「権限」で選択します。
+key	Write the next instruction; it goes when this ends	次の指示を入力してください。現在の処理が終わると実行されます。
+key	Stop ends after the step in progress; what is done is undone with ⌘Z.	「停止」は進行中のステップが終わった後に停止します。実行した操作は⌘Zで取り消されます。
+key	Stop ends after the step in progress; what is done is undone with Ctrl+Z.	「停止」は進行中のステップが終わった後に停止します。実行した操作はCtrl+Zで取り消されます。
+key	Next, when this ends:	この処理の終了後に行うこと：
+key	Take it back into the box	ボックスに戻す
+key	These pieces	これらのパーツ
+key	Take the piece off the message	メッセージからパーツを取り除く
+key	Write, or paste a picture with ⌘V (Enter sends)	入力するか、⌘Vで画像を貼り付けてください（Enterで送信）。
+key	Write, or paste a picture with Ctrl+V (Enter sends)	入力するか、Ctrl+Vで画像を貼り付けてください（Enterで送信）。
+key	Every change is undone with Undo (⌘Z).	すべての変更は「元に戻す」（⌘Z）で取り消せます。
+key	Every change is undone with Undo (Ctrl+Z).	すべての変更は「元に戻す」（Ctrl+Z）で取り消せます。
+key	Attach	添付
+key	Put the project back as it was before this message (Undo brings it back)	このメッセージを送る前の状態にプロジェクトを戻します（「元に戻す」で復元できます）。
+key	Project put back to before	プロジェクトを変更前の状態に戻しました
+key	Project put back to before that message	プロジェクトをそのメッセージの前の状態に戻しました
+key	Checking the garment	服を確認中
+key	Turning the view	ビューを回転中
+key	Setting a sleeve	袖を設定中
+key	Adding a detail	ディテールを追加中
+key	Adding buttons	ボタンを追加中
+key	Laying a trim	装飾を配置中
+key	Placing a graphic	グラフィックを配置中
+key	Attaching a 3D prop	3D小物を取り付け中
+key	Adding a line	線を追加中
+key	Bending a segment	線分を曲げています
+key	Moving a piece	パーツを移動中
+key	Measuring	測定中
+key	Reading the guide	ガイドを読み込み中
+key	Looking up tools	ツールを検索中
+key	Editing the pattern	型紙を編集中
+key	Strain	伸縮
+key	on	オン
+key	Tight:	きつい：
+key	Still moving: simulate longer	まだ動いています：シミュレーションを延長してください
+key	of	の
+key	step in the project	プロジェクト内のステップ
+key	steps in the project	プロジェクト内のステップ
+key	Plan	計画
+key	done	完了
+key	seams closed	縫い目を閉じる
+key	Nothing inside the body	身体の内側にはありません
+key	Review after simulating	シミュレーション後に確認
+key	Default	既定
+key	waiting for your answer	回答待ち
+key	Assistant settings	アシスタントの設定
+key	Copy the conversation	会話をコピー
+key	Other…	その他…
+key	Close the Assistant	アシスタントを閉じる
+key	Open the Assistant	アシスタントを開く
+key	Open the Assistant; it is thinking	アシスタントを開く（思考中）
+key	Open the Assistant; it is working	アシスタントを開く（作業中）
+key	Open the Assistant; it is waiting for your answer	アシスタントを開く（回答待ち）
+key	Replace	置き換える
+key	Wear it over the garment on the board, which stays (simulate that one first)	作業台上の服の上に着せます。作業台上の服はそのまま残ります（先にそちらをシミュレーションしてください）。
+key	This takes every piece off the board; unsaved changes are lost.	すべてのパーツを作業台から取り除きます。保存されていない変更は失われます。
+key	The garment on the board is still laid out flat: simulate it first, then add this one over it	作業台上の服はまだ平らに配置されています。先にシミュレーションしてから、その上にこちらを追加してください。
+key	Added over the garment on the board, on an outer layer: simulate to drape it	作業台上の服の上に外側のレイヤーとして追加しました。着装状態にするにはシミュレーションしてください。
+key	Dart	ダーツ
+key	Zipper	ファスナー
+key	English	英語
+key	Español	スペイン語
+key	Select and move	選択して移動
+key	Grab cloth · pins and tacks	布をつかむ · ピンと留め具
+key	Commands…	コマンド…
+key	⏸ Pause	⏸ 一時停止
+key	▶ Sew and simulate	▶ 縫い合わせてシミュレーション
+key	▶ Simulate	▶ シミュレーション
+key	3D GARMENT	3D衣装
+key	2D PATTERNS	2D型紙
+key	PROPERTIES	プロパティ
+key	180° is flat; less folds toward the pieces' front, more away from it	180°は平らな状態です。角度を小さくするとパーツの手前側に折れ、大きくすると奥側に折れます。
+key	1× is the original point spring strength. Higher values pull harder; collision limits still apply. Changes apply to the next drag.	1×は元の配置点のばね強度です。値を大きくすると強く引っ張りますが、衝突制限は適用されます。変更は次のドラッグから反映されます。
+key	2 m/s is a light breeze, 8 m/s a strong wind	2 m/sはそよ風、8 m/sは強風です。
+key	90° is perpendicular; smaller angles lean towards the end	90°は垂直です。角度を小さくすると端に向かって傾きます。
+key	A 15 mm button at the middle of the piece	パーツ中央に配置する直径15 mmのボタン
+key	A locked piece cannot be picked or box-selected on the 2D board; the 3D view still reaches it	ロックしたパーツは2D作業台で選択や範囲選択ができません。3Dビューからは操作できます。
+key	A new piece of the same fabric with this outline, next to this one	同じ生地で同じ輪郭の新しいパーツを、このパーツの隣に作成します。
+key	A physical floor the cloth can rest on; starts under the avatar's feet	布を置くための物理的な床です。アバターの足元から始まります。
+key	A ratio > 1 adds ease. Adjust the initial placement, especially along a curve.	比率を1より大きくするとゆとりが加わります。初期配置、特に曲線に沿った配置を調整してください。
+key	A row of topstitching 4 mm inside this segment	この線分の内側4 mmに入るようにステッチを並べます。
+key	A spiral strip, e.g. for a ruffle or a cascade	フリルやドレープなどに使うらせん状の帯
+key	Active panel	アクティブなパーツ
+key	Add button	ボタンを追加
+key	Add buttonhole	ボタンホールを追加
+key	Add collinear Bézier handles; the outline is unchanged	輪郭を変えずに、同一直線上のベジェハンドルを追加します。
+key	Add evenly spaced guides from this one	このガイドから等間隔にガイドを追加します。
+key	Add graphic…	グラフィックを追加…
+key	Add object…	オブジェクトを追加…
+key	Air damping: how much the air slows the cloth down (1/s)	空気抵抗：空気が布の動きを弱める度合い（1/s）
+key	Align	整列
+key	Align to	整列先
+key	All pieces	すべてのパーツ
+key	All seam samples	すべての縫い目サンプル
+key	Also leave their seams out of the simulation	それらの縫い目もシミュレーションから除外します。
+key	Also points on straight lines, under	直線上の点も対象にする。対象範囲：
+key	An 18 mm buttonhole at the middle of the piece	パーツ中央に配置する直径18 mmのボタンホール
+key	An 8 mm zipper 6 mm inside this segment	この線分の内側6 mmに配置する幅8 mmのファスナー
+key	Anchors on joints estimated from the avatar's shape.	アバターの形状から推定した関節上のアンカー。
+key	Angle	角度
+key	Apply	適用
+key	Apply and restart	適用して再起動
+key	Apply dimensions	寸法を適用
+key	Apply fabric	生地を適用
+key	Apply point	点を適用
+key	Apply target	対象を適用
+key	Apply to all panels	すべてのパーツに適用
+key	Arc sweep	円弧の掃引角
+key	Arrange on body	体に配置
+key	At the feet	足元
+key	Avatar editor	アバターエディター
+key	Avatar pose	アバターのポーズ
+key	Avatar · Shift+A	アバター · Shift+A
+key	BACKGROUND IMAGE	背景画像
+key	Bending stiffness across the seam, times the fabric's	縫い目をまたぐ曲げ剛性（生地の値に対する倍率）
+key	Bending stiffness of the crease, times the fabric's	折り目の曲げ剛性（生地の値に対する倍率）
+key	Both faces of the cloth, apart by the fabric's look thickness (1 mm without one), joined by a rim	布の両面を、生地の見かけの厚み（指定がない場合は1 mm）だけ離して、縁でつなぎます。
+key	Both sides	両面
+key	Bring them back where they were, sewn to the pieces still on the board	作業台上に残っているパーツと縫い合わせた状態で、元の位置に戻します。
+key	COMBINE TWO SELECTED PIECES	選択した2つのパーツを結合
+key	Cancel	キャンセル
+key	Change length	長さを変更
+key	Check initialization, then place (one undo step)	初期化状態を確認してから配置します（元に戻す操作は1回分）。
+key	Choose folder…	フォルダーを選択…
+key	Choose image…	画像を選択…
+key	Clean view · hide all annotations	表示をすっきりさせる · すべての注釈を非表示
+key	Clear target	対象をクリア
+key	Click a point on the 2D board to edit its exact position.	2D作業台上の点をクリックして、正確な位置を編集します。
+key	Clicks and boxes on the board reach only the pieces	作業台上でのクリックや範囲選択は、パーツだけを対象にします
+key	Clone as piece	パーツとして複製
+key	Make this the outline	これを輪郭にする
+key	Bake the look	外観をベイク
+key	Quads	四角形ポリゴン
+key	Weld seams	縫い目を溶接
+key	Retopology	リトポロジー
+key	Each piece remeshed as quads of this size along its grain, lying on the drape; pieces stay apart	各パーツを、このサイズの四角形ポリゴンに再メッシュします。地の目に沿って着装状態に配置し、パーツ同士は分離したままにします
+key	Each seam's two edges joined vertex to vertex, so the pieces make one connected mesh; vertices are added where the two sides' meshes differ	各縫い目の両側の辺を頂点ごとに結合し、パーツを1つの連結メッシュにします。両側のメッシュが異なる箇所には頂点を追加します
+key	Neighbouring triangles joined into quads where they make a flat, convex, nearly rectangular one	隣接する三角形のうち、平坦で凸状かつほぼ長方形になるものを四角形ポリゴンに結合します
+key	Colours, fabric textures and prints painted into one image, with every piece packed into it	色、生地のテクスチャ、プリントを1枚の画像に描画し、すべてのパーツをその中に配置します
+key	Import static avatar	静的アバターを読み込む
+key	OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX · metres · Y-up	OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX · メートル単位 · Y軸が上
+key	Choose a local static mesh. Animated glTF assets are not supported; skinned ones only as VRM avatars, in their bind pose.	ローカルの静的メッシュを選択してください。アニメーション付きglTFには対応していません。スキン付きメッシュはVRMアバターとしてのみ読み込み、バインドポーズで表示します。
+key	Authored patterns, seams, materials and placement are kept. Unfinished edits are discarded. Save your current drape first if you want to keep it.	作成済みの型紙、縫い目、素材、配置は保持されます。未完了の編集は破棄されます。現在の着装状態を残したい場合は、先に保存してください。
+key	Resets draped cloth and undo history.	着装状態の布と元に戻す履歴をリセットします。
+key	Choose file…	ファイルを選択…
+key	Replace avatar	アバターを置き換える
+key	VRM 1.0 avatar, read in its bind pose.	VRM 1.0アバターをバインドポーズで読み込みます。
+key	VRM 0.x avatar, read in its bind pose and turned to face +Z.	VRM 0.xアバターをバインドポーズで読み込み、+Z方向を向くように回転します。
+key	Skinning, blend shapes, spring bones and expressions are not imported.	スキニング、ブレンドシェイプ、スプリングボーン、表情は読み込まれません。
+key	Static geometry only: normals, UVs, materials, textures, cameras and lights are not imported.	静的ジオメトリのみ対応します。法線、UV、素材、テクスチャ、カメラ、ライトは読み込まれません。
+key	Import does not repair intersections, open surfaces or inconsistent winding. Check placement before simulating.	読み込み時に交差、開いたサーフェス、不整合な頂点の巻き順は修正されません。シミュレーション前に配置を確認してください。
+key	Geometry only: materials, textures, skinning and animation are not read; skinned meshes are in their bind pose.	ジオメトリのみ読み込みます。素材、テクスチャ、スキニング、アニメーションは読み込まれません。スキン付きメッシュはバインドポーズになります。
+key	Trim segment	装飾の線分
+key	Cut away	切り取る
+key	Remove this segment of the line; the parts on either side stay	線のこの線分を削除します。両側の部分は残ります
+key	Open at segment	線分の位置で開く
+key	Remove this segment of the shape, leaving it an open line	形状のこの線分を削除し、開いた線にします
+key	Right	右
+key	Both	両方
+key	Slash the piece along this line and turn the chosen part about where the line leaves the outline past its end, opening a wedge at its start	この線に沿ってパーツを切り、線が輪郭を越える位置を軸に選択部分を回転させます。線の始点側にくさび形の隙間を作ります
+key	Replace the piece's outline with this shape; what lies inside keeps its place	パーツの輪郭をこの形状に置き換えます。内側にあるものの位置は維持されます
+key	Closed internal shapes following the whole outline	輪郭全体に沿った閉じた内部形状
+key	Collecting physical-step history…	物理ステップの履歴を収集中…
+key	Copy details	詳細をコピー
+key	Copy path	パスをコピー
+key	Copy that piece's outline into this one, centred on Centre	そのパーツの輪郭をこのパーツにコピーし、中心に配置します
+key	Create a mirrored partner. Later shape edits update both pieces; undo restores both.	左右反転した対のパーツを作成します。以後の形状編集は両方に反映されます。元に戻すと両方が復元されます。
+key	Create and select an independent mirrored copy beside the source	元のパーツの隣に、独立した左右反転コピーを作成して選択します
+key	Create and sew a ruffle	フリルを作成して縫い合わせる
+key	Create folder	フォルダーを作成
+key	Create panel	パーツを作成
+key	Curve points	曲線の点
+key	Curve the panel around the anchor axis, clearing the body across its width and height	アンカー軸を中心にパーツを湾曲させ、幅と高さ方向で身体との間に隙間を作ります
+key	Cut and sew along this line	この線に沿って裁断し、縫い合わせる
+key	Cut out as hole	穴として切り抜く
+key	Cut the line in two at this point	この点で線を2つに分割
+key	DRAW IN 2D	2Dで描画
+key	Del removes the selected seam · Ctrl+Z restores it	選択した縫い目をDelで削除 · Ctrl+Zで復元
+key	Del removes the selected seam · Cmd+Z restores it	選択した縫い目をDelで削除 · Cmd+Zで復元
+key	Delete all	すべて削除
+key	Delete all pins	すべてのピンを削除
+key	Delete line	線を削除
+key	Delete panel	パーツを削除
+key	Delete the seam	縫い目を削除
+key	Delete this seam only	この縫い目だけを削除
+key	Delete this view	このビューを削除
+key	Dimensions (mm)	寸法（mm）
+key	Direction of the copies: 0° up, 90° right	コピーの方向：0°は上、90°は右
+key	Discard	破棄
+key	Discard settings	設定を破棄
+key	Distance between the centres of neighbouring copies	隣り合うコピーの中心間の距離
+key	Distance from the segment's start	線分の始点からの距離
+key	Distance from the skin, measured along the anchor's outward direction	アンカーの外向き方向に沿って測った、皮膚からの距離
+key	Distribute	均等に配置
+key	Done	完了
+key	Downward acceleration; 9.81 on Earth, 0 for weightless cloth	下向きの加速度。地球上では9.81、無重力の布では0
+key	Drag a line on the board to move it with its group.	作業台上の線をドラッグすると、グループごと移動します。
+key	Drag a new panel outline, release to preview, then Create panel	新しいパーツの輪郭をドラッグし、離してプレビューしてから「パーツを作成」を押します
+key	Drag an axis / ring · Shift: 15° angles · release: commit · Escape: cancel.	軸／リングをドラッグ · Shift：15°刻み · 離す：確定 · Esc：キャンセル
+key	Drag out of a ruler to add one (Ctrl: the other axis); drop it back on a ruler to delete it	定規の外へドラッグして定規を追加します（Ctrl：もう一方の軸）。定規に戻してドロップすると削除します
+key	Drag the cloth while it simulates	シミュレーション中の布をドラッグします
+key	Drag the points or handles on the 2D plane.	2D平面上の点またはハンドルをドラッグします。
+key	Draw the first panel of a new garment; replaces the current garment when the contour is closed	新しい服の最初のパーツを描きます。輪郭を閉じると現在の服が置き換わります
+key	Duplicate	複製
+key	Earth	地球
+key	Edit either piece. Shape, curves, internal lines and grain update together on release. Placement and fabric stay independent.	どちらのパーツも編集できます。形状、曲線、内部線、地の目は、ドラッグを離したときに両方更新されます。配置と生地はそれぞれ独立しています。
+key	Edit ranges / chain…	範囲／連鎖を編集…
+key	Elastic	伸縮性
+key	Enter commits a pair · Ctrl+Enter commits a chain	Enterでペアを確定 · Ctrl+Enterで連鎖を確定
+key	Environment	環境
+key	Even	均等
+key	Exact millimetre size; invalid values leave the document unchanged	正確なミリメートル単位のサイズです。無効な値を入力してもドキュメントは変更されません
+key	Explicitly allow unequal lengths. This changes correspondence, not the fabric's elasticity.	長さが異なることを明示的に許可します。これは対応関係を変更するもので、生地の伸縮性は変わりません。
+key	Export report	レポートを書き出す
+key	Export…	書き出し…
+key	Extend to outline	輪郭まで延長
+key	Fasten each button to the nearest buttonhole on another piece	各ボタンを、別のパーツにある最も近いボタンホールに留めます
+key	Field of view	視野角
+key	Fill the hole back in, leaving an internal shape along its rim	穴を埋め戻し、縁に沿った内部形状を残します
+key	Final accepted state	最終確定状態
+key	Fit tolerance	適合許容差
+key	Flat placement: this piece takes the shape of its pattern. The other pieces stay in place.	平らに配置：このパーツは型紙の形状になります。ほかのパーツはそのままです。
+key	Floor	床
+key	Floor height	床の高さ
+key	Fold	折りたたむ
+key	Frame the panel	パーツ全体を表示範囲に収める
+key	From the avatar	アバターから
+key	From the file's units to metres	ファイルの単位からメートルへの換算
+key	GPU compute	GPU計算
+key	Gap between neighbouring pieces	隣り合うパーツ間の隙間
+key	Garment · Shift+C	服 · Shift+C
+key	Gather this line to a share of its cut length, like an elastic band sewn along it	ゴムを縫い付けたように、この線を裁断時の長さに対する指定割合まで縮めます
+key	Girths are taken around the torso: bust at the chest, the narrowest waist, the widest hip.	胴回りは胴体の周囲で測定します。バストは胸部、ウエストは最も細い部分、ヒップは最も広い部分です。
+key	Go to this view; Restore comes back	このビューに移動します。「復元」で元に戻ります
+key	Grab	つかむ
+key	Gravity	重力
+key	Group with…	グループ化…
+key	Guides	ガイド
+key	Height	高さ
+key	Hide the inspector · Window › Properties inspector shows it again	インスペクターを非表示 · ウィンドウ › プロパティインスペクターで再表示できます
+key	Hold the selected pieces where they are and let other cloth pass through them; seams stay	選択したパーツをその位置に固定し、ほかの布がその中を通り抜けられるようにします。縫い目は維持されます
+key	Horizontal scale	水平方向の倍率
+key	Include the avatar and scene objects	アバターとシーンオブジェクトを含める
+key	Industrial DXF, GLB export, animated avatars, USD, Alembic, FBX and PDF are not yet supported.	工業用DXF、GLB書き出し、アニメーション付きアバター、USD、Alembic、FBX、PDFにはまだ対応していません。
+key	Inspect jitter hotspots	ジッターが発生しやすい箇所を確認
+key	Inspect problem faces	問題のある面を確認
+key	Internal shapes & holes	内部形状と穴
+key	Keep adding edges, or Ctrl+Enter to apply	辺を追加し続けるか、Ctrl+Enterで適用します
+key	Keep the selected pieces in their current 3D shape: they still move and collide as a whole. Click again to release them	選択したパーツを現在の3D形状のまま保持します。全体として移動や衝突はします。もう一度クリックすると解除されます
+key	Keep this line from stretching, like a stay tape sewn along it	この線が伸びないように固定します。縫い付けた伸び止めテープのように機能します
+key	LOCK	ロック
+key	Lay the selected pieces on the inside of the pieces they are sewn to	選択したパーツを、縫い合わされているパーツの内側に配置します
+key	Lay the selected pieces on the outside of the pieces they are sewn to	選択したパーツを、縫い合わされているパーツの外側に配置します
+key	Layer	レイヤー
+key	Left	左
+key	Line at	線の位置
+key	Local capture only. Share the exported folder path to request debugging.	ローカルでのみ取得します。デバッグを依頼する場合は、書き出したフォルダーのパスを共有してください。
+key	Lock all	すべてロック
+key	Lock selected	選択範囲をロック
+key	Locked in 2D	2Dでロック
+key	MIRROR ACTIVE PIECE	アクティブなパーツを左右反転
+key	Make avatar…	アバターを作成…
+key	Make the library folder so you can drop files in it	ファイルをドロップできるようにライブラリフォルダーを作成します
+key	Make the two pieces meet at an angle across this seam, like a pressed collar or a turned facing	プレスした襟や折り返しの見返しのように、この縫い目に沿って2つのパーツが角度を持って接するようにします
+key	Match length to the	長さを合わせる対象
+key	Match up at	位置を合わせる
+key	Merge the two pieces here	ここで2つのパーツを結合
+key	Mesh resolution	メッシュ解像度
+key	Move	移動
+key	Move (G)	移動（G）
+key	Move 3D (G) / Rotate 3D (R) in the toolbar.	ツールバーの「3D移動（G）／3D回転（R）」
+key	Move into pose	ポーズに移行
+key	Move out	外へ移動
+key	Move this boundary to the target length, as one edit	この境界線を1回の編集で目標の長さに変更します
+key	Move this point only; invalid contours and incompatible seams are rejected	この点だけを移動します。無効な輪郭や互換性のない縫い目は拒否されます
+key	Moves	移動
+key	Negative values move the segment into the piece	負の値を指定すると、線分がパーツの内側へ移動します
+key	New	新規
+key	New sheet	新しいシート
+key	No objects yet.	オブジェクトはまだありません。
+key	No saved views yet. They are stored with the project.	保存済みのビューはありません。ビューはプロジェクトとともに保存されます。
+key	No seams. Sewing links two boundaries.	縫い目はありません。「縫い合わせ」で2つの境界線をつなぎます。
+key	Normal	標準
+key	Now	現在
+key	Off the board and out of the simulation, kept with the project	作業台の外にあり、シミュレーション対象外です。プロジェクトには保持されます
+key	Offset outline inwards	輪郭を内側へオフセット
+key	One object per piece	パーツごとに1オブジェクト
+key	Opacity	不透明度
+key	Open material, weight and stretch for this piece	このパーツの素材、重さ、伸縮性を開く
+key	Other side	反対側
+key	Outline offsets and clean-up	輪郭のオフセットとクリーンアップ
+key	Over	上に
+key	Overlap the pieces on the 2D board. A supplies fabric and placement.	2D作業台でパーツを重ねます。Aの生地と配置が使用されます。
+key	Overlapping within	次の範囲内で重ねる
+key	Without its own friction a fabric uses the scene's, in Simulation.	独自の摩擦係数がない生地は、「シミュレーション」でシーンの摩擦係数を使用します。
+key	Pack every piece into the unit square of texture space; fabric textures are left out	すべてのパーツをテクスチャ空間の単位正方形に配置します。生地のテクスチャは含まれません
+key	Paint visible cloth · Shift erases · right drag orbits · simulation paused	見えている布に描画 · Shiftで消去 · 右ドラッグで視点を回転 · シミュレーションは一時停止中
+key	Parallel copies of this segment inside the piece	この線分の内側に、平行なコピーを配置します
+key	Pause and mark faces around up to 12 strongest detected vertices. Export report includes motion measurements.	一時停止し、検出された最も強い頂点を最大12個囲む面にマークします。書き出しレポートには動きの測定値が含まれます。
+key	Pick a segment on another piece…	別のパーツ上の線分を選択…
+key	Pick the other segment…	もう一方の線分を選択…
+key	Pieces stay split along seams.	パーツは縫い目に沿って分離されたままです。
+key	Pieces share their vertices along welded seams.	溶接された縫い目に沿って、パーツの頂点を共有します。
+key	Pin	ピン
+key	Position	位置
+key	Position in the piece, from its top-left corner	パーツ内の位置（左上隅を基準）
+key	Preset	プリセット
+key	Preview	プレビュー
+key	Print a PNG image on this piece, 12 cm wide at its middle	このパーツにPNG画像をプリントします。中央で幅12 cmになります
+key	Print on the back face of the fabric instead	生地の裏面にプリントします
+key	Project and template JSON · garment OBJ · SVG patterns · fiber guides	プロジェクトとテンプレートのJSON · 服のOBJ · SVG型紙 · 繊維ガイド
+key	Industrial DXF and PDF are not yet supported.	工業用DXFとPDFにはまだ対応していません。
+key	Put the first shape in the middle of the piece	最初の形状をパーツの中央に配置します
+key	Quality	品質
+key	Quick actions · Q	クイックアクション · Q
+key	Quick · Q	クイック · Q
+key	RULERS & GUIDES	定規とガイド
+key	Ratio	比率
+key	Real width the image spans; set it from a known measurement to trace at scale	画像が実際に占める幅です。既知の寸法を指定すると、縮尺を合わせてトレースできます
+key	Refresh	更新
+key	Remesh	メッシュを再生成
+key	Remove seams, pins, internal lines and target lengths first.	先に縫い目、ピン、内部線、目標の長さを削除してください。
+key	Remove tacks	留め具を削除
+key	Remove the cloth inside this closed shape	この閉じた形状の内側の布を削除します
+key	Remove this point and rejoin its two boundaries (Del)	この点を削除し、両側の境界線をつなぎ直します（Del）
+key	Repeated reversals, not rendering FPS. Real fabric vibration can also trigger this indicator.	描画FPSではなく、繰り返し発生する反転です。実際の生地の振動もこの表示の原因になります。
+key	Replace both incident curves by straight boundaries	接続する2本の曲線を直線の境界線に置き換えます
+key	Replace the garment with this T-shirt	服をこのTシャツに置き換えます
+key	Replace…	置き換え…
+key	Reset	リセット
+key	Reset 3D arrangement	3D配置をリセット
+key	Reset all layers	すべてのレイヤーをリセット
+key	Reshape the avatar to these measurements, then confirm it like an imported avatar	アバターをこの寸法に合わせて変形し、読み込んだアバターと同じように確認して確定します
+key	Rest	残り
+key	Start a pattern	型紙を開始
+key	portrait	縦向き
+key	landscape	横向き
+key	15° steps	15°刻み
+key	no snapping	スナップなし
+key	last point	最後の点
+key	close	閉じる
+key	finish	完了
+key	cancel	キャンセル
+key	nudge 1 mm	1 mmずつ移動
+key	delete point	点を削除
+key	Pen: click for corners, drag for curves	ペン：クリックで角、ドラッグで曲線
+key	Or File › Import › DXF or SVG patterns	または「ファイル」›「読み込み」›「DXFまたはSVG型紙」
+key	Restore	復元
+key	Reverse	反転
+key	Right-click either canvas to choose a tool	どちらかのキャンバスを右クリックしてツールを選択します
+key	Rotate	回転
+key	Rotate (R)	回転（R）
+key	Rotate and scale the selected points about their centre	選択した点を、その中心を軸に回転・拡大縮小します
+key	Rotation	回転角度
+key	Ruffle width	フリルの幅
+key	Rulers	定規
+key	Run each copy up to the outline instead of stopping at the segment's ends	線分の端で止めず、各コピーを輪郭まで延長します
+key	Run simulation to measure motion.	シミュレーションを実行して動きを測定します。
+key	Same scale both ways	縦横の縮尺を同じにする
+key	Save board as PNG…	作業台をPNGとして保存…
+key	Save current view	現在のビューを保存
+key	Save the 2D board exactly as shown, at screen resolution	表示中の2D作業台を、画面解像度のまま正確に保存します
+key	Saved views	保存済みのビュー
+key	Scale	拡大縮小
+key	Scale piece	パーツを拡大縮小
+key	Scale the piece, its holes and internal lines about its centre	パーツ、穴、内部線を中心を軸に拡大縮小します
+key	Scene and props	シーンと小物
+key	Seam links	縫い目の接続
+key	Segment	線分
+key	Select a piece in the list or in a view. Pen / Rectangle to draw; Sew to assemble.	リストまたはビューでパーツを選択します。ペン／四角形で描画し、「縫い合わせ」で組み立てます。
+key	Select a piece to edit its fabric.	パーツを選択して生地を編集します。
+key	Set exact length	長さを正確に設定
+key	Sewing audit	縫い合わせの確認
+key	Shapes created in one go, the first one included	最初の形状も含め、まとめて作成された形状
+key	Shapes, mirrors and booleans near the cursor	カーソル付近の形状、左右反転、ブーリアン演算
+key	Shift-click two pieces. The active piece is A.	Shiftを押しながら2つのパーツをクリックします。アクティブなパーツがAです。
+key	Show only the shaded garment and avatar. Keeps your overlay settings for later.	陰影付きの服とアバターだけを表示します。オーバーレイの設定は後で使えるよう保持されます。
+key	Show skeleton (X-ray)	骨格を表示（X線）
+key	Show the panel on the anchor without changing the document	ドキュメントを変更せずに、アンカー上のパーツを表示します
+key	Signed millimetres; typing does not change the pattern	符号付きミリメートル値です。入力しても型紙は変更されません
+key	Simulation state	シミュレーション状態
+key	Size of the drawn outline	描画した輪郭のサイズ
+key	Size of the supporting ellipse. The sector is closed by two radii.	補助楕円のサイズ。扇形は2本の半径で閉じます。
+key	Size on screen. Zero uses the original point grab. The brush follows the picked piece's surface, avoiding nearby disconnected layers.	画面上のサイズ。0では元の点をつかみます。ブラシは選択したパーツの表面に沿い、近くにある接続されていないレイヤーを避けます。
+key	Smooth tangents	接線を滑らかにする
+key	Solver settings	ソルバー設定
+key	Split	分割
+key	Split at point	点で分割
+key	Store this required length and set the boundary to it	この必要な長さを保存し、境界線をその長さに設定します
+key	Strain map · Alt+7	ひずみマップ · Alt+7
+key	Strength	強度
+key	Superimpose	重ね合わせ
+key	Swap A / B	A／Bを入れ替え
+key	T-shirt from measurements	寸法からTシャツを作成
+key	You	あなた
+key	Connection	接続
+key	New chat	新しいチャット
+key	Model	モデル
+key	Address	アドレス
+key	API key	APIキー
+key	paste a key to save it	保存するキーを貼り付けてください
+key	Save	保存
+key	Forget it	削除
+key	Using the key in	キーを使用中：
+key	No key yet: create one in the provider's console.	キーがありません。プロバイダーのコンソールで作成してください。
+key	A key is saved in the macOS keychain.	キーはmacOSのキーチェーンに保存されています。
+key	A key is saved in the Windows credential manager.	キーはWindows資格情報マネージャーに保存されています。
+key	A key is saved in a private file in FashionCraft's session folder.	キーはFashionCraftのセッションフォルダー内の非公開ファイルに保存されています。
+key	Your messages, the scene's summary and screenshots go to this provider. A local model keeps them on this computer.	メッセージ、シーンの概要、スクリーンショットがこのプロバイダーに送信されます。ローカルモデルの場合、それらはこのコンピューター内に保持されます。
+key	Claude Code default	Claude Codeの既定設定
+key	Uses your Claude Code login. Messages and requested screenshots go to Claude.	Claude Codeのログイン情報を使用します。メッセージと要求されたスクリーンショットはClaudeに送信されます。
+key	Codex default	Codexの既定設定
+key	Uses the ChatGPT account signed in with codex login. Messages and requested screenshots go to OpenAI.	codex loginでサインインしたChatGPTアカウントを使用します。メッセージと要求されたスクリーンショットはOpenAIに送信されます。
+key	Gemini CLI default	Gemini CLIの既定設定
+key	Uses your Gemini CLI login. Messages and requested screenshots go to Google.	Gemini CLIのログイン情報を使用します。メッセージと要求されたスクリーンショットはGoogleに送信されます。
+key	Antigravity default	Antigravityの既定設定
+key	Uses your Antigravity CLI (agy) login. Messages and requested screenshots go to Google Antigravity.	Antigravity CLI（agy）のログイン情報を使用します。メッセージと要求されたスクリーンショットはGoogle Antigravityに送信されます。
+key	no model chosen	モデルが選択されていません
+key	Stopping after this step…	このステップの後で停止しています…
+key	Thinking…	思考中…
+key	Send	送信
+key	The assistant stopped unexpectedly.	アシスタントが予期せず停止しました。
+key	Reading the scene	シーンを読み取り中
+key	Looking up commands	コマンドを検索中
+key	Running a command	コマンドを実行中
+key	Drafting a pattern	型紙を作成する
+key	Changing the fabric	生地を変更する
+key	Changing the colour	色を変更する
+key	Looking at the 3D view	3Dビューを見る
+key	Saving the project	プロジェクトを保存する
+key	Exporting the garment	服を書き出す
+key	Using a tool	ツールを使う
+key	Opening an attached file	添付ファイルを開く
+key	Look at the attached files.	添付ファイルを確認してください。
+key	Drop the files here to attach them	ファイルをここにドロップして添付
+key	Pictures, PDFs, text, CSV tables and DXF or SVG patterns. You can also drop files here or paste a picture with Cmd+V.	画像、PDF、テキスト、CSV表、DXFまたはSVG形式の型紙。ここにファイルをドロップするか、画像をCmd+Vで貼り付けることもできます。
+key	Attach files	ファイルを添付
+key	Pictures, documents, tables and patterns	画像、文書、表、型紙
+key	All files	すべてのファイル
+key	Continue	続行
+key	Continue.	続行。
+key	Go on from where it paused, with everything so far	ここまでの内容を引き継いで、停止したところから続けます
+key	Review	確認
+key	Pause every	次の間隔で一時停止
+key	Stop after this many steps so you can look before it goes on (off: it works until the job is done)	続行する前に確認できるよう、指定したステップ数の後で停止します（オフ：作業が完了するまで続けます）
+key	in	入力
+key	out	出力
+key	cached	キャッシュ済み
+key	This conversation's tokens, as the provider reported them: new input, output and input read from its cache. Money is estimated from published prices, where they are known (≈).	プロバイダーが報告した、この会話のトークン数：新しい入力、出力、キャッシュから読み込まれた入力。料金は公開価格が分かる場合に推定されます（約）。
+key	of the usage limit used, as the provider reports it	プロバイダーの報告による使用上限の消費割合
+key	Context:	コンテキスト：
+key	how full the model's context window is; not the plan's limit, which this provider does not report	モデルのコンテキストウィンドウの使用状況。プロバイダーが報告しないプラン上限ではありません。
+key	Copy conversation	会話をコピー
+key	Conversation copied	会話をコピーしました
+key	Reading a piece	パーツを読み取る
+key	Selecting	選択
+key	Creating a piece	パーツを作成
+key	Moving points	点を移動
+key	Setting a length	長さを設定
+key	Adding a point	点を追加
+key	Adding a dart	ダーツを追加
+key	Adding pleats	プリーツを追加
+key	Editing a piece	パーツを編集
+key	Sewing segments	線分を縫い合わせる
+key	Editing a seam	縫い目を編集
+key	Placing a piece on the body	パーツを身体に配置
+key	Setting fabric parameters	生地のパラメーターを設定
+key	Changing the avatar	アバターを変更
+key	Posing the avatar	アバターのポーズを設定
+key	Grading sizes	サイズをグレーディング
+key	Reading the size chart	サイズ表を確認
+key	Rendering	描画
+key	Tack	留め具
+key	Target	対象
+key	Thick	厚い
+key	This avatar ships no arrangement anchors (arrangement.json next to its OBJ), and its shape does not allow estimating them: it should stand Y up, facing +Z, arms away from the body.	このアバターには配置アンカーが含まれておらず（OBJの隣にarrangement.jsonがありません）、形状からの推定もできません。Y軸を上にして立ち、+Z方向を向き、腕を身体から離した状態にしてください。
+key	Topstitching and zippers go along a selected segment.	ステッチとファスナーは、選択した線分に沿って配置します。
+key	Trace over a scanned or photographed pattern (PNG or TIFF)	スキャン画像または撮影した型紙（PNGまたはTIFF）の上からトレースします
+key	Transform	変形
+key	Turn	回転
+key	Turn the image around its centre to square a skewed scan	画像を中心を軸に回転させ、傾いたスキャン画像を正しい向きに整えます
+key	Uncommitted drawing and sewing previews are not included in the report.	確定前の描画や縫い合わせのプレビューはレポートに含まれません。
+key	Under	下
+key	Unfasten	留め具を外す
+key	Unfold across this segment	この線分に沿って折りを開く
+key	Ungroup	グループ解除
+key	Unified UV	統一UV
+key	Uniform	均一
+key	Units	単位
+key	Unlock all	すべてロック解除
+key	Up to outline	輪郭まで
+key	Use the current average gap, left to right: equal gaps within the same overall width	現在の平均間隔を使用します。左から右へ、全体の幅を保ちながら均等に間隔を空けます
+key	Vertical field of view; also sets the orthographic view's size	垂直視野角。正投影ビューのサイズも設定します
+key	Vertical scale	垂直方向の倍率
+key	Where the wind comes from: 0° is +Z, 90° is +X, seen from above	風が吹いてくる方向：上から見て0°は+Z、90°は+X
+key	Width	幅
+key	Wind	風
+key	Wind speed	風速
+key	Wireframe	ワイヤーフレーム
+key	Without its own collision distance a fabric uses the scene's, in Simulation.	独自の衝突距離が設定されていない生地は、「シミュレーション」でシーンの値を使用します。
+key	Wrap around body	身体に巻き付ける
+key	X: left / right · Y: up / down in local pattern coordinates.	X：左／右 · Y：ローカル型紙座標で上／下
+key	Z up	Z軸を上に
+key	angle	角度
+key	from skin	皮膚からの距離
+key	180° is flat; less folds toward the piece's front, more away from it	180°は平らな状態です。小さくするとパーツの手前側に、大きくすると奥側に折れます
+key	A diamond hole of this width and height at Centre, its upper and lower legs sewn together: it closes into a dart along the height	幅と高さを指定したひし形の穴を中央に作り、上下の脚を縫い合わせます。高さ方向に閉じるダーツになります。
+key	A steady breeze. Cloth feels pressure drag where it faces the flow, and the same drag slows it as it falls	安定したそよ風です。布は風に面した部分で圧力抵抗を受け、落下時にも同じ抵抗で速度が落ちます。
+key	Add Bézier handles	ベジェハンドルを追加
+key	Anchor	アンカー
+key	Animation deleted	アニメーションを削除しました
+key	Anisotropy	異方性
+key	Appearance fixture has not been saved	外観の設定が保存されていません
+key	Archived	アーカイブ済み
+key	Board capture failed: the board is not on screen	作業台が画面上にないため、作業台のキャプチャに失敗しました
+key	Bone	ボーン
+key	Both ends move by the same amount	両端を同じ量だけ移動します
+key	Brush px	ブラシのサイズ（px）
+key	Bust, hip, shoulders, length and placement from the current avatar	現在のアバターからバスト、ヒップ、肩幅、丈、配置を取得します
+key	Capturing the 3D view…	3Dビューをキャプチャ中…
+key	Carry this end on straight up to the outline or the nearest line	この端をまっすぐ輪郭または最も近い線まで延長します
+key	Choose boundaries in either view · F: flip · E: ease	どちらのビューでも境界線を選択 · F：反転 · E：なじませる
+key	Choose two boundaries in 2D or 3D, then create the seam in Properties	2Dまたは3Dで2本の境界線を選択し、「プロパティ」で縫い目を作成します
+key	Choose, then drag on the 2D board. Shift makes a circle or square.	選択してから2D作業台上をドラッグします。Shiftで円または正方形になります。
+key	Click a boundary to choose its panel, then draw inside · Enter: finish	境界線をクリックしてパーツを選択し、内側に描画します · Enter：完了
+key	Click a second segment: the one that differs takes the other's length, moving the end chosen above	2つ目の線分をクリックします。長さが異なる方をもう一方に合わせ、上で選択した端点を移動します。
+key	Click another internal line of this piece; grouped lines move together	このパーツの別の内部線をクリックします。グループ化された線は一緒に移動します。
+key	Click on the cloth to pin it	布をクリックしてピンで固定します
+key	Click on the cloth to tack it	布をクリックして留め具で仮止めします
+key	Click the cloth to pin a point where it is · drag a box to pin an area · click a pin to remove it · Cmd+drag removes the pins in a box	布をクリックしてその位置に点をピン留めします · ボックスをドラッグして範囲を固定 · ピンをクリックして削除 · Cmd+ドラッグでボックス内のピンを削除
+key	Click two points of the cloth to hold them together, like a basting stitch	布の2点をクリックして、しつけ縫いのように互いに固定します
+key	Commit or cancel the multi-edge seam before simulating	シミュレーション前に、複数辺の縫い合わせを確定またはキャンセルしてください
+key	Convert to straight segment	直線の線分に変換
+key	Coulomb friction coefficient of every contact: cloth on the avatar, on itself and on the floor. 0 lets cloth slide freely. A fabric can set its own in the Fabric tab	アバター、自身、床と接触するすべての箇所のクーロン摩擦係数です。0では布が自由に滑ります。生地タブで生地ごとに設定できます。
+key	Crease the piece along this line at a set angle, like a pressed pleat	設定した角度で、この線に沿ってパーツを折り曲げます。プレスしたプリーツのようになります。
+key	Create or cancel the freehand panel before simulating	シミュレーション前に、フリーハンドのパーツを確定またはキャンセルしてください
+key	A hole lies across the cut; move the cut line	穴が裁断線をまたいでいます。裁断線を移動してください
+key	Delete the seams on the outline and on the shape first	先に輪郭と形状上の縫い目を削除してください
+key	Clear the elastic, tape or folds on the outline and on the shape first	先に輪郭と形状上のゴム、テープ、折り目を解除してください
+key	Only a closed internal shape can become the outline	閉じた内部形状のみ輪郭にできます
+key	A hole lies outside the new outline; delete it first	穴が新しい輪郭の外側にあります。先に削除してください
+key	Remove the pins that are not on the new outline's corners first	新しい輪郭の角にないピンを先に削除してください
+key	Release pins, unfreeze and activate the piece before replacing its outline	輪郭を置き換える前に、ピンを解除し、固定を解除して、パーツを有効にしてください
+key	Unlink the mirrored pair before replacing the outline	輪郭を置き換える前に、左右反転ペアのリンクを解除してください
+key	Replacing the outline needs an editable contour	輪郭を置き換えるには編集可能な輪郭が必要です
+key	Recording · moving into the first pose…	録画中 · 最初のポーズに移行しています…
+key	A line with one segment is deleted, not trimmed	線分が1つだけの線は、トリミングではなく削除されます
+key	Pick one of the line's segments	線の線分を1つ選択してください
+key	Pick one of the shape's segments	形状の線分を1つ選択してください
+key	Open the wedge by 0.1° to 90°	くさび形の開き角度は0.1°〜90°にしてください
+key	DXF panels added · move and sew them in the workspace · Undo is available	DXFのパーツを追加しました · 作業画面で移動して縫い合わせてください · 元に戻す操作が使えます
+key	Damping	減衰
+key	Drag a graphic to move it · its corners scale it · its top handle turns it (Shift: 15°) · Delete removes it	グラフィックをドラッグして移動 · 角をドラッグして拡大縮小 · 上部ハンドルで回転（Shift：15°刻み） · Deleteで削除
+key	Drag points to edit · Shift+click to add · drag empty space to box select · Ctrl+C / Ctrl+V	点をドラッグして編集 · Shift+クリックで追加 · 空白をドラッグして範囲選択 · Ctrl+C / Ctrl+V
+key	Existing seams	既存の縫い目
+key	Export OBJ	OBJを書き出す
+key	Export OBJ (selected)	選択したOBJを書き出す
+key	Eyedropper cancelled	スポイトをキャンセルしました
+key	Eyedropper: no cloth there	スポイトの位置に布がありません
+key	Fabric appearance is unchanged	生地の外観は変更されていません
+key	Finish or cancel the current drawing, placement or sewing before importing patterns	型紙を読み込む前に、現在の描画、配置、縫い合わせを完了またはキャンセルしてください
+key	First point chosen · click the point to tack it to	最初の点を選択しました · 留める点をクリックしてください
+key	Flip	反転
+key	Flipped	反転しました
+key	Fold angle	折り角度
+key	A zipper along this seam: only the share its slider has closed is sewn	この縫い目に沿ってファスナーを配置します。スライダーが閉じた範囲だけが縫い合わされます
+key	How far the slider has closed it, from the seam's start: 0 % open and apart, 100 % closed	縫い目の始点からスライダーが閉じた割合：0 %は開いて離れた状態、100 %は閉じた状態
+key	Tape width	テープ幅
+key	A zipper needs a closed share of 0 to 100 % and a width of 2 to 50 mm	ファスナーの閉じる割合は0〜100 %、幅は2〜50 mmにしてください
+key	Free both boundaries without deleting the fabric. Shortcut: Del. Undo: Ctrl+Z.	生地を削除せずに両方の境界線を解放します。ショートカット：Del。元に戻す：Ctrl+Z。
+key	Front view of the avatar behind the pieces, lined up with the first piece that faces the front	パーツの背後に表示されるアバターの正面図。前を向いた最初のパーツに位置を合わせます
+key	Gap the solver keeps between cloth and the avatar, the floor and other cloth. Larger is more forgiving with thick layers; smaller fits closer. A fabric can set its own in the Fabric tab; two sides keep the mean	布とアバター、床、ほかの布との間にソルバーが保つ隙間です。大きいほど厚いレイヤーに寛容になり、小さいほど密着します。生地タブで生地ごとに設定できます。両面には平均値が適用されます。
+key	Guide deleted	ガイドを削除しました
+key	Guide limit reached; delete some guides first	ガイドの上限に達しました。先にいくつか削除してください
+key	Hole cut · fill it back in from the piece inspector	穴を切り抜きました · パーツインスペクターから埋め戻せます
+key	Hole filled · an internal shape keeps its outline	穴を埋めました · 内部形状は輪郭を保持します
+key	How solid the print looks; the image's own transparency adds to it	プリントの不透明度。画像自体の透明度も反映されます
+key	In the new pose · the drape followed the body	新しいポーズに移行しました · 着装状態は身体に追従しました
+key	Internal shape added · select it to cut it out as a hole	内部形状を追加しました · 選択すると穴として切り抜けます
+key	Join the pieces this seam sews edge to edge into one piece; the seam goes away	この縫い目で縫い合わされたパーツを辺同士で結合して1つのパーツにします。縫い目は削除されます
+key	Lay the selected pieces flat on their arrangement again; the rest keeps its drape	選択したパーツを再び配置状態に平らに置きます。ほかのパーツの着装状態は維持されます
+key	Length ×	長さ ×
+key	Limb placed · Move into pose to bring the avatar there	手足を配置しました · 「ポーズに移行」でアバターをその位置に移動します
+key	Mark issue · D	問題にマーク · D
+key	Material coordinates in millimetres; the rest origin is re-based without moving the other points	素材座標（mm）。ほかの点を動かさずに、残りの原点を再設定します
+key	Mesh axis	メッシュ軸
+key	Mirror the piece across this straight segment into the whole piece; the segment ends up inside it	この直線の線分を軸にパーツを反転し、全体を作ります。線分はパーツの内側に配置されます
+key	Move the avatar into this pose while simulating: the drape follows the body	シミュレーションしながらアバターをこのポーズに移動します。着装状態は身体に追従します
+key	New project · one unsewn rectangle	新規プロジェクト · 縫い合わされていない長方形が1つあります
+key	No visible cloth inside the box	ボックス内に表示されている布がありません
+key	Number keys: 2 front · 8 back · 4/6 avatar's right/left side · 5 top · 0 bottom · 1/3 three-quarter right/left · F frame	数字キー：2 正面 · 8 背面 · 4/6 アバターの右／左側面 · 5 上面 · 0 底面 · 1/3 右／左斜め · F 全体表示
+key	Only lines of the same piece can be grouped	同じパーツの線だけをグループ化できます
+key	Panel holds already match the request	パーツの固定状態はすでに要求どおりです
+key	Panel holds updated	パーツの固定状態を更新しました
+key	Pause and paint problem faces in 3D	一時停止して3Dで問題のある面を塗ります
+key	Pen: click = corner · drag = curve · click the first corner to close	ペン：クリックで角 · ドラッグで曲線 · 最初の角をクリックして閉じます
+key	Pick two different points	異なる2点を選択してください
+key	Pieces arranged · Ctrl+Z undoes it	パーツを配置しました · Ctrl+Zで元に戻せます
+key	Pieces merged along the seam	縫い目に沿ってパーツを結合しました
+key	Points arranged · Ctrl+Z undoes it	点を配置しました · Ctrl+Zで元に戻せます
+key	Pose applied · the drape starts again from the arrangement	ポーズを適用しました · 配置状態から着装状態を再開します
+key	Pushes the piece along its normal, like air inside a closed garment or a cushion; negative values pull. A few pascals already outweigh the fabric	閉じた服やクッションの内側の空気のように、法線方向へパーツを押し出します。負の値では引き込みます。数パスカルでも生地の力を上回ります。
+key	Radius (px)	半径（px）
+key	Rebuild the avatar in this pose at once; the drape starts again	このポーズでアバターを再構築します。着装状態は最初からやり直します
+key	Rebuild the obstacle with these objects; the drape starts again	これらのオブジェクトで障害物を再構築します。着装状態は最初からやり直します
+key	Recording…	録画中…
+key	Rectangle: drag between two opposite corners	長方形：対角の2点の間をドラッグします
+key	Redo · Ctrl+Shift+Z	やり直す · Ctrl+Shift+Z
+key	Reflect in local pattern coordinates; one undoable edit	ローカル型紙座標で反転します。元に戻せる編集です
+key	Release the pins of that piece before superimposing it	重ね合わせる前に、そのパーツのピンを解除してください
+key	Right-click for tools · middle-drag to pan · wheel to zoom	ツールは右クリック · 中ドラッグでパン · ホイールでズーム
+key	Right-click for tools · two-finger scroll to pan · pinch or Cmd/Ctrl+scroll to zoom	ツールは右クリック · 2本指スクロールでパン · ピンチまたはCmd/Ctrl+スクロールでズーム
+key	Ruler origin moved · double-click the corner to reset it	定規の原点を移動しました · 角をダブルクリックするとリセットできます
+key	Ruler origin reset	定規の原点をリセットしました
+key	SVG panels added · move and sew them in the workspace · Undo is available	SVGのパーツを追加しました · 作業画面で移動して縫い合わせてください · 元に戻す操作が使えます
+key	Scene updated · the drape starts again from the arrangement	シーンを更新しました · 配置状態から着装状態を再開します
+key	Seam removed · drape preserved · Ctrl+Z to undo	縫い目を削除しました · 着装状態は維持されます · Ctrl+Zで元に戻せます
+key	Select a piece to put the image on	画像を配置するパーツを選択してください
+key	Select a straight contour segment first	先に直線の輪郭線分を選択してください
+key	Select the pieces first	先にパーツを選択してください
+key	Select the pieces to reset	リセットするパーツを選択してください
+key	Selected pieces can no longer be picked or box-selected on the board	選択したパーツは作業台上で選択や範囲選択ができなくなりました
+key	Sew	縫い合わせる
+key	Shape cloned as a piece of the same fabric	同じ生地のパーツとして形状を複製しました
+key	Share of the curve points kept; the start value keeps this piece within 0.5 mm	曲線の点のうち保持する割合。開始値ではこのパーツを0.5 mm以内に保ちます
+key	Simulation layer. Where pieces of different layers touch, only the higher (outer) one gives way, so it settles over the lower one. 0: no layer. Reset to 0 once the garment has settled	シミュレーションレイヤー。異なるレイヤーのパーツが接触すると、上側（外側）のパーツだけが変形し、下側に重なります。0はレイヤーなし。服が落ち着いたら0にリセットしてください。
+key	Size the piece draws in to along this grain direction, in percent of its cut size, as a fabric that shrinks. 100 % is none	この地の目方向に沿ったパーツの縮み率。裁断時のサイズに対する割合です。生地が縮むように作用します。100 %は縮みなしです
+key	Space the pieces left to right	パーツを左から右へ均等に配置
+key	Space the pieces top to bottom	パーツを上から下へ均等に配置
+key	Split the piece in two along this line, carried on to the outline, and sew the halves together; seams crossing the cut are split, not lost	この線に沿ってパーツを2つに分割し、輪郭まで切り進めてから半分同士を縫い合わせます。切断線をまたぐ縫い目は失われずに分割されます
+key	Superimpose works on pieces sewn to another piece	重ね合わせは、別のパーツに縫い合わされたパーツに対して機能します
+key	Swap the piece's front and back faces: the fabric's back colour shows on the side that showed its front. Only the look changes	パーツの表面と裏面を入れ替えます。表側だった面に生地の裏側の色が表示されます。外観だけが変わります
+key	T-shirt drafted from the measurements	寸法からTシャツを作成しました
+key	Tacked · the two points are drawn together	仮止めしました · 2点を引き寄せています
+key	Tacks removed	留め具を取り除きました
+key	Target length must be a positive finite value	目標の長さには正の有限値を指定してください
+key	Templates · browse original examples or import a native template	テンプレート · 元のサンプルを閲覧するか、ネイティブ形式のテンプレートを読み込みます
+key	Texture staged · Apply appearance to show it	テクスチャを準備しました · 外観を適用すると表示されます
+key	That piece turns and moves so its segment lies along this one, the other way round, as if sewn edge to edge. Start: its start meets this segment's end. End: its end meets this segment's start.	このパーツを回転・移動して、その線分をもう一方に逆向きで沿わせます。辺同士を縫い合わせるように配置します。始点：このパーツの始点を相手の線分の終点に合わせます。終点：このパーツの終点を相手の線分の始点に合わせます。
+key	The end point moves; the start stays	終点を移動し、始点はそのままにします
+key	The start point moves; the end stays	始点を移動し、終点はそのままにします
+key	The two segments already have the same length	2つの線分の長さはすでに同じです
+key	Trims	装飾
+key	Turn the image on the piece	パーツ上の画像を回転
+key	Type the length this boundary must be, then set it exactly	この境界線の目標の長さを入力し、正確に設定します
+key	Undo · Ctrl+Z	元に戻す · Ctrl+Z
+key	Unfolded into the whole piece	パーツ全体に展開しました
+key	Unlock	ロック解除
+key	Uses the two selected pieces' 2D overlap. Failed edits leave the document intact.	選択した2つのパーツの2D上の重なりを使用します。編集に失敗してもドキュメントは変更されません。
+key	Wait for the current step to finish, then try again	現在のステップが終わるまで待ってから、もう一度試してください
+key	What goes wrong here? (optional)	ここでは何が問題ですか？（任意）
+key	A stored target length is invalid and is ignored.	保存された目標の長さが無効なため、無視されました。
+key	Active: simulated and colliding	有効：シミュレーション中・衝突判定あり
+key	Add to A	Aに追加
+key	Add to B	Bに追加
+key	Advanced meshing	高度なメッシュ生成
+key	Advanced stiffness	高度な剛性設定
+key	Avatar collision diagnostics	アバターの衝突診断
+key	Bust	バスト
+key	Camera · standard views, projection and framing	カメラ · 標準ビュー、投影、表示範囲
+key	Circle / ellipse	円／楕円
+key	Click a segment	線分をクリック
+key	Deactivated with its seams: held in place, not sewn, other cloth passes through it	無効化：縫い目とともに固定され、縫い合わされず、ほかの布は通り抜けます
+key	Deactivated: held in place, other cloth passes through it	無効化：固定され、ほかの布は通り抜けます
+key	Delete point (Del)	点を削除（Del）
+key	Diagnostics	診断
+key	Dimensions and points	寸法と点
+key	Display options	表示オプション
+key	Drag an outline · release to preview · orange edge closes the stroke · Esc: cancel	輪郭をドラッグ · 離してプレビュー · オレンジの辺で線を閉じる · Esc：キャンセル
+key	Ease	なじませる
+key	Expand	拡張
+key	Fabric	生地
+key	Gradient	グラデーション
+key	Hip	ヒップ
+key	Hybrid VBD / OGC · frictionless · uncalibrated materials	ハイブリッドVBD / OGC · 摩擦なし · 素材未調整
+key	Hybrid VBD / OGC · lagged Coulomb friction · uncalibrated materials	ハイブリッドVBD / OGC · 遅延クーロン摩擦 · 素材未調整
+key	Motion / jitter	動き／ジッター
+key	No PNG images in this folder yet.	このフォルダーにはPNG画像がまだありません。
+key	No avatars (.obj, .gltf, .glb) in this folder yet.	このフォルダーにはアバター（.obj、.gltf、.glb）がまだありません。
+key	No project files (.json) in this folder yet.	このフォルダーにはプロジェクトファイル（.json）がまだありません。
+key	Piece	パーツ
+key	Ready · Space to start the simulation	準備完了 · Spaceキーでシミュレーション開始
+key	Rulers hidden while the board is rotated	作業台を回転すると定規は非表示になります
+key	SIMULATION PAUSED	シミュレーション一時停止中
+key	Shapes	形状
+key	Shoulder height	肩の高さ
+key	Shoulders	肩幅
+key	Simulation	シミュレーション
+key	Sleeve	袖
+key	Sleeve opening	袖口
+key	Static OBJ, STL, PLY, COLLADA or FBX objects the cloth rests on or drapes over.	布が載る、または垂れ下がる静的OBJ、STL、PLY、COLLADA、FBXオブジェクト。
+key	Turns about the bone's joint, around the world axes at rest; children follow.	静止時のワールド軸を中心にボーンの関節を回転します。子ボーンも追従します。
+key	Waist	ウエスト
+key	centre	中央
+key	end	終点
+key	longer	長い
+key	shorter	短い
+key	start	始点
+key	Paint visible faces · Shift: erase · right drag: orbit · middle drag: pan · wheel: zoom	表示されている面を塗る · Shift：消去 · 右ドラッグ：視点を回転 · 中ドラッグ：パン · ホイール：ズーム
+key	G: move · R: rotate · X/Y/Z rings · Shift: 15° · Esc: cancel · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	G：移動 · R：回転 · X/Y/Zリング · Shift：15°刻み · Esc：キャンセル · 右ドラッグ：視点を回転 · 中ドラッグ：パン · ホイール：カーソル位置を中心にズーム
+key	Click boundaries to sew · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	境界線をクリックして縫い合わせる · 右ドラッグ：視点を回転 · 中ドラッグ：パン · ホイール：カーソル位置を中心にズーム
+key	Left: grab the fabric · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	左ボタン：布をつかむ · 右ドラッグ：視点を回転 · 中ドラッグ：パン · ホイール：カーソル位置を中心にズーム
+key	Graphics are moved on the 2D board · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	グラフィックは2D作業台上で移動します · 右ドラッグ：視点を回転 · 中ドラッグ：パン · ホイール：カーソル位置を中心にズーム
+key	Select a boundary · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	境界線を選択 · 右ドラッグ：視点を回転 · 中ドラッグ：パン · ホイール：カーソル位置を中心にズーム
+key	Alt + left drag: rotate · middle or right drag: pan · wheel: zoom toward the cursor · [ and ]: rotate 15° · Home: reset view	Alt+左ドラッグ：回転 · 中または右ドラッグ：パン · ホイール：ズーム · [ と ]：15°回転 · Home：ビューをリセット
+key	Two-finger scroll: pan · pinch or Cmd/Ctrl+scroll: zoom · Alt + left drag: rotate · [ and ]: rotate 15° · Home: reset view	2本指スクロール：パン · ピンチまたはCmd/Ctrl+スクロール：ズーム · Alt+左ドラッグ：回転 · [ と ]：15°回転 · Home：ビューをリセット
+key	Paint visible faces · Shift: erase · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	表示されている面を塗る · Shift：消去 · 2本指スクロールまたはOption/Alt+ドラッグ：視点を回転 · Shift+スクロール：パン · ピンチ／Cmd+スクロール：ズーム
+key	G: move · R: rotate · X/Y/Z rings · Shift: 15° · Esc: cancel · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	G：移動 · R：回転 · X/Y/Zリング · Shift：15°刻み · Esc：キャンセル · 2本指スクロールまたはOption/Alt+ドラッグ：視点を回転 · Shift+スクロール：パン · ピンチ／Cmd+スクロール：ズーム
+key	Click boundaries to sew · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	境界線をクリックして縫い合わせる · 2本指スクロールまたはOption/Alt+ドラッグ：視点を回転 · Shift+スクロール：パン · ピンチ／Cmd+スクロール：ズーム
+key	Left: grab the fabric · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	左ボタン：布をつかむ · 2本指スクロールまたはOption/Alt+ドラッグ：視点を回転 · Shift+スクロール：パン · ピンチ／Cmd+スクロール：ズーム
+key	Graphics are moved on the 2D board · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	グラフィックは2D作業台上で移動します · 2本指スクロールまたはOption/Alt+ドラッグ：視点を回転 · Shift+スクロール：パン · ピンチ／Cmd+スクロール：ズーム
+key	Select a boundary · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	境界線を選択 · 2本指スクロールまたはOption/Alt+ドラッグ：視点を回転 · Shift+スクロール：パン · ピンチ／Cmd+スクロール：ズーム
+key	Box	ボックス
+key	Clipboard	クリップボード
+key	Copy panels	パーツをコピー
+key	Ctrl+C · copy panels and seams between them	Ctrl+C · パーツと、その間の縫い目をコピー
+key	Drag to select panels or contour points across multiple panels. Shift adds.	複数のパーツにまたがってパーツや輪郭点をドラッグして選択します。Shiftで選択範囲に追加します。
+key	Draw a freehand selection on the board. Shift adds to the selection.	作業台上でフリーハンドの範囲を描いて選択します。Shiftで選択範囲に追加します。
+key	Lasso	投げ縄
+key	Lasso is too complex; draw a shorter, simpler shape	投げ縄の形状が複雑すぎます。短く簡単な形状を描いてください
+key	New arrangement · run to assemble the seams	新しい配置 · 縫い目を組み立てるためにシミュレーションを実行してください
+key	Panels	パーツ
+key	Panels pasted · internal seams retained · arrange copies in 3D before simulation · Ctrl+Z to undo	パーツを貼り付けました · 内部線は保持されています · シミュレーション前に3Dでコピーを配置してください · Ctrl+Zで元に戻せます
+key	Paste the last copied panels · Ctrl+V reads the system clipboard	最後にコピーしたパーツを貼り付けます · Ctrl+Vでシステムクリップボードを読み込みます
+key	Points	点
+key	Local easing	局所的なイ―ジング
+key	Nonuniform seam correspondence example with explicit easing.	イージング量を明示した、不均等な縫い目対応の例。
+key	Partial and chained seams	部分的な縫い目と連結した縫い目
+key	Simple nonmatching seam example. Panels may be pinned; inspect before simulating.	単純な不一致のある縫い目の例。パーツをピンで固定できます。シミュレーション前に確認してください。
+key	Small fixture illustrating partial boundaries and ordered seam chains.	部分的な境界線と順序付きの縫い目チェーンを示す小さなサンプル。
+key	Two rectangles	2つの長方形
+key	Two-panel dress fixture for the 1.75 m MakeHuman mannequin. Check placement on other avatars.	身長1.75 mのMakeHumanマネキン向け、2枚のパーツで構成したドレスのサンプル。他のアバターでは配置を確認してください。
+key	Two-panel engineering fixture for the 1.75 m MakeHuman mannequin. Not a graded sewing pattern.	身長1.75 mのMakeHumanマネキン向け、2枚のパーツで構成した設計用サンプル。サイズ展開用の型紙ではありません。
+key	Export DXF-AAMA / ASTM patterns	DXF-AAMA / ASTM形式の型紙を書き出す
+key	Move 3D	3D移動
+key	Rotate 3D	3D回転
+key	Mark issue	問題をマーク
+key	Project	プロジェクト
+key	Perpendicular	垂直
+key	Intersection	交点
+key	Pin selected	選択した点をピンで固定
+key	Unpin selected	選択した点のピンを解除
+key	Release panel pins	パーツのピンをすべて解除
+key	Freeze panel	パーツを固定
+key	Unfreeze panel	パーツの固定を解除
+key	Freeze selected panels	選択したパーツを固定
+key	Release selected panel pins	選択したパーツのピンを解除
+key	Unfreeze selected panels	選択したパーツの固定を解除
+key	End	終了
+key	Click the segment to match lengths with · Esc cancels	長さを合わせる線分をクリック · Escでキャンセル
+key	Click a segment of the piece to bring here · Esc cancels	ここに移動するパーツの線分をクリック · Escでキャンセル
+key	Click the internal line to group with · Esc cancels	グループ化する内部線をクリック · Escでキャンセル
+key	Mirror X	X軸方向に反転
+key	Mirror Y	Y軸方向に反転
+key	Inner length	内側の長さ
+key	Inner width	内側の幅
+key	Outer width	外側の幅
+key	Offset per turn	回転ごとのオフセット
+key	Stroke exceeds 4096 samples. Draw a shorter outline.	ストロークが4096サンプルを超えています。短い輪郭を描いてください。
+key	TOOLS	ツール
+key	Choose a tool · click or press 1–8	ツールを選択 · クリックするか1～8を押してください
+key	Select pieces, points and handles	パーツ、点、ハンドルを選択
+key	Click corners · drag to draw curves	角をクリック · ドラッグして曲線を描画
+key	Drag opposite corners to create cloth	対角の角をドラッグして生地を作成
+key	Connect named edges in 2D or 3D	2Dまたは3Dで名前付きの辺を接続
+key	Arrange the active panel · G	アクティブなパーツを配置 · G
+key	Rotate the active panel · R	アクティブなパーツを回転 · R
+key	Pull the simulated cloth	シミュレーション中の布を引っ張る
+key	Click a panel boundary, then draw inside	パーツの境界線をクリックしてから、内側に描画
+key	Middle	中央
+key	To X	X方向へ
+key	To Y	Y方向へ
+key	Center	中央
+key	To point X	点のX座標へ
+key	To point Y	点のY座標へ
+key	Across	横方向
+key	Down	下方向
+key	Fabric limit · tension ÷ limit tension	生地の限界値 · 張力 ÷ 限界張力
+key	Strain |stretch − 1|	ひずみ |伸び − 1|
+key	Building from a description	説明文から作成
+key	Early alpha · built on ClothCraft by erythrofr and contributors	初期アルファ版 · erythrofrと貢献者によるClothCraftをベースに構築
+key	over	上
+key	under	下
+key	rectangle	長方形
+key	ellipse	楕円
+key	Topstitching	飾りステッチ
+key	Saves the JSON project, the patterns, the OBJ garment and the previews into the session folder.	JSON形式のプロジェクト、型紙、OBJ形式の服、プレビューをセッションフォルダーに保存します。
+key	Strengthened · simulated stiffer until released	補強済み · 解除するまで硬めの状態でシミュレーションします
+key	Back to the fabric's own stiffness	生地本来の硬さに戻す
+key	Diamond dart (30 × 150 mm) added at the middle of the piece and sewn	パーツの中央にひし形のダーツ（30 × 150 mm）を追加し、縫い合わせました
+key	Simulation paused · paint problem faces, then Export report	シミュレーションを一時停止しました · 問題のある面を塗り分けてからレポートを書き出してください
+key	Move mode · simulation paused · moved pieces keep their drape	移動モード · シミュレーションを一時停止しました · 移動したパーツの着装状態は維持されます
+key	Edit mode · simulation paused	編集モード · シミュレーションを一時停止しました
+key	Target length cleared	目標の長さをクリアしました
+key	Internal line: click inside a panel, or click its boundary to select it	内部線：パーツの内側をクリックするか、境界線をクリックして選択してください
+key	Finish or cancel the current internal line before choosing another panel	別のパーツを選ぶ前に、現在の内部線を確定またはキャンセルしてください
+key	All pieces unlocked in 2D	すべてのパーツの2Dロックを解除しました
+key	Internal lines locked in 2D: clicks and boxes now select only pieces	2Dで内部線をロックしました：クリックや範囲選択ではパーツのみを選択します
+key	Internal lines unlocked in 2D	2Dで内部線のロックを解除しました
+key	Recovery opened · Save As to keep it	復元データを開きました · 保存するには「名前を付けて保存」を選択してください
+key	Project opened	プロジェクトを開きました
+key	Internal line created · Sew to a boundary or add a ruffle in the inspector	内部線を作成しました · インスペクターで境界線と縫い合わせるか、フリルを追加してください
+key	Ruffle created with ease · adjust its 3D placement before simulation	イセを付けてフリルを作成しました · シミュレーション前に3D配置を調整してください
+key	Eyedropper: click a piece in the 3D view	スポイト：3Dビューでパーツをクリックしてください
+key	Isolating an empty selection: the 3D view stays empty until Shift+I	空の選択範囲を分離しています：Shift+Iを押すまで3Dビューは空のままです
+key	Library folder created	ライブラリフォルダーを作成しました
+key	Select cloth first: 3D Garment › Select mesh (brush, box or lasso)	先に生地を選択してください：3D服 › メッシュを選択（ブラシ、矩形、または投げ縄）
+key	Buttons fastened to their buttonholes	ボタンをボタンホールに留めました
+key	Buttons unfastened	ボタンを外しました
+key	Frozen pieces are held already; unfreeze them to pin single points	固定済みのパーツはすでに保持されています。単一点をピンで固定するには、固定を解除してください
+key	Those points are pinned already	これらの点はすでにピンで固定されています
+key	No pins there	そこにピンはありません
+key	Click another internal line of this piece · Esc cancels	このパーツの別の内部線をクリック · Escでキャンセル
+key	Click a segment of a piece outline · Esc cancels	パーツの輪郭線分をクリック · Escでキャンセル
+key	Lengths matched	長さを合わせました
+key	Piece matched up	パーツの位置を合わせました
+key	Lines grouped · they move together	線をグループ化しました · まとめて移動します
+key	Export: {}	書き出し：{}
+key	Notch position must be inside the boundary	合印の位置は境界線の内側でなければなりません
+key	Rotate mode · simulation paused · moved pieces keep their drape	回転モード · シミュレーションを一時停止しました · 移動したパーツの着装状態は維持されます
+key	Shared by {} pieces	{}個のパーツで共有
+key	This piece only	このパーツのみ
+key	Selected pieces only	選択したパーツのみ
+key	Clone this fabric for the selected piece so other pieces keep their current look	ほかのパーツの現在の見た目を維持するため、選択したパーツ用にこの生地を複製します
+key	Clone this fabric for the selected piece so other pieces keep their current look. Uncheck to update every piece sharing this fabric.	ほかのパーツの現在の見た目を維持するため、選択したパーツ用にこの生地を複製します。チェックを外すと、この生地を共有するすべてのパーツに変更が適用されます。
+key	Decorative zipper along one selected edge	選択した1辺に沿って配置する飾りファスナー
+key	Add a decorative zipper along one selected edge. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties.	選択した1辺に沿って飾りファスナーを追加します。開閉できるファスナーにするには、2辺を縫い合わせて縫い目を選択し、プロパティで「ファスナー」を有効にしてください。
+key	Topstitching and decorative zippers go along one selected segment. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties.	飾りステッチと飾りファスナーは、選択した1本の線分に沿って配置されます。開閉できるファスナーにするには、2辺を縫い合わせて縫い目を選択し、プロパティで「ファスナー」を有効にしてください。
+key	Add a decorative 8 mm zipper 6 mm inside this single edge. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties.	この1辺の内側6 mmの位置に、幅8 mmの飾りファスナーを追加します。開閉できるファスナーにするには、2辺を縫い合わせて縫い目を選択し、プロパティで「ファスナー」を有効にしてください。
+key	An outer contour edge cannot be deleted directly	外側の輪郭線は直接削除できません
+key	Select one seam in the seam list to delete it	削除する縫い目を縫い目リストから1つ選択してください
+key	Switch to Edit to delete the selected point	選択した点を削除するには編集モードに切り替えてください
+key	Select one editable point to delete it	削除する編集可能な点を1つ選択してください
+key	Nothing to delete	削除するものがありません
+key	Texture (this piece only)	テクスチャ（このパーツのみ）
+key	Repeat and turn apply only to the selected piece	繰り返しと回転の設定は選択したパーツにのみ適用されます
+key	Rename…	名前を変更…
+key	Rename piece	パーツ名を変更
+key	Internal shape created · Cut as a hole or sew in the inspector	内部形状を作成しました · インスペクターで穴として裁断するか、縫い合わせてください
+key	An internal shape needs at least 3 points	内部形状には3点以上必要です
+key	Internal shape tangents must match its points	内部形状の接線の数は、その点の数と一致する必要があります
+key	Internal shapes require a drafted panel	内部形状を作成するには型紙のパーツが必要です
+key	Select at least one panel	パーツを1つ以上選択してください
+key	Panel not found	パーツが見つかりません
+key	Fabric not found	生地が見つかりません
+key	Piece name cannot be empty	パーツ名を空にすることはできません
+key	Piece name must be 80 characters or fewer	パーツ名は80文字以内にしてください
+key	Piece name contains control characters	パーツ名に制御文字を含めることはできません
+key	Piece already has this name	この名前はすでにパーツに使用されています
+key	Uncalibrated woven reference	未校正の織物基準
+key	Copy of {}	{}のコピー
+key	front	前
+key	back	後ろ
+key	front left	左前
+key	front right	右前
+key	back left	左後ろ
+key	back right	右後ろ
+key	bodice front left	左前身頃
+key	bodice front right	右前身頃
+key	bodice front	前身頃
+key	bodice back	後ろ身頃
+key	bodice	身頃
+key	side front left	左前脇
+key	side front right	右前脇
+key	side back left	左後ろ脇
+key	side back right	右後ろ脇
+key	lapel	ラペル
+key	lapel left	左ラペル
+key	lapel right	右ラペル
+key	collar	襟
+key	upper collar	上襟
+key	under collar	下襟
+key	collar stand	襟台
+key	collar fall	襟の返り
+key	sleeve	袖
+key	sleeve left	左袖
+key	sleeve right	右袖
+key	sleeve upper left	左上袖
+key	sleeve upper right	右上袖
+key	sleeve under left	左下袖
+key	sleeve under right	右下袖
+key	cuff	袖口
+key	cuff left	左袖口
+key	cuff right	右袖口
+key	belt	ベルト
+key	belt left	左ベルト
+key	belt right	右ベルト
+key	welt	玉縁
+key	welt left	左玉縁
+key	welt right	右玉縁
+key	pocket	ポケット
+key	pocket left	左ポケット
+key	pocket right	右ポケット
+key	pocket flap	ポケットフラップ
+key	pocket bag	ポケット袋布
+key	hood	フード
+key	hood left	左フード
+key	hood right	右フード
+key	waistband	ウエストベルト
+key	yoke	ヨーク
+key	placket	前立て
+key	facing	見返し
+key	lining	裏地
+key	skirt front	スカート前身頃
+key	skirt back	スカート後ろ身頃
+key	trouser front	ズボン前身頃
+key	trouser back	ズボン後ろ身頃
+key	panel	パーツ
+key	screenshot	スクリーンショット
+key	scene_summary	シーンの概要
+key	piece_detail	パーツの詳細
+key	select	選択
+key	command_list	コマンド一覧
+key	command_run	コマンドを実行
+key	draft_garment	説明文から服を作成
+key	garment_spec	服の仕様
+key	create_piece	パーツを作成
+key	move_points	点を移動
+key	set_segment_length	線分の長さを設定
+key	add_point	点を追加
+key	add_dart	ダーツを追加
+key	add_pleats	プリーツを追加
+key	piece_edit	パーツを編集
+key	sew	縫い合わせる
+key	seam_edit	縫い目を編集
+key	points	点
+key	panels	パーツ
+key	Construct point	点を作成
+key	Freehand piece	フリーハンドでパーツを作成
+key	Lay out pieces	パーツを配置
+key	Add shape	形状を追加
+key	Mirror	反転
+key	Linked mirror	左右反転ペア
+key	Boolean	ブーリアン演算
+key	Internal line	内部線
+key	Remove line	線を削除
+key	Ruffle	フリル
+key	Draw piece	パーツを描画
+key	Place piece	パーツを配置
+key	Arrange pieces	パーツを並べる
+key	Move pieces in 3D	3Dでパーツを移動
+key	Edit outline	輪郭を編集
+key	Resize piece	パーツのサイズを変更
+key	Anchor piece	パーツを固定
+key	Move points	点を移動
+key	Move point groups	点のグループを移動
+key	Nudge	微調整
+key	Add point	点を追加
+key	Curve point	曲線点
+key	Target length	目標の長さ
+key	Seam allowance	縫い代
+key	Notch	合印
+key	Remove notch	合印を削除
+key	Move piece in 2D	2Dでパーツを移動
+key	Transform on the board	作業台上で変形
+key	Delete piece	パーツを削除
+key	Delete pieces	パーツを削除
+key	Archive pieces	パーツをアーカイブ
+key	Cut and sew	切り開いて縫い合わせる
+key	Replace outline	輪郭を置き換える
+key	Slash and spread	切り開いて展開
+key	Trim line	線をトリミング
+key	Extend line	線を延長
+key	Split along line	線に沿って分割
+key	Unfold	展開
+key	Merge along seam	縫い目に沿って結合
+key	Restore archived	アーカイブから復元
+key	Delete archived	アーカイブを削除
+key	Sew segments	線分を縫い合わせる
+key	Remove seam	縫い目を削除
+key	Fabric appearance	生地の外観
+key	Internal shape	内部形状
+key	Cut hole	穴を切り抜く
+key	Fill hole	穴を埋める
+key	Transform points	点を変形
+key	Align points	点を整列
+key	Align pieces	パーツを整列
+key	Distribute pieces	パーツを均等配置
+key	Set length	長さを設定
+key	Match up	位置を合わせる
+key	Clone shape as piece	形状をパーツとして複製
+key	Clone outline as shape	輪郭を形状として複製
+key	Offset as lines	オフセット線を作成
+key	Perpendicular line	垂直線
+key	Clean up points	点を整理
+key	Group lines	線をグループ化
+key	Ungroup lines	線のグループを解除
+key	Optimize curve points	曲線点を最適化
+key	Lock on the board	作業台上で固定
+key	Flip faces	面を反転
+key	Seam fold	縫い目に沿って折る
+key	Line fold	線に沿って折る
+key	Line elastic	線にゴムを追加
+key	Shrink	縮み率
+key	Remove graphic	画像を削除
+key	Trim	トリミング
+key	Remove trim	トリムを削除
+key	Repeat trim	トリムを繰り返す
+key	Unpin	ピンを解除
+key	Unsolidify	ソリッド化を解除
+key	Load	読み込む
+key	Unfasten buttons	ボタンを外す
+key	Start	開始
+key	edits are kept · pick one to go back to it	編集内容は保持されています · 戻りたい項目を選択してください
+key	Undone · pick it to redo up to here	元に戻しました · ここまで選択すると、その時点までやり直せます
+key	Shrink warp	たて方向の縮み率
+key	Shrink weft	よこ方向の縮み率
+key	Posed	ポーズ設定済み
+key	keys	キー
+key	Object	オブジェクト
+key	Garment	服
+key	Fabrics	生地
+key	Seams	縫い目
+key	Select the pieces cut from this fabric	この生地から裁断したパーツを選択
+key	Tacks	留め具
+key	Internal lines with folds	折り目のある内部線
+key	Elastic lines	ゴムを付けた線
+key	Archived pieces	アーカイブ済みのパーツ
+key	frozen	固定
+key	deactivated	無効化
+key	solidified	ソリッド化
+key	strengthened	補強
+key	locked in 2D	2Dでロック
+key	flipped	反転済み
+key	layer	レイヤー
+key	pieces	パーツ
+key	Drag a box to pin every visible point inside it	ボックスをドラッグして、内側にある表示中のすべての点をピンで固定します
+key	Draw around the cloth to pin every visible point inside · Cmd+drag removes the pins inside	布の周囲を囲んで、内側にある表示中のすべての点をピンで固定します · Cmd+ドラッグで内側のピンを解除します
+key	No visible cloth inside the lasso	投げ縄の内側に表示中の布がありません
+key	selected · Shift-click: toggle · Shift-drag: add\nHold L + drag: lasso · Ctrl/Cmd: subtract · Alt: through\nMoved pieces keep their drape	選択済み · Shift+クリック：選択を切り替え · Shift+ドラッグ：選択範囲に追加\nLキーを押しながらドラッグ：投げ縄 · Ctrl/Cmd：選択範囲から除外 · Alt：隠れた部分も選択\n移動したパーツの着装状態は維持されます
+key	Click the cloth to pin a point where it is · drag a box to pin an area · click a pin to remove it · Cmd+drag removes the pins in a box · drag a pin to move its pinned area	布をクリックしてその位置に点を固定 · ボックスをドラッグして範囲を固定 · ピンをクリックして削除 · Cmd+ドラッグでボックス内のピンを削除 · ピンをドラッグして固定範囲を移動
+key	moved · the cloth follows them when simulated	移動しました · シミュレーション時に布が追従します
+key	Move pins	ピンを移動
+key	Skirt from measurements	採寸からスカートを作成
+key	Hip depth	ヒップの深さ
+key	Flare	フレア
+key	Waist height	ウエストの高さ
+key	Waist, hip, depths, length and placement from the current avatar	現在のアバターからウエスト、ヒップ、各部の深さ、丈、配置を取得します
+key	Replace the garment with this skirt	服をこのスカートに置き換える
+key	Skirt drafted from the measurements	採寸からスカートの型紙を作成しました
+key	Trousers from measurements	採寸からズボンを作成
+key	Rise	股上
+key	Leg opening	裾幅
+key	Waist, hip, depths, rise, length and placement from the current avatar	現在のアバターからウエスト、ヒップ、各部の深さ、股上、丈、配置を取得します
+key	Replace the garment with these trousers	服をこのズボンに置き換える
+key	Trousers drafted from the measurements	採寸からズボンの型紙を作成しました
+key	Arm length	腕の長さ
+key	Inseam	股下
+key	The legs do not part below the pelvis	骨盤より下で脚が分かれていません
+key	Start or pause simulation	シミュレーションを開始／一時停止
+key	Advance one simulation step	シミュレーションを1ステップ進める
+key	Reset flat arrangement	平らな配置状態にリセット
+key	Export session artifacts	セッションの成果物を書き出す
+key	Toggle properties inspector	プロパティインスペクターの表示を切り替える
+key	Reset workspace layout	作業画面のレイアウトをリセット
+key	Open preferences	環境設定を開く
+key	Load T-shirt example	Tシャツのサンプルを読み込む
+key	Load dress example	ドレスのサンプルを読み込む
+key	Select and edit	選択して編集
+key	Draw pattern	型紙を描画
+key	Draw freehand pattern	フリーハンドで型紙を描画
+key	Draw rectangle	長方形を描画
+key	Draw ellipse	楕円を描画
+key	Draw arc sector	扇形を描画
+key	Draw internal line	内部線を描画
+key	Sew boundaries	境界線を縫い合わせる
+key	Move panel in 3D	3Dでパーツを移動
+key	Rotate panel in 3D	3Dでパーツを回転
+key	Measure on 2D board	2D作業台上で計測
+key	Lock selected pieces in 2D	選択したパーツを2Dでロック
+key	Lock all pieces in 2D	すべてのパーツを2Dでロック
+key	Unlock all pieces in 2D	すべてのパーツの2Dロックを解除
+key	Lock all internal lines in 2D	すべての内部線を2Dでロック
+key	Unlock all internal lines in 2D	すべての内部線の2Dロックを解除
+key	Invert piece selection	パーツの選択を反転
+key	Reset 3D arrangement of selected pieces	選択したパーツの3D配置をリセット
+key	Save project as…	プロジェクトを別名で保存…
+key	Import avatar…	アバターを読み込む…
+key	Import DXF patterns…	DXF型紙を読み込む…
+key	Import DXF-AAMA / ASTM patterns…	DXF-AAMA / ASTM形式の型紙を読み込む…
+key	Export DXF-AAMA / ASTM patterns…	DXF-AAMA / ASTM形式の型紙を書き出す…
+key	DXF-AAMA / ASTM patterns	DXF-AAMA / ASTM形式の型紙
+key	Import DXF-AAMA / ASTM patterns	DXF-AAMA / ASTM形式の型紙を読み込む
+key	Dialect	規格
+key	Garment size	服のサイズ
+key	Metric (mm)	メートル法（mm）
+key	English (inches)	ヤード・ポンド法（インチ）
+key	Only the selected pieces	選択したパーツのみ
+key	Pieces to cut	裁断するパーツ
+key	As drawn, and mirrored (the file's Quantity: R,L).	図面どおり、および左右反転したもの（ファイルの数量：左右各1）。
+key	Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. No grading yet.	各パーツは、裁断線と縫い線、合印、地の目線、名前、サイズ、数量を含むブロックとして出力されます。曲線は0.25 mm以内の精度で点として記録されます。グレーディングには未対応です。
+key	Save DXF…	DXFを保存…
+key	Choose DXF…	DXFを選択…
+key	mm per unit (blank = file units)	1単位あたりのmm数（空欄の場合はファイルの単位を使用）
+key	Update	更新
+key	Scale changed — update and review again	倍率が変更されました — 更新して、もう一度確認してください
+key	sample size	基準サイズ
+key	size	サイズ
+key	boundaries	境界線
+key	notches	合印
+key	grain	地の目
+key	seam allowance	縫い代
+key	Not imported	読み込まない
+key	Mesh spacing (mm, 3–500)	メッシュ間隔（mm、3〜500）
+key	The sew line becomes the piece; the cut line becomes its seam allowance. Pieces arrive unsewn, to the right of the avatar.	縫い線がパーツになり、裁断線が縫い代になります。パーツは縫い合わされていない状態で、アバターの右側に配置されます。
+key	Import the selected pieces; what is listed above stays out	選択したパーツを読み込みます。上に一覧表示されたものは読み込まれません
+key	Add pieces	パーツを追加
+key	Import SVG patterns…	SVG型紙を読み込む…
+key	Front view	正面図
+key	Back view	背面図
+key	View of the avatar's right side	アバターの右側面図
+key	View of the avatar's left side	アバターの左側面図
+key	Top view	上面図
+key	Bottom view	底面図
+key	Three-quarter view, avatar's right	右斜め前からの図
+key	Three-quarter view, avatar's left	左斜め前からの図
+key	Select all pieces	すべてのパーツを選択
+key	Copy pieces	パーツをコピー
+key	Paste pieces	パーツを貼り付け
+key	Delete selected pieces	選択したパーツを削除
+key	Deactivate pieces	パーツを無効化
+key	Deactivate pieces and their seams	パーツとその縫い目を無効化
+key	Activate pieces	パーツを有効化
+key	Freeze pieces	パーツを固定
+key	Unfreeze pieces	パーツの固定を解除
+key	Strengthen pieces	パーツを補強
+key	Solidify pieces	パーツをソリッド化
+key	Flip piece normals	パーツの法線を反転
+key	Add a button	ボタンを追加
+key	Add a buttonhole	ボタンホールを追加
+key	Add a graphic…	画像を追加…
+key	Cut and sew along the selected line	選択した線に沿って切り開いて縫い合わせる
+key	Replace the outline with the selected shape	選択した形状で輪郭を置き換える
+key	Slash and spread along the selected line	選択した線に沿って切り開いて展開する
+key	Merge the pieces of the selected seam	選択した縫い目のパーツを結合する
+key	Unfold the piece across the selected segment	選択した線分を軸にパーツを展開する
+key	Extend the selected line to the outline	選択した線を輪郭まで延長する
+key	Add a diamond dart to the selected piece	選択したパーツにひし形のダーツを追加する
+key	Avatar pose…	アバターのポーズ…
+key	Show the avatar's skeleton	アバターの骨格を表示
+key	Put the avatar at rest	アバターを静止ポーズにする
+key	Delete the scene objects	シーンのオブジェクトを削除
+key	Play or pause the animation	アニメーションを再生／一時停止
+key	Record the cloth along the animation	アニメーションに沿って布を記録
+key	Delete the animation	アニメーションを削除
+key	Export the take as a point cache…	テイクをポイントキャッシュとして書き出す…
+key	Export the take as an OBJ sequence…	テイクをOBJ連番として書き出す…
+key	Save the 3D view as PNG…	3DビューをPNGとして保存…
+key	Capture the take as a video…	テイクを動画としてキャプチャ…
+key	Export glTF / GLB…	glTF / GLBを書き出す…
+key	Export OBJ…	OBJを書き出す…
+key	Export the selected pieces as OBJ…	選択したパーツをOBJとして書き出す…
+key	Export the take as an MDD cache…	テイクをMDDキャッシュとして書き出す…
+key	Export the take as an MDD cache for Maya or 3ds Max…	Mayaまたは3ds Max用にテイクをMDDキャッシュとして書き出す…
+key	Export USD / USDZ…	USD / USDZを書き出す…
+key	Export FBX…	FBXを書き出す…
+key	Export Alembic…	Alembicを書き出す…
+key	2D patterns	2D型紙
+key	to cut	裁断用
+key	A light cutting-table sheet for the 2D board only; menus and panels stay as they are	2D作業台専用の軽量な裁断台シートです。メニューとパネルはそのまま表示されます
+key	Pattern information	型紙情報
+key	Mesh	メッシュ
+key	pin	ピン
+key	pins	ピン
+key	tack	留め具
+key	tacks	留め具
+key	Assign	割り当て
+key	Copy fabric	生地をコピー
+key	Assign fabric	生地を割り当て
+key	A new fabric with the same physics and look, cut from no piece yet	物理特性と外観が同じで、まだどのパーツからも裁断されていない新しい生地です
+key	Pick a fabric in the list	一覧から生地を選択してください
+key	Cut the selected pieces from the chosen fabric	選択した生地から、選択したパーツを裁断します
+key	Pick a fabric in the list and select the pieces to cut from it	一覧から生地を選択し、その生地から裁断するパーツを選択してください
+key	Face	面
+key	State	状態
+key	Deactivated	無効
+key	Deactivated with seams	縫い目とともに無効
+key	Time	時間
+key	Simulated time, and whether the solver runs on the graphics card or the processor	シミュレーション経過時間と、ソルバーがGPUとCPUのどちらで実行されているかを表示します
+key	piece	パーツ
+key	seam	縫い目
+key	seams	縫い目
+key	Pattern board	型紙作業台
+key	Rulers and guides	定規とガイド
+key	Snap to	スナップ先
+key	Lock in 2D	2Dでロック
+key	Full-speed falls	重力による落下を最大速度で実行
+key	Pause at rest	静止時に一時停止
+key	Quick	クイック
+key	Hint	ヒント
+key	Tools	ツール
+key	Search…	検索…
+key	No command has those keys or that name	該当するキーや名前を持つコマンドはありません
+key	The keys of the keyboard map chosen in Settings › Keyboard map. A tool shows its keys when you hover it, too.	「設定 › キーボードマップ」で選択したキーボードマップのキーです。ツールにカーソルを合わせても、そのツールのキーを確認できます。
+key	Once the cloth has stayed still for half a second, the simulation pauses and stops redrawing, sparing the computer; it carries on by itself at the next change (an edit, a grab, a pose, a setting)	布が0.5秒間静止するとシミュレーションを一時停止し、再描画を止めてコンピューターの負荷を軽減します。編集、つかむ操作、ポーズ、設定変更などが行われると、自動的に再開します。
+key	At rest · the simulation carries on at the next change	静止中 · 変更があるとシミュレーションを再開します
+key	Let cloth fall as fast as gravity takes it: a step is split into up to 16 shorter ones while cloth moves fast. Off, it splits into up to 4, enough for sewing and draping, and falling cloth is held to about 0.8 m/s. Settled cloth is unaffected	布を重力に任せて最大速度で落下させます。有効にすると、布が速く動く間は1ステップを最大16回に分割します。無効の場合は最大4回に分割します。縫い合わせや着装状態の調整には十分ですが、落下速度は約0.8 m/sに制限されます。静止した布には影響しません。
+key	Bones and skin weights	ボーンとスキンウェイト
+key	Remove this bone and the bones hanging from it	このボーンと、その子ボーンを削除します
+key	Add bone	ボーンを追加
+key	Click its two ends on the body; it hangs from the nearest bone	身体上の両端をクリックします。最も近いボーンの子として追加されます
+key	Click the bone's first end on the body	身体上でボーンの始点をクリック
+key	Click the bone's other end	ボーンの終点をクリック
+key	Paint weights	ウェイトをペイント
+key	Drag on the body to make the skin there follow the selected bone	身体上をドラッグして、選択したボーンに追従する範囲を指定します
+key	Painting	ペイント中
+key	Radius	半径
+key	Clear painted weights	ペイントしたウェイトをクリア
+key	Apply and restart uses the new bones and weights.	適用して再起動すると、新しいボーンとウェイトが反映されます。
+key	Click on the body	身体上をクリック
+key	Trace a piece on the body (3D pen)	身体上にパーツをトレース（3Dペン）
+key	Make piece	パーツを作成
+key	Remove last point	最後の点を削除
+key	3D pen cancelled	3Dペンをキャンセルしました
+key	Show the avatar to trace on it	トレースするためにアバターを表示してください
+key	Click on the body to trace a piece · Enter makes it · Backspace removes the last point · Esc cancels	身体上をクリックしてパーツをトレース · Enter：作成 · Backspace：最後の点を削除 · Esc：キャンセル
+key	Close the line and flatten the part of the body it encloses into a new piece	線を閉じ、囲まれた身体の部分を平らにして新しいパーツにします
+key	Click on the body to add a point	身体上をクリックして点を追加
+key	Pick at least three points on the body	身体上で3点以上選択してください
+key	The line crosses or touches itself; pick points further apart	線が交差または接触しています。点の間隔を広げてください
+key	The enclosed part of the body has holes; draw around them	囲まれた身体の部分に穴があります。穴の周囲もトレースしてください
+key	The line does not close off a part of the body	線が身体の一部を囲んでいません
+key	Key fabric	キー生地
+key	Fabric keys	生地のキー
+key	Key the selected pieces' pressure and shrinkage, as set in their Piece tab, at this time; recording changes them from key to key	この時点で、選択したパーツの「パーツ」タブで設定されている圧力と縮み率をキーとして記録します。記録中に値を変更すると、キー間で変化します
+key	Select the pieces to key first	先にキーを設定するパーツを選択してください
+key	Save the 2D patterns at 1:1…	2D型紙を原寸で保存…
+key	2D patterns at 1:1	2D型紙を原寸で保存
+key	Paper	用紙
+key	A4	A4
+key	A3	A3
+key	Letter	レター
+key	One sheet	1枚にまとめる
+key	A0 (print shop)	A0（印刷業者向け）
+key	36 × 48 in (print shop)	36 × 48インチ（印刷業者向け）
+key	Plotter roll, 24 in	プロッター用ロール紙、24インチ
+key	Plotter roll, 36 in	プロッター用ロール紙、36インチ
+key	Plotter roll, 42 in	プロッター用ロール紙、42インチ
+key	Projector	プロジェクター
+key	Pieces at actual size on one page as large as the pattern, for a plotter or a print shop.	プロッターや印刷業者向けに、型紙と同じ大きさの用紙1枚にパーツを原寸で配置します。
+key	Pieces at actual size in light lines on black, to project onto the cutting table. Zoom until the test square measures 50 mm.	裁断台に投影するため、黒地に薄い線でパーツを原寸表示します。テスト用の正方形が50 mmになるまでズームしてください。
+key	Pieces at actual size in strips down the roll, framed and matched by triangles.	ロール紙に沿ってパーツを原寸で帯状に配置し、枠と三角形の目印で位置を合わせます。
+key	Pieces at actual size, tiled over framed pages: trim along the frames and tape the pages so the triangles with the same names make diamonds.	枠付きのページにパーツを原寸で分割配置します。枠に沿って切り取り、同じ名前の三角形がひし形になるようにページを貼り合わせます。
+key	Instructions page first, with the test square and the page map	最初に説明ページを配置し、テスト用の正方形とページ配置図を載せます。
+key	Every page has a 50 mm test square. Print at 100 % (actual size), never “fit to page”.	すべてのページに50 mmのテスト用正方形があります。100 %（実際のサイズ）で印刷してください。「用紙に合わせる」は選ばないでください。
+key	Check the printer	プリンターを確認
+key	If the test square prints a little off at 100 %, print the check page on this paper, measure its 100 mm square and type what you measured. It is kept for this paper.	100 %で印刷したテスト用正方形にわずかなずれがある場合、この用紙に確認ページを印刷し、100 mmの正方形を測って実測値を入力してください。この用紙の設定として保存されます。
+key	Save the check page…	確認ページを保存…
+key	Measured across	横方向の実測値
+key	Measured down	縦方向の実測値
+key	No correction: the pattern prints as drawn.	補正なし：描画したとおりに型紙を印刷します。
+key	Corrected for this printer, across and down:	このプリンターに合わせて横・縦方向を補正：
+key	No correction	補正なし
+key	Printer check page saved: print it at 100 % and measure its square ·	プリンター確認ページを保存しました：100 %で印刷し、正方形を測定してください ·
+key	Save PDF…	PDFを保存…
+key	Save SVG (one sheet)…	SVGを保存（1枚）…
+key	Commands	コマンド
+key	Search actions · arrow keys / Page Up Down navigate · Enter run · Esc close	操作を検索 · 矢印キー／Page Up・Downで移動 · Enterで実行 · Escで閉じる
+key	Search commands…	コマンドを検索…
+key	No matching commands	一致するコマンドはありません
+key	Close	閉じる
+key	No garment document is loaded	服のドキュメントが読み込まれていません
+key	Select a panel first	先にパーツを選択してください
+key	The simulation worker is unavailable	シミュレーションワーカーを利用できません
+key	Local export storage is unavailable	ローカルの書き出し先ストレージを利用できません
+key	Pause simulation before stepping	ステップ実行する前にシミュレーションを一時停止してください
+key	The previous simulation step is still pending	前のシミュレーションステップがまだ処理中です
+key	A different colour on the fabric's back face, as on a lining or a two-tone fabric	裏地や二色の生地のように、生地の裏面に異なる色を設定します。
+key	Back color	裏面の色
+key	Bending warp	たて糸方向の曲げ剛性
+key	Bending weft	よこ糸方向の曲げ剛性
+key	Color (sRGB)	色（sRGB）
+key	Custom color and roughness	色と粗さをカスタマイズ
+key	Draw the cloth this thick, with a rim along its outline; the simulation is unchanged	この厚みで布を描画し、輪郭に縁を付けます。シミュレーションには影響しません
+key	Eyedropper: click a piece in the 3D view to take its colour	スポイト：3Dビューでパーツをクリックして色を取得
+key	Image…	画像…
+key	Knit	ニット
+key	Look thickness	外観上の厚み
+key	None	なし
+key	Pick	選択
+key	Plain	無地
+key	Repeat	繰り返し
+key	Repeat an image over the fabric along its grain	地の目に沿って生地全体に画像を繰り返し表示します
+key	Roughness	粗さ
+key	Satin	サテン
+key	Shared by panels using this fabric. Does not change its mechanics.	この生地を使用するパーツ間で共有されます。物理特性は変わりません。
+key	Shear	せん断
+key	Thread spacing	糸の間隔
+key	Twill	ツイル
+key	Warp/weft membrane	たて糸／よこ糸の膜剛性
+key	Weave	織り方
+key	Weave contrast	織り目のコントラスト
+key	image	画像
+key	sRGB byte (0-255). Apply appearance to commit.	sRGBの8ビット値（0〜255）。外観を適用して確定します。
+key	Apply appearance	外観を適用
+key	Mass: panel	質量：パーツ
+key	garment	服
+key	Search actions · Ctrl/Cmd+Shift+P	操作を検索 · Ctrl/Cmd+Shift+P
+key	Dynamic simulation · OGC contacts	動的シミュレーション · OGC接触判定
+key	Draft metadata updated	下書きのメタデータを更新しました
+key	Edit applied · edited pieces keep their 3D shape · ready to simulate	編集を適用しました · 編集したパーツの3D形状は維持されています · シミュレーションを開始できます
+key	Edit applied · the edited piece starts flat again: keeping its 3D shape would start inside the avatar or itself	編集を適用しました · 編集したパーツは再び平らな状態になります。3D形状を維持すると、アバターやパーツ自身の内側から始まってしまいます。
+key	Edit applied · unchanged panels retained · ready to simulate	編集を適用しました · 変更していないパーツはそのままです · シミュレーションを開始できます
+key	2D layout changed · 3D state preserved	2D配置を変更しました · 3D状態は維持されています
+key	Avatar replaced · drape reset · save to keep the imported asset	アバターを置き換えました · 着装状態をリセットしました · 読み込んだアセットを保存してください
+key	My poses	自分のポーズ
+key	Use this pose · right-click to delete it	このポーズを使用 · 右クリックで削除
+key	Pose name	ポーズ名
+key	Save pose	ポーズを保存
+key	Keep this pose under its name for every project	このポーズを名前付きで、すべてのプロジェクトで使用できるように保存します
+key	Arms down	腕を下げる
+key	T-pose	Tポーズ
+key	Arms forward	腕を前に出す
+key	Relaxed	リラックス
+key	Key at	キーを設定する時刻
+key	Keep this position and turn at the animation's current time; while recording, the object moves from key to key	アニメーションの現在時刻に、この位置と向きを保持します。録画中はキーからキーへオブジェクトが移動します。
+key	Clear keys	キーをすべてクリア
+key	Keys	キー
+key	Objects and other avatars the cloth rests on or drapes over (OBJ, glTF, FBX, STL, PLY, COLLADA, Alembic or USD); with keys they move while the animation records.	布が載る、または垂れ下がるオブジェクトや別のアバター（OBJ、glTF、FBX、STL、PLY、COLLADA、Alembic、USD）。キーを設定すると、アニメーション録画中に動きます。
+key	Key wind	風をキー設定
+key	Key gravity	重力をキー設定
+key	Key the scene's wind, as set in Simulation, at this time; recording blows it from key to key	この時刻のシーンの風をキーとして記録します。「シミュレーション」で設定した風が、録画中にキーからキーへ変化します。
+key	Key the scene's gravity at this time; recording changes it from key to key	この時刻のシーンの重力をキーとして記録します。録画中にキーからキーへ変化します。
+key	Wind and gravity keys	風と重力のキー
+key	Import a BVH motion…	BVHモーションを読み込む…
+key	Relief (mm)	凹凸（mm）
+key	Bright parts of the image stand out by this much; 0 is flat	画像の明るい部分を、この量だけ浮き上がらせます。0は平坦です
+key	The colours tint the image: white shows it as it is.	色が画像に色味を加えます。白は元の画像の色をそのまま表示します。
+key	Normal map	法線マップ
+key	Roughness map	粗さマップ
+key	An image of the surface's normals over one repeat: red along it, green up it, blue out of the cloth	1回分の繰り返し範囲における表面の法線画像。赤は横方向、緑は上方向、青は布の外側方向を表します。
+key	A grey image of the roughness over one repeat: black glossy, white matt	1回分の繰り返し範囲における粗さのグレースケール画像。黒は光沢あり、白はつや消しです。
+key	Map staged · Apply appearance to show it	マップを準備しました · 外観を適用すると表示されます
+key	Metalness	メタリック
+key	0 for cloth, 1 for bare metal (foil, lamé); a metalness map replaces it	布は0、むき出しの金属（箔、ラメ）は1です。メタリックマップを設定すると、こちらの値は置き換えられます。
+key	Metalness map	メタリックマップ
+key	Opacity map	不透明度マップ
+key	Displacement map	ディスプレイスメントマップ
+key	Ambient occlusion map	アンビエントオクルージョンマップ
+key	A grey image of the metalness over one repeat: black cloth, white metal	1回分の繰り返し範囲におけるメタリックのグレースケール画像。黒は布、白は金属です。
+key	A grey image of the opacity over one repeat, for lace and mesh: the cloth is cut away where it is dark	1回分の繰り返し範囲における不透明度のグレースケール画像。レースやメッシュ用です。暗い部分は布が切り抜かれます。
+key	A grey height image over one repeat, black low and white high, drawn as relief seen in depth	1回分の繰り返し範囲における高さのグレースケール画像。黒は低く、白は高く、奥行きのある凹凸として描画されます。
+key	A grey ambient-occlusion image over one repeat: darkens the light from all around in its creases	1回分の繰り返し範囲におけるアンビエントオクルージョンのグレースケール画像。しわなど、周囲からの光が届きにくい部分を暗くします。
+key	DirectX normal map (flip green)	DirectX法線マップ（緑を反転）
+key	Tick for maps made the DirectX way (Unreal, some Substance presets); OpenGL maps (Blender, glTF) stay unticked	DirectX方式（Unreal、一部のSubstanceプリセット）で作成したマップの場合にチェックします。OpenGL方式（Blender、glTF）のマップではチェックを外したままにします。
+key	Glossiness map (inverted)	光沢度マップ（反転）
+key	Tick when the map is glossiness: white glossy, black matt	マップが光沢度の場合にチェックします。白は光沢あり、黒はつや消しです。
+key	How far the map's white stands above its black; drawn only, the simulation is unchanged	マップの白が黒よりどれだけ高くなるかを指定します。描画にのみ反映され、シミュレーションには影響しません。
+key	Texture set	テクスチャセット
+key	Import…	読み込む…
+key	From a folder…	フォルダーから…
+key	From files…	ファイルから…
+key	Import the maps a texture tool exported (Substance Painter, Designer or Sampler, and others): pick a folder or the files. Names ending in BaseColor, Normal, Roughness or Glossiness, Metallic, Height, Opacity and AO are recognised. Substance .sbsar files are not supported: they need Adobe's proprietary engine, so export the maps as images instead	テクスチャツール（Substance Painter、Designer、Samplerなど）から書き出したマップを読み込みます。フォルダーまたはファイルを選択してください。BaseColor、Normal、Roughness、Glossiness、Metallic、Height、Opacity、AOで終わる名前を認識します。Substanceの.sbsarファイルには対応していません。Adobe独自のエンジンが必要なため、代わりにマップを画像として書き出してください。
+key	Choose the material to use:	使用するマテリアルを選択してください：
+key	Substance .sbsar files cannot be opened: they need Adobe's proprietary engine. Export the maps as images from Substance and pick those	Substanceの.sbsarファイルは開けません。Adobe独自のエンジンが必要です。Substanceからマップを画像として書き出して選択してください。
+key	No texture maps recognised: their names need a map suffix such as _BaseColor or _Normal	認識できるテクスチャマップがありません。_BaseColorや_Normalなどのマップ接尾辞をファイル名に付けてください。
+key	Several materials found · choose one under Texture set	複数のマテリアルが見つかりました ·「テクスチャセット」から選択してください
+key	The texture set has no base colour map: add a texture image first	テクスチャセットにベースカラーのマップがありません。先にテクスチャ画像を追加してください
+key	Texture set staged	テクスチャセットを準備しました
+key	maps	マップ
+key	Apply appearance to show it	外観を適用すると表示されます
+key	Attach all pins to the avatar	すべてのピンをアバターに取り付ける
+key	Detach all pins from the avatar	すべてのピンをアバターから取り外す
+key	Pins attached to the avatar · they follow it while an animation records	ピンをアバターに取り付けました · アニメーション録画中はアバターに追従します
+key	Pins detached from the avatar	ピンをアバターから取り外しました
+key	Attach pins to the avatar	ピンをアバターに取り付ける
+key	Detach pins from the avatar	ピンをアバターから取り外す
+key	Save the garment as a template…	服をテンプレートとして保存…
+key	Add a garment from a file…	ファイルから服を追加…
+key	Save the pose to a file…	ポーズをファイルに保存…
+key	Open a pose file…	ポーズファイルを開く…
+key	Pin the cloth inside a box	ボックス内の布をピンで固定
+key	Pin the cloth inside a lasso	投げ縄内の布をピンで固定
+key	Pin: draw a lasso around the cloth to pin · Cmd+lasso removes pins	ピン：布の周囲を投げ縄で囲んで固定 · Cmd+投げ縄でピンを削除
+key	Pin: drag a box over the cloth to pin · Cmd+drag removes pins	ピン：布の上をボックスでドラッグして固定 · Cmd+ドラッグでピンを削除
+key	That garment has no pieces	この服にはパーツがありません
+key	High-resolution garment (10 mm mesh)	高解像度の服（メッシュ間隔10 mm）
+key	Low-resolution garment (30 mm mesh)	低解像度の服（メッシュ間隔30 mm）
+key	Garment style: textured with thickness	服の表示スタイル：厚み付きテクスチャ
+key	Garment style: textured	服の表示スタイル：テクスチャ
+key	Garment style: plain colour	服の表示スタイル：単色
+key	Garment style: translucent	服の表示スタイル：半透明
+key	Gizmo: world axes	ギズモ：ワールド軸
+key	Gizmo: the piece's local axes	ギズモ：パーツのローカル軸
+key	Gizmo: screen axes	ギズモ：画面軸
+key	Camera properties	カメラのプロパティ
+key	Pleats along the selected segment	選択した線分に沿ってプリーツを作成
+key	Fold arrangement: start folded along the selected internal line	折りたたみ配置：選択した内部線に沿って折りたたんだ状態から開始
+key	Arrange folded	折りたたんで配置
+key	Switch every seam back on	すべての縫い目を再び有効にする
+key	Pressure map: what the garment presses on the avatar	圧力マップ：服がアバターを押している箇所
+key	Reset 2D arrangement: lay every piece out flat as on the board	2D配置をリセット：すべてのパーツを作業台のように平らに配置
+key	There are no pieces to lay out	配置するパーツがありません
+key	Graphic by clicking the cloth: choose a PNG, then click where it goes	布をクリックして画像を配置：PNGを選択し、配置位置をクリックしてください
+key	Click the garment where the graphic goes · Esc cancels	画像を配置する服の位置をクリック · Escでキャンセル
+key	Graphic cancelled	画像の配置をキャンセルしました
+key	Untitled	無題
+key	(mirror)	（鏡像）
+key	Create avatar (MakeHuman)	アバターを作成（MakeHuman）
+key	A body from MakeHuman's CC0 shapes, with Anny's settings. The measurements follow the sliders.	MakeHumanのCC0形状を使用した身体です。Annyの設定を適用しています。採寸値はスライダーに連動します。
+key	Ideal	理想
+key	Uncommon	珍しい
+key	Bust size	バストサイズ
+key	Bust firmness	バストの張り
+key	Measurements	採寸
+key	Body proportions	体型の比率
+key	Target measurements (cm)	目標寸法（cm）
+key	Match base	ベースに合わせる
+key	Set exact measurements in cm; the generated body is reshaped to match them.	cm単位で正確な寸法を設定します。生成された身体はその寸法に合うように変形されます。
+key	Reset target measurements to match the base body	目標寸法をベースの身体に合わせてリセット
+key	Each from −100 % smaller to +100 % larger than the settings make it.	各項目は設定値を基準に、−100 %小さくから＋100 %大きくまで調整できます。
+key	Typical	標準的
+key	The typical build for this age and gender	この年齢・性別における標準的な体型
+key	Random realistic	現実的なランダム
+key	A build drawn as a real person of this age and gender might have	この年齢・性別の実在する人物に見られるような体型を生成します
+key	Shapes, skins, eyes and hair: MakeHuman (CC0). Settings and calibration by age: Anny, NAVER LABS Europe (Apache 2.0).	形状、肌、目、髪：MakeHuman（CC0）。年齢別の設定と調整：Anny、NAVER LABS Europe（Apache 2.0）。
+key	Underbust	アンダーバスト
+key	Hips	ヒップ
+key	Neck	首回り
+key	Neck height	首の高さ
+key	Shoulder width	肩幅
+key	Front chest width	前胸幅
+key	Nape to waist	首の後ろからウエストまで
+key	Waist to hip	ウエストからヒップまで
+key	Upper arm	上腕
+key	Upper arm length	上腕の長さ
+key	Forearm length	前腕の長さ
+key	Wrist	手首
+key	Thigh	太もも
+key	Upper leg length	太ももの長さ
+key	Knee	膝
+key	Calf	ふくらはぎ
+key	Lower leg length	すねの長さ
+key	Ankle	足首
+key	Gender	性別
+key	Female	女性
+key	Male	男性
+key	Front contour	正面輪郭
+key	Anatomical front projection for fitting men's underwear and trousers	男性用下着やズボンのフィッティングに使用する、解剖学的な正面投影
+key	Age	年齢
+key	 years	歳
+key	Muscle	筋肉量
+key	Weight	体重
+key	Proportions	体型の比率
+key	Ancestry	祖先の地域
+key	African	アフリカ系
+key	Asian	アジア系
+key	European	ヨーロッパ系
+key	Buttonhole placed · click for another, Esc when done	ボタンホールを配置しました · クリックすると続けて配置 · Escで終了
+key	Button placed · click for another, Esc when done	ボタンを配置しました · クリックすると続けて配置 · Escで終了
+key	Click on a piece in 2D to place a buttonhole · Esc when done	2Dでパーツをクリックしてボタンホールを配置 · Escで終了
+key	Click on a piece in 2D to place a button · Esc when done	2Dでパーツをクリックしてボタンを配置 · Escで終了
+key	Underwear	下着
+key	Show avatar underwear	アバターの下着を表示
+key	Show or hide painted underwear on adult avatars; avatars under 18 always wear it	成人アバターに描画された下着の表示／非表示を切り替えます。18歳未満のアバターは常に下着を着用します。
+key	Avatar underwear shown	アバターの下着を表示しました
+key	Avatar underwear hidden (adult avatars)	アバターの下着を非表示にしました（成人アバター）
+key	Painted on the skin; it does not change the simulation	皮膚に描画されます。シミュレーションには影響しません。
+key	Always on for avatars under 18 and with a skin	18歳未満で肌が設定されたアバターでは常に表示されます。
+key	Hair colour	髪の色
+key	Natural	ナチュラル
+key	Black	黒
+key	Dark brown	濃い茶色
+key	Medium brown	中くらいの茶色
+key	Auburn	赤みのある茶色
+key	Blonde	ブロンド
+key	Platinum	プラチナブロンド
+key	Side-swept bob	サイドに流したボブ
+key	Braid	三つ編み
+key	Bob	ボブ
+key	Afro	アフロ
+key	Avatar library	アバターライブラリ
+key	Ready-made avatars with skin, eyes and hair. Use one as it is, or open it in Create avatar to change it.	肌、目、髪が設定済みのアバターです。そのまま使用するか、「アバターを作成」で開いて変更できます。
+key	Use this avatar	このアバターを使用
+key	Use	使用
+key	Customise…	カスタマイズ…
+key	Open it in Create avatar	「アバターを作成」で開く
+key	Bodies, skins, eyes and hair: MakeHuman (CC0). Settings by age: Anny, NAVER LABS Europe (Apache 2.0).	身体、肌、目、髪：MakeHuman（CC0）。年齢別の設定：Anny、NAVER LABS Europe（Apache 2.0）。
+key	Avatar from the library · confirm to replace the current one	ライブラリのアバター · 現在のアバターを置き換えるには確定してください
+key	Woman · medium	女性 · 標準
+key	Woman · petite	女性 · 小柄
+key	Woman · tall	女性 · 高身長
+key	Woman · curvy	女性 · ふくよか
+key	Woman · 55	女性 · 55歳
+key	Man · medium	男性 · 標準
+key	Man · slim	男性 · 細身
+key	Man · athletic	男性 · 筋肉質
+key	Man · large	男性 · 大柄
+key	Man · 55	男性 · 55歳
+key	Girl · 8	女の子 · 8歳
+key	Boy · 8	男の子 · 8歳
+key	Look	外観
+key	Eyes	目
+key	Eyebrows	眉毛
+key	Eyelashes	まつ毛
+key	Hair	髪
+key	Light skin, woman	明るい肌、女性
+key	Light skin, man	明るい肌、男性
+key	Dark skin, woman	濃い肌、女性
+key	Dark skin, man	濃い肌、男性
+key	East Asian skin, woman	東アジア系の肌、女性
+key	East Asian skin, man	東アジア系の肌、男性
+key	Light skin, mature woman	明るい肌、成熟した女性
+key	Light skin, mature man	明るい肌、成熟した男性
+key	Dark skin, mature man	濃い肌、成熟した男性
+key	East Asian skin, mature woman	東アジア系の肌、成熟した女性
+key	Brown	茶色
+key	Light brown	明るい茶色
+key	Blue	青
+key	Green	緑
+key	Thin	細い
+key	Long	長い
+key	Long lashes	長いまつ毛
+key	Short	短い
+key	Cropped	ベリーショート
+key	Ponytail	ポニーテール
+key	Make this body, then confirm it like an imported avatar	この身体を生成し、読み込んだアバターと同じように確定してください
+key	Avatar made from MakeHuman's shapes · confirm to replace the current one	MakeHumanの形状からアバターを作成しました · 現在のアバターを置き換えるには確定してください
+key	(copy)	（コピー）
+key	Recovery available	復元できます
+key	Open the last recovery snapshot?	最後に保存された復元スナップショットを開きますか？
+key	Open trim: a 3D object from a mesh file, fixed where you click a piece	トリムを開く：メッシュファイルから読み込んだ3Dオブジェクトを、クリックしたパーツに固定します
+key	Add avatar: another body or hard object the cloth collides with	アバターを追加：布が衝突する別の身体または硬いオブジェクトを追加します
+key	Edit style line: drag a garment edge to move its corner or bend it	スタイル線を編集：服の辺をドラッグして角を移動したり、曲げたりします
+key	Move style line: drag a garment edge to shift it whole	スタイル線を移動：服の辺をドラッグして、線全体を移動します
+key	Scale style line: drag a garment edge along itself to resize it	スタイル線を拡大縮小：服の辺に沿ってドラッグし、サイズを変更します
+key	Draw style line: click an internal line onto a draped piece	スタイル線を描画：着装状態のパーツ上で、内部線をクリックします
+key	Re-drape: carry the drape from the previous avatar onto this one, same size	再配置：前のアバターでの着装状態を、同じサイズのままこちらに引き継ぎます
+key	Auto fit: carry the drape to this avatar and resize the pieces to fit it	自動フィット：着装状態をこのアバターに引き継ぎ、パーツを身体に合うサイズに変更します
+key	Python script: run a .py file on the open garment	Pythonスクリプト：開いている服に対して.pyファイルを実行します
+key	Click a piece, on the board or on the cloth, where the trim goes · Esc cancels	装飾を付けるパーツを、作業台または布の上でクリック · Escでキャンセル
+key	Trim placed	装飾を配置しました
+key	Trim cancelled	装飾をキャンセルしました
+key	Click on a piece	パーツをクリックしてください
+key	Avatar added beside the current one · place it in Scene and props	現在のアバターの横にアバターを追加しました ·「シーンと小道具」で配置してください
+key	Drag an edge of the garment: near an end it moves the corner, in between it bends · Esc ends	服の辺をドラッグ：端の近くでは角を移動し、途中では曲げます · Escで終了
+key	Drag an edge of the garment to move it · Esc ends	服の辺をドラッグして移動します · Escで終了
+key	Drag an edge of the garment along itself to lengthen or shorten it · Esc ends	服の辺に沿ってドラッグし、長さを伸縮します · Escで終了
+key	Click points on a piece; Enter or a double click makes them an internal line · Esc ends	パーツ上の点をクリックします。Enterまたはダブルクリックで内部線を作成 · Escで終了
+key	Pattern reshaped from the 3D view	3Dビューから型紙の形状を変更しました
+key	Keep the line on one piece	線は1つのパーツ内に収めてください
+key	A line needs two points	線には2点必要です
+key	Internal line drawn on the piece	パーツ上に内部線を描画しました
+key	Avatar replaced · drape reset · Re-drape brings the drape from the previous avatar	アバターを置き換えました · 着装状態をリセットしました ·「再配置」で前のアバターの着装状態を引き継げます
+key	Open the new avatar first (File › Open › Avatar): the garment is carried over from the previous one	先に新しいアバターを開いてください（ファイル › 開く › アバター）：服は前のアバターから引き継がれます
+key	The garment changed since the avatar was replaced, so its earlier drape no longer fits it	アバターを置き換えた後に服が変更されたため、以前の着装状態を適用できません
+key	The avatar was deleted; open one to drape the garment on	アバターが削除されました。服を着装させるにはアバターを開いてください
+key	Re-draped from the previous avatar, same size · simulate to settle	前のアバターから同じサイズで着装状態を引き継ぎました · シミュレーションでなじませてください
+key	Re-draped: the pieces already fit the new avatar · simulate to settle	新しいアバターにパーツがすでに合っているため、着装状態を引き継ぎました · シミュレーションでなじませてください
+key	Pieces resized for the new avatar:	新しいアバターに合わせてパーツのサイズを変更しました：
+key	simulate to settle	シミュレーションでなじませてください
+key	Running…	実行中…
+key	Script applied as one edit; Undo takes it back	スクリプトを1つの編集操作として適用しました。元に戻す操作で取り消せます
+key	The saved garment was not applied	保存された服は適用されませんでした
+key	The script ran and saved no change	スクリプトは実行されましたが、変更は保存されませんでした
+key	The script failed; see its output	スクリプトの実行に失敗しました。出力を確認してください
+key	Python script	Pythonスクリプト
+key	The script works on the open garment through the fashioncraft module: fashioncraft.garment() reads it, fashioncraft.save(garment) hands it back as one undoable edit. It runs with Python 3 on this computer.	fashioncraftモジュールを使って、開いている服を操作します。fashioncraft.garment()で服を読み込み、fashioncraft.save(garment)で変更を1回の元に戻せる編集として反映します。このコンピューターのPython 3で実行されます。
+key	Run	実行
+key	Choose another…	別のものを選択…
+key	Output	出力
+key	Edit texture on the board: drag a piece's texture, set its size, turn and grain	作業台上でテクスチャを編集：パーツのテクスチャをドラッグし、サイズ、回転、地の目を設定します
+key	Edit texture on the cloth: drag a piece's texture in the 3D view	布の上でテクスチャを編集：3Dビューでパーツのテクスチャをドラッグします
+key	Drag on a piece to move its texture · the window sets size, turn and grain	パーツ上をドラッグしてテクスチャを移動 · ウィンドウでサイズ、回転、地の目を設定
+key	Texture moved	テクスチャを移動しました
+key	Edit texture	テクスチャを編集
+key	Select a piece, or drag on one, to move its texture	テクスチャを移動するには、パーツを選択するか、その上をドラッグしてください
+key	Texture position	テクスチャの位置
+key	Grain of this piece	このパーツの地の目
+key	Turns the warp and weft of this piece, and its texture with them	このパーツのたて糸とよこ糸の向きを回転し、テクスチャも一緒に回転させます
+key	Fabric texture	生地のテクスチャ
+key	This fabric has no texture image; add one in the Fabric tab	この生地にはテクスチャ画像がありません。「生地」タブで追加してください
+key	Tear seam: open a stretch of the selected seam, as a rip	縫い目を裂く：選択した縫い目の一部を裂け目のように開きます
+key	Edit the tears of the selected seam	選択した縫い目の裂け目を編集
+key	Tears	裂け目
+key	Open a stretch of this seam, as a rip	この縫い目の一部を裂け目のように開きます
+key	Mend all	すべて補修
+key	Breaks at	破断する力
+key	The seam breaks where it is pulled harder than this while simulating	シミュレーション中に、これを超える力で引っ張られると縫い目が切れます
+key	Breaking strength: pull per centimetre of seam a stitch holds	縫い目の破断強度：ステッチが耐えられる、縫い目1cmあたりの引張力
+key	Seam broke:	縫い目が切れました：
+key	stitch gave way	ステッチが切れました
+key	stitches gave way	ステッチが切れました
+key	Seam strength	縫い目の強度
+key	Seam broke	縫い目が切れました
+key	Fray edge: loose threads along the selected segment	ほつれ：選択した線分に沿って糸をほつれさせます
+key	Fray	ほつれ
+key	Thread length	糸の長さ
+key	Threads	糸の本数
+key	Subdivide the selected mesh: finer triangles there	選択したメッシュを細分化：その部分の三角形を細かくします
+key	Subdivide mesh	メッシュを細分化
+key	Subdivide	細分化
+key	Remove subdivision	細分化を解除
+key	Mesh the selected cloth finer: its triangles split in half, the rest of the piece stays as it is	選択した布のメッシュを細かくします。三角形を半分に分割し、パーツのほかの部分はそのままにします
+key	Mesh the selected pieces evenly again	選択したパーツのメッシュを再び均一にします
+key	The selected pieces have no subdivided zones	選択したパーツに細分化された領域はありません
+key	Select mesh with a brush	ブラシでメッシュを選択
+key	Mesh the selected pieces as quads along their grain	選択したパーツを地の目に沿った四角形メッシュにします
+key	Mesh the selected pieces as free triangles	選択したパーツを自由な三角形メッシュにします
+key	Meshed as quads along the grain	地の目に沿った四角形メッシュにしました
+key	Meshed as triangles	三角形メッシュにしました
+key	A fabric's look from a texture set	テクスチャセットによる生地の外観
+key	Texture set › Import › From a folder: Substance's exported maps	テクスチャセット › 読み込み › フォルダーから：Substanceから書き出したマップ
+key	Render › Photoreal render: it refines while you keep working	描画 › フォトリアル描画：作業を続けながら画像を高精細化します
+key	A closer look	拡大表示
+key	Depth of field: pick the point in focus on the image	被写界深度：画像上でピントを合わせる位置を選択します
+key	Light from an HDR environment	HDR環境画像からの光
+key	Photoreal render	フォトリアル描画
+key	Photoreal render: a path-traced image of the 3D view	フォトリアル描画：3Dビューをパストレーシングで画像化します
+key	Photoreal render: the image refines while you keep working	フォトリアル描画：作業を続けながら画像を高精細化します
+key	Image saved:	画像を保存しました：
+key	Preparing the scene…	シーンを準備中…
+key	samples	サンプル数
+key	Save image…	画像を保存…
+key	Write the image as a PNG at the size chosen below	下で選択したサイズのPNG画像として保存します
+key	Update scene	シーンを更新
+key	Take the 3D view again: camera, cloth and look	3Dビューを再取得：カメラ、布、外観を反映します
+key	Follow the 3D view	3Dビューに追従
+key	Start over whenever the camera, the cloth or the look change	カメラ、布、外観が変わったら、最初からやり直してください
+key	Presets	プリセット
+key	As the 3D view	3Dビューと同じ
+key	Samples	サンプル数
+key	Rays per pixel to stop at: more is smoother and slower	停止するまでのピクセルあたりの光線数：多いほど滑らかになりますが、時間がかかります
+key	Bounces	反射回数
+key	How many times light may bounce between surfaces	光が表面間で反射できる回数
+key	Exposure	露出
+key	Depth of field	被写界深度
+key	Radius of the lens's opening: wider blurs more	レンズの開口半径：大きいほどぼけます
+key	Focus distance	焦点距離
+key	Pick on the image	画像上で指定
+key	Click the image where it should be sharp	ピントを合わせる場所を画像上でクリックしてください
+key	Studio	スタジオ
+key	HDR image…	HDR画像…
+key	Light the scene with an equirectangular HDR image (.hdr)	正距円筒図法のHDR画像（.hdr）でシーンを照らします
+key	Environment strength	環境光の強さ
+key	Environment turn	環境画像の回転
+key	Show it behind the scene	シーンの背景に表示
+key	Lights	ライト
+key	Key light	キーライト
+key	The 3D view's own key light, with its direction and strength	3Dビュー固有のキーライト。向きと強さを設定します
+key	High-quality 3D view: draw at twice the resolution	高品質3Dビュー：2倍の解像度で描画します
+key	High-quality 3D view: drawn at twice the resolution	高品質3Dビュー：2倍の解像度で描画しました
+key	Standard 3D view	標準3Dビュー
+key	Superimpose side: lay the selected piece flat beside the piece it is sewn to	横に展開：選択したパーツを、縫い合わされた相手のパーツの横に平らに配置します
+key	Select one piece sewn to another	別のパーツと縫い合わされたパーツを1つ選択してください
+key	Delete the avatar: the garment hangs on its own	アバターを削除：服だけの状態にします
+key	There is no avatar: import one first (File › Import)	アバターがありません。先に読み込んでください（ファイル › 読み込み）
+key	There is no avatar to delete	削除するアバターがありません
+key	Avatar deleted · the cloth hangs on its own; import an avatar to bring one back	アバターを削除しました · 布だけの状態です。戻すにはアバターを読み込んでください
+key	Superimpose side works on a piece sewn to another piece	横に展開できるのは、別のパーツと縫い合わされたパーツです
+key	Piece laid beside the piece it is sewn to · simulate to settle	縫い合わされたパーツの横に配置しました · シミュレーションでなじませてください
+key	Select mesh with a box	ボックスでメッシュを選択
+key	Select mesh with a lasso	投げ縄でメッシュを選択
+key	Select cloth in the 3D view · Shift adds, Cmd/Ctrl takes away · Esc ends	3Dビューで布を選択 · Shiftで追加、Cmd/Ctrlで除外 · Escで終了
+key	Select mesh	メッシュを選択
+key	Brush size	ブラシサイズ
+key	[ and ] make it smaller and larger	[ と ] で縮小・拡大
+key	points selected	点を選択しました
+key	Freeze in place	その場に固定
+key	Hold the selected points where they are: they are pinned	選択した点をその位置に固定します（ピン留め）
+key	Brush	ブラシ
+key	Release	固定を解除
+key	Let the selected points move again	選択した点を再び動かせるようにします
+key	Select frozen	固定された点を選択
+key	Trace the selected closed internal shape as a new piece	選択した閉じた内部形状を、新しいパーツとしてトレースします
+key	Cut and extend: prolong the selected line to the outline and add a point there	切り開いて延長：選択した線を輪郭まで延長し、その位置に点を追加します
+key	Select a closed internal shape on the board first	先に作業台上で閉じた内部形状を選択してください
+key	Select an open internal line on the board first	先に作業台上で開いた内部線を選択してください
+key	Shape traced as a new piece of the same fabric	同じ生地の新しいパーツとして形状をトレースしました
+key	Mend	補修
+key	Sew this stretch again	この部分を再び縫い合わせる
+key	Piping along the selected seam or segment	選択した縫い目または線分に沿ってパイピングを付けます
+key	Select a seam or a segment first	先に縫い目または線分を選択してください
+key	Steam brush: shrink or stretch the cloth where you paint it	スチームブラシ：塗った部分の布を縮めたり伸ばしたりします
+key	Brush steam onto a piece on the board, then simulate · right-drag pans	作業台上のパーツにスチームを塗ってからシミュレーション · 右ドラッグでパン
+key	Hardness	硬さ
+key	Brush radius	ブラシ半径
+key	Share of the brush at full strength; the rest eases off	ブラシの最大強度が適用される範囲。外側に向かって徐々に弱まります
+key	Shrinkage	縮み率
+key	Size the cloth takes under the steam: below 100 % it shrinks, above it stretches	スチームを当てた後の布のサイズ：100 %未満で縮み、100 %を超えると伸びます
+key	Remove steam on the selected piece	選択したパーツのスチーム効果を削除
+key	Remove all steam	すべてのスチーム効果を削除
+key	Steam removed · simulate to settle	スチーム効果を削除しました · シミュレーションでなじませてください
+key	Steamed · simulate to see the cloth take its new size	スチームを当てました · シミュレーションで新しいサイズを反映してください
+key	Puckering along the selected seam or segment	選択した縫い目または線分に沿ってギャザーを寄せます
+key	Draw this line in a little, as a tight seam does, so the cloth beside it puckers	縫い目を締めたときのように、この線を少し内側に引き込み、隣の布にギャザーを寄せます
+key	Select a seam, a segment or an internal line first	先に縫い目、線分、または内部線を選択してください
+key	Pleat sewing: tack the selected set of pleats shut at their segment	プリーツの縫い留め：選択したプリーツを線分の位置で留めます
+key	Select a line of a set of pleats on the board first	先に作業台上でプリーツの列の線を選択してください
+key	Pleats tacked shut at their segment	プリーツを線分の位置で縫い留めました
+key	Click on the cloth	布をクリックしてください
+key	Pieces laid out as on the board, in front of the avatar · Reset 3D arrangement puts them back	作業台と同じ配置で、アバターの前にパーツを配置しました ·「3D配置をリセット」で元に戻せます
+key	Pressure on the body · tension × curvature	身体にかかる圧力 · 張力 × 曲率
+key	Active	有効
+key	An inactive seam stays in the document but is not sewn	無効な縫い目はドキュメントに残りますが、縫い合わされません
+key	seams selected	個の縫い目を選択
+key	Switch off	オフにする
+key	Switch on	オンにする
+key	Delete them	削除
+key	Delete every seam in one step; Ctrl+Z brings them back	すべての縫い目を一度に削除します。Ctrl+Zで元に戻せます
+key	Clear selection	選択を解除
+key	off	オフ
+key	Seams deleted · Ctrl+Z to undo	縫い目を削除しました · Ctrl+Zで元に戻せます
+key	Turn one side of the line in 3D to the fold angle (90° without a fold), so the simulation starts folded	3Dで線の片側を指定した折り角度にします（折り目なしは90°）。シミュレーションは折りたたんだ状態から始まります
+key	Fold the other side of the line instead	代わりに線の反対側を折ります
+key	Select an internal line on the board first	先に作業台上で内部線を選択してください
+key	Release the pins on that side before folding it	折りたたむ前に、その側のピンを解除してください
+key	One pleat along the selected segment	選択した線分にプリーツを1本作成します
+key	Select the segment the pleats start from (a waist, a yoke) on the board	先に作業台上でプリーツの起点となる線分（ウエストやヨークなど）を選択してください
+key	Number of pleats	プリーツの本数
+key	Depth	プリーツの深さ
+key	Knife pleats take up twice their depth of fabric; box and inverted box pleats take up four times their depth	箱ひだと逆箱ひだは、プリーツの深さの4倍の生地を使います。片ひだは2倍です
+key	Kind	種類
+key	Knife	片ひだ
+key	Box pleat	箱ひだ
+key	Inverted box	逆箱ひだ
+key	Close each pleat at the segment	各プリーツを線分の位置で閉じます
+key	Lay pleats	プリーツを配置
+key	pleats laid · simulate to fold them	本のプリーツを配置しました · シミュレーションで折りたたんでください
+key	Free sewing: sew parts of segments	自由な縫い合わせ：線分の一部同士を縫い合わせます
+key	M:N segment sewing: several segments per side	M:N線分縫い合わせ：両側に複数の線分を指定します
+key	M:N free sewing: several parts of segments per side	M:N自由縫い合わせ：両側に複数の線分の一部を指定します
+key	Projection	投影
+key	Distance	距離
+key	Tilt	傾き
+key	Measure along the body	身体に沿って計測
+key	Measure a height on the body	身体の高さを計測
+key	Measure around the body	身体の周囲を計測
+key	Measure along the garment	服に沿って計測
+key	Measure around the garment	服の周囲を計測
+key	Reload textures and graphics from their files	テクスチャと画像をファイルから再読み込み
+key	Textures and graphics reloaded from their files	テクスチャと画像をファイルから再読み込みしました
+key	Save the posed avatar as OBJ…	ポーズを設定したアバターをOBJとして保存…
+key	User manual (web)	ユーザーマニュアル（Web）
+key	What's new (web)	更新情報（Web）
+key	There is no avatar to save	保存するアバターがありません
+key	Show piece names in 3D	3Dビューにパーツ名を表示
+key	Tape along the selected line	選択した線に沿ってテープを付けます
+key	Sew matching segments automatically	長さが一致する線分を自動で縫い合わせます
+key	Nothing to sew: no unsewn segments of equal length face each other around the body (lay the pieces around it first)	縫い合わせる対象がありません：身体の周囲で向かい合う、同じ長さの未縫合線分がありません（先にパーツを身体の周囲に配置してください）
+key	Tape along both sides of the selected seam	選択した縫い目の両側にテープを付けます
+key	Topstitch along both sides of the selected seam	選択した縫い目の両側にステッチを入れます
+key	Topstitch along the selected internal line	選択した内部線に沿ってステッチを入れます
+key	Select a seam (or a sewn segment) first	先に縫い目（または縫い合わされた線分）を選択してください
+key	This seam joins parts of segments only; split them at the seam's ends first	この縫い目は線分の一部同士をつないでいます。先に縫い目の両端で線分を分割してください
+key	This line is taped already	この線にはすでにテープが付いています
+key	Select an internal line first	先に内部線を選択してください
+key	Select an internal line to stitch along (for a segment, use Segment topstitch)	ステッチを入れる内部線を選択してください（線分の場合は「線分に沿ってステッチ」を使用）
+key	Round the selected points into a smooth curve	選択した点を滑らかな曲線に整えます
+key	Add a point at the middle of the selected segment	選択した線分の中央に点を追加します
+key	Select a segment or an internal line first	先に線分または内部線を選択してください
+key	The selected segment has no length	選択した線分には長さがありません
+key	Select outline points on the board first (Points mode)	先に作業台上で輪郭点を選択してください（点モード）
+key	Click two points on the body · Esc stops measuring	身体上の2点をクリック · Escで計測終了
+key	Click a point on the body · Esc stops measuring	身体上の点をクリック · Escで計測終了
+key	Click the body where to measure around it · Esc stops measuring	身体の周囲を測る位置をクリック · Escで計測終了
+key	Click two points on the garment · Esc stops measuring	服の上の2点をクリック · Escで計測終了
+key	Click the garment where to measure around it · Esc stops measuring	服の周囲を測る位置をクリック · Escで計測終了
+key	Measuring stopped	計測を終了しました
+key	Stop measuring	計測を終了
+key	Along the body	身体に沿った長さ
+key	Height above the floor	床からの高さ
+key	Around the body	身体の周囲
+key	Along the garment	服に沿った長さ
+key	Around the garment	服の周囲
+key	Across the garment (it does not close here)	服を横切る長さ（ここでは閉じません）
+key	Import a point cache…	ポイントキャッシュを読み込む…
+key	Add a spiral at the board centre	作業台の中央にらせんを追加
+key	Add an internal rectangle to the selected piece	選択したパーツに内部長方形を追加
+key	Add an internal ellipse to the selected piece	選択したパーツに内部楕円を追加
+key	Check sewing lengths	縫い合わせの長さを確認
+key	Zipper along the selected segment	選択した線分に沿ってファスナーを配置
+key	Topstitch along the selected segment	選択した線分に沿ってステッチを入れます
+key	Smart guides on the board	作業台上でスマートガイドを有効にする
+key	Snap to the board grid	作業台のグリッドにスナップ
+key	Snap to pattern points and lines	型紙の点と線にスナップ
+key	Simulation properties	シミュレーションのプロパティ
+key	Select an outline segment first	先に輪郭の線分を選択してください
+key	The garment has no seams to check	この服には確認する縫い目がありません
+key	Select a piece first	先にパーツを選択してください
+key	The piece has no outline to draw in	このパーツには描画できる輪郭がありません
+key	The piece has no outline	このパーツには輪郭がありません
+key	This segment is too short or too curved for a trim inside it	この線分は短すぎるか曲がりすぎているため、内側に装飾を配置できません
+key	Stop the recording first	先に録画を停止してください
+key	There are no pins to attach; pin points with the Pin tool first	取り付けるピンがありません。先にピンツールで点を固定してください
+key	Move joints	関節を移動
+key	Drag the skeleton's joints to fit the body; Apply and restart uses them	骨格の関節をドラッグして身体に合わせます。「適用して再起動」で反映されます
+key	Put the avatar at rest to move its joints	関節を移動するには、アバターを静止ポーズにしてください
+key	joint moved · Apply and restart to use the new skeleton	関節を移動しました · 新しい骨格を使用するには「適用して再起動」を実行してください
+key	UV editor: lay out each piece's island in the texture square for exports and baking	UVエディター：書き出しやベイク用に、各パーツのUVアイランドをテクスチャ領域内に配置します
+key	Pack UV islands: fit every piece into the texture square without overlap	UVアイランドをパッキング：重ならないようにすべてのパーツをテクスチャ領域内に収めます
+key	Automatic UV layout: forget the edited island placements	UVを自動配置：編集したアイランドの配置を破棄します
+key	UV editor: drag islands to move, corners to scale, the round handle to turn	UVエディター：アイランドをドラッグして移動、角をドラッグして拡大縮小、丸いハンドルで回転
+key	UV islands packed	UVアイランドをパッキングしました
+key	The UV layout is automatic already	UVレイアウトはすでに自動配置です
+key	UV layout back to automatic	UVレイアウトを自動配置に戻しました
+key	Pack	パッキング
+key	Fit every island into the square without overlap, a margin apart	重ならず、間隔を空けて、すべてのアイランドを正方形内に収めます
+key	Margin	余白
+key	Allow quarter turns	90°単位の回転を許可
+key	Keep relative sizes	相対的なサイズを維持
+key	Automatic layout	自動配置
+key	Forget the edited placements and lay the islands out automatically	編集した配置を破棄して、アイランドを自動配置します
+key	Fit view	ビューに合わせる
+key	Texture units per metre of material	素材1メートルあたりのテクスチャ単位数
+key	Click an island to select it; Shift adds to the selection	アイランドをクリックして選択 · Shiftで選択に追加
+key	automatic layout	自動配置
+key	overlapping	重なりあり
+key	outside the square	正方形の外側
+key	px/cm at 2048 px	2048 px時のpx/cm
+key	Move UV islands	UVアイランドを移動
+key	Scale UV islands	UVアイランドを拡大縮小
+key	Turn UV islands	UVアイランドを回転
+key	Edit UV island	UVアイランドを編集
+key	Measure fabric	生地を計測
+key	Measure fabric: fit a fabric to a workshop's tests of a real one	生地を計測：工房で実物を測定した結果に合う生地を作成します
+key	Measured fabric	計測した生地
+key	Type the workshop's readings, then Fit fabric	工房で測定した値を入力し、「生地を合わせる」を実行してください
+key	Select a piece to cut from this fabric	この生地から裁断するパーツを選択してください
+key	Measured fabric applied · simulate to see it drape	計測した生地を適用しました · シミュレーションで垂れ方を確認してください
+key	Measure a sample of your fabric with simple tools, type the readings and FashionCraft fits a fabric whose virtual tests give the same readings.	簡単な道具で生地のサンプルを測定し、その値を入力します。FashionCraftは、仮想テストで同じ測定値になる生地を作成します。
+key	Measuring procedure	測定手順
+key	Weight and thickness	重さと厚さ
+key	Weigh a 10 × 10 cm square: its grams × 100 are its g/m².	10 × 10 cmの正方形を量ります。重さ（g）に100を掛けると、g/m²になります。
+key	Strip test with weights	重りを使った短冊試験
+key	Strip width	短冊の幅
+key	Length between clamps	クランプ間の長さ
+key	Distance between marks	印の間隔
+key	Ruler resolution	定規の目盛り精度
+key	Bias	バイアス方向
+key	Load: the bottom clamp and everything hanging from it. Length: between the two marks, at the centre of the strip, after a minute.	荷重：下側のクランプと、そこから吊り下げたものすべて。長さ：1分後に短冊の中央で測った2つの印の間隔。
+key	Hanging load	吊り下げ荷重
+key	Length between marks	印の間隔
+key	Remove reading	測定値を削除
+key	Add reading	測定値を追加
+key	Cantilever at 41.5°	41.5°のカンチレバー法
+key	Overhang when the tip touches the 41.5° line: the mean of four readings, both ends, face up and face down.	先端が41.5°の線に触れたときの垂れ下がり長さ：両端、表裏を上にした状態で計4回測定した値の平均。
+key	Warp overhang	たて糸方向の垂れ下がり長さ
+key	Weft overhang	よこ糸方向の垂れ下がり長さ
+key	Friction (optional)	摩擦（任意）
+key	Slide angle	滑り始める角度
+key	Fit fabric	生地を合わせる
+key	Run the virtual tests and search the fabric that matches the readings	仮想試験を実行し、測定値に合う生地を検索します
+key	Example readings	測定値の例
+key	Fill in readings of a light cotton poplin to try the window	画面を試すには、薄手のコットンポプリンの測定値を入力してください
+key	Starting…	開始中…
+key	Save to library	ライブラリに保存
+key	Apply to selected piece	選択したパーツに適用
+key	Use friction in simulation	シミュレーションで摩擦を使用
+key	Cotton poplin (example)	コットンポプリン（例）
+key	Fabric saved to the library:	生地をライブラリに保存しました：
+key	Simulation friction set to	シミュレーションの摩擦を次の値に設定しました：
+key	Fabric fitted · compare the readings, then save or apply it	生地を調整しました · 測定値を比較してから保存または適用してください
+key	Fitting the warp strip…	たて糸方向の短冊を調整中…
+key	Fitting the weft strip…	よこ糸方向の短冊を調整中…
+key	Fitting the bias strip…	バイアス方向の短冊を調整中…
+key	Fitting the weft cantilever…	よこ糸方向のカンチレバー試験を調整中…
+key	Fitting the warp cantilever…	たて糸方向のカンチレバー試験を調整中…
+key	Running every test with the fitted fabric…	調整した生地ですべての試験を実行中…
+key	Fitted fabric	調整後の生地
+key	The readings changed: fit again before saving	測定値が変更されました：保存する前にもう一度調整してください
+key	Warp stiffness	たて糸方向の剛性
+key	Weft stiffness	よこ糸方向の剛性
+key	at 5 N / 5 cm	5 N / 5 cm時
+key	Readings and virtual tests	測定値と仮想試験
+key	Test	試験
+key	Measured	実測値
+key	Simulated	シミュレーション値
+key	Cantilever	カンチレバー法
+key	virtual tests solved	仮想試験を解決しました
+key	Name the fabric first	先に生地の名前を付けてください
+key	Cancelled	キャンセルしました
+key	A virtual test did not settle	仮想試験が安定しませんでした
+key	A virtual strip did not reach its load	仮想短冊が指定荷重に達しませんでした
+key	A search did not bracket its target	検索で目標値を挟む範囲を見つけられませんでした
+key	A search did not converge	検索が収束しませんでした
+key	No measured fabrics in this folder yet: make one with Materials › Measure fabric…	このフォルダーには測定済みの生地がありません：素材 › 生地を計測… から作成してください
+key	Apply to piece	パーツに適用
+key	Cut the selected piece from this fabric	選択したパーツをこの生地から裁断します
+key	Area weight must be between 5 and 3000 g/m²	面積あたりの重量は5〜3000 g/m²にしてください
+key	Thickness must be between 0.01 and 10 mm	厚さは0.01〜10 mmにしてください
+key	Strip width must be between 10 and 200 mm	短冊の幅は10〜200 mmにしてください
+key	Gauge length must be between 20 and 800 mm	測定区間の長さは20〜800 mmにしてください
+key	Free strip length must be at least the gauge length plus 20 mm, at most 1000 mm	自由な短冊の長さは測定区間の長さ＋20 mm以上、1000 mm以下にしてください
+key	Ruler resolution must be between 0.01 and 5 mm	定規の目盛り精度は0.01〜5 mmにしてください
+key	Each load must be between 1 g and 50 kg	各荷重は1 g〜50 kgにしてください
+key	Each reading must be longer than the gauge length: the strip stretches	各測定値は測定区間より長くしてください：短冊が伸びています
+key	A reading is more than three times the gauge length	測定値が測定区間の3倍を超えています
+key	Measure at least the warp or the weft strip	たて糸またはよこ糸の短冊を少なくとも1つ測定してください
+key	Cantilever overhang must be between 5 and 1000 mm	カンチレバーの垂れ下がり長さは5〜1000 mmにしてください
+key	Slide angle must be between 1 and 56°	滑り始める角度は1〜56°にしてください
+key	Garments	服
+key	Avatars	アバター
+key	Images	画像
+key	Add to piece	パーツに追加
+key	Cutting	裁断
+key	Cutting data	裁断情報
+key	on the fold	わ裁ち
+key	On the fold	わ裁ち
+key	Not on the fold	わ裁ちではない
+key	Cut	裁断
+key	as drawn	図面どおり
+key	mirrored	左右反転
+key	missing	不足
+key	Category	カテゴリー
+key	Notes for the cutter	裁断担当者へのメモ
+key	Cut on the fold along	次の線に沿ってわ裁ち
+key	Back to the piece's cutting data	パーツの裁断情報に戻る
+key	How many to cut as drawn, and how many mirrored (the other half of a left/right pair)	図面どおりに裁断する数と、左右反転して裁断する数（左右対の反対側）
+key	The straight boundary the piece is laid on the fold along; the DXF export writes it as the mirror line. The piece stays drawn as a half.	パーツをわ裁ちする際に沿わせる直線の境界線。DXF書き出しでは鏡映線として出力されます。パーツ自体は半分の形状のままです。
+key	What the piece is cut from in the cutting room: shell, lining, interfacing…	裁断室でこのパーツを何から裁断するか：表地、裏地、接着芯など
+key	Cutting data never changes the drape. The DXF-AAMA/ASTM export and the 1:1 print use it.	裁断情報は布の垂れ方に影響しません。DXF-AAMA/ASTM形式の書き出しと原寸印刷で使用します。
+key	As drawn, and mirrored (the file's Quantity: R,L). Each piece starts from its cutting data; a change here is for this export only.	図面どおり、および左右反転（ファイルの数量：右・左）。各パーツは裁断情報から始まり、ここでの変更は今回の書き出しにのみ適用されます。
+key	Each piece is a block with its cut and sew lines, notches, grain line, fold line, buttons as drill holes, name, size, quantity, category and notes. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF.	各パーツは、裁断線と縫い線、合印、地の目線、折り線、穴としてのボタン、名前、サイズ、数量、カテゴリー、メモを含むブロックとして出力されます。曲線は0.25 mm以内の精度で点として記録されます。サイズ展開された服は基準サイズで出力され、グレーディングルールはDXFと同じフォルダーに.rulファイルとして保存されます。
+key	2D board	2D作業台
+key	3D view	3Dビュー
+key	Command palette	コマンドパレット
+key	Quick actions	クイック操作
+key	Rotate 2D view -15°	2Dビューを反時計回りに15°回転
+key	Rotate 2D view +15°	2Dビューを時計回りに15°回転
+key	Reset 2D view	2Dビューをリセット
+key	Nudge selected points 1 mm	選択した点を1 mm移動
+key	Nudge selected points 10 mm	選択した点を10 mm移動
+key	Undo last polygon point	最後に追加した輪郭点を元に戻す
+key	Close polygon or finish internal line	輪郭を閉じる、または内部線を確定する
+key	Flip sewing direction	縫い合わせ方向を反転
+key	Toggle seam easing	縫い代の調整を切り替え
+key	Create seam	縫い目を作成
+key	Apply chained seam	連続する縫い目を適用
+key	Switch to Move 3D	3D移動に切り替え
+key	Switch to Rotate 3D	3D回転に切り替え
+key	Smaller 3D selection brush	3D選択ブラシを小さくする
+key	Larger 3D selection brush	3D選択ブラシを大きくする
+key	Body comfort (X-ray): contact pressure on the avatar	身体の快適性（X線）：アバターにかかる接触圧力
+key	Body comfort	身体の快適性
+key	Body comfort (X-ray) · Alt+8	身体の快適性（X線） · Alt+8
+key	X-ray comfort	X線快適性
+key	Body comfort view · pressure on the avatar as a thermal map, the garment as an X-ray wireframe · Alt+8	身体の快適性ビュー · アバターにかかる圧力をヒートマップで表示し、服をX線ワイヤーフレームで表示 · Alt+8
+key	Pressure the garment puts on the avatar, from the solver's contact forces, with the garment drawn as an X-ray wireframe	ソルバーの接触力から推定した、服がアバターに加える圧力。服はX線ワイヤーフレームで表示されます
+key	X-ray wireframe opacity	X線ワイヤーフレームの不透明度
+key	Construction lines	構造線
+key	Seams, elastic and tape lines and free edges drawn over the X-ray garment	X線表示の服の上に縫い目、ゴム、テープの線、自由な辺を表示します
+key	Max scale	最大スケール
+key	Pressure at the last colour of the map	カラーマップの最後の色に対応する圧力
+key	Zone weighting	ゾーンごとの重み付け
+key	Hotspot ratios against each body zone's comfort limit instead of 2 kPa everywhere	一律2 kPaではなく、各身体ゾーンの快適性上限に対するホットスポットの比率を表示します
+key	Smoothing EMA α	平滑化 EMA α
+key	Share of each completed step in the shown pressure; 1 shows every step as it is	表示する圧力に対する、完了した各ステップの寄与率。1では各ステップをそのまま表示します
+key	Pressure on the body (kPa)	身体にかかる圧力（kPa）
+key	Model estimate from the contact barrier, not a measured interface pressure; zone limits are design defaults.	接触バリアからのモデル推定値であり、実測した接触面圧ではありません。ゾーンの上限値は設計上の初期値です。
+key	Show the avatar and the garment to measure pressure on the body	身体の圧力を測定するには、アバターと服を表示してください
+key	No pressure on the body	身体に圧力がかかっていません
+key	No contact	接触なし
+key	Contact	接触あり
+key	Hotspots	ホットスポット
+key	Peak (95th percentile)	ピーク（95パーセンタイル）
+key	Worst zone	最も厳しいゾーン
+key	body contacts	身体の接触箇所
+key	fabric membrane	生地の膜
+key	seam, elastic and edge lines	縫い目、ゴム、辺の線
+key	limit	上限
+key	over limit	上限超過
+key	comfortable	快適
+key	tight	きつい
+key	pinching	食い込み
+key	Neck & clavicle	首・鎖骨
+key	Axilla	脇の下
+key	Anterior groin & inseam	前側の股・内股
+key	Bust / chest	バスト／胸
+key	Waistline	ウエストライン
+key	Iliac crest / hip	腸骨稜／ヒップ
+key	Upper thigh	太ももの上部
+key	Glute	臀部
+key	Other	その他
+key	Elastic / line	ゴム／線
+key	Trim / zipper	装飾／ファスナー
+key	Strap / edge	ストラップ／辺
+key	Fabric membrane	生地の膜
+key	No garment feature	服の特徴なし
+key	Discomfort-weighted load Σ max(0, P − limit)·A	不快感の重み付き負荷 Σ max(0, P − 上限)·A
+key	Normal load Σ P·A (nothing over a limit)	垂直荷重 Σ P·A（上限超過なし）
+key	Drag to resize · double-click to reset	ドラッグしてサイズ変更 · ダブルクリックでリセット
+key	Pose	ポーズ
+key	Background	背景
+key	Run the solver's heavy passes on the graphics card	ソルバーの負荷が高い処理をグラフィックカードで実行します
+key	Paste a key first	先にキーを貼り付けてください
+key	Turn on pausing first	先に一時停止を有効にしてください
+key	Only providers paid by API key have a spend cap	支出上限を設定できるのはAPIキーによる有料プロバイダーのみです
+key	Write a message first	先にメッセージを入力してください
+key	Write a message or attach a file first	先にメッセージを入力するか、ファイルを添付してください
+key	Nothing to undo	元に戻す操作はありません
+key	Nothing to redo	やり直す操作はありません
+key	Confirm	確定
+key	Cancel change	変更をキャンセル
+key	Remove…	削除…
+key	Select a boundary not yet in the measurement	計測にまだ含まれていない境界線を選択してください
+key	Name the measurement and add at least one boundary	計測に名前を付け、境界線を1つ以上追加してください
+key	Name it and choose two different points	名前を付け、異なる2点を選択してください
+key	Add a measurement first	先に計測を追加してください
+key	Select cloth points first	先に布の点を選択してください
+key	Move the playhead onto a key first	先に再生ヘッドをキーの位置に移動してください
+key	Stop recording first	先に録画を停止してください
+key	Turn on Retopology first	先にリトポロジーを有効にしてください
+key	Retopology keeps pieces apart	リトポロジーではパーツ同士は分離したままです
+key	Welded pieces share vertices: they stay in one object	結合されたパーツは頂点を共有し、1つのオブジェクトになります
+key	Retopology already makes quads	リトポロジーではすでに四角形メッシュが生成されています
+key	Select points in two or more groups, or focus a point for this alignment	2つ以上のグループから点を選択するか、点を1つ選択して位置合わせの基準にしてください
+key	Select at least two pieces	パーツを2つ以上選択してください
+key	Select exactly one piece	パーツを1つだけ選択してください
+key	Select the pieces to align and a reference piece	位置合わせするパーツと基準パーツを選択してください
+key	Finish the current drag, text entry or dialog first	先に現在のドラッグ、テキスト入力、またはダイアログを終了してください
+key	Draft base pattern	ベースとなる型紙を作成
+key	A T-shirt, skirt or trousers made to the avatar	アバターに合わせたTシャツ、スカート、またはズボン
+key	Ask Vicu	Vicuに相談
+key	Describe a garment or paste a photo	服の説明を入力するか、写真を貼り付けてください
+key	Import DXF / SVG	DXF / SVGを読み込む
+key	Bring in pattern outlines at their real size	型紙の輪郭を原寸で取り込みます
+key	Choose or create avatar	アバターを選択または作成
+key	Ready-made bodies, or one from measurements	既成の身体、または採寸から作成する身体
+key	Pick a start; everything can be undone.	開始方法を選んでください。すべて元に戻せます。
+key	Right-click for the skirt or the trousers	スカートまたはズボンを作るには右クリック
+key	Or draw by hand:	または手描きで作成：
+key	Pen	ペン
+key	SVG…	SVG…
+key	Import an SVG pattern	SVG形式の型紙を読み込む
+key	Change	変更
+key	Nudge X	X方向に微調整
+key	Nudge Y	Y方向に微調整
+key	Type a length above zero and an angle	0より大きい長さと角度を入力してください
+key	Type a width and a height of at least 1 mm	幅と高さはそれぞれ1 mm以上を入力してください
+key	Tab locks and moves on · Enter places · Esc cancels	Tab：ロックして次へ · Enter：配置 · Esc：キャンセル
+key	Time, length and frame	時間、長さ、フレーム
+key	+ Key	＋キー
+key	A named marker at this time	この時刻に付ける名前付きマーカー
+key	Clear wind and gravity keys	風と重力のキーをすべて削除
+key	Clear fabric keys	生地のキーをすべて削除
+key	Pose, wind, gravity and fabric keys, and markers	ポーズ、風、重力、生地のキーとマーカー
+key	Refresh audit	監査を更新
+key	Run audit	監査を実行
+key	Material rest lengths · not draped gaps or simulation stress.	素材の自然長 · 着装時の隙間やシミュレーション応力ではありません。
+key	Check authored sewing without changing the garment.	服を変更せずに、作成済みの縫い合わせを確認します。
+key	Out of date — refresh before inspecting seams.	古い情報です — 縫い目を確認する前に更新してください。
+key	Audit unavailable	監査を利用できません
+key	shared material endpoints	共有されている素材の端点
+key	Snapshot: no authored-sewing errors	スナップショット：作成済みの縫い合わせにエラーはありません
+key	Snapshot: authored-sewing errors	スナップショット：作成済みの縫い合わせにエラーがあります
+key	Positive B − A means extra material on side B. Easing may be intentional.	B側がA側より長い場合、正の値になります。縫い代の調整は意図的な場合があります。
+key	unresolved	未解決
+key	Easing	縫い代の調整
+key	allowed	許可
+key	not allowed	許可しない
+key	B direction	B側の方向
+key	reversed	逆向き
+key	forward	順方向
+key	easing required	縫い代の調整が必要
+key	Inspect seam	縫い目を確認
+key	Open the existing sewing draft. The document changes only on Apply.	既存の縫い合わせの下書きを開きます。適用するまでドキュメントは変更されません。
+key	Several seams share this id: rename one first	同じIDを持つ縫い目が複数あります：先にどちらかの名前を変更してください
+key	Refresh the audit first	先に監査を更新してください
+key	Sew these edges	これらの辺を縫い合わせる
+key	Sew with easing	縫い代を調整して縫い合わせる
+key	Apply seam changes	縫い目の変更を適用
+key	Apply with easing	縫い代を調整して適用
+key	Add notch	合印を追加
+key	Apply allowance	縫い代を適用
+key	Apply construction	構造を適用
+key	Apply dart	ダーツを適用
+key	At	位置
+key	Cancel dart	ダーツをキャンセル
+key	Clear allowance	縫い代をクリア
+key	Cut-and-sewn dart…	裁断・縫製ダーツ…
+key	Marks the sewing line; the cut edge is drawn unmarked.	縫い線を示します。裁断線には印を付けずに描画されます。
+key	No notches on this boundary.	この境界線に合印はありません。
+key	Offset this boundary outward to make the cutting line	この境界線を外側にオフセットして裁断線を作成します
+key	Preview on the 2D board. Apply cuts away the triangle and sews its legs; the full contour is validated on Apply.	2D作業台でプレビューします。適用すると三角形部分を切り取り、脚を縫い合わせます。全体の輪郭は適用時に検証されます。
+key	Slit: 1 mm from each end; V: its full span stays inside	切り込み：両端から1 mmの位置。V字：全幅が内側に収まるようにします
+key	Center from edge start	境界線の始点から中央まで
+key	Intake width	ダーツの幅
+key	Inward depth	内側への深さ
+key	FashionCraft update	FashionCraftの更新
+key	Checking for updates…	更新を確認中…
+key	Downloading and verifying the update…	更新をダウンロードして検証中…
+key	FashionCraft {} is available	FashionCraft {} が利用可能です
+key	You have version {}.	現在のバージョンは {} です。
+key	Release notes	リリースノート
+key	The ArtCraft launcher installs FashionCraft's updates: update it there.	ArtCraftランチャーがFashionCraftの更新をインストールします。ランチャーから更新してください。
+key	This copy is not updated in place: download the new version from the release page.	このコピーは上書き更新されません。リリースページから新しいバージョンをダウンロードしてください。
+key	Update and restart	更新して再起動
+key	Open download page	ダウンロードページを開く
+key	Skip this version	このバージョンをスキップ
+key	Later	後で
+key	Try again	再試行
+key	FashionCraft is up to date ({}).	FashionCraftは最新です（{}）。
+key	Save or discard your changes first: updating restarts FashionCraft.	更新するとFashionCraftが再起動するため、先に変更を保存するか破棄してください。
+key	update.json lists no file for this installation	update.jsonにこのインストール用のファイルが記載されていません
+key	The update stopped unexpectedly	更新が予期せず停止しました
+key	Start corner	始点の角
+key	End corner	終点の角
+key	Corner treatment	角の処理
+key	Corner treatment needs a named outer or hole boundary	角の処理には、名前付きの外周または穴の境界線が必要です
+key	Miter	留め継ぎ
+key	Mirrored hem	折り返し裾
+key	Mirrored hem (prev)	折り返し裾（前）
+key	Mirrored hem (next)	折り返し裾（次）
+key	Squared 90°	90°の直角
+key	Squared 90° (prev)	90°の直角（前）
+key	Squared 90° (next)	90°の直角（次）
+key	Angled cut	斜め裁ち
+key	Prolonged	延長済み
+key	Walk seam	縫い目をたどる
+key	Walked	たどり済み
+key	Exit	終了
+key	Add notch pair	合印のペアを追加
+key	Matched notches	対応する合印
+key	Matched notches added	対応する合印を追加しました
+key	Ctrl+Z to undo	Ctrl+Zで元に戻せます
+key	Move along the seam or use Left/Right arrows · Shift+Click adds notches · Esc exits	縫い目に沿ってドラッグするか、左右矢印キーを使用 · Shift+クリックで合印を追加 · Escで終了
+key	Walk seam · click any sewn edge to roll side B along side A · Esc to exit	縫い目をたどる · 縫い合わせた辺をクリックすると、B側をA側に沿って移動 · Escで終了
+key	Shift+Click · place matched notches on both sides in one undo step	Shift+クリック · 両側に対応する合印を1回の元に戻す操作で配置
+key	Roll side B along stationary side A by arclength to check ease and notches	弧長に沿って、固定したA側にB側を移動し、縫い代の調整と合印を確認します
+key	Roll side B along stationary side A on the 2D board to check ease and notches	2D作業台上で、固定したA側にB側を沿わせて移動し、縫い代の調整と合印を確認します
+key	A matched notch pair is already at this seam position	この縫い目の位置には、対応する合印のペアがすでにあります
+key	Side A needs a named polygon boundary for a notch	A側には合印を付けるための名前付きポリゴン境界線が必要です
+key	Side B needs a named polygon boundary for a notch	B側には合印を付けるための名前付きポリゴン境界線が必要です
+key	Notches require an editable polygon panel	合印を付けるには編集可能なポリゴンパネルが必要です
+key	Notch boundary must be an outer edge or hole rim	合印の境界線は外周または穴の縁である必要があります
+key	A notch needs a named outer or hole boundary	合印には名前付きの外周または穴の境界線が必要です
+key	Export glTF	glTFを書き出す
+key	Export FBX	FBXを書き出す
+key	Rigged to the avatar skeleton	アバターの骨格にリグを設定
+key	Needs an avatar in the scene	シーンにアバターが必要です
+key	The avatar's skeleton is exported with the garment, and each garment vertex takes its skin weights from the nearest point of the body, bound in the pose of the export's first frame. Weld seams so both sides of a seam share the same weights.	アバターの骨格は服と一緒に書き出されます。服の各頂点には、書き出しの最初のフレームのポーズで、身体上の最も近い点からスキンウェイトが割り当てられます。縫い目の両側で同じウェイトを共有するよう、縫い目を結合してください。
+key	A rigged export needs the avatar: add one to the scene, or turn off Rigged to the avatar skeleton	リグ付きで書き出すにはアバターが必要です。シーンに追加するか、「アバターの骨格にリグを設定」をオフにしてください
+key	Create a rectangle, ellipse or polygon from exact millimetre dimensions	正確なmm寸法で長方形、楕円、または多角形を作成
+key	Start or pause real-time cloth draping	布のシミュレーションをリアルタイムで開始／一時停止
+key	Advance the cloth simulation by a single step	布のシミュレーションを1ステップ進める
+key	Move authored pins along with the posed or animated avatar	設定したピンを、ポーズやアニメーションに合わせてアバターと一緒に移動
+key	Keep authored pins fixed in world space	設定したピンをワールド空間の位置に固定
+key	Let the selected seam break under high tension	選択した縫い目に強い張力がかかると破断するようにする
+key	Configure breaking tension thresholds on seams	縫い目の破断張力のしきい値を設定
+key	Lay every piece flat in its 2D board position	すべてのパーツを2D作業台上の配置どおりに平らにする
+key	Return selected pieces to their flat 3D arrangement	選択したパーツを平らな3D配置に戻す
+key	Return every piece to its flat 3D arrangement	すべてのパーツを平らな3D配置に戻す
+key	Fold part of a piece across an internal line in 3D	3Dで内部線に沿ってパーツの一部を折る
+key	Transfer the previous avatar's drape onto the current body	前のアバターの着装状態を現在の身体に引き継ぐ
+key	Rescale pattern pieces to fit the current avatar	現在のアバターに合うよう型紙パーツのサイズを変更
+key	Sew partial spans chosen freely along two boundaries	2本の境界線上で自由に選んだ一部分同士を縫い合わせる
+key	Sew several ordered segments to one or more opposite segments	複数の順序付き線分を、反対側の1本以上の線分に縫い合わせる
+key	Sew several partial spans in order across multiple edges	複数の辺にまたがる複数の部分範囲を順番に縫い合わせる
+key	Rebuild piece meshes with quad-dominant topology	四角形主体のトポロジーでパーツのメッシュを再生成
+key	Rebuild piece meshes with Delaunay triangles	ドロネー三角形でパーツのメッシュを再生成
+key	Use a finer simulation mesh for crisp folds	くっきりした折り目を作るため、シミュレーションメッシュを細かくする
+key	Use a coarser simulation mesh for faster draping	着装を速くするため、シミュレーションメッシュを粗くする
+key	Place the sewn piece slightly outside its partner in 3D	縫い合わされたパーツを相手より少し外側に配置
+key	Place the sewn piece slightly inside its partner in 3D	縫い合わされたパーツを相手より少し内側に配置
+key	Place the sewn piece beside its partner in 3D	縫い合わされたパーツを相手の横に配置
+key	Hold selected pieces rigid as colliders during simulation	選択したパーツをシミュレーション中の剛体コライダーとして固定
+key	Let frozen pieces simulate normally again	固定したパーツを再び通常どおりシミュレーションする
+key	Temporarily stiffen selected pieces to help them settle	選択したパーツを一時的に硬くして、落ち着きやすくする
+key	Preserve the current draped shape of selected pieces	選択したパーツの現在の着装形状を保持
+key	Exclude selected pieces from simulation	選択したパーツをシミュレーション対象から除外
+key	Exclude selected pieces and their seams from simulation	選択したパーツとその縫い目をシミュレーション対象から除外
+key	Include deactivated pieces back in simulation	無効化したパーツをシミュレーションに戻す
+key	Rotate joints or apply poses to the avatar skeleton	アバターの骨格の関節を回転、またはポーズを適用
+key	Reshape the avatar from body measurements	身体の採寸値からアバターの形状を変更
+key	Select every pattern piece on the board	作業台上の型紙パーツをすべて選択
+key	Copy selected pattern pieces to the clipboard	選択した型紙パーツをクリップボードにコピー
+key	Paste copied pattern pieces onto the board	コピーした型紙パーツを作業台に貼り付け
+key	Insert a contour point on the selected segment	選択した線分に輪郭点を挿入
+key	Round a corner or smooth the selected curve	角を丸める、または選択した曲線を滑らかにする
+key	Extend the selected internal line to meet the piece outline	選択した内部線をパーツの輪郭まで延長
+key	Trim or extend an internal line against the outline	内部線を輪郭に合わせてトリミングまたは延長
+key	Replace part of the outer contour with an internal line	外周輪郭の一部を内部線に置き換える
+key	Drag on the 2D board to create an ellipse or circle piece	2D作業台上をドラッグして楕円または円形のパーツを作成
+key	Drag on the 2D board to create a circular arc sector piece	2D作業台上をドラッグして円弧状の扇形パーツを作成
+key	Add a spiral flounce piece on the 2D board	2D作業台上に螺旋状のフリルパーツを追加
+key	Add a rectangular internal shape or cutout	長方形の内部形状または切り抜きを追加
+key	Add an elliptical internal shape or cutout	楕円形の内部形状または切り抜きを追加
+key	Add an internal diamond dart inside the selected piece	選択したパーツの内側にひし形のダーツを追加
+key	Convert an internal shape into a separate pattern piece	内部形状を独立した型紙パーツに変換
+key	Split a piece along the selected internal line and sew both halves	選択した内部線に沿ってパーツを分割し、両半分を縫い合わせる
+key	Cut and open a piece along an internal line to add fullness	内部線に沿ってパーツを切り開き、ボリュームを加える
+key	Mirror and join a half-pattern across a straight fold edge	直線のわ裁ち線を軸に半身の型紙を反転して結合
+key	Join two sewn pieces into one along their shared seam	共有する縫い目に沿って、縫い合わされた2つのパーツを結合
+key	Create an independent copy of the selected piece	選択したパーツの独立したコピーを作成
+key	Propose seams automatically from piece arrangement	パーツの配置から縫い目を自動で提案
+key	Compare boundary lengths across every seam	すべての縫い目について境界線の長さを比較
+key	Paint shrinkage or stretch warmth onto pieces before draping	着装前にパーツへ縮み・伸びの強さをブラシで塗る
+key	Reinforce a boundary or seam against stretching	伸びに対して境界線または縫い目を補強
+key	Apply stabilizing tape to the selected edge	選択した辺に補強テープを付ける
+key	Place an image decal onto the selected pattern piece	選択した型紙パーツに画像デカールを配置
+key	Move, scale and rotate fabric texture UVs on pieces	パーツ上の生地テクスチャUVを移動・拡大縮小・回転
+key	Fold repeated pleats across the selected edge or internal lines	選択した辺または内部線に沿って繰り返しプリーツを折る
+key	Create a single knife or box pleat	片ひだまたは箱ひだを1本作成
+key	Sew folded pleat intervals automatically	折りたたんだプリーツの間隔を自動で縫い合わせる
+key	Add decorative topstitching along a boundary	境界線に沿って飾りステッチを追加
+key	Add topstitching along a sewn seam	縫い合わされた縫い目に沿って飾りステッチを追加
+key	Add topstitching along a partial span of an edge	辺の一部分に沿って飾りステッチを追加
+key	Add seam gathering ripples along a boundary or internal line	境界線または内部線に沿ってギャザーの波を追加
+key	Add a corded piping trim along a boundary	境界線に沿ってコード入りパイピングを追加
+key	Click on a piece in 2D to place buttons	2Dでパーツをクリックしてボタンを配置
+key	Click on a piece in 2D to place buttonholes	2Dでパーツをクリックしてボタンホールを配置
+key	Connect buttons to matching buttonholes for simulation	シミュレーション用にボタンと対応するボタンホールを接続
+key	Attach a zipper trim along sewn boundaries	縫い合わされた境界線に沿ってファスナーを取り付ける
+key	Select, points and Bézier handles · 2D rotation with the round handle	選択、点、ベジェハンドル · 丸いハンドルで2D回転
+key	Move the selected panel's flat arrangement · G and R switch move and turn	選択したパーツの平らな配置を移動 · GとRで移動／回転を切り替え
+key	X/Y/Z rings · Shift for 15°	X/Y/Zリング · Shiftで15°刻み
+key	Drag the simulated cloth with the mouse	マウスでシミュレーション中の布をつかんで動かす
+key	Pause and paint problem faces; export a diagnostic report	シミュレーションを一時停止して問題のある面を塗り、診断レポートを書き出す
+key	Click for a corner, click and drag for a curve	クリックで角、クリック＆ドラッグで曲線を作成
+key	Drag between two corners to create fabric	2つの角の間をドラッグして生地を作成
+key	Click a boundary to choose its panel, then draw inside; Enter to finish	境界線をクリックしてパーツを選択し、内側に描画 · Enterで完了
+key	Drag a graphic to move it, its corners to scale, its top handle to turn	画像をドラッグして移動、角をドラッグして拡大縮小、上部ハンドルで回転
+key	Click two points on the 2D board · Esc: clear	2D作業台上の2点をクリック · Esc：クリア
+key	Choose two boundaries in the 2D or 3D views	2Dまたは3Dビューで2本の境界線を選択
+key	{:.0} steps/s · {:.2}×	{:.0} ステップ/秒 · {:.2}倍
+key	Simulate the selected pieces {}× stiffer so they hold their shape while the garment settles; click again to return them to normal	選択したパーツを{}倍硬くして、服が落ち着く間も形状を保ちます。もう一度クリックすると通常に戻ります
+key	{} of the focused point	フォーカス中の点の{}
+key	{} of the selected points	選択した点の{}
+key	Line pieces up with {name}	{name}に合わせてパーツを整列
+key	{} edge or centre of {name}	{name}の{}辺または中央
+key	Anchors not loaded: {e}	アンカーを読み込めませんでした：{e}
+key	A new conversation with {}.	{}との新しい会話。
+key	Allowance must be in (0, {} mm]	縫い代は0より大きく{} mm以下にしてください
+key	Cutting line: {} points	裁断線：{}点
+key	Slit	切れ目
+key	Boundary has no measurable length	境界線の長さを測定できません
+key	#{} at {:.1} mm · {:.1} mm · {}	番号{} · {:.1} mm · {:.1} mm · {}
+key	slit	切れ目
+key	→ Reference A	→ 基準A
+key	→ Reference	→ 基準
+key	→ Reference B	→ 基準B
+key	○ Current	○ 現在
+key	● Proposed	● 提案
+key	Auto-scaled board view · Apply still validates the contour and seams.	作業台の表示倍率を自動調整しました · 適用時に輪郭と縫い目を検証します。
+key	Choose a straight edge	直線の辺を選択
+key	Reference A · start → end	基準A · 始点 → 終点
+key	Reference B · start → end	基準B · 始点 → 終点
+key	Project onto the infinite line; endpoints do not clamp it.	無限直線に投影します。端点で範囲は制限されません。
+key	Signed distance from the reference start toward its end.	基準の始点から終点に向かう符号付き距離。
+key	Intersection of two infinite straight lines; not clamped to edge endpoints.	2本の無限直線の交点。辺の端点では制限されません。
+key	Offset from the projection; + follows a 90° turn in board coordinates.	投影位置からのオフセット。作業台座標で90°回転する方向が正です。
+key	Local result: X {:.2} mm · Y {:.2} mm	ローカル結果：X {:.2} mm · Y {:.2} mm
+key	Boundary {name}	境界線 {name}
+key	Measured {:.1} mm · deviation from target {:+.2} mm	測定値 {:.1} mm · 目標値との差 {:+.2} mm
+key	Rest area {:.3} m² · {} triangles	残りの面積 {:.3} m² · {} 三角形
+key	Point {} · Construction	点 {} · 構築
+key	Could not start inspection: {}	検査を開始できませんでした：{}
+key	Inspect collision mesh	衝突メッシュを検査
+key	Check current initialization	現在の初期化状態を確認
+key	Static triangle surface used by collisions. Cosmetic visibility does not remove collision geometry.	衝突判定に使用する静的な三角形サーフェス。表示上の可視性を切り替えても、衝突形状は削除されません。
+key	Pause simulation before checking initialization.	初期化状態を確認する前にシミュレーションを一時停止してください。
+key	VBD / OGC contact radius: {:.3} mm	VBD / OGC 接触半径：{:.3} mm
+key	Reference penalty collider only: clearance {:.3} mm · stiffness {:.3e} N/m	基準ペナルティコライダーのみ：クリアランス {:.3} mm · 剛性 {:.3e} N/m
+key	Inspecting a captured snapshot on CPU…	取得したスナップショットをCPUで検査中…
+key	Current snapshot	現在のスナップショット
+key	Stale snapshot — inspect again after editing or simulation	古いスナップショット — 編集またはシミュレーション後に再検査してください
+key	Generation {} · captured at {:.6} s · CPU {:.2} ms	世代 {} · 取得時刻 {:.6} 秒 · CPU {:.2} ms
+key	{} vertices ({} referenced) · {} triangles	{} 頂点（{} 参照） · {} 三角形
+key	Size: {:.3} × {:.3} × {:.3} m	サイズ：{:.3} × {:.3} × {:.3} m
+key	Min: {:.3}, {:.3}, {:.3} m	最小：{:.3}, {:.3}, {:.3} m
+key	Max: {:.3}, {:.3}, {:.3} m	最大：{:.3}, {:.3}, {:.3} m
+key	Open edges: {} · nonmanifold edges: {}	開いた辺：{} · 非多様体辺：{}
+key	Inconsistent two-face edges: {} · duplicate faces: {}	2面間で不整合な辺：{} · 重複面：{}
+key	Order-sensitive geometry fingerprint, not a security hash or collision certificate.	順序に依存する形状フィンガープリントです。セキュリティハッシュや衝突証明ではありません。
+key	Cloth initialization: not checked.	布の初期化：未検査。
+key	Captured state passed the existing VBD initialization checks.	取得した状態は、既存のVBD初期化チェックに合格しました。
+key	The old captured state passed; the current state has not been checked.	以前に取得した状態は合格しましたが、現在の状態は未検査です。
+key	Captured initialization failed: {}	取得した状態の初期化に失敗しました：{}
+key	No inspection yet. Analysis runs only when requested.	まだ検査していません。解析は要求された場合にのみ実行されます。
+key	Indexed topology only; no welding or avatar self-intersection test. Start checks use production sewing exclusions and do not certify global inside/outside containment. No repairs or solver changes.	インデックス付きトポロジーのみを検査します。頂点の結合やアバター同士の自己交差は検査しません。開始時の検査では本番の縫い合わせ除外設定を使用しますが、全体的な内外判定を保証するものではありません。修復やソルバーの変更は行いません。
+key	Free · snap off	自由 · スナップなし
+key	Free	自由
+key	Midpoint	中点
+key	On edge · {:.1} mm	辺上 · {:.1} mm
+key	Angle {:.1}°	角度 {:.1}°
+key	Grid {:.1} mm	グリッド {:.1} mm
+key	Guide	ガイド
+key	Aligned	整列
+key	Boundary: {}	境界線：{}
+key	{:.1} mm · same selection in 2D / 3D	{:.1} mm · 2D / 3Dで同じ選択
+key	Internal line → {target} · Enter: finish · Esc: cancel	内部線 → {target} · Enter：完了 · Esc：キャンセル
+key	{edge} has a stored target; clear it first	{edge}には目標値が保存されています。先にクリアしてください
+key	{edge} is curved; make the corner sharp first	{edge}は曲線です。先に角を鋭角にしてください
+key	Perimeter {:.1} mm · {} corners	周長 {:.1} mm · {} 個の角
+key	Insert point on {} · {:.1} mm	{}に点を挿入 · {:.1} mm
+key	{name} · {:.1} mm true · {:.1} mm chord	{name} · 実長 {:.1} mm · 弦長 {:.1} mm
+key	{} guide · {}	{} ガイド · {}
+key	Step {:.2} ms · detection {:.2} ms · seam gap {:.2} mm	ステップ {:.2} ms · 検出 {:.2} ms · 縫い目の隙間 {:.2} mm
+key	Extension: 95% of rest area ≤ {:.1}% · max {:.1}%	拡張：残り面積の95%が {:.1}%以下 · 最大 {:.1}%
+key	High-pass RMS {:.3} mm · max {:.3} mm	ハイパスRMS {:.3} mm · 最大 {:.3} mm
+key	{} vertices with persistent oscillation	持続的な振動がある頂点：{}個
+key	Sample final state	最終状態をサンプリング
+key	Run a one-shot CPU audit after the next accepted step. If paused, this advances one step. It does not change contact coverage, the predictor or the rejection policy.	次に受理されたステップの後、CPUで一度だけ監査を実行します。一時停止中の場合は1ステップ進めます。接触範囲、予測器、棄却ポリシーは変更しません。
+key	Sampling after the next accepted step…	次に受理されたステップの後にサンプリング…
+key	Final sample failed: {error}	最終サンプルに失敗しました：{error}
+key	Sampling is opt-in; no final-state sample has been accepted yet.	サンプリングは任意です。最終状態のサンプルはまだ受理されていません。
+key	No final-state sample yet. Sampling is opt-in and runs after the next accepted step.	最終状態のサンプルはまだありません。サンプリングは任意で、次に受理されたステップの後に実行されます。
+key	Import native garment template	ネイティブ形式の服のテンプレートを読み込む
+key	Unsaved garment	未保存の服
+key	Save committed changes before continuing?	続行する前に、確定済みの変更を保存しますか？
+key	Unfinished drawing/sewing drafts are not saved.	未完了の描画／縫い合わせの下書きは保存されません。
+key	Yes: save · No: discard · Cancel: stay here.	はい：保存 · いいえ：破棄 · キャンセル：ここに戻る
+key	Locate missing avatar OBJ	見つからないアバターOBJを指定
+key	Open a recovery-*.json snapshot	recovery-*.jsonスナップショットを開く
+key	Linked mirror {:?} · {partner}	リンクされた鏡像 {:?} · {partner}
+key	Select a panel before using Internal line	内部線ツールを使用する前にパーツを選択してください
+key	The target panel no longer exists; select a piece and activate Internal line again	対象のパーツは存在しなくなりました。パーツを選択して、もう一度「内部線」を有効にしてください
+key	Internal line · {name}	内部線 · {name}
+key	{:.1} mm · sew in 2D / 3D · draggable points and tangents	{:.1} mm · 2D / 3Dで縫い合わせ · ドラッグ可能な点と接線
+key	{} · step {:.1} ms · {} iterations	{} · ステップ {:.1} ms · {} 回反復
+key	Step {:.1} ms · {} iterations	ステップ {:.1} ms · {} 回反復
+key	 % of limit	上限に対する割合
+key	{name} · stretch {elongation:+.1} % · {:.0} % of limit	{name} · 伸び {elongation:+.1} % · 上限の {:.0} %
+key	{name} · stretch {elongation:+.1} %	{name} · 伸び {elongation:+.1} %
+key	{name} · stretch {elongation:+.1} % · tension {:.0} N/m	{name} · 伸び {elongation:+.1} % · 張力 {:.0} N/m
+key	Save the garment	服を保存
+key	Add a garment	服を追加
+key	Save the avatar	アバターを保存
+key	Save the pose	ポーズを保存
+key	Open a pose	ポーズを開く
+key	{} faces marked	マークした面：{}
+key	Put the {} layered pieces back on 0	レイヤー化した{}個のパーツを0に戻す
+key	Back to none	なしに戻す
+key	Double-click: {}	ダブルクリック：{}
+key	Click the first point · then click the second point	最初の点をクリック · 次に2つ目の点をクリック
+key	Palette	パレット
+key	Save the current colour in the project palette	現在の色をプロジェクトのパレットに保存
+key	Import DXF patterns	DXF型紙を読み込む
+key	Generic planar DXF · no AAMA/ASTM, automatic holes or sewing inference	汎用の平面DXF · AAMA/ASTM、穴の自動認識、縫い合わせの推定には非対応
+key	mm per DXF unit (blank = file units)	DXFの1単位あたりのmm数（空欄の場合はファイルの単位）
+key	Curve chord error (mm)	曲線の弦誤差（mm）
+key	Update preview	プレビューを更新
+key	Scale changed — update preview and review again	倍率が変更されました — プレビューを更新して、もう一度確認してください
+key	{} paths · {} unsupported entities · {:.6} mm/unit{}	{} パス · 非対応エンティティ {}件 · {:.6} mm/単位{}
+key	 (override)	（上書き）
+key	 (file units)	（ファイルの単位）
+key	Preview shows up to 128 paths with display-only sampling. Select closed outlines below.	プレビューには最大128本のパスを表示用にサンプリングして表示します。下で閉じた輪郭を選択してください。
+key	Layer: {}\nEntity: {}\n{}	レイヤー：{}\nエンティティ：{}\n{}
+key	Closed panel outline	閉じたパーツの輪郭
+key	Unsupported entities ({})	非対応エンティティ（{}）
+key	Choose fabric	生地を選択
+key	Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild.	地の目：90°。新しいパーツはアバターと布の右側に配置されます。既存の変更されていないパーツの着装状態は維持され、シミュレーションキャッシュは再構築されます。
+key	Import only selected outlines; ignore all remaining paths and unsupported entities	選択した輪郭のみを読み込み、残りのパスと非対応エンティティは無視します
+key	Add {} panel(s)	{}個のパーツを追加
+key	Individual authored pins	個別に設定したピン
+key	Pins and freeze	ピンと固定
+key	Selection: {points} contour points | Active panel: {pins} authored pins	選択範囲：輪郭点 {points}個 | アクティブなパーツ：設定済みピン {pins}個
+key	Pause simulation and finish placement before editing holds.	固定を編集する前に、シミュレーションを一時停止して配置を完了してください。
+key	Unfreeze selected panels before editing their individual pins.	個別のピンを編集する前に、選択したパーツの固定を解除してください。
+key	Unfreeze all selected panels before releasing their pins together.	ピンをまとめて解除する前に、選択したすべてのパーツの固定を解除してください。
+key	Unfreeze keeps individual pins. Legacy template pins are unchanged.	固定を解除しても個別のピンは維持されます。従来のテンプレートピンは変更されません。
+key	Moving into the pose… {}	ポーズに移行中… {}
+key	Esc · cancel	Esc · キャンセル
+key	Add avatar	アバターを追加
+key	Preview A ↔ B	プレビュー A ↔ B
+key	From point {} to point {} · {:.1} mm	点 {} から点 {} まで · {:.1} mm
+key	Group {name} · {members} lines	グループ {name} · 線分 {members}本
+key	Outer edge {:.1} mm · {:.2} turns	外周の辺 {:.1} mm · {:.2} 回転
+key	Hole {} · {} points	穴 {} · {} 点
+key	Presentation saved to {}	プレゼンテーションを{}に保存しました
+key	Presentation restored · camera, lighting, background and floor	プレゼンテーションを復元しました · カメラ、照明、背景、床
+key	World-space lighting · presentation only	ワールド空間の照明 · プレゼンテーション専用
+key	Reset lighting	照明をリセット
+key	Save replaces presentation.json in this session folder. Restore leaves the garment and simulation unchanged.	保存すると、このセッションフォルダーのpresentation.jsonを置き換えます。復元しても服とシミュレーションは変更されません。
+key	Import SVG patterns	SVG型紙を読み込む
+key	Choose SVG…	SVGを選択…
+key	Physical units required · +Y down · no automatic holes or sewing	物理単位が必要です · +Yは下向き · 穴や縫い合わせの自動認識には非対応
+key	Update preview and review the outlines again	プレビューを更新して輪郭をもう一度確認してください
+key	{} closed outlines · dimensions in millimetres	{}個の閉じた輪郭 · 寸法はmm
+key	Display-only sampling; full geometry is used on Apply.	表示専用のサンプリングです。「適用」では完全な形状が使用されます。
+key	Conversion losses	変換時の損失
+key	New pieces are arranged to the right of the avatar and cloth. Existing panels keep their drape; caches rebuild. No seams are inferred.	新しいパーツはアバターと布の右側に配置されます。既存のパーツの着装状態は維持され、キャッシュは再構築されます。縫い合わせは推定されません。
+key	Accept these losses and import only the selected outlines	これらの損失を受け入れ、選択した輪郭のみを読み込む
+key	Open trim	トリムを開く
+key	Import a point cache	ポイントキャッシュを読み込む
+key	Folder for the OBJ sequence	OBJ連番の保存先フォルダー
+key	The video encoder stopped unexpectedly	動画エンコーダーが予期せず停止しました
+key	Capture stopped: the 3D view is not on screen	3Dビューが画面上にないため、キャプチャを停止しました
+key	Encoding the video…	動画をエンコード中…
+key	the active piece	アクティブなパーツ
+key	Horizontal	横向き
+key	Vertical	縦向き
+key	Subtract	減算
+key	through	貫通
+key	visible	表示中
+key	lasso	投げ縄
+key	box	ボックス
+key	 · too complex	 · 複雑すぎます
+key	Width of the image on the piece	パーツ上の画像の幅
+key	Height of the image on the piece	パーツ上の画像の高さ
+key	Centre across the piece	パーツの横方向の中央
+key	Centre along the piece	パーツの縦方向の中央
+key	add	追加
+key	subtract	減算
+key	replace	置き換え
+key	visible surface samples	表示中の表面サンプル
+key	left hand	左手
+key	right hand	右手
+key	left foot	左足
+key	right foot	右足
+key	Iso	アイソメトリック
+key	3/4 left	左斜め前
+key	3/4 right	右斜め前
+key	Ambient	環境光
+key	Save presentation	プレゼンテーションを保存
+key	Restore presentation	プレゼンテーションを復元
+key	Fast	高速
+key	Accurate	高精度
+key	Quick previews; may need a final Accurate pass	クイックプレビュー。最後に高精度で処理する必要がある場合があります
+key	The default balance of speed and accuracy	速度と精度の標準的なバランス
+key	Smaller steps and more iterations: slower, for fitting	ステップを小さくし、反復回数を増やします。フィッティング向けですが処理は遅くなります
+key	Cotton	コットン
+key	Grippy	滑りにくい
+key	Arc	弧
+key	Measure	計測
+key	Flip X	X反転
+key	Flip Y	Y反転
+key	Union	和集合
+key	Intersect	積集合
+key	Portrait 1080 × 1350	縦長 1080 × 1350
+key	Vertical 1080 × 1920	縦長 1080 × 1920
+key	Square 2048 × 2048	正方形 2048 × 2048
+key	Cubic boundary example for editing and sewing experiments.	編集と縫い合わせの実験用、立方体状の境界線のサンプル。
+key	Curved panels	曲線パネル
+key	place_piece	パーツを配置
+key	open_attachment	添付ファイルを開く
+key	set_fabric	生地を設定
+key	set_fabric_parameters	生地のパラメーターを設定
+key	set_color	色を設定
+key	set_avatar	アバターを設定
+key	set_pose	ポーズを設定
+key	grading	サイズをグレーディング
+key	size_chart	サイズ表
+key	simulate	シミュレーション開始
+key	render	描画
+key	save_project	プロジェクトを保存
+key	export_garment	服を書き出す
+key	OGC separation is numerically unresolved; state unchanged. Inspect or rearrange the touching region	OGCの分離計算が数値的に解決できません。状態は変更されていません。接触している部分を確認するか、配置を調整してください
+key	OGC initial touching/coplanar features: separation must be positive	OGCの初期状態で接触または同一平面上にある形状があります。分離距離は正の値である必要があります
+key	GPU OGC trust-region check failed; state unchanged	GPUによるOGC信頼領域チェックに失敗しました。状態は変更されていません
+key	f64 OGC trust-region check failed; state unchanged	f64によるOGC信頼領域チェックに失敗しました。状態は変更されていません
+key	Seam block OGC trust-region check failed; state unchanged	縫い目ブロックのOGC信頼領域チェックに失敗しました。状態は変更されていません
+key	OGC zero separation; step rejected, reset the arrangement	OGCの分離距離がゼロです。ステップを拒否しました。配置をリセットしてください
+key	OGC trust-region invariant failed	OGCの信頼領域の不変条件に違反しました
+key	OGC degenerate face; step rejected	OGCの面が退化しています。ステップを拒否しました
+key	OGC degenerate initial face	OGCの初期面が退化しています
+key	shoulder-right	右肩
+key	shoulder-left	左肩
+key	side-right	右脇
+key	side-left	左脇
+key	sleeve-right	右袖
+key	sleeve-left	左袖
+key	sleeve-right-front	右前袖
+key	sleeve-left-front	左前袖
+key	sleeve-right-back	右後袖
+key	sleeve-left-back	左後袖
+key	sleeve-right-underarm	右袖下
+key	sleeve-left-underarm	左袖下
+key	cuff-right	右袖口
+key	cuff-left	左袖口
+key	cuff-right-attach	右袖口の取り付け
+key	cuff-left-attach	左袖口の取り付け
+key	cuff-right-closing	右袖口の閉じ
+key	cuff-left-closing	左袖口の閉じ
+key	collar-attach	襟の取り付け
+key	collar-stand-attach	襟台の取り付け
+key	collar-upper-attach	上襟の取り付け
+key	collar-roll	襟の返り
+key	collar-closing	襟の閉じ
+key	lapel-right-roll	右ラペルの返り
+key	lapel-left-roll	左ラペルの返り
+key	belt-closing	ベルトの閉じ
+key	belt-side-right	右脇ベルト
+key	belt-side-left	左脇ベルト
+key	welt-right	右玉縁
+key	welt-left	左玉縁
+key	welt-right-stitch	右玉縁ステッチ
+key	welt-left-stitch	左玉縁ステッチ
+key	pocket-right-stitch	右ポケットステッチ
+key	pocket-left-stitch	左ポケットステッチ
+key	pocket-stitch	ポケットステッチ
+key	pocket-attach	ポケットの取り付け
+key	hood-attach	フードの取り付け
+key	hood-crown	フードクラウン
+key	hood-right	右フード
+key	hood-left	左フード
+key	hood-seam	フードの縫い目
+key	placket-base	前立ての土台
+key	placket-over-attach	上前立ての取り付け
+key	placket-under-attach	下前立ての取り付け
+key	front-center	前中心
+key	back-center	後ろ中心
+key	centre-seam	中心の縫い目
+key	hem-band	裾帯
+key	hem-band-attach	裾帯の取り付け
+key	hem-band-closing	裾帯の閉じ
+key	raglan-front-right	右前ラグラン
+key	raglan-front-left	左前ラグラン
+key	raglan-back-right	右後ろラグラン
+key	raglan-back-left	左後ろラグラン
+key	waist	ウエスト
+key	waist-front	前ウエスト
+key	waist-back	後ろウエスト
+key	waist-right	右ウエスト
+key	waist-left	左ウエスト
+key	waistband-attach	ウエストベルトの取り付け
+key	waistband-closing	ウエストベルトの閉じ
+key	waistband-front	前ウエストベルト
+key	waistband-back	後ろウエストベルト
+key	waistband-right	右ウエストベルト
+key	waistband-left	左ウエストベルト
+key	crotch	股ぐり
+key	inseam-right	右内股
+key	inseam-left	左内股
+key	outseam-right	右外脇
+key	outseam-left	左外脇
+key	bust-dart-right	右バストダーツ
+key	bust-dart-left	左バストダーツ
+key	auto-seam	自動縫い合わせ
+key	boundary:top	上辺
+key	boundary:bottom	下辺
+key	boundary:left	左辺
+key	boundary:right	右辺
+key	boundary:hem	裾
+key	boundary:hem-right	右裾
+key	boundary:hem-left	左裾
+key	boundary:armhole	アームホール
+key	boundary:armhole-right	右アームホール
+key	boundary:armhole-left	左アームホール
+key	boundary:neck	襟ぐり
+key	boundary:neck-front	前襟ぐり
+key	boundary:neck-back	後ろ襟ぐり
+key	boundary:neck-right	右襟ぐり
+key	boundary:neck-left	左襟ぐり
+key	boundary:neck-mid-right	右襟ぐり中央
+key	boundary:neck-mid-left	左襟ぐり中央
+key	boundary:neck-end-right	右襟ぐり端
+key	boundary:neck-end-left	左襟ぐり端
+key	boundary:neck-bottom	襟ぐり下
+key	boundary:neck-seam	襟ぐりの縫い目
+key	boundary:neckline	ネックライン
+key	boundary:cap	袖山
+key	boundary:underarm	袖下
+key	boundary:underarm-front	前袖下
+key	boundary:underarm-back	後ろ袖下
+key	boundary:cuff	袖口
+key	boundary:shoulder	肩
+key	boundary:side	脇
+key	boundary:inseam	内股
+key	boundary:outseam	外脇
+key	boundary:outseam-upper	上部外脇
+key	boundary:outseam-lower	下部外脇
+key	boundary:front	前身頃
+key	boundary:back	後ろ身頃
+key	boundary:front-right	右前身頃
+key	boundary:front-left	左前身頃
+key	boundary:back-right	右後ろ身頃
+key	boundary:back-left	左後ろ身頃
+key	boundary:front-edge	前端
+key	boundary:front-edge-right	右前端
+key	boundary:front-edge-left	左前端
+key	boundary:back-edge	後ろ端
+key	boundary:gorge-right	右ゴージ
+key	boundary:gorge-left	左ゴージ
+key	boundary:lapel-gorge-right	右ラペルゴージ
+key	boundary:lapel-gorge-left	左ラペルゴージ
+key	boundary:lapel-edge-right	右ラペルエッジ
+key	boundary:lapel-edge-left	左ラペルエッジ
+key	boundary:lapel-notch-right	右ラペルノッチ
+key	boundary:lapel-notch-left	左ラペルノッチ
+key	boundary:lapel-top-right	右ラペル上端
+key	boundary:lapel-top-left	左ラペル上端
+key	boundary:roll	返り
+key	boundary:roll-line	返り線
+key	boundary:roll-right	右返り
+key	boundary:roll-left	左返り
+key	boundary:attach	取り付け
+key	boundary:attach-right	右取り付け
+key	boundary:attach-left	左取り付け
+key	boundary:attach-back	後ろ取り付け
+key	boundary:free	自由端
+key	boundary:free-right	右自由端
+key	boundary:free-left	左自由端
+key	boundary:free-back-right	右後ろ自由端
+key	boundary:free-back-left	左後ろ自由端
+key	boundary:base	土台
+key	boundary:base-right	右土台
+key	boundary:base-left	左土台
+key	boundary:centre	中心
+key	boundary:centre-front	前中心
+key	boundary:centre-back	後ろ中心
+key	boundary:outer	外側
+key	boundary:inner	内側
+key	boundary:crown	クラウン
+key	boundary:leg	脚
+key	boundary:leg-right	右脚
+key	boundary:leg-left	左脚
+key	boundary:hip	ヒップ
+key	boundary:hip-right	右ヒップ
+key	boundary:hip-left	左ヒップ
+key	boundary:waist-front-right	右前ウエスト
+key	boundary:waist-front-left	左前ウエスト
+key	boundary:waist-back-right	右後ろウエスト
+key	boundary:waist-back-left	左後ろウエスト
+key	boundary:raglan-front	前ラグラン
+key	boundary:raglan-back	後ろラグラン
+key	boundary:raglan-right	右ラグラン
+key	boundary:raglan-left	左ラグラン
+key	boundary:slit-right	右スリット
+key	boundary:slit-left	左スリット
+key	boundary:slit-base	スリットの根元
+key	boundary:strap-right	右ストラップ
+key	boundary:strap-left	左ストラップ
+key	boundary:strap-inner	ストラップ内側
+key	boundary:strap-outer	ストラップ外側
+key	boundary:strap-root	ストラップの付け根
+key	boundary:strap-root-right	右ストラップの付け根
+key	boundary:strap-root-left	左ストラップの付け根
+key	boundary:gusset	マチ
+key	boundary:gusset-front	前マチ
+key	boundary:gusset-side	脇マチ
+key	boundary:pouch	ポーチ
+key	boundary:pouch-right	右ポーチ
+key	boundary:pouch-left	左ポーチ
+key	boundary:cup-right	右カップ
+key	boundary:cup-left	左カップ
+key	boundary:placket-over	上前立て
+key	boundary:placket-under	下前立て
+key	boundary:end-a	端A
+key	boundary:end-b	端B
+key	boundary:end-front	前端
+key	boundary:end-back	後ろ端
+key	boundary:end-centre	中央端
+key	boundary:end-side	脇端
+key	boundary:end-plus	プラス側の端
+key	boundary:end-minus	マイナス側の端
+key	boundary:plus	プラス側
+key	boundary:minus	マイナス側
+key	boundary:top-right	右上
+key	boundary:top-left	左上
+key	boundary:bottom-right	右下
+key	boundary:bottom-left	左下
+key	boundary:top-side-right	右上脇
+key	boundary:top-side-left	左上脇
+key	boundary:style	デザイン線
+key	boundary:fold	折り線
+key	boundary:cut	裁断線
+key	boundary:dart	ダーツ
+key	boundary:pocket	ポケット
+key	boundary:button-bar	ボタン留め

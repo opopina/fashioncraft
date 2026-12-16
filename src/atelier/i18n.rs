@@ -427,10 +427,14 @@ fn standard_piece_key(raw: &str) -> Option<&'static str> {
         "placket" => "placket",
         "facing" => "facing",
         "lining" => "lining",
+        "tshirt front" => "tshirt front",
+        "tshirt back" => "tshirt back",
         "skirt front" => "skirt front",
         "skirt back" => "skirt back",
-        "trouser front" => "trouser front",
-        "trouser back" => "trouser back",
+        "trouser front" | "trousers front" => "trouser front",
+        "trouser back" | "trousers back" => "trouser back",
+        "trousers front right" | "trouser front right" => "trouser front",
+        "trousers front left" | "trouser front left" => "trouser front",
         "panel" => "panel",
         "piece" => "piece",
         _ => return None,
@@ -491,17 +495,34 @@ pub(super) fn piece_display_name(language: Language, name: &str) -> String {
         }
     }
     if let Some(key) = standard_piece_key(trimmed) {
-        return match_case(trimmed, tr(language, key));
+    return match_case(trimmed, tr(language, key));
+}
+
+// パーツ名の末尾にある left / right を翻訳に反映する
+if let Some(split) = trimmed.rfind([' ', '_', '-']) {
+    let (base, side) = (&trimmed[..split], &trimmed[split + 1..]);
+    let side_label = match side.to_ascii_lowercase().as_str() {
+        "left" => "左",
+        "right" => "右",
+        _ => "",
+    };
+
+    if !side_label.is_empty()
+        && let Some(key) = standard_piece_key(base)
+    {
+        return format!("{}・{}", match_case(base, tr(language, key)), side_label);
     }
-    if let Some(split) = trimmed.rfind([' ', '_', '-']) {
-        let (base, num) = (&trimmed[..split], &trimmed[split + 1..]);
-        if !num.is_empty()
-            && num.chars().all(|c| c.is_ascii_digit())
-            && let Some(key) = standard_piece_key(base)
-        {
-            return format!("{} {num}", match_case(base, tr(language, key)));
-        }
+}
+
+if let Some(split) = trimmed.rfind([' ', '_', '-']) {
+    let (base, num) = (&trimmed[..split], &trimmed[split + 1..]);
+    if !num.is_empty()
+        && num.chars().all(|c| c.is_ascii_digit())
+        && let Some(key) = standard_piece_key(base)
+    {
+        return format!("{} {num}", match_case(base, tr(language, key)));
     }
+}
     name.to_owned()
 }
 
@@ -811,6 +832,20 @@ pub(super) fn boundary_display_name(language: Language, name: &str) -> String {
     if let Some(key) = boundary_base_key(&norm) {
         return match_case(trimmed, tr(language, key));
     }
+        if language == Language::Japanese {
+        if let Some((base, side)) = norm.rsplit_once('-') {
+            let side_name = match side {
+                "left" => "左",
+                "right" => "右",
+                _ => "",
+            };
+            if !side_name.is_empty()
+                && let Some(key) = boundary_base_key(base)
+            {
+                return format!("{}・{}", tr(language, key), side_name);
+            }
+        }
+    }
     if let Some((base, suf)) = norm.rsplit_once('-') {
         if !suf.is_empty() && suf.chars().all(|c| c.is_ascii_digit()) {
             if let Some(key) = boundary_base_key(base) {
@@ -839,6 +874,8 @@ pub(super) fn boundary_display_name(language: Language, name: &str) -> String {
                 (Language::Spanish, b'r') => "der.",
                 (Language::Chinese, b'l') => "左",
                 (Language::Chinese, b'r') => "右",
+                (Language::Japanese, b'l') => "左",
+                (Language::Japanese, b'r') => "右",
                 _ => "",
             };
             return format!(
@@ -867,7 +904,7 @@ pub(super) fn fabric_display_name(language: Language, name: &str) -> String {
             let preset = tr_any(language, base);
             return match language {
                 Language::English => format!("{preset} (approx.)"),
-                Language::Japanese => format!("{preset} (approx.)"),
+                Language::Japanese => format!("{preset}（目安）"),
                 Language::Spanish => format!("{preset} (aprox.)"),
                 Language::Chinese => format!("{preset}（约）"),
             };
@@ -1123,6 +1160,16 @@ fn status_direct(language: Language, text: &str) -> Option<String> {
         return Some(t.to_owned());
     }
     if language == Language::Japanese {
+        if let Some(t) = super::japanese::japanese_status(text) {
+            return Some(t.to_owned());
+        }
+        let mut templates: Vec<_> = super::japanese::japanese_status_templates().collect();
+        templates.sort_by_key(|(template, _)| std::cmp::Reverse(own_words(template)));
+        for (template, translation) in templates {
+            if let Some(out) = weave(template, translation, text, &str::to_owned) {
+                return Some(out);
+            }
+        }
         return None;
     }
     if language == Language::Chinese {
@@ -6924,7 +6971,7 @@ mod tests {
         assert_eq!(tr(Language::Japanese, "Undo"), "元に戻す");
         assert_eq!(tr(Language::Japanese, "Something new"), "Something new");
         assert_eq!(tr(Language::Japanese, "Simulate"), "シミュレーション開始");
-        assert_eq!(tr(Language::Japanese, "Piece"), "Piece");
+        assert_eq!(tr(Language::Japanese, "Piece"), "パーツ");
         for label in [
             "Free patterns · Web",
             "FreeSewing · parametric patterns",
@@ -7285,9 +7332,22 @@ mod tests {
         );
         assert_eq!(Language::Japanese.name(), "日本語");
         assert_eq!(tr(Language::Japanese, "Something new"), "Something new");
+        assert_eq!(tr(Language::Japanese, "Front"), "正面");
+        assert_eq!(tr(Language::Japanese, "front"), "前");
+        assert_eq!(tr(Language::Japanese, "Piece"), "パーツ");
         assert_eq!(
-            status(Language::Japanese, "Patterns at 1:1 saved: 1 pages in a.svg"),
-            "Patterns at 1:1 saved: 1 pages in a.svg"
+            status(
+                Language::Japanese,
+                "Patterns at 1:1 saved: 1 pages in a.svg"
+            ),
+            "原寸（1:1）の型紙を保存しました：1ページ（a.svg）"
+        );
+        assert_eq!(
+            status(
+                Language::Japanese,
+                "3 of 29 seams differ by more than 1 mm: seam detail"
+            ),
+            "全3本中29本の縫い目に1 mmを超える差があります：seam detail"
         );
     }
 
@@ -7789,6 +7849,14 @@ mod tests {
             "my_custom_edge"
         );
 
+         assert_eq!(
+         super::boundary_display_name(Language::Japanese, "outseam-upper-left"),
+         "上部外脇・左"
+         );
+         assert_eq!(
+         super::boundary_display_name(Language::Japanese, "outseam-upper-right"),
+         "上部外脇・右"
+         );
         assert_eq!(
             status(Language::Spanish, "All 12 seams match within 1 mm"),
             "Las 12 costuras coinciden dentro de 1 mm"
@@ -7847,5 +7915,13 @@ mod tests {
                 "missing Chinese translation for {text:?}"
             );
         }
+           assert_eq!(
+            super::piece_display_name(Language::Japanese, "tshirt front"),
+            "Tシャツ前身頃"
+        );
+        assert_eq!(
+            super::piece_display_name(Language::Japanese, "tshirt back"),
+            "Tシャツ後ろ身頃"
+        );
     }
-}
+  }

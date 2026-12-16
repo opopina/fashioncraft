@@ -1,0 +1,74 @@
+key	Close the flyout	ポップアップを閉じる
+key	Minimize to pill	ピル表示に最小化
+key	Re-pin · drop on dock	再固定 · ドックにドロップ
+key	Unpin · drag anywhere	固定を解除 · どこへでもドラッグ
+key	Keep docked	ドックに固定
+key	Show the dock	ドックを表示
+key	Collapse the dock to the icon rail	ドックをアイコンバーに折りたたむ
+key	Drop to dock	ドックにドロップして固定
+key	Pinned	固定中
+key	Floating	フローティング
+key	Re-pin	再固定
+key	Drag anywhere	どこへでもドラッグ
+key	Icon rail	アイコンバー
+key	VIEWPORT DISPLAY	ビューポート表示
+key	Anti-aliasing	アンチエイリアス
+key	Off	オフ
+key	Smooth silhouette edges; uses more graphics memory	シルエットの縁を滑らかにします。グラフィックメモリを多く使います
+key	4× MSAA is unavailable on this adapter.	このアダプターでは4× MSAAを利用できません。
+key	Neutral	ニュートラル
+key	Top color	上面の色
+key	Background color	背景色
+key	Bottom color	下面の色
+key	Ground plane	地面
+key	Ground color	地面の色
+key	Ground grid	地面のグリッド
+key	Soft contact-style preview under the model. Does not affect simulation.	モデルの下に柔らかな接地影を表示します。シミュレーションには影響しません。
+key	Turn on the ground plane first	先に地面を表示してください
+key	Reset display	表示設定をリセット
+key	vertices	頂点
+key	triangles	三角形
+key	No pieces yet	パーツはまだありません
+key	point	点
+key	Bézier handle	ベジェハンドル
+key	Comfort hotspot	着用感の注意箇所
+key	✓ Settled	✓ 安定
+key	▶ Simulate changes	▶ 変更をシミュレーション
+key	At rest · the simulation carries on at the next change; click to pause	静止中 · 次に変更するとシミュレーションを再開します。クリックすると一時停止します
+key	The pattern changed since the last drape; simulate to update it	前回のドレープ後に型紙が変更されました。シミュレーションして更新してください
+key	Add or draft at least one piece to simulate	シミュレーションするには、パーツを1つ以上追加または作図してください
+key	No pieces	パーツなし
+key	Pattern edited	型紙を編集しました
+key	Settling…	安定化中…
+key	At rest	静止中
+key	Paused	一時停止中
+key	Pattern edited · press Space to simulate	型紙を編集しました · Spaceキーでシミュレーション
+key	A UI estimate from the cloth's settling speed, not a convergence proof	布地の落ち着く速さに基づくUI上の推定値です。収束を証明するものではありません
+key	Actual physical time advanced per wall-clock second. Independent of render FPS.	実時間1秒あたりに進んだ物理時間です。描画FPSとは独立しています。
+key	Open the avatar's pose and measurements	アバターのポーズと計測値を開く
+key	Open the scene's objects	シーン内のオブジェクトを開く
+key	Choose or create avatar…	アバターを選択または作成…
+key	Ready-made avatars, or a new one from measurements	既成のアバター、または寸法から新しく作成
+key	The dock folded itself to give the 2D view room; click to keep it open	2Dビューの作業領域を確保するためドックを折りたたみました。クリックすると開いたままにできます
+key	Workspace profiles	作業画面の設定
+key	Layout, viewport, tool rail and overlay visibility. Garment and simulation settings stay unchanged.	レイアウト、ビューポート、ツールバー、オーバーレイの表示を設定します。服とシミュレーションの設定は変わりません。
+key	Select a saved profile first	先に保存済みの設定を選択してください
+key	Type a new name (1–48 characters) first	先に新しい名前を入力してください（1～48文字）
+key	Type a new name first; at most 32 profiles are kept	先に名前を入力してください。設定は最大32件まで保存できます
+key	Reload saved profiles	保存済みの設定を再読み込み
+key	The existing file is preserved. Fix it or move it aside, then retry.	既存のファイルは保持されています。修正するか別の場所へ移動してから、再試行してください。
+key	Retry loading	再読み込み
+key	Replace this saved profile with the current presentation:	現在の表示設定で、保存済みの設定を置き換えます：
+key	Remove saved profile	保存済みの設定を削除
+key	No saved profiles yet	保存済みの設定はまだありません
+key	Name for new or renamed profile	新規または変更後の設定名
+key	Save current as new	現在の設定を新規保存
+key	Rename selected	選択した設定の名前を変更
+key	Duplicate selected	選択した設定を複製
+key	Make the base size one of the sizes first	先に基準サイズをサイズ一覧に追加してください
+key	Type a name first	先に名前を入力してください
+key	The base size is always shown	基準サイズは常に表示されます
+key	Show this size first	このサイズを先に表示
+key	The base size cannot be removed	基準サイズは削除できません
+key	Select a point on the board and show a size other than the base	作業台で点を選択し、基準サイズ以外のサイズを表示してください
+key	The last size has no next one to step from	最後のサイズには次のサイズがないため、増加量を計算できません

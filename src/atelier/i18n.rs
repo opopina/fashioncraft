@@ -1,11 +1,13 @@
 //! Interface language for the menu bar, the view tool rows and their own labels. English is
 //! the source text; other languages look it up and fall back to English. The Spanish is in
 //! this file and in the modules whose text are their own (grading, home); the Chinese, which
-//! needs a font of its own, in [`super::chinese`].
+//! needs a font of its own, in [`super::chinese`]; the Japanese menu text in [`super::japanese`].
 //!
 //! Text drawn where a `Language` value is at hand takes it: [`tr`], [`tr_any`], [`status`].
 //! Text drawn where none is, as in a window of its own, asks for the language the interface
 //! is shown in: [`tr_ui`] for a text, [`trf!`] for one with values.
+//! Japanese is selectable and currently translates all menu labels and the Preferences window;
+//! other text falls back to the English source text.
 use super::chinese;
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
@@ -20,6 +22,8 @@ pub(super) enum Language {
     Spanish,
     #[serde(alias = "Chinese", alias = "中文", alias = "简体中文", alias = "汉语")]
     Chinese,
+    #[serde(alias = "Japanese", alias = "日本語")]
+    Japanese,
 }
 
 thread_local! {
@@ -28,13 +32,19 @@ thread_local! {
 }
 
 impl Language {
-    pub(super) const ALL: [Self; 3] = [Self::English, Self::Spanish, Self::Chinese];
+    pub(super) const ALL: [Self; 4] = [
+        Self::English,
+        Self::Spanish,
+        Self::Chinese,
+        Self::Japanese,
+    ];
     /// The language's own name.
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::English => "English",
             Self::Spanish => "Español",
             Self::Chinese => "中文",
+            Self::Japanese => "日本語",
         }
     }
 
@@ -49,8 +59,9 @@ impl Language {
     }
 
     /// Maps a single POSIX/BCP-47 locale tag to a supported interface language, returning
-    /// `None` for unrecognized tags (`fr_FR`, `ja_JP`, Traditional Chinese, etc.) and never
-    /// selecting `Chinese` unless `chinese_available` is true.
+    /// `None` for unrecognized tags (`fr_FR`, Traditional Chinese, etc.) and never selecting
+    /// `Chinese` unless `chinese_available` is true. Japanese tags are recognized here, but
+    /// `from_locale_tags` deliberately excludes Japanese from automatic language selection.
     ///
     /// Explicit POSIX `C` / `POSIX` locales (including `C.UTF-8`) map to `Some(Self::English)`
     /// so `LC_ALL=C` or `LC_MESSAGES=C` forces English instead of falling through to `LANG` or
@@ -65,6 +76,7 @@ impl Language {
         match primary.as_str() {
             "c" | "posix" | "en" => Some(Self::English),
             "es" => Some(Self::Spanish),
+            "ja" => Some(Self::Japanese),
             "zh" => {
                 // Stop before BCP-47 singleton extensions (`-u-`, `-t-`, `-x-`).
                 let rest: Vec<String> = parts.take_while(|part| part.len() > 1).collect();
@@ -87,8 +99,9 @@ impl Language {
         }
     }
 
-    /// Picks the first supported language from an ordered sequence of locale tags or
-    /// colon-separated `LANGUAGE` lists, defaulting to `English`.
+    /// Picks the first automatically selectable language from an ordered sequence of locale tags
+    /// or colon-separated `LANGUAGE` lists, defaulting to `English`. Japanese is recognized by
+    /// `from_locale_tag` but is not selected automatically in this stage.
     pub(super) fn from_locale_tags<'a>(
         tags: impl IntoIterator<Item = &'a str>,
         chinese_available: bool,
@@ -96,7 +109,11 @@ impl Language {
         for entry in tags {
             for tag in entry.split(':') {
                 if let Some(lang) = Self::from_locale_tag(tag, chinese_available) {
-                    return lang;
+                    // Japanese can be selected explicitly, but automatic language selection
+                    // remains limited to languages with translation support.
+                    if lang != Self::Japanese {
+                        return lang;
+                    }
                 }
             }
         }
@@ -321,6 +338,7 @@ fn translated(language: Language, text: &str) -> Option<&'static str> {
         Language::English => None,
         Language::Spanish => spanish(text),
         Language::Chinese => chinese::chinese(text),
+        Language::Japanese => super::japanese::japanese(text),
     }
 }
 
@@ -409,10 +427,14 @@ fn standard_piece_key(raw: &str) -> Option<&'static str> {
         "placket" => "placket",
         "facing" => "facing",
         "lining" => "lining",
+        "tshirt front" => "tshirt front",
+        "tshirt back" => "tshirt back",
         "skirt front" => "skirt front",
         "skirt back" => "skirt back",
-        "trouser front" => "trouser front",
-        "trouser back" => "trouser back",
+        "trouser front" | "trousers front" => "trouser front",
+        "trouser back" | "trousers back" => "trouser back",
+        "trousers front right" | "trouser front right" => "trouser front",
+        "trousers front left" | "trouser front left" => "trouser front",
         "panel" => "panel",
         "piece" => "piece",
         _ => return None,
@@ -473,17 +495,34 @@ pub(super) fn piece_display_name(language: Language, name: &str) -> String {
         }
     }
     if let Some(key) = standard_piece_key(trimmed) {
-        return match_case(trimmed, tr(language, key));
+    return match_case(trimmed, tr(language, key));
+}
+
+// パーツ名の末尾にある left / right を翻訳に反映する
+if let Some(split) = trimmed.rfind([' ', '_', '-']) {
+    let (base, side) = (&trimmed[..split], &trimmed[split + 1..]);
+    let side_label = match side.to_ascii_lowercase().as_str() {
+        "left" => "左",
+        "right" => "右",
+        _ => "",
+    };
+
+    if !side_label.is_empty()
+        && let Some(key) = standard_piece_key(base)
+    {
+        return format!("{}・{}", match_case(base, tr(language, key)), side_label);
     }
-    if let Some(split) = trimmed.rfind([' ', '_', '-']) {
-        let (base, num) = (&trimmed[..split], &trimmed[split + 1..]);
-        if !num.is_empty()
-            && num.chars().all(|c| c.is_ascii_digit())
-            && let Some(key) = standard_piece_key(base)
-        {
-            return format!("{} {num}", match_case(base, tr(language, key)));
-        }
+}
+
+if let Some(split) = trimmed.rfind([' ', '_', '-']) {
+    let (base, num) = (&trimmed[..split], &trimmed[split + 1..]);
+    if !num.is_empty()
+        && num.chars().all(|c| c.is_ascii_digit())
+        && let Some(key) = standard_piece_key(base)
+    {
+        return format!("{} {num}", match_case(base, tr(language, key)));
     }
+}
     name.to_owned()
 }
 
@@ -793,6 +832,20 @@ pub(super) fn boundary_display_name(language: Language, name: &str) -> String {
     if let Some(key) = boundary_base_key(&norm) {
         return match_case(trimmed, tr(language, key));
     }
+        if language == Language::Japanese {
+        if let Some((base, side)) = norm.rsplit_once('-') {
+            let side_name = match side {
+                "left" => "左",
+                "right" => "右",
+                _ => "",
+            };
+            if !side_name.is_empty()
+                && let Some(key) = boundary_base_key(base)
+            {
+                return format!("{}・{}", tr(language, key), side_name);
+            }
+        }
+    }
     if let Some((base, suf)) = norm.rsplit_once('-') {
         if !suf.is_empty() && suf.chars().all(|c| c.is_ascii_digit()) {
             if let Some(key) = boundary_base_key(base) {
@@ -821,6 +874,8 @@ pub(super) fn boundary_display_name(language: Language, name: &str) -> String {
                 (Language::Spanish, b'r') => "der.",
                 (Language::Chinese, b'l') => "左",
                 (Language::Chinese, b'r') => "右",
+                (Language::Japanese, b'l') => "左",
+                (Language::Japanese, b'r') => "右",
                 _ => "",
             };
             return format!(
@@ -849,6 +904,7 @@ pub(super) fn fabric_display_name(language: Language, name: &str) -> String {
             let preset = tr_any(language, base);
             return match language {
                 Language::English => format!("{preset} (approx.)"),
+                Language::Japanese => format!("{preset}（目安）"),
                 Language::Spanish => format!("{preset} (aprox.)"),
                 Language::Chinese => format!("{preset}（约）"),
             };
@@ -1102,6 +1158,19 @@ fn fill_in<'a>(template: &str, text: &'a str) -> Option<Vec<&'a str>> {
 fn status_direct(language: Language, text: &str) -> Option<String> {
     if let Some(t) = translated(language, text) {
         return Some(t.to_owned());
+    }
+    if language == Language::Japanese {
+        if let Some(t) = super::japanese::japanese_status(text) {
+            return Some(t.to_owned());
+        }
+        let mut templates: Vec<_> = super::japanese::japanese_status_templates().collect();
+        templates.sort_by_key(|(template, _)| std::cmp::Reverse(own_words(template)));
+        for (template, translation) in templates {
+            if let Some(out) = weave(template, translation, text, &str::to_owned) {
+                return Some(out);
+            }
+        }
+        return None;
     }
     if language == Language::Chinese {
         let mut templates: Vec<&(&str, &str)> = chinese::TEMPLATES
@@ -6801,6 +6870,198 @@ mod tests {
     }
 
     #[test]
+    fn japanese_translates_menu_titles_and_file_edit_3d_2d_sewing_materials_avatar_animation_render_display_settings_window_and_help_labels() {
+        let mut titles = vec![];
+        for (title, items) in MENUS {
+            titles.push(*title);
+            if matches!(
+                *title,
+                "File"
+                    | "Edit"
+                    | "3D Garment"
+                    | "2D Pattern"
+                    | "Sewing"
+                    | "Materials"
+                    | "Avatar"
+                    | "Animation"
+                    | "Render"
+                    | "Display"
+                    | "Settings"
+                    | "Window"
+                    | "Help"
+            ) {
+                labels(items, &mut titles);
+                if *title == "Settings" {
+                    titles.extend(["Language", "Keyboard map", "Compatible", "FashionCraft classic"]);
+                }
+                if *title == "Window" {
+                    titles.extend(["Tool rail", "Presentation", "Workspace profiles…"]);
+                }
+            }
+        }
+
+        let missing: Vec<_> = titles
+            .iter()
+            .copied()
+            .filter(|label| super::super::japanese::japanese(label).is_none())
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "no Japanese translation for {missing:?}"
+        );
+        assert_eq!(tr(Language::Japanese, "2D Pattern"), "2D型紙");
+        assert_eq!(tr(Language::Japanese, "Transform pattern"), "型紙を変形");
+        assert_eq!(tr(Language::Japanese, "Diamond dart"), "ひし形ダーツ");
+        assert_eq!(tr(Language::Japanese, "Pleats"), "プリーツ");
+        assert_eq!(tr(Language::Japanese, "Sewing"), "縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Materials"), "素材・装飾");
+        assert_eq!(tr(Language::Japanese, "Avatar"), "アバター");
+        assert_eq!(tr(Language::Japanese, "Tape measure"), "巻尺");
+        assert_eq!(tr(Language::Japanese, "Height measure"), "身長を計測");
+        assert_eq!(tr(Language::Japanese, "Circumference measure"), "周囲長を計測");
+        assert_eq!(tr(Language::Japanese, "Pose…"), "ポーズ…");
+        assert_eq!(tr(Language::Japanese, "Play animation"), "アニメーションを再生");
+        assert_eq!(tr(Language::Japanese, "Rest pose"), "基本ポーズに戻す");
+        assert_eq!(tr(Language::Japanese, "Animation"), "アニメーション");
+        assert_eq!(tr(Language::Japanese, "Record"), "記録");
+        assert_eq!(tr(Language::Japanese, "Delete animation"), "アニメーションを削除");
+        assert_eq!(tr(Language::Japanese, "Video capture…"), "ビデオをキャプチャ…");
+        assert_eq!(tr(Language::Japanese, "Render"), "描画");
+        assert_eq!(tr(Language::Japanese, "Photoreal render…"), "フォトリアル描画…");
+        assert_eq!(tr(Language::Japanese, "High-quality 3D view"), "高品質3Dビュー");
+        assert_eq!(tr(Language::Japanese, "Technical view"), "技術表示");
+        assert_eq!(tr(Language::Japanese, "Display"), "表示");
+        assert_eq!(tr(Language::Japanese, "Front"), "正面");
+        assert_eq!(tr(Language::Japanese, "Back"), "背面");
+        assert_eq!(tr(Language::Japanese, "Top"), "上面");
+        assert_eq!(tr(Language::Japanese, "Bottom"), "下面");
+        assert_eq!(tr(Language::Japanese, "Show garment"), "服を表示");
+        assert_eq!(tr(Language::Japanese, "Show avatar"), "アバターを表示");
+        assert_eq!(tr(Language::Japanese, "Show arrangement points"), "配置点を表示");
+        assert_eq!(tr(Language::Japanese, "Settings"), "設定");
+        assert_eq!(tr(Language::Japanese, "Screen axes"), "画面座標軸");
+        assert_eq!(tr(Language::Japanese, "Local axes"), "ローカル座標軸");
+        assert_eq!(tr(Language::Japanese, "World axes"), "ワールド座標軸");
+        assert_eq!(tr(Language::Japanese, "Smart guides"), "スマートガイド");
+        assert_eq!(tr(Language::Japanese, "Snap to pattern"), "型紙にスナップ");
+        assert_eq!(tr(Language::Japanese, "Snap to grid"), "グリッドにスナップ");
+        assert_eq!(tr(Language::Japanese, "Preferences…"), "環境設定…");
+        assert_eq!(tr(Language::Japanese, "Window"), "ウィンドウ");
+        assert_eq!(tr(Language::Japanese, "Home"), "ホーム");
+        assert_eq!(tr(Language::Japanese, "Split view"), "分割表示");
+        assert_eq!(tr(Language::Japanese, "3D only"), "3Dのみ");
+        assert_eq!(tr(Language::Japanese, "2D only"), "2Dのみ");
+        assert_eq!(tr(Language::Japanese, "Properties inspector"), "プロパティインスペクター");
+        assert_eq!(tr(Language::Japanese, "Reset layout"), "レイアウトをリセット");
+        assert_eq!(tr(Language::Japanese, "Workspace profiles…"), "作業画面の設定…");
+        assert_eq!(tr(Language::Japanese, "Help"), "ヘルプ");
+        assert_eq!(tr(Language::Japanese, "Keyboard shortcuts"), "キーボードショートカット");
+        assert_eq!(tr(Language::Japanese, "User manual"), "ユーザーマニュアル");
+        assert_eq!(tr(Language::Japanese, "What's new"), "更新内容");
+        assert_eq!(tr(Language::Japanese, "Check for updates…"), "更新を確認…");
+        assert_eq!(tr(Language::Japanese, "Measure fabric…"), "生地を計測…");
+        assert_eq!(tr(Language::Japanese, "Decorative zipper"), "装飾用ファスナー");
+        assert_eq!(tr(Language::Japanese, "Segment topstitch"), "線分のステッチ");
+        assert_eq!(tr(Language::Japanese, "Seam taping"), "縫い目のテープ処理");
+        assert_eq!(tr(Language::Japanese, "Segment sewing"), "線分の縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Free sewing"), "自由な縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Auto sewing"), "自動縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Stitch two edges"), "Stitch two edges");
+        assert_eq!(tr(Language::Japanese, "Pattern"), "Pattern");
+        assert_eq!(tr(Language::Japanese, "Undo"), "元に戻す");
+        assert_eq!(tr(Language::Japanese, "Something new"), "Something new");
+        assert_eq!(tr(Language::Japanese, "Simulate"), "シミュレーション開始");
+        assert_eq!(tr(Language::Japanese, "Piece"), "パーツ");
+        for label in [
+            "Free patterns · Web",
+            "FreeSewing · parametric patterns",
+            "Teagan · T-shirt",
+            "Titan · trouser block",
+            "Jett · bomber",
+            "Open the website to generate a pattern from your measurements. FreeSewing / SVG import is planned; these links do not add pieces to the scene.",
+            "FreeSewing terms of use",
+            "Files & formats",
+            "FashionCraft project and template JSON",
+            "Static avatars: OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX",
+            "Pattern outlines: generic ASCII DXF · physical SVG subsets",
+            "Project and template JSON · garment OBJ (welded, quads, retopology, baked look) · glTF · GLB · FBX · USD · USDZ · Alembic · MDD and PC2 caches · SVG patterns · fiber guides",
+            "Industrial patterns: DXF-AAMA / ASTM export · 1:1 PDF and SVG print tiles",
+            "Export folder (files replaced on every export):",
+        ] {
+            assert!(
+                super::super::japanese::japanese(label).is_some(),
+                "no Japanese translation for File menu text {label:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn japanese_translates_the_preferences_window() {
+        let labels = [
+            "Preferences",
+            "Appearance",
+            "Theme",
+            "Light",
+            "Dark",
+            "Viewport appearance: use the gear above the 3D view. Pane sizes: drag a divider; double-click to reset.",
+            "Language",
+            "Language of the menus and the tool rows of the views",
+            "Keyboard map",
+            "Compatible",
+            "FashionCraft classic",
+            "Compatible: the single keys garment designers know (S rectangle, H polygon, Cmd+K freeze…). FashionCraft classic: this editor's earlier keys (G, R, M, K, D)",
+            "Navigation",
+            "Trackpad",
+            "Mouse",
+            "Trackpad: two-finger pan (2D) or orbit (3D), Shift+scroll pans 3D, pinch or Cmd/Ctrl+scroll zooms, Option/Alt+drag orbits 3D. Mouse: wheel zooms, middle or right drag pans or orbits.",
+            "Board",
+            "Snap step (mm)",
+            "Overlays",
+            "Seam links enabled at startup",
+            "Wireframe enabled at startup",
+            "Dock",
+            "Fold the dock to its icon rail when the 2D view gets narrow",
+            "Floating panel opacity",
+            "Simulation defaults for next launch",
+            "Time step (s)",
+            "Iterations",
+            "AI agents",
+            "Let AI agents use FashionCraft",
+            "MCP clients such as Claude Desktop, Claude Code, Cursor or ArtCraft's gateway work in this window through fashioncraft-cli mcp. Off, nothing listens.",
+            "They work in the open window, with undo, and save and export only into Documents/FashionCraft.",
+            "MCP client entry",
+            "Copy",
+            "The Assistant (Window › Assistant) works in this window with Claude, ChatGPT, Gemini or a local model; set its connection in its own window.",
+            "Updates",
+            "Check automatically on startup",
+            "Never",
+            "Help › Check for updates… checks now. The check reads update.json from FashionCraft's releases; nothing about your projects is sent.",
+            "Restore defaults",
+            "Stored in the session folder as",
+        ];
+        let untranslated: Vec<_> = labels
+            .iter()
+            .copied()
+            .filter(|label| super::super::japanese::japanese(label).is_none())
+            .collect();
+        assert!(
+            untranslated.is_empty(),
+            "no Japanese translation for Preferences text {untranslated:?}"
+        );
+        assert_eq!(tr(Language::Japanese, "Preferences"), "環境設定");
+        assert_eq!(tr(Language::Japanese, "Navigation"), "操作方法");
+        assert_eq!(tr(Language::Japanese, "Snap step (mm)"), "スナップ間隔（mm）");
+        assert_eq!(
+            tr(Language::Japanese, "Let AI agents use FashionCraft"),
+            "AIエージェントによるFashionCraftの操作を許可する"
+        );
+        assert_eq!(
+            tr(Language::Japanese, "Unknown preference"),
+            "Unknown preference"
+        );
+    }
+
+    #[test]
     fn every_pose_preset_has_a_spanish_name() {
         for name in fashioncraft::avatar_rig::PRESETS {
             assert!(spanish(name).is_some(), "no Spanish for the pose {name}");
@@ -7059,6 +7320,38 @@ mod tests {
     }
 
     #[test]
+    fn language_list_includes_japanese_with_its_native_name() {
+        assert_eq!(
+            Language::ALL,
+            [
+                Language::English,
+                Language::Spanish,
+                Language::Chinese,
+                Language::Japanese
+            ]
+        );
+        assert_eq!(Language::Japanese.name(), "日本語");
+        assert_eq!(tr(Language::Japanese, "Something new"), "Something new");
+        assert_eq!(tr(Language::Japanese, "Front"), "正面");
+        assert_eq!(tr(Language::Japanese, "front"), "前");
+        assert_eq!(tr(Language::Japanese, "Piece"), "パーツ");
+        assert_eq!(
+            status(
+                Language::Japanese,
+                "Patterns at 1:1 saved: 1 pages in a.svg"
+            ),
+            "原寸（1:1）の型紙を保存しました：1ページ（a.svg）"
+        );
+        assert_eq!(
+            status(
+                Language::Japanese,
+                "3 of 29 seams differ by more than 1 mm: seam detail"
+            ),
+            "全3本中29本の縫い目に1 mmを超える差があります：seam detail"
+        );
+    }
+
+    #[test]
     fn locale_tags_map_to_supported_languages_and_require_chinese_font() {
         for tag in [
             "zh",
@@ -7109,9 +7402,26 @@ mod tests {
                 "{tag}"
             );
         }
-        for tag in ["fr-FR", "ja-JP", "und", ""] {
+        for tag in ["fr-FR", "und", ""] {
             assert_eq!(Language::from_locale_tag(tag, true), None, "{tag}");
         }
+        for tag in ["ja", "ja-JP", "ja_JP", "ja_JP.UTF-8", "ja-Jpan-JP"] {
+            assert_eq!(
+                Language::from_locale_tag(tag, false),
+                Some(Language::Japanese),
+                "{tag}"
+            );
+            // Japanese can be selected explicitly, but automatic detection remains deferred.
+            assert_eq!(
+                Language::from_locale_tags([tag], true),
+                Language::English,
+                "{tag}"
+            );
+        }
+        assert_eq!(
+            Language::from_locale_tags(["ja_JP:es_ES"], true),
+            Language::Spanish
+        );
         assert_eq!(
             Language::from_locale_tags(["fr_FR:zh_CN:en_US"], true),
             Language::Chinese
@@ -7539,6 +7849,14 @@ mod tests {
             "my_custom_edge"
         );
 
+         assert_eq!(
+         super::boundary_display_name(Language::Japanese, "outseam-upper-left"),
+         "上部外脇・左"
+         );
+         assert_eq!(
+         super::boundary_display_name(Language::Japanese, "outseam-upper-right"),
+         "上部外脇・右"
+         );
         assert_eq!(
             status(Language::Spanish, "All 12 seams match within 1 mm"),
             "Las 12 costuras coinciden dentro de 1 mm"
@@ -7597,5 +7915,13 @@ mod tests {
                 "missing Chinese translation for {text:?}"
             );
         }
+           assert_eq!(
+            super::piece_display_name(Language::Japanese, "tshirt front"),
+            "Tシャツ前身頃"
+        );
+        assert_eq!(
+            super::piece_display_name(Language::Japanese, "tshirt back"),
+            "Tシャツ後ろ身頃"
+        );
     }
-}
+  }

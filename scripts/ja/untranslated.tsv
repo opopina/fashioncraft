@@ -1,0 +1,2926 @@
+status	Piece traced on the body ({} % stretch on average) · simulate to settle	
+status	Piece made, but it cannot start on the body ({}); it starts in front	
+status	Patterns at 1:1 saved: 1 pages in {}	
+status	Patterns at 1:1 saved: {} pages in {}	
+status	Alembic saved: {} frames in {}	
+status	Avatar made to {} / {} / {} / {} / {} / {} cm · confirm to replace the current one	
+status	Source: {}	
+status	Recorded {} frames · scrub the timeline to play the take back	
+status	Recording stopped after {} frames	
+status	Recording… {} %	
+status	{} vertices · {} triangles	
+status	Size X/Y/Z: {} / {} / {} m	
+status	Min: {}, {}, {} m · Max: {}, {}, {} m	
+status	Graphic {} lies across the cut; move it first	
+status	Trim {} lies across the cut; move it first	
+status	Tack {} lies across the cut; move it first	
+status	Graphic {} lies outside the new outline; move it first	
+status	Trim {} lies outside the new outline; move it first	
+status	Tack {} lies outside the new outline; move it first	
+status	Internal line {} lies outside the new outline; delete it first	
+status	Capturing the take… frame {} of {}	
+status	Copied {} panels and {} internal seams · Ctrl+V to paste	
+status	Exported {}: {} vertices, {} faces, {} textures	
+status	Exported {} rigged, with the take as an animation	
+status	Exported {} rigged to the avatar skeleton	
+status	Exported {} with the take as an animation	
+status	Exported {}	
+status	Guide at {}	
+status	Guide moved to {}	
+status	Internal line → {} · now click inside this panel	
+status	Key set at {} s	
+status	MDD cache saved: {} frames in {}	
+status	Motion: {}	
+status	Moving into the pose over {} steps…	
+status	Moving into the pose… {} %	
+status	Not superimposed: the pieces would start intersecting ({})	
+status	OBJ sequence saved: {} frames of the cloth and the avatar in {}	
+status	Open failed; current document retained: {}	
+status	Point cache saved: {} frames in {}	
+status	Preferences could not be saved: {}	
+status	Reaching with the {}	
+status	Recovery save failed: {}	
+status	Report failed: {}	
+status	Report saved · path copied · {}	
+status	Save failed: {}	
+status	Selection inverted: {} selected	
+status	View “{}” saved with the project	
+status	View “{}” updated	
+status	View “{}” deleted	
+status	{} back on the arrangement · the rest keeps its drape	
+status	{} panels selected · drag to arrange in 2D · Ctrl+C to copy	
+status	{} panels selected · {} · {} · moved pieces keep their drape	
+status	{}: select a piece, then click the point to place it	
+status	Motion imported: {} keys over {} s from {}	
+status	{} added · the points stay where they are	
+status	AI agent ({}): {}	
+status	AI agents could not start: {}	
+status	OGC initial intersection between faces {} and {}; reset/rearrange before simulating	
+status	All {} seams match within 1 mm	
+status	{} of {} seams could not be measured · see the audit	
+status	{} of {} seams differ by more than 1 mm: {}	
+key	To the start	
+key	Play	
+key	Pause	
+key	frame	
+key	frames	
+key	Playback speed	
+key	Loop	
+key	Set key	
+key	Key the pose being edited in the Pose window, or the avatar's pose, at this time	
+key	Delete key	
+key	Walk in place	
+key	Raise arms	
+key	Wave	
+key	Twist	
+key	Use motion	
+key	Replace the keys with this motion, starting from the avatar's pose	
+key	Add marker	
+key	Frames recorded per second	
+key	Stop	
+key	Simulate the cloth while the avatar moves, from the drape as it is now	
+key	Take	
+key	Clear take	
+key	About FashionCraft	
+key	Settings…	
+key	Services	
+key	Hide FashionCraft	
+key	Hide Others	
+key	Show All	
+key	Quit FashionCraft	
+key	Files & formats…	
+key	Presentation…	
+key	Simulating	
+key	Ready	
+key	Seams of this piece	
+key	Render quality (3D view)	
+key	Smooth edges	
+key	Soft ground shadow	
+key	Floor grid	
+key	Show trims and pins	
+key	Maps	
+key	Properties	
+key	Property editor	
+key	Design	
+key	Search commands	
+key	Space	
+key	No trims yet: add them from the 2D tool row.	
+key	No graphics yet.	
+key	Fabric type	
+key	Particle distance (mm)	
+key	Joins	
+key	Type	
+key	Seam	
+key	Side A	
+key	Side B	
+key	segments	
+key	More tools	
+key	Shape by size	
+key	Shape by size…	
+key	Select	
+key	Select with	
+key	More tools: the corner triangle or a right-click	
+key	Back to before this message	
+key	This piece	
+key	This job is getting long:	
+key	of the model's time	
+key	Nothing is on the body yet.	
+key	Not simulated for	
+key	A simpler way is often quicker: start from the drafted garment, simulate it and adjust it, the details after.	
+key	Ask for the simpler way	
+key	It stops after this step and then gets that request	
+key	Let it go on	
+key	Do it the simpler way: start from the drafted garment, simulate it and show it to me; we add the details after.	
+key	to the avatar's measurements	
+key	settings	
+key	a T-shirt	
+key	a shirt	
+key	a dress	
+key	a skirt	
+key	trousers	
+key	Light woven cotton	
+key	Cotton-blend jersey	
+key	Thick woven wool	
+key	Denim	
+key	Thick nappa leather	
+key	Light silk	
+key	Linen	
+key	Nylon ripstop	
+key	Stretch knit / Lycra	
+key	white	
+key	ivory	
+key	cream	
+key	beige	
+key	camel	
+key	light grey	
+key	grey	
+key	charcoal	
+key	black	
+key	navy	
+key	blue	
+key	light blue	
+key	teal	
+key	green	
+key	olive	
+key	khaki	
+key	yellow	
+key	mustard	
+key	orange	
+key	red	
+key	burgundy	
+key	pink	
+key	fuchsia	
+key	purple	
+key	lilac	
+key	brown	
+key	The connection failed; trying again	
+key	Could not reach the model after 3 tries:	
+key	Check the connection, then write "continue" to go on from here.	
+key	more in the steps	
+key	What shall we do?	
+key	there is no garment yet	
+key	there is a garment of	
+key	there is a skirt of	
+key	there are trousers of	
+key	there is a shirt of	
+key	In	
+key	this project	
+key	on the avatar	
+key	Ask for a change, a new garment or a check.	
+key	For this project	
+key	Draft a skirt for this avatar	
+key	Draft a shirt for this avatar	
+key	Make a garment from a photo	
+key	What can you do here?	
+key	Make a shirt to go with this skirt	
+key	Make a shirt to go with these trousers	
+key	Make a skirt to go with this shirt	
+key	Make a garment to go with this one	
+key	Check seams, strain and pressure	
+key	Grade it to sizes S, M and L	
+key	Show me the size chart	
+key	Make it from a photo	
+key	Remembered for this project	
+key	One note per line: who it is for, sizes, fabrics, the workshop's rules	
+key	Save notes	
+key	Nothing yet. What you or the assistant note here goes to every conversation about this project.	
+key	Edit project notes	
+key	Each project also keeps its own notes, read at the start too.	
+key	Noting for the project	
+key	Who answers	
+key	Ready to use	
+key	Automatic	
+key	Always the same	
+key	Simple steps	
+key	New garments and fixes	
+key	Changing a colour does not need the large model; drawing a garment does.	
+key	Instructions	
+key	Permissions	
+key	Limits and usage	
+key	Own instructions	
+key	Defaults	
+key	Permissions, review, pictures, spend cap and Automatic as they come; the connection and your instructions stay	
+key	They go at the start of every conversation, in every project.	
+key	For example: I work for a school uniform workshop. Measure in centimetres and use sizes by age. Ask me the size before exporting.	
+key	What it does inside the project is undone with Undo. What leaves the project is not.	
+key	Edit patterns and garments	
+key	Drawing, sewing, changing fabrics and colours	
+key	Simulate and take pictures	
+key	Moves the cloth; does not change the pattern	
+key	Read what you attach	
+key	Photos, tables, PDF, DXF and SVG	
+key	Save the project	
+key	Overwrites the project's file	
+key	Export and write files	
+key	OBJ, glTF, pictures, outside the project	
+key	Without asking	
+key	Ask first	
+key	of your plan's limit	
+key	of the model's context	
+key	Nothing used yet in this conversation	
+key	This conversation	
+key	tokens	
+key	Pictures	
+key	After each simulation	
+key	Only when needed	
+key	Spend cap	
+key	per conversation · API key only	
+key	It stops a conversation once it has cost this much, from published prices; 0: no cap	
+key	Open the Assistant's settings	
+key	Auto	
+key	A small model for simple steps, a large one for new garments and fixes	
+key	This conversation reached its spend cap	
+key	Start a new chat, or raise the cap in Settings › Limits and usage.	
+key	Spend cap reached	
+key	it stops after this step.	
+key	Change the project	
+key	Simulate or take a picture	
+key	Open what you attached	
+key	Save the project on your computer	
+key	Save a file on your computer	
+key	Outside the project: Undo does not delete it.	
+key	Undo takes it back.	
+key	Allow	
+key	Always in this project	
+key	It stops asking for this kind of step in this project until FashionCraft closes	
+key	No	
+key	Allowed	
+key	Allowed in this project	
+key	Not allowed	
+key	Paused after	
+key	steps	
+key	Look at how it goes in the 3D view. You can go on, tell it something else or go back.	
+key	Back to before the pause	
+key	Put the project back as it was before these steps (Undo brings them back)	
+key	Or tell it something else (Enter sends)	
+key	What it may do without asking is chosen in Settings › Permissions.	
+key	Write the next instruction; it goes when this ends	
+key	Stop ends after the step in progress; what is done is undone with ⌘Z.	
+key	Stop ends after the step in progress; what is done is undone with Ctrl+Z.	
+key	Next, when this ends:	
+key	Take it back into the box	
+key	These pieces	
+key	Take the piece off the message	
+key	Write, or paste a picture with ⌘V (Enter sends)	
+key	Write, or paste a picture with Ctrl+V (Enter sends)	
+key	Every change is undone with Undo (⌘Z).	
+key	Every change is undone with Undo (Ctrl+Z).	
+key	Attach	
+key	Put the project back as it was before this message (Undo brings it back)	
+key	Project put back to before	
+key	Project put back to before that message	
+key	Checking the garment	
+key	Turning the view	
+key	Setting a sleeve	
+key	Adding a detail	
+key	Adding buttons	
+key	Laying a trim	
+key	Placing a graphic	
+key	Attaching a 3D prop	
+key	Adding a line	
+key	Bending a segment	
+key	Moving a piece	
+key	Measuring	
+key	Reading the guide	
+key	Looking up tools	
+key	Editing the pattern	
+key	Strain	
+key	on	
+key	Tight:	
+key	Still moving: simulate longer	
+key	of	
+key	step in the project	
+key	steps in the project	
+key	Plan	
+key	done	
+key	seams closed	
+key	Nothing inside the body	
+key	Review after simulating	
+key	Default	
+key	waiting for your answer	
+key	Assistant settings	
+key	Copy the conversation	
+key	Other…	
+key	Close the Assistant	
+key	Open the Assistant	
+key	Open the Assistant; it is thinking	
+key	Open the Assistant; it is working	
+key	Open the Assistant; it is waiting for your answer	
+key	Replace	
+key	Wear it over the garment on the board, which stays (simulate that one first)	
+key	This takes every piece off the board; unsaved changes are lost.	
+key	The garment on the board is still laid out flat: simulate it first, then add this one over it	
+key	Added over the garment on the board, on an outer layer: simulate to drape it	
+key	Dart	
+key	Zipper	
+key	English	
+key	Español	
+key	Select and move	
+key	Grab cloth · pins and tacks	
+key	Commands…	
+key	⏸ Pause	
+key	▶ Sew and simulate	
+key	▶ Simulate	
+key	3D GARMENT	
+key	2D PATTERNS	
+key	PROPERTIES	
+key	180° is flat; less folds toward the pieces' front, more away from it	
+key	1× is the original point spring strength. Higher values pull harder; collision limits still apply. Changes apply to the next drag.	
+key	2 m/s is a light breeze, 8 m/s a strong wind	
+key	90° is perpendicular; smaller angles lean towards the end	
+key	A 15 mm button at the middle of the piece	
+key	A locked piece cannot be picked or box-selected on the 2D board; the 3D view still reaches it	
+key	A new piece of the same fabric with this outline, next to this one	
+key	A physical floor the cloth can rest on; starts under the avatar's feet	
+key	A ratio > 1 adds ease. Adjust the initial placement, especially along a curve.	
+key	A row of topstitching 4 mm inside this segment	
+key	A spiral strip, e.g. for a ruffle or a cascade	
+key	Active panel	
+key	Add button	
+key	Add buttonhole	
+key	Add collinear Bézier handles; the outline is unchanged	
+key	Add evenly spaced guides from this one	
+key	Add graphic…	
+key	Add object…	
+key	Air damping: how much the air slows the cloth down (1/s)	
+key	Align	
+key	Align to	
+key	All pieces	
+key	All seam samples	
+key	Also leave their seams out of the simulation	
+key	Also points on straight lines, under	
+key	An 18 mm buttonhole at the middle of the piece	
+key	An 8 mm zipper 6 mm inside this segment	
+key	Anchors on joints estimated from the avatar's shape.	
+key	Angle	
+key	Apply	
+key	Apply and restart	
+key	Apply dimensions	
+key	Apply fabric	
+key	Apply point	
+key	Apply target	
+key	Apply to all panels	
+key	Arc sweep	
+key	Arrange on body	
+key	At the feet	
+key	Avatar editor	
+key	Avatar pose	
+key	Avatar · Shift+A	
+key	BACKGROUND IMAGE	
+key	Bending stiffness across the seam, times the fabric's	
+key	Bending stiffness of the crease, times the fabric's	
+key	Both faces of the cloth, apart by the fabric's look thickness (1 mm without one), joined by a rim	
+key	Both sides	
+key	Bring them back where they were, sewn to the pieces still on the board	
+key	COMBINE TWO SELECTED PIECES	
+key	Cancel	
+key	Change length	
+key	Check initialization, then place (one undo step)	
+key	Choose folder…	
+key	Choose image…	
+key	Clean view · hide all annotations	
+key	Clear target	
+key	Click a point on the 2D board to edit its exact position.	
+key	Clicks and boxes on the board reach only the pieces	
+key	Clone as piece	
+key	Make this the outline	
+key	Bake the look	
+key	Quads	
+key	Weld seams	
+key	Retopology	
+key	Each piece remeshed as quads of this size along its grain, lying on the drape; pieces stay apart	
+key	Each seam's two edges joined vertex to vertex, so the pieces make one connected mesh; vertices are added where the two sides' meshes differ	
+key	Neighbouring triangles joined into quads where they make a flat, convex, nearly rectangular one	
+key	Colours, fabric textures and prints painted into one image, with every piece packed into it	
+key	Import static avatar	
+key	OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX · metres · Y-up	
+key	Choose a local static mesh. Animated glTF assets are not supported; skinned ones only as VRM avatars, in their bind pose.	
+key	Authored patterns, seams, materials and placement are kept. Unfinished edits are discarded. Save your current drape first if you want to keep it.	
+key	Resets draped cloth and undo history.	
+key	Choose file…	
+key	Replace avatar	
+key	VRM 1.0 avatar, read in its bind pose.	
+key	VRM 0.x avatar, read in its bind pose and turned to face +Z.	
+key	Skinning, blend shapes, spring bones and expressions are not imported.	
+key	Static geometry only: normals, UVs, materials, textures, cameras and lights are not imported.	
+key	Import does not repair intersections, open surfaces or inconsistent winding. Check placement before simulating.	
+key	Geometry only: materials, textures, skinning and animation are not read; skinned meshes are in their bind pose.	
+key	Trim segment	
+key	Cut away	
+key	Remove this segment of the line; the parts on either side stay	
+key	Open at segment	
+key	Remove this segment of the shape, leaving it an open line	
+key	Right	
+key	Both	
+key	Slash the piece along this line and turn the chosen part about where the line leaves the outline past its end, opening a wedge at its start	
+key	Replace the piece's outline with this shape; what lies inside keeps its place	
+key	Closed internal shapes following the whole outline	
+key	Collecting physical-step history…	
+key	Copy details	
+key	Copy path	
+key	Copy that piece's outline into this one, centred on Centre	
+key	Create a mirrored partner. Later shape edits update both pieces; undo restores both.	
+key	Create and select an independent mirrored copy beside the source	
+key	Create and sew a ruffle	
+key	Create folder	
+key	Create panel	
+key	Curve points	
+key	Curve the panel around the anchor axis, clearing the body across its width and height	
+key	Cut and sew along this line	
+key	Cut out as hole	
+key	Cut the line in two at this point	
+key	DRAW IN 2D	
+key	Del removes the selected seam · Ctrl+Z restores it	
+key	Del removes the selected seam · Cmd+Z restores it	
+key	Delete all	
+key	Delete all pins	
+key	Delete line	
+key	Delete panel	
+key	Delete the seam	
+key	Delete this seam only	
+key	Delete this view	
+key	Dimensions (mm)	
+key	Direction of the copies: 0° up, 90° right	
+key	Discard	
+key	Discard settings	
+key	Distance between the centres of neighbouring copies	
+key	Distance from the segment's start	
+key	Distance from the skin, measured along the anchor's outward direction	
+key	Distribute	
+key	Done	
+key	Downward acceleration; 9.81 on Earth, 0 for weightless cloth	
+key	Drag a line on the board to move it with its group.	
+key	Drag a new panel outline, release to preview, then Create panel	
+key	Drag an axis / ring · Shift: 15° angles · release: commit · Escape: cancel.	
+key	Drag out of a ruler to add one (Ctrl: the other axis); drop it back on a ruler to delete it	
+key	Drag the cloth while it simulates	
+key	Drag the points or handles on the 2D plane.	
+key	Draw the first panel of a new garment; replaces the current garment when the contour is closed	
+key	Duplicate	
+key	Earth	
+key	Edit either piece. Shape, curves, internal lines and grain update together on release. Placement and fabric stay independent.	
+key	Edit ranges / chain…	
+key	Elastic	
+key	Enter commits a pair · Ctrl+Enter commits a chain	
+key	Environment	
+key	Even	
+key	Exact millimetre size; invalid values leave the document unchanged	
+key	Explicitly allow unequal lengths. This changes correspondence, not the fabric's elasticity.	
+key	Export report	
+key	Export…	
+key	Extend to outline	
+key	Fasten each button to the nearest buttonhole on another piece	
+key	Field of view	
+key	Fill the hole back in, leaving an internal shape along its rim	
+key	Final accepted state	
+key	Fit tolerance	
+key	Flat placement: this piece takes the shape of its pattern. The other pieces stay in place.	
+key	Floor	
+key	Floor height	
+key	Fold	
+key	Frame the panel	
+key	From the avatar	
+key	From the file's units to metres	
+key	GPU compute	
+key	Gap between neighbouring pieces	
+key	Garment · Shift+C	
+key	Gather this line to a share of its cut length, like an elastic band sewn along it	
+key	Girths are taken around the torso: bust at the chest, the narrowest waist, the widest hip.	
+key	Go to this view; Restore comes back	
+key	Grab	
+key	Gravity	
+key	Group with…	
+key	Guides	
+key	Height	
+key	Hide the inspector · Window › Properties inspector shows it again	
+key	Hold the selected pieces where they are and let other cloth pass through them; seams stay	
+key	Horizontal scale	
+key	Include the avatar and scene objects	
+key	Industrial DXF, GLB export, animated avatars, USD, Alembic, FBX and PDF are not yet supported.	
+key	Inspect jitter hotspots	
+key	Inspect problem faces	
+key	Internal shapes & holes	
+key	Keep adding edges, or Ctrl+Enter to apply	
+key	Keep the selected pieces in their current 3D shape: they still move and collide as a whole. Click again to release them	
+key	Keep this line from stretching, like a stay tape sewn along it	
+key	LOCK	
+key	Lay the selected pieces on the inside of the pieces they are sewn to	
+key	Lay the selected pieces on the outside of the pieces they are sewn to	
+key	Layer	
+key	Left	
+key	Line at	
+key	Local capture only. Share the exported folder path to request debugging.	
+key	Lock all	
+key	Lock selected	
+key	Locked in 2D	
+key	MIRROR ACTIVE PIECE	
+key	Make avatar…	
+key	Make the library folder so you can drop files in it	
+key	Make the two pieces meet at an angle across this seam, like a pressed collar or a turned facing	
+key	Match length to the	
+key	Match up at	
+key	Merge the two pieces here	
+key	Mesh resolution	
+key	Move	
+key	Move (G)	
+key	Move 3D (G) / Rotate 3D (R) in the toolbar.	
+key	Move into pose	
+key	Move out	
+key	Move this boundary to the target length, as one edit	
+key	Move this point only; invalid contours and incompatible seams are rejected	
+key	Moves	
+key	Negative values move the segment into the piece	
+key	New	
+key	New sheet	
+key	No objects yet.	
+key	No saved views yet. They are stored with the project.	
+key	No seams. Sewing links two boundaries.	
+key	Normal	
+key	Now	
+key	Off the board and out of the simulation, kept with the project	
+key	Offset outline inwards	
+key	One object per piece	
+key	Opacity	
+key	Open material, weight and stretch for this piece	
+key	Other side	
+key	Outline offsets and clean-up	
+key	Over	
+key	Overlap the pieces on the 2D board. A supplies fabric and placement.	
+key	Overlapping within	
+key	Without its own friction a fabric uses the scene's, in Simulation.	
+key	Pack every piece into the unit square of texture space; fabric textures are left out	
+key	Paint visible cloth · Shift erases · right drag orbits · simulation paused	
+key	Parallel copies of this segment inside the piece	
+key	Pause and mark faces around up to 12 strongest detected vertices. Export report includes motion measurements.	
+key	Pick a segment on another piece…	
+key	Pick the other segment…	
+key	Pieces stay split along seams.	
+key	Pieces share their vertices along welded seams.	
+key	Pin	
+key	Position	
+key	Position in the piece, from its top-left corner	
+key	Preset	
+key	Preview	
+key	Print a PNG image on this piece, 12 cm wide at its middle	
+key	Print on the back face of the fabric instead	
+key	Project and template JSON · garment OBJ · SVG patterns · fiber guides	
+key	Industrial DXF and PDF are not yet supported.	
+key	Put the first shape in the middle of the piece	
+key	Quality	
+key	Quick actions · Q	
+key	Quick · Q	
+key	RULERS & GUIDES	
+key	Ratio	
+key	Real width the image spans; set it from a known measurement to trace at scale	
+key	Refresh	
+key	Remesh	
+key	Remove seams, pins, internal lines and target lengths first.	
+key	Remove tacks	
+key	Remove the cloth inside this closed shape	
+key	Remove this point and rejoin its two boundaries (Del)	
+key	Repeated reversals, not rendering FPS. Real fabric vibration can also trigger this indicator.	
+key	Replace both incident curves by straight boundaries	
+key	Replace the garment with this T-shirt	
+key	Replace…	
+key	Reset	
+key	Reset 3D arrangement	
+key	Reset all layers	
+key	Reshape the avatar to these measurements, then confirm it like an imported avatar	
+key	Rest	
+key	Start a pattern	
+key	portrait	
+key	landscape	
+key	15° steps	
+key	no snapping	
+key	last point	
+key	close	
+key	finish	
+key	cancel	
+key	nudge 1 mm	
+key	delete point	
+key	Pen: click for corners, drag for curves	
+key	Or File › Import › DXF or SVG patterns	
+key	Restore	
+key	Reverse	
+key	Right-click either canvas to choose a tool	
+key	Rotate	
+key	Rotate (R)	
+key	Rotate and scale the selected points about their centre	
+key	Rotation	
+key	Ruffle width	
+key	Rulers	
+key	Run each copy up to the outline instead of stopping at the segment's ends	
+key	Run simulation to measure motion.	
+key	Same scale both ways	
+key	Save board as PNG…	
+key	Save current view	
+key	Save the 2D board exactly as shown, at screen resolution	
+key	Saved views	
+key	Scale	
+key	Scale piece	
+key	Scale the piece, its holes and internal lines about its centre	
+key	Scene and props	
+key	Seam links	
+key	Segment	
+key	Select a piece in the list or in a view. Pen / Rectangle to draw; Sew to assemble.	
+key	Select a piece to edit its fabric.	
+key	Set exact length	
+key	Sewing audit	
+key	Shapes created in one go, the first one included	
+key	Shapes, mirrors and booleans near the cursor	
+key	Shift-click two pieces. The active piece is A.	
+key	Show only the shaded garment and avatar. Keeps your overlay settings for later.	
+key	Show skeleton (X-ray)	
+key	Show the panel on the anchor without changing the document	
+key	Signed millimetres; typing does not change the pattern	
+key	Simulation state	
+key	Size of the drawn outline	
+key	Size of the supporting ellipse. The sector is closed by two radii.	
+key	Size on screen. Zero uses the original point grab. The brush follows the picked piece's surface, avoiding nearby disconnected layers.	
+key	Smooth tangents	
+key	Solver settings	
+key	Split	
+key	Split at point	
+key	Store this required length and set the boundary to it	
+key	Strain map · Alt+7	
+key	Strength	
+key	Superimpose	
+key	Swap A / B	
+key	T-shirt from measurements	
+key	You	
+key	Connection	
+key	New chat	
+key	Model	
+key	Address	
+key	API key	
+key	paste a key to save it	
+key	Save	
+key	Forget it	
+key	Using the key in	
+key	No key yet: create one in the provider's console.	
+key	A key is saved in the macOS keychain.	
+key	A key is saved in the Windows credential manager.	
+key	A key is saved in a private file in FashionCraft's session folder.	
+key	Your messages, the scene's summary and screenshots go to this provider. A local model keeps them on this computer.	
+key	Claude Code default	
+key	Uses your Claude Code login. Messages and requested screenshots go to Claude.	
+key	Codex default	
+key	Uses the ChatGPT account signed in with codex login. Messages and requested screenshots go to OpenAI.	
+key	Gemini CLI default	
+key	Uses your Gemini CLI login. Messages and requested screenshots go to Google.	
+key	Antigravity default	
+key	Uses your Antigravity CLI (agy) login. Messages and requested screenshots go to Google Antigravity.	
+key	no model chosen	
+key	Stopping after this step…	
+key	Thinking…	
+key	Send	
+key	The assistant stopped unexpectedly.	
+key	Reading the scene	
+key	Looking up commands	
+key	Running a command	
+key	Drafting a pattern	
+key	Changing the fabric	
+key	Changing the colour	
+key	Looking at the 3D view	
+key	Saving the project	
+key	Exporting the garment	
+key	Using a tool	
+key	Opening an attached file	
+key	Look at the attached files.	
+key	Drop the files here to attach them	
+key	Pictures, PDFs, text, CSV tables and DXF or SVG patterns. You can also drop files here or paste a picture with Cmd+V.	
+key	Attach files	
+key	Pictures, documents, tables and patterns	
+key	All files	
+key	Continue	
+key	Continue.	
+key	Go on from where it paused, with everything so far	
+key	Review	
+key	Pause every	
+key	Stop after this many steps so you can look before it goes on (off: it works until the job is done)	
+key	in	
+key	out	
+key	cached	
+key	This conversation's tokens, as the provider reported them: new input, output and input read from its cache. Money is estimated from published prices, where they are known (≈).	
+key	of the usage limit used, as the provider reports it	
+key	Context:	
+key	how full the model's context window is; not the plan's limit, which this provider does not report	
+key	Copy conversation	
+key	Conversation copied	
+key	Reading a piece	
+key	Selecting	
+key	Creating a piece	
+key	Moving points	
+key	Setting a length	
+key	Adding a point	
+key	Adding a dart	
+key	Adding pleats	
+key	Editing a piece	
+key	Sewing segments	
+key	Editing a seam	
+key	Placing a piece on the body	
+key	Setting fabric parameters	
+key	Changing the avatar	
+key	Posing the avatar	
+key	Grading sizes	
+key	Reading the size chart	
+key	Rendering	
+key	Tack	
+key	Target	
+key	Thick	
+key	This avatar ships no arrangement anchors (arrangement.json next to its OBJ), and its shape does not allow estimating them: it should stand Y up, facing +Z, arms away from the body.	
+key	Topstitching and zippers go along a selected segment.	
+key	Trace over a scanned or photographed pattern (PNG or TIFF)	
+key	Transform	
+key	Turn	
+key	Turn the image around its centre to square a skewed scan	
+key	Uncommitted drawing and sewing previews are not included in the report.	
+key	Under	
+key	Unfasten	
+key	Unfold across this segment	
+key	Ungroup	
+key	Unified UV	
+key	Uniform	
+key	Units	
+key	Unlock all	
+key	Up to outline	
+key	Use the current average gap, left to right: equal gaps within the same overall width	
+key	Vertical field of view; also sets the orthographic view's size	
+key	Vertical scale	
+key	Where the wind comes from: 0° is +Z, 90° is +X, seen from above	
+key	Width	
+key	Wind	
+key	Wind speed	
+key	Wireframe	
+key	Without its own collision distance a fabric uses the scene's, in Simulation.	
+key	Wrap around body	
+key	X: left / right · Y: up / down in local pattern coordinates.	
+key	Z up	
+key	angle	
+key	from skin	
+key	180° is flat; less folds toward the piece's front, more away from it	
+key	A diamond hole of this width and height at Centre, its upper and lower legs sewn together: it closes into a dart along the height	
+key	A steady breeze. Cloth feels pressure drag where it faces the flow, and the same drag slows it as it falls	
+key	Add Bézier handles	
+key	Anchor	
+key	Animation deleted	
+key	Anisotropy	
+key	Appearance fixture has not been saved	
+key	Archived	
+key	Board capture failed: the board is not on screen	
+key	Bone	
+key	Both ends move by the same amount	
+key	Brush px	
+key	Bust, hip, shoulders, length and placement from the current avatar	
+key	Capturing the 3D view…	
+key	Carry this end on straight up to the outline or the nearest line	
+key	Choose boundaries in either view · F: flip · E: ease	
+key	Choose two boundaries in 2D or 3D, then create the seam in Properties	
+key	Choose, then drag on the 2D board. Shift makes a circle or square.	
+key	Click a boundary to choose its panel, then draw inside · Enter: finish	
+key	Click a second segment: the one that differs takes the other's length, moving the end chosen above	
+key	Click another internal line of this piece; grouped lines move together	
+key	Click on the cloth to pin it	
+key	Click on the cloth to tack it	
+key	Click the cloth to pin a point where it is · drag a box to pin an area · click a pin to remove it · Cmd+drag removes the pins in a box	
+key	Click two points of the cloth to hold them together, like a basting stitch	
+key	Commit or cancel the multi-edge seam before simulating	
+key	Convert to straight segment	
+key	Coulomb friction coefficient of every contact: cloth on the avatar, on itself and on the floor. 0 lets cloth slide freely. A fabric can set its own in the Fabric tab	
+key	Crease the piece along this line at a set angle, like a pressed pleat	
+key	Create or cancel the freehand panel before simulating	
+key	A hole lies across the cut; move the cut line	
+key	Delete the seams on the outline and on the shape first	
+key	Clear the elastic, tape or folds on the outline and on the shape first	
+key	Only a closed internal shape can become the outline	
+key	A hole lies outside the new outline; delete it first	
+key	Remove the pins that are not on the new outline's corners first	
+key	Release pins, unfreeze and activate the piece before replacing its outline	
+key	Unlink the mirrored pair before replacing the outline	
+key	Replacing the outline needs an editable contour	
+key	Recording · moving into the first pose…	
+key	A line with one segment is deleted, not trimmed	
+key	Pick one of the line's segments	
+key	Pick one of the shape's segments	
+key	Open the wedge by 0.1° to 90°	
+key	DXF panels added · move and sew them in the workspace · Undo is available	
+key	Damping	
+key	Drag a graphic to move it · its corners scale it · its top handle turns it (Shift: 15°) · Delete removes it	
+key	Drag points to edit · Shift+click to add · drag empty space to box select · Ctrl+C / Ctrl+V	
+key	Existing seams	
+key	Export OBJ	
+key	Export OBJ (selected)	
+key	Eyedropper cancelled	
+key	Eyedropper: no cloth there	
+key	Fabric appearance is unchanged	
+key	Finish or cancel the current drawing, placement or sewing before importing patterns	
+key	First point chosen · click the point to tack it to	
+key	Flip	
+key	Flipped	
+key	Fold angle	
+key	A zipper along this seam: only the share its slider has closed is sewn	
+key	How far the slider has closed it, from the seam's start: 0 % open and apart, 100 % closed	
+key	Tape width	
+key	A zipper needs a closed share of 0 to 100 % and a width of 2 to 50 mm	
+key	Free both boundaries without deleting the fabric. Shortcut: Del. Undo: Ctrl+Z.	
+key	Front view of the avatar behind the pieces, lined up with the first piece that faces the front	
+key	Gap the solver keeps between cloth and the avatar, the floor and other cloth. Larger is more forgiving with thick layers; smaller fits closer. A fabric can set its own in the Fabric tab; two sides keep the mean	
+key	Guide deleted	
+key	Guide limit reached; delete some guides first	
+key	Hole cut · fill it back in from the piece inspector	
+key	Hole filled · an internal shape keeps its outline	
+key	How solid the print looks; the image's own transparency adds to it	
+key	In the new pose · the drape followed the body	
+key	Internal shape added · select it to cut it out as a hole	
+key	Join the pieces this seam sews edge to edge into one piece; the seam goes away	
+key	Lay the selected pieces flat on their arrangement again; the rest keeps its drape	
+key	Length ×	
+key	Limb placed · Move into pose to bring the avatar there	
+key	Mark issue · D	
+key	Material coordinates in millimetres; the rest origin is re-based without moving the other points	
+key	Mesh axis	
+key	Mirror the piece across this straight segment into the whole piece; the segment ends up inside it	
+key	Move the avatar into this pose while simulating: the drape follows the body	
+key	New project · one unsewn rectangle	
+key	No visible cloth inside the box	
+key	Number keys: 2 front · 8 back · 4/6 avatar's right/left side · 5 top · 0 bottom · 1/3 three-quarter right/left · F frame	
+key	Only lines of the same piece can be grouped	
+key	Panel holds already match the request	
+key	Panel holds updated	
+key	Pause and paint problem faces in 3D	
+key	Pen: click = corner · drag = curve · click the first corner to close	
+key	Pick two different points	
+key	Pieces arranged · Ctrl+Z undoes it	
+key	Pieces merged along the seam	
+key	Points arranged · Ctrl+Z undoes it	
+key	Pose applied · the drape starts again from the arrangement	
+key	Pushes the piece along its normal, like air inside a closed garment or a cushion; negative values pull. A few pascals already outweigh the fabric	
+key	Radius (px)	
+key	Rebuild the avatar in this pose at once; the drape starts again	
+key	Rebuild the obstacle with these objects; the drape starts again	
+key	Recording…	
+key	Rectangle: drag between two opposite corners	
+key	Redo · Ctrl+Shift+Z	
+key	Reflect in local pattern coordinates; one undoable edit	
+key	Release the pins of that piece before superimposing it	
+key	Right-click for tools · middle-drag to pan · wheel to zoom	
+key	Right-click for tools · two-finger scroll to pan · pinch or Cmd/Ctrl+scroll to zoom	
+key	Ruler origin moved · double-click the corner to reset it	
+key	Ruler origin reset	
+key	SVG panels added · move and sew them in the workspace · Undo is available	
+key	Scene updated · the drape starts again from the arrangement	
+key	Seam removed · drape preserved · Ctrl+Z to undo	
+key	Select a piece to put the image on	
+key	Select a straight contour segment first	
+key	Select the pieces first	
+key	Select the pieces to reset	
+key	Selected pieces can no longer be picked or box-selected on the board	
+key	Sew	
+key	Shape cloned as a piece of the same fabric	
+key	Share of the curve points kept; the start value keeps this piece within 0.5 mm	
+key	Simulation layer. Where pieces of different layers touch, only the higher (outer) one gives way, so it settles over the lower one. 0: no layer. Reset to 0 once the garment has settled	
+key	Size the piece draws in to along this grain direction, in percent of its cut size, as a fabric that shrinks. 100 % is none	
+key	Space the pieces left to right	
+key	Space the pieces top to bottom	
+key	Split the piece in two along this line, carried on to the outline, and sew the halves together; seams crossing the cut are split, not lost	
+key	Superimpose works on pieces sewn to another piece	
+key	Swap the piece's front and back faces: the fabric's back colour shows on the side that showed its front. Only the look changes	
+key	T-shirt drafted from the measurements	
+key	Tacked · the two points are drawn together	
+key	Tacks removed	
+key	Target length must be a positive finite value	
+key	Templates · browse original examples or import a native template	
+key	Texture staged · Apply appearance to show it	
+key	That piece turns and moves so its segment lies along this one, the other way round, as if sewn edge to edge. Start: its start meets this segment's end. End: its end meets this segment's start.	
+key	The end point moves; the start stays	
+key	The start point moves; the end stays	
+key	The two segments already have the same length	
+key	Trims	
+key	Turn the image on the piece	
+key	Type the length this boundary must be, then set it exactly	
+key	Undo · Ctrl+Z	
+key	Unfolded into the whole piece	
+key	Unlock	
+key	Uses the two selected pieces' 2D overlap. Failed edits leave the document intact.	
+key	Wait for the current step to finish, then try again	
+key	What goes wrong here? (optional)	
+key	A stored target length is invalid and is ignored.	
+key	Active: simulated and colliding	
+key	Add to A	
+key	Add to B	
+key	Advanced meshing	
+key	Advanced stiffness	
+key	Avatar collision diagnostics	
+key	Bust	
+key	Camera · standard views, projection and framing	
+key	Circle / ellipse	
+key	Click a segment	
+key	Deactivated with its seams: held in place, not sewn, other cloth passes through it	
+key	Deactivated: held in place, other cloth passes through it	
+key	Delete point (Del)	
+key	Diagnostics	
+key	Dimensions and points	
+key	Display options	
+key	Drag an outline · release to preview · orange edge closes the stroke · Esc: cancel	
+key	Ease	
+key	Expand	
+key	Fabric	
+key	Gradient	
+key	Hip	
+key	Hybrid VBD / OGC · frictionless · uncalibrated materials	
+key	Hybrid VBD / OGC · lagged Coulomb friction · uncalibrated materials	
+key	Motion / jitter	
+key	No PNG images in this folder yet.	
+key	No avatars (.obj, .gltf, .glb) in this folder yet.	
+key	No project files (.json) in this folder yet.	
+key	Piece	
+key	Ready · Space to start the simulation	
+key	Rulers hidden while the board is rotated	
+key	SIMULATION PAUSED	
+key	Shapes	
+key	Shoulder height	
+key	Shoulders	
+key	Simulation	
+key	Sleeve	
+key	Sleeve opening	
+key	Static OBJ, STL, PLY, COLLADA or FBX objects the cloth rests on or drapes over.	
+key	Turns about the bone's joint, around the world axes at rest; children follow.	
+key	Waist	
+key	centre	
+key	end	
+key	longer	
+key	shorter	
+key	start	
+key	Paint visible faces · Shift: erase · right drag: orbit · middle drag: pan · wheel: zoom	
+key	G: move · R: rotate · X/Y/Z rings · Shift: 15° · Esc: cancel · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	
+key	Click boundaries to sew · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	
+key	Left: grab the fabric · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	
+key	Graphics are moved on the 2D board · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	
+key	Select a boundary · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor	
+key	Alt + left drag: rotate · middle or right drag: pan · wheel: zoom toward the cursor · [ and ]: rotate 15° · Home: reset view	
+key	Two-finger scroll: pan · pinch or Cmd/Ctrl+scroll: zoom · Alt + left drag: rotate · [ and ]: rotate 15° · Home: reset view	
+key	Paint visible faces · Shift: erase · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	
+key	G: move · R: rotate · X/Y/Z rings · Shift: 15° · Esc: cancel · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	
+key	Click boundaries to sew · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	
+key	Left: grab the fabric · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	
+key	Graphics are moved on the 2D board · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	
+key	Select a boundary · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom	
+key	Box	
+key	Clipboard	
+key	Copy panels	
+key	Ctrl+C · copy panels and seams between them	
+key	Drag to select panels or contour points across multiple panels. Shift adds.	
+key	Draw a freehand selection on the board. Shift adds to the selection.	
+key	Lasso	
+key	Lasso is too complex; draw a shorter, simpler shape	
+key	New arrangement · run to assemble the seams	
+key	Panels	
+key	Panels pasted · internal seams retained · arrange copies in 3D before simulation · Ctrl+Z to undo	
+key	Paste the last copied panels · Ctrl+V reads the system clipboard	
+key	Points	
+key	points	
+key	panels	
+key	Construct point	
+key	Freehand piece	
+key	Lay out pieces	
+key	Add shape	
+key	Mirror	
+key	Linked mirror	
+key	Boolean	
+key	Internal line	
+key	Remove line	
+key	Ruffle	
+key	Draw piece	
+key	Place piece	
+key	Arrange pieces	
+key	Move pieces in 3D	
+key	Edit outline	
+key	Resize piece	
+key	Anchor piece	
+key	Move points	
+key	Move point groups	
+key	Nudge	
+key	Add point	
+key	Curve point	
+key	Target length	
+key	Seam allowance	
+key	Notch	
+key	Remove notch	
+key	Move piece in 2D	
+key	Transform on the board	
+key	Delete piece	
+key	Delete pieces	
+key	Archive pieces	
+key	Cut and sew	
+key	Replace outline	
+key	Slash and spread	
+key	Trim line	
+key	Extend line	
+key	Split along line	
+key	Unfold	
+key	Merge along seam	
+key	Restore archived	
+key	Delete archived	
+key	Sew segments	
+key	Remove seam	
+key	Fabric appearance	
+key	Internal shape	
+key	Cut hole	
+key	Fill hole	
+key	Transform points	
+key	Align points	
+key	Align pieces	
+key	Distribute pieces	
+key	Set length	
+key	Match up	
+key	Clone shape as piece	
+key	Clone outline as shape	
+key	Offset as lines	
+key	Perpendicular line	
+key	Clean up points	
+key	Group lines	
+key	Ungroup lines	
+key	Optimize curve points	
+key	Lock on the board	
+key	Flip faces	
+key	Seam fold	
+key	Line fold	
+key	Line elastic	
+key	Shrink	
+key	Remove graphic	
+key	Trim	
+key	Remove trim	
+key	Repeat trim	
+key	Unpin	
+key	Unsolidify	
+key	Load	
+key	Unfasten buttons	
+key	Start	
+key	edits are kept · pick one to go back to it	
+key	Undone · pick it to redo up to here	
+key	Shrink warp	
+key	Shrink weft	
+key	Posed	
+key	keys	
+key	Object	
+key	Garment	
+key	Fabrics	
+key	Seams	
+key	Select the pieces cut from this fabric	
+key	Tacks	
+key	Internal lines with folds	
+key	Elastic lines	
+key	Archived pieces	
+key	frozen	
+key	deactivated	
+key	solidified	
+key	strengthened	
+key	locked in 2D	
+key	flipped	
+key	layer	
+key	pieces	
+key	Drag a box to pin every visible point inside it	
+key	Draw around the cloth to pin every visible point inside · Cmd+drag removes the pins inside	
+key	No visible cloth inside the lasso	
+key	selected · Shift-click: toggle · Shift-drag: add\nHold L + drag: lasso · Ctrl/Cmd: subtract · Alt: through\nMoved pieces keep their drape	
+key	Click the cloth to pin a point where it is · drag a box to pin an area · click a pin to remove it · Cmd+drag removes the pins in a box · drag a pin to move its pinned area	
+key	moved · the cloth follows them when simulated	
+key	Move pins	
+key	Skirt from measurements	
+key	Hip depth	
+key	Flare	
+key	Waist height	
+key	Waist, hip, depths, length and placement from the current avatar	
+key	Replace the garment with this skirt	
+key	Skirt drafted from the measurements	
+key	Trousers from measurements	
+key	Rise	
+key	Leg opening	
+key	Waist, hip, depths, rise, length and placement from the current avatar	
+key	Replace the garment with these trousers	
+key	Trousers drafted from the measurements	
+key	Arm length	
+key	Inseam	
+key	The legs do not part below the pelvis	
+key	Start or pause simulation	
+key	Advance one simulation step	
+key	Reset flat arrangement	
+key	Export session artifacts	
+key	Toggle properties inspector	
+key	Reset workspace layout	
+key	Open preferences	
+key	Load T-shirt example	
+key	Load dress example	
+key	Select and edit	
+key	Draw pattern	
+key	Draw freehand pattern	
+key	Draw rectangle	
+key	Draw ellipse	
+key	Draw arc sector	
+key	Draw internal line	
+key	Sew boundaries	
+key	Move panel in 3D	
+key	Rotate panel in 3D	
+key	Measure on 2D board	
+key	Lock selected pieces in 2D	
+key	Lock all pieces in 2D	
+key	Unlock all pieces in 2D	
+key	Lock all internal lines in 2D	
+key	Unlock all internal lines in 2D	
+key	Invert piece selection	
+key	Reset 3D arrangement of selected pieces	
+key	Save project as…	
+key	Import avatar…	
+key	Import DXF patterns…	
+key	Import DXF-AAMA / ASTM patterns…	
+key	Export DXF-AAMA / ASTM patterns…	
+key	DXF-AAMA / ASTM patterns	
+key	Import DXF-AAMA / ASTM patterns	
+key	Dialect	
+key	Garment size	
+key	Metric (mm)	
+key	English (inches)	
+key	Only the selected pieces	
+key	Pieces to cut	
+key	As drawn, and mirrored (the file's Quantity: R,L).	
+key	Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. No grading yet.	
+key	Save DXF…	
+key	Choose DXF…	
+key	mm per unit (blank = file units)	
+key	Update	
+key	Scale changed — update and review again	
+key	sample size	
+key	size	
+key	boundaries	
+key	notches	
+key	grain	
+key	seam allowance	
+key	Not imported	
+key	Mesh spacing (mm, 3–500)	
+key	The sew line becomes the piece; the cut line becomes its seam allowance. Pieces arrive unsewn, to the right of the avatar.	
+key	Import the selected pieces; what is listed above stays out	
+key	Add pieces	
+key	Import SVG patterns…	
+key	Front view	
+key	Back view	
+key	View of the avatar's right side	
+key	View of the avatar's left side	
+key	Top view	
+key	Bottom view	
+key	Three-quarter view, avatar's right	
+key	Three-quarter view, avatar's left	
+key	Select all pieces	
+key	Copy pieces	
+key	Paste pieces	
+key	Delete selected pieces	
+key	Deactivate pieces	
+key	Deactivate pieces and their seams	
+key	Activate pieces	
+key	Freeze pieces	
+key	Unfreeze pieces	
+key	Strengthen pieces	
+key	Solidify pieces	
+key	Flip piece normals	
+key	Add a button	
+key	Add a buttonhole	
+key	Add a graphic…	
+key	Cut and sew along the selected line	
+key	Replace the outline with the selected shape	
+key	Slash and spread along the selected line	
+key	Merge the pieces of the selected seam	
+key	Unfold the piece across the selected segment	
+key	Extend the selected line to the outline	
+key	Add a diamond dart to the selected piece	
+key	Avatar pose…	
+key	Show the avatar's skeleton	
+key	Put the avatar at rest	
+key	Delete the scene objects	
+key	Play or pause the animation	
+key	Record the cloth along the animation	
+key	Delete the animation	
+key	Export the take as a point cache…	
+key	Export the take as an OBJ sequence…	
+key	Save the 3D view as PNG…	
+key	Capture the take as a video…	
+key	Export glTF / GLB…	
+key	Export OBJ…	
+key	Export the selected pieces as OBJ…	
+key	Export the take as an MDD cache…	
+key	Export the take as an MDD cache for Maya or 3ds Max…	
+key	Export USD / USDZ…	
+key	Export FBX…	
+key	Export Alembic…	
+key	2D patterns	
+key	to cut	
+key	A light cutting-table sheet for the 2D board only; menus and panels stay as they are	
+key	Pattern information	
+key	Mesh	
+key	pin	
+key	pins	
+key	tack	
+key	tacks	
+key	Assign	
+key	Copy fabric	
+key	Assign fabric	
+key	A new fabric with the same physics and look, cut from no piece yet	
+key	Pick a fabric in the list	
+key	Cut the selected pieces from the chosen fabric	
+key	Pick a fabric in the list and select the pieces to cut from it	
+key	Face	
+key	State	
+key	Deactivated	
+key	Deactivated with seams	
+key	Time	
+key	Simulated time, and whether the solver runs on the graphics card or the processor	
+key	piece	
+key	seam	
+key	seams	
+key	Pattern board	
+key	Rulers and guides	
+key	Snap to	
+key	Lock in 2D	
+key	Full-speed falls	
+key	Pause at rest	
+key	Quick	
+key	Hint	
+key	Tools	
+key	Search…	
+key	No command has those keys or that name	
+key	The keys of the keyboard map chosen in Settings › Keyboard map. A tool shows its keys when you hover it, too.	
+key	Once the cloth has stayed still for half a second, the simulation pauses and stops redrawing, sparing the computer; it carries on by itself at the next change (an edit, a grab, a pose, a setting)	
+key	At rest · the simulation carries on at the next change	
+key	Let cloth fall as fast as gravity takes it: a step is split into up to 16 shorter ones while cloth moves fast. Off, it splits into up to 4, enough for sewing and draping, and falling cloth is held to about 0.8 m/s. Settled cloth is unaffected	
+key	Bones and skin weights	
+key	Remove this bone and the bones hanging from it	
+key	Add bone	
+key	Click its two ends on the body; it hangs from the nearest bone	
+key	Click the bone's first end on the body	
+key	Click the bone's other end	
+key	Paint weights	
+key	Drag on the body to make the skin there follow the selected bone	
+key	Painting	
+key	Radius	
+key	Clear painted weights	
+key	Apply and restart uses the new bones and weights.	
+key	Click on the body	
+key	Trace a piece on the body (3D pen)	
+key	Make piece	
+key	Remove last point	
+key	3D pen cancelled	
+key	Show the avatar to trace on it	
+key	Click on the body to trace a piece · Enter makes it · Backspace removes the last point · Esc cancels	
+key	Close the line and flatten the part of the body it encloses into a new piece	
+key	Click on the body to add a point	
+key	Pick at least three points on the body	
+key	The line crosses or touches itself; pick points further apart	
+key	The enclosed part of the body has holes; draw around them	
+key	The line does not close off a part of the body	
+key	Key fabric	
+key	Fabric keys	
+key	Key the selected pieces' pressure and shrinkage, as set in their Piece tab, at this time; recording changes them from key to key	
+key	Select the pieces to key first	
+key	Save the 2D patterns at 1:1…	
+key	2D patterns at 1:1	
+key	Paper	
+key	A4	
+key	A3	
+key	Letter	
+key	One sheet	
+key	A0 (print shop)	
+key	36 × 48 in (print shop)	
+key	Plotter roll, 24 in	
+key	Plotter roll, 36 in	
+key	Plotter roll, 42 in	
+key	Projector	
+key	Pieces at actual size on one page as large as the pattern, for a plotter or a print shop.	
+key	Pieces at actual size in light lines on black, to project onto the cutting table. Zoom until the test square measures 50 mm.	
+key	Pieces at actual size in strips down the roll, framed and matched by triangles.	
+key	Pieces at actual size, tiled over framed pages: trim along the frames and tape the pages so the triangles with the same names make diamonds.	
+key	Instructions page first, with the test square and the page map	
+key	Every page has a 50 mm test square. Print at 100 % (actual size), never “fit to page”.	
+key	Check the printer	
+key	If the test square prints a little off at 100 %, print the check page on this paper, measure its 100 mm square and type what you measured. It is kept for this paper.	
+key	Save the check page…	
+key	Measured across	
+key	Measured down	
+key	No correction: the pattern prints as drawn.	
+key	Corrected for this printer, across and down:	
+key	No correction	
+key	Printer check page saved: print it at 100 % and measure its square ·	
+key	Save PDF…	
+key	Save SVG (one sheet)…	
+key	Commands	
+key	Search actions · arrow keys / Page Up Down navigate · Enter run · Esc close	
+key	Search commands…	
+key	No matching commands	
+key	Close	
+key	No garment document is loaded	
+key	Select a panel first	
+key	The simulation worker is unavailable	
+key	Local export storage is unavailable	
+key	Pause simulation before stepping	
+key	The previous simulation step is still pending	
+key	A different colour on the fabric's back face, as on a lining or a two-tone fabric	
+key	Back color	
+key	Bending warp	
+key	Bending weft	
+key	Color (sRGB)	
+key	Custom color and roughness	
+key	Draw the cloth this thick, with a rim along its outline; the simulation is unchanged	
+key	Eyedropper: click a piece in the 3D view to take its colour	
+key	Image…	
+key	Knit	
+key	Look thickness	
+key	None	
+key	Pick	
+key	Plain	
+key	Repeat	
+key	Repeat an image over the fabric along its grain	
+key	Roughness	
+key	Satin	
+key	Shared by panels using this fabric. Does not change its mechanics.	
+key	Shear	
+key	Thread spacing	
+key	Twill	
+key	Warp/weft membrane	
+key	Weave	
+key	Weave contrast	
+key	image	
+key	sRGB byte (0-255). Apply appearance to commit.	
+key	Apply appearance	
+key	Mass: panel	
+key	garment	
+key	Search actions · Ctrl/Cmd+Shift+P	
+key	Dynamic simulation · OGC contacts	
+key	Draft metadata updated	
+key	Edit applied · edited pieces keep their 3D shape · ready to simulate	
+key	Edit applied · the edited piece starts flat again: keeping its 3D shape would start inside the avatar or itself	
+key	Edit applied · unchanged panels retained · ready to simulate	
+key	2D layout changed · 3D state preserved	
+key	Avatar replaced · drape reset · save to keep the imported asset	
+key	My poses	
+key	Use this pose · right-click to delete it	
+key	Pose name	
+key	Save pose	
+key	Keep this pose under its name for every project	
+key	Arms down	
+key	T-pose	
+key	Arms forward	
+key	Relaxed	
+key	Key at	
+key	Keep this position and turn at the animation's current time; while recording, the object moves from key to key	
+key	Clear keys	
+key	Keys	
+key	Objects and other avatars the cloth rests on or drapes over (OBJ, glTF, FBX, STL, PLY, COLLADA, Alembic or USD); with keys they move while the animation records.	
+key	Key wind	
+key	Key gravity	
+key	Key the scene's wind, as set in Simulation, at this time; recording blows it from key to key	
+key	Key the scene's gravity at this time; recording changes it from key to key	
+key	Wind and gravity keys	
+key	Import a BVH motion…	
+key	Relief (mm)	
+key	Bright parts of the image stand out by this much; 0 is flat	
+key	The colours tint the image: white shows it as it is.	
+key	Normal map	
+key	Roughness map	
+key	An image of the surface's normals over one repeat: red along it, green up it, blue out of the cloth	
+key	A grey image of the roughness over one repeat: black glossy, white matt	
+key	Map staged · Apply appearance to show it	
+key	Metalness	
+key	0 for cloth, 1 for bare metal (foil, lamé); a metalness map replaces it	
+key	Metalness map	
+key	Opacity map	
+key	Displacement map	
+key	Ambient occlusion map	
+key	A grey image of the metalness over one repeat: black cloth, white metal	
+key	A grey image of the opacity over one repeat, for lace and mesh: the cloth is cut away where it is dark	
+key	A grey height image over one repeat, black low and white high, drawn as relief seen in depth	
+key	A grey ambient-occlusion image over one repeat: darkens the light from all around in its creases	
+key	DirectX normal map (flip green)	
+key	Tick for maps made the DirectX way (Unreal, some Substance presets); OpenGL maps (Blender, glTF) stay unticked	
+key	Glossiness map (inverted)	
+key	Tick when the map is glossiness: white glossy, black matt	
+key	How far the map's white stands above its black; drawn only, the simulation is unchanged	
+key	Texture set	
+key	Import…	
+key	From a folder…	
+key	From files…	
+key	Import the maps a texture tool exported (Substance Painter, Designer or Sampler, and others): pick a folder or the files. Names ending in BaseColor, Normal, Roughness or Glossiness, Metallic, Height, Opacity and AO are recognised. Substance .sbsar files are not supported: they need Adobe's proprietary engine, so export the maps as images instead	
+key	Choose the material to use:	
+key	Substance .sbsar files cannot be opened: they need Adobe's proprietary engine. Export the maps as images from Substance and pick those	
+key	No texture maps recognised: their names need a map suffix such as _BaseColor or _Normal	
+key	Several materials found · choose one under Texture set	
+key	The texture set has no base colour map: add a texture image first	
+key	Texture set staged	
+key	maps	
+key	Apply appearance to show it	
+key	Attach all pins to the avatar	
+key	Detach all pins from the avatar	
+key	Pins attached to the avatar · they follow it while an animation records	
+key	Pins detached from the avatar	
+key	Attach pins to the avatar	
+key	Detach pins from the avatar	
+key	Save the garment as a template…	
+key	Add a garment from a file…	
+key	Save the pose to a file…	
+key	Open a pose file…	
+key	Pin the cloth inside a box	
+key	Pin the cloth inside a lasso	
+key	Pin: draw a lasso around the cloth to pin · Cmd+lasso removes pins	
+key	Pin: drag a box over the cloth to pin · Cmd+drag removes pins	
+key	That garment has no pieces	
+key	High-resolution garment (10 mm mesh)	
+key	Low-resolution garment (30 mm mesh)	
+key	Garment style: textured with thickness	
+key	Garment style: textured	
+key	Garment style: plain colour	
+key	Garment style: translucent	
+key	Gizmo: world axes	
+key	Gizmo: the piece's local axes	
+key	Gizmo: screen axes	
+key	Camera properties	
+key	Pleats along the selected segment	
+key	Fold arrangement: start folded along the selected internal line	
+key	Arrange folded	
+key	Switch every seam back on	
+key	Pressure map: what the garment presses on the avatar	
+key	Reset 2D arrangement: lay every piece out flat as on the board	
+key	There are no pieces to lay out	
+key	Graphic by clicking the cloth: choose a PNG, then click where it goes	
+key	Click the garment where the graphic goes · Esc cancels	
+key	Graphic cancelled	
+key	Untitled	
+key	(mirror)	
+key	Create avatar (MakeHuman)	
+key	A body from MakeHuman's CC0 shapes, with Anny's settings. The measurements follow the sliders.	
+key	Ideal	
+key	Uncommon	
+key	Bust size	
+key	Bust firmness	
+key	Measurements	
+key	Body proportions	
+key	Target measurements (cm)	
+key	Match base	
+key	Set exact measurements in cm; the generated body is reshaped to match them.	
+key	Reset target measurements to match the base body	
+key	Each from −100 % smaller to +100 % larger than the settings make it.	
+key	Typical	
+key	The typical build for this age and gender	
+key	Random realistic	
+key	A build drawn as a real person of this age and gender might have	
+key	Shapes, skins, eyes and hair: MakeHuman (CC0). Settings and calibration by age: Anny, NAVER LABS Europe (Apache 2.0).	
+key	Underbust	
+key	Hips	
+key	Neck	
+key	Neck height	
+key	Shoulder width	
+key	Front chest width	
+key	Nape to waist	
+key	Waist to hip	
+key	Upper arm	
+key	Upper arm length	
+key	Forearm length	
+key	Wrist	
+key	Thigh	
+key	Upper leg length	
+key	Knee	
+key	Calf	
+key	Lower leg length	
+key	Ankle	
+key	Gender	
+key	Female	
+key	Male	
+key	Front contour	
+key	Anatomical front projection for fitting men's underwear and trousers	
+key	Age	
+key	 years	
+key	Muscle	
+key	Weight	
+key	Proportions	
+key	Ancestry	
+key	African	
+key	Asian	
+key	European	
+key	Buttonhole placed · click for another, Esc when done	
+key	Button placed · click for another, Esc when done	
+key	Click on a piece in 2D to place a buttonhole · Esc when done	
+key	Click on a piece in 2D to place a button · Esc when done	
+key	Underwear	
+key	Show avatar underwear	
+key	Show or hide painted underwear on adult avatars; avatars under 18 always wear it	
+key	Avatar underwear shown	
+key	Avatar underwear hidden (adult avatars)	
+key	Painted on the skin; it does not change the simulation	
+key	Always on for avatars under 18 and with a skin	
+key	Hair colour	
+key	Natural	
+key	Black	
+key	Dark brown	
+key	Medium brown	
+key	Auburn	
+key	Blonde	
+key	Platinum	
+key	Side-swept bob	
+key	Braid	
+key	Bob	
+key	Afro	
+key	Avatar library	
+key	Ready-made avatars with skin, eyes and hair. Use one as it is, or open it in Create avatar to change it.	
+key	Use this avatar	
+key	Use	
+key	Customise…	
+key	Open it in Create avatar	
+key	Bodies, skins, eyes and hair: MakeHuman (CC0). Settings by age: Anny, NAVER LABS Europe (Apache 2.0).	
+key	Avatar from the library · confirm to replace the current one	
+key	Woman · medium	
+key	Woman · petite	
+key	Woman · tall	
+key	Woman · curvy	
+key	Woman · 55	
+key	Man · medium	
+key	Man · slim	
+key	Man · athletic	
+key	Man · large	
+key	Man · 55	
+key	Girl · 8	
+key	Boy · 8	
+key	Look	
+key	Eyes	
+key	Eyebrows	
+key	Eyelashes	
+key	Hair	
+key	Light skin, woman	
+key	Light skin, man	
+key	Dark skin, woman	
+key	Dark skin, man	
+key	East Asian skin, woman	
+key	East Asian skin, man	
+key	Light skin, mature woman	
+key	Light skin, mature man	
+key	Dark skin, mature man	
+key	East Asian skin, mature woman	
+key	Brown	
+key	Light brown	
+key	Blue	
+key	Green	
+key	Thin	
+key	Long	
+key	Long lashes	
+key	Short	
+key	Cropped	
+key	Ponytail	
+key	Make this body, then confirm it like an imported avatar	
+key	Avatar made from MakeHuman's shapes · confirm to replace the current one	
+key	(copy)	
+key	Recovery available	
+key	Open the last recovery snapshot?	
+key	Open trim: a 3D object from a mesh file, fixed where you click a piece	
+key	Add avatar: another body or hard object the cloth collides with	
+key	Edit style line: drag a garment edge to move its corner or bend it	
+key	Move style line: drag a garment edge to shift it whole	
+key	Scale style line: drag a garment edge along itself to resize it	
+key	Draw style line: click an internal line onto a draped piece	
+key	Re-drape: carry the drape from the previous avatar onto this one, same size	
+key	Auto fit: carry the drape to this avatar and resize the pieces to fit it	
+key	Python script: run a .py file on the open garment	
+key	Click a piece, on the board or on the cloth, where the trim goes · Esc cancels	
+key	Trim placed	
+key	Trim cancelled	
+key	Click on a piece	
+key	Avatar added beside the current one · place it in Scene and props	
+key	Drag an edge of the garment: near an end it moves the corner, in between it bends · Esc ends	
+key	Drag an edge of the garment to move it · Esc ends	
+key	Drag an edge of the garment along itself to lengthen or shorten it · Esc ends	
+key	Click points on a piece; Enter or a double click makes them an internal line · Esc ends	
+key	Pattern reshaped from the 3D view	
+key	Keep the line on one piece	
+key	A line needs two points	
+key	Internal line drawn on the piece	
+key	Avatar replaced · drape reset · Re-drape brings the drape from the previous avatar	
+key	Open the new avatar first (File › Open › Avatar): the garment is carried over from the previous one	
+key	The garment changed since the avatar was replaced, so its earlier drape no longer fits it	
+key	The avatar was deleted; open one to drape the garment on	
+key	Re-draped from the previous avatar, same size · simulate to settle	
+key	Re-draped: the pieces already fit the new avatar · simulate to settle	
+key	Pieces resized for the new avatar:	
+key	simulate to settle	
+key	Running…	
+key	Script applied as one edit; Undo takes it back	
+key	The saved garment was not applied	
+key	The script ran and saved no change	
+key	The script failed; see its output	
+key	Python script	
+key	The script works on the open garment through the fashioncraft module: fashioncraft.garment() reads it, fashioncraft.save(garment) hands it back as one undoable edit. It runs with Python 3 on this computer.	
+key	Run	
+key	Choose another…	
+key	Output	
+key	Edit texture on the board: drag a piece's texture, set its size, turn and grain	
+key	Edit texture on the cloth: drag a piece's texture in the 3D view	
+key	Drag on a piece to move its texture · the window sets size, turn and grain	
+key	Texture moved	
+key	Edit texture	
+key	Select a piece, or drag on one, to move its texture	
+key	Texture position	
+key	Grain of this piece	
+key	Turns the warp and weft of this piece, and its texture with them	
+key	Fabric texture	
+key	This fabric has no texture image; add one in the Fabric tab	
+key	Tear seam: open a stretch of the selected seam, as a rip	
+key	Edit the tears of the selected seam	
+key	Tears	
+key	Open a stretch of this seam, as a rip	
+key	Mend all	
+key	Breaks at	
+key	The seam breaks where it is pulled harder than this while simulating	
+key	Breaking strength: pull per centimetre of seam a stitch holds	
+key	Seam broke:	
+key	stitch gave way	
+key	stitches gave way	
+key	Seam strength	
+key	Seam broke	
+key	Fray edge: loose threads along the selected segment	
+key	Fray	
+key	Thread length	
+key	Threads	
+key	Subdivide the selected mesh: finer triangles there	
+key	Subdivide mesh	
+key	Subdivide	
+key	Remove subdivision	
+key	Mesh the selected cloth finer: its triangles split in half, the rest of the piece stays as it is	
+key	Mesh the selected pieces evenly again	
+key	The selected pieces have no subdivided zones	
+key	Select mesh with a brush	
+key	Mesh the selected pieces as quads along their grain	
+key	Mesh the selected pieces as free triangles	
+key	Meshed as quads along the grain	
+key	Meshed as triangles	
+key	A fabric's look from a texture set	
+key	Texture set › Import › From a folder: Substance's exported maps	
+key	Render › Photoreal render: it refines while you keep working	
+key	A closer look	
+key	Depth of field: pick the point in focus on the image	
+key	Light from an HDR environment	
+key	Photoreal render	
+key	Photoreal render: a path-traced image of the 3D view	
+key	Photoreal render: the image refines while you keep working	
+key	Image saved:	
+key	Preparing the scene…	
+key	samples	
+key	Save image…	
+key	Write the image as a PNG at the size chosen below	
+key	Update scene	
+key	Take the 3D view again: camera, cloth and look	
+key	Follow the 3D view	
+key	Start over whenever the camera, the cloth or the look change	
+key	Presets	
+key	As the 3D view	
+key	Samples	
+key	Rays per pixel to stop at: more is smoother and slower	
+key	Bounces	
+key	How many times light may bounce between surfaces	
+key	Exposure	
+key	Depth of field	
+key	Radius of the lens's opening: wider blurs more	
+key	Focus distance	
+key	Pick on the image	
+key	Click the image where it should be sharp	
+key	Studio	
+key	HDR image…	
+key	Light the scene with an equirectangular HDR image (.hdr)	
+key	Environment strength	
+key	Environment turn	
+key	Show it behind the scene	
+key	Lights	
+key	Key light	
+key	The 3D view's own key light, with its direction and strength	
+key	High-quality 3D view: draw at twice the resolution	
+key	High-quality 3D view: drawn at twice the resolution	
+key	Standard 3D view	
+key	Superimpose side: lay the selected piece flat beside the piece it is sewn to	
+key	Select one piece sewn to another	
+key	Delete the avatar: the garment hangs on its own	
+key	There is no avatar: import one first (File › Import)	
+key	There is no avatar to delete	
+key	Avatar deleted · the cloth hangs on its own; import an avatar to bring one back	
+key	Superimpose side works on a piece sewn to another piece	
+key	Piece laid beside the piece it is sewn to · simulate to settle	
+key	Select mesh with a box	
+key	Select mesh with a lasso	
+key	Select cloth in the 3D view · Shift adds, Cmd/Ctrl takes away · Esc ends	
+key	Select mesh	
+key	Brush size	
+key	[ and ] make it smaller and larger	
+key	points selected	
+key	Freeze in place	
+key	Hold the selected points where they are: they are pinned	
+key	Brush	
+key	Release	
+key	Let the selected points move again	
+key	Select frozen	
+key	Trace the selected closed internal shape as a new piece	
+key	Cut and extend: prolong the selected line to the outline and add a point there	
+key	Select a closed internal shape on the board first	
+key	Select an open internal line on the board first	
+key	Shape traced as a new piece of the same fabric	
+key	Mend	
+key	Sew this stretch again	
+key	Piping along the selected seam or segment	
+key	Select a seam or a segment first	
+key	Steam brush: shrink or stretch the cloth where you paint it	
+key	Brush steam onto a piece on the board, then simulate · right-drag pans	
+key	Hardness	
+key	Brush radius	
+key	Share of the brush at full strength; the rest eases off	
+key	Shrinkage	
+key	Size the cloth takes under the steam: below 100 % it shrinks, above it stretches	
+key	Remove steam on the selected piece	
+key	Remove all steam	
+key	Steam removed · simulate to settle	
+key	Steamed · simulate to see the cloth take its new size	
+key	Puckering along the selected seam or segment	
+key	Draw this line in a little, as a tight seam does, so the cloth beside it puckers	
+key	Select a seam, a segment or an internal line first	
+key	Pleat sewing: tack the selected set of pleats shut at their segment	
+key	Select a line of a set of pleats on the board first	
+key	Pleats tacked shut at their segment	
+key	Click on the cloth	
+key	Pieces laid out as on the board, in front of the avatar · Reset 3D arrangement puts them back	
+key	Pressure on the body · tension × curvature	
+key	Active	
+key	An inactive seam stays in the document but is not sewn	
+key	seams selected	
+key	Switch off	
+key	Switch on	
+key	Delete them	
+key	Delete every seam in one step; Ctrl+Z brings them back	
+key	Clear selection	
+key	off	
+key	Seams deleted · Ctrl+Z to undo	
+key	Turn one side of the line in 3D to the fold angle (90° without a fold), so the simulation starts folded	
+key	Fold the other side of the line instead	
+key	Select an internal line on the board first	
+key	Release the pins on that side before folding it	
+key	One pleat along the selected segment	
+key	Select the segment the pleats start from (a waist, a yoke) on the board	
+key	Number of pleats	
+key	Depth	
+key	Knife pleats take up twice their depth of fabric; box and inverted box pleats take up four times their depth	
+key	Kind	
+key	Knife	
+key	Box pleat	
+key	Inverted box	
+key	Close each pleat at the segment	
+key	Lay pleats	
+key	pleats laid · simulate to fold them	
+key	Free sewing: sew parts of segments	
+key	M:N segment sewing: several segments per side	
+key	M:N free sewing: several parts of segments per side	
+key	Projection	
+key	Distance	
+key	Tilt	
+key	Measure along the body	
+key	Measure a height on the body	
+key	Measure around the body	
+key	Measure along the garment	
+key	Measure around the garment	
+key	Reload textures and graphics from their files	
+key	Textures and graphics reloaded from their files	
+key	Save the posed avatar as OBJ…	
+key	User manual (web)	
+key	What's new (web)	
+key	There is no avatar to save	
+key	Show piece names in 3D	
+key	Tape along the selected line	
+key	Sew matching segments automatically	
+key	Nothing to sew: no unsewn segments of equal length face each other around the body (lay the pieces around it first)	
+key	Tape along both sides of the selected seam	
+key	Topstitch along both sides of the selected seam	
+key	Topstitch along the selected internal line	
+key	Select a seam (or a sewn segment) first	
+key	This seam joins parts of segments only; split them at the seam's ends first	
+key	This line is taped already	
+key	Select an internal line first	
+key	Select an internal line to stitch along (for a segment, use Segment topstitch)	
+key	Round the selected points into a smooth curve	
+key	Add a point at the middle of the selected segment	
+key	Select a segment or an internal line first	
+key	The selected segment has no length	
+key	Select outline points on the board first (Points mode)	
+key	Click two points on the body · Esc stops measuring	
+key	Click a point on the body · Esc stops measuring	
+key	Click the body where to measure around it · Esc stops measuring	
+key	Click two points on the garment · Esc stops measuring	
+key	Click the garment where to measure around it · Esc stops measuring	
+key	Measuring stopped	
+key	Stop measuring	
+key	Along the body	
+key	Height above the floor	
+key	Around the body	
+key	Along the garment	
+key	Around the garment	
+key	Across the garment (it does not close here)	
+key	Import a point cache…	
+key	Add a spiral at the board centre	
+key	Add an internal rectangle to the selected piece	
+key	Add an internal ellipse to the selected piece	
+key	Check sewing lengths	
+key	Zipper along the selected segment	
+key	Topstitch along the selected segment	
+key	Smart guides on the board	
+key	Snap to the board grid	
+key	Snap to pattern points and lines	
+key	Simulation properties	
+key	Select an outline segment first	
+key	The garment has no seams to check	
+key	Select a piece first	
+key	The piece has no outline to draw in	
+key	The piece has no outline	
+key	This segment is too short or too curved for a trim inside it	
+key	Stop the recording first	
+key	There are no pins to attach; pin points with the Pin tool first	
+key	Move joints	
+key	Drag the skeleton's joints to fit the body; Apply and restart uses them	
+key	Put the avatar at rest to move its joints	
+key	joint moved · Apply and restart to use the new skeleton	
+key	UV editor: lay out each piece's island in the texture square for exports and baking	
+key	Pack UV islands: fit every piece into the texture square without overlap	
+key	Automatic UV layout: forget the edited island placements	
+key	UV editor: drag islands to move, corners to scale, the round handle to turn	
+key	UV islands packed	
+key	The UV layout is automatic already	
+key	UV layout back to automatic	
+key	Pack	
+key	Fit every island into the square without overlap, a margin apart	
+key	Margin	
+key	Allow quarter turns	
+key	Keep relative sizes	
+key	Automatic layout	
+key	Forget the edited placements and lay the islands out automatically	
+key	Fit view	
+key	Texture units per metre of material	
+key	Click an island to select it; Shift adds to the selection	
+key	automatic layout	
+key	overlapping	
+key	outside the square	
+key	px/cm at 2048 px	
+key	Move UV islands	
+key	Scale UV islands	
+key	Turn UV islands	
+key	Edit UV island	
+key	Measure fabric	
+key	Measure fabric: fit a fabric to a workshop's tests of a real one	
+key	Measured fabric	
+key	Type the workshop's readings, then Fit fabric	
+key	Select a piece to cut from this fabric	
+key	Measured fabric applied · simulate to see it drape	
+key	Measure a sample of your fabric with simple tools, type the readings and FashionCraft fits a fabric whose virtual tests give the same readings.	
+key	Measuring procedure	
+key	Weight and thickness	
+key	Weigh a 10 × 10 cm square: its grams × 100 are its g/m².	
+key	Strip test with weights	
+key	Strip width	
+key	Length between clamps	
+key	Distance between marks	
+key	Ruler resolution	
+key	Bias	
+key	Load: the bottom clamp and everything hanging from it. Length: between the two marks, at the centre of the strip, after a minute.	
+key	Hanging load	
+key	Length between marks	
+key	Remove reading	
+key	Add reading	
+key	Cantilever at 41.5°	
+key	Overhang when the tip touches the 41.5° line: the mean of four readings, both ends, face up and face down.	
+key	Warp overhang	
+key	Weft overhang	
+key	Friction (optional)	
+key	Slide angle	
+key	Fit fabric	
+key	Run the virtual tests and search the fabric that matches the readings	
+key	Example readings	
+key	Fill in readings of a light cotton poplin to try the window	
+key	Starting…	
+key	Save to library	
+key	Apply to selected piece	
+key	Use friction in simulation	
+key	Cotton poplin (example)	
+key	Fabric saved to the library:	
+key	Simulation friction set to	
+key	Fabric fitted · compare the readings, then save or apply it	
+key	Fitting the warp strip…	
+key	Fitting the weft strip…	
+key	Fitting the bias strip…	
+key	Fitting the weft cantilever…	
+key	Fitting the warp cantilever…	
+key	Running every test with the fitted fabric…	
+key	Fitted fabric	
+key	The readings changed: fit again before saving	
+key	Warp stiffness	
+key	Weft stiffness	
+key	at 5 N / 5 cm	
+key	Readings and virtual tests	
+key	Test	
+key	Measured	
+key	Simulated	
+key	Cantilever	
+key	virtual tests solved	
+key	Name the fabric first	
+key	Cancelled	
+key	A virtual test did not settle	
+key	A virtual strip did not reach its load	
+key	A search did not bracket its target	
+key	A search did not converge	
+key	No measured fabrics in this folder yet: make one with Materials › Measure fabric…	
+key	Apply to piece	
+key	Cut the selected piece from this fabric	
+key	Area weight must be between 5 and 3000 g/m²	
+key	Thickness must be between 0.01 and 10 mm	
+key	Strip width must be between 10 and 200 mm	
+key	Gauge length must be between 20 and 800 mm	
+key	Free strip length must be at least the gauge length plus 20 mm, at most 1000 mm	
+key	Ruler resolution must be between 0.01 and 5 mm	
+key	Each load must be between 1 g and 50 kg	
+key	Each reading must be longer than the gauge length: the strip stretches	
+key	A reading is more than three times the gauge length	
+key	Measure at least the warp or the weft strip	
+key	Cantilever overhang must be between 5 and 1000 mm	
+key	Slide angle must be between 1 and 56°	
+key	Garments	
+key	Avatars	
+key	Images	
+key	Add to piece	
+key	Cutting	
+key	Cutting data	
+key	on the fold	
+key	On the fold	
+key	Not on the fold	
+key	Cut	
+key	as drawn	
+key	mirrored	
+key	missing	
+key	Category	
+key	Notes for the cutter	
+key	Cut on the fold along	
+key	Back to the piece's cutting data	
+key	How many to cut as drawn, and how many mirrored (the other half of a left/right pair)	
+key	The straight boundary the piece is laid on the fold along; the DXF export writes it as the mirror line. The piece stays drawn as a half.	
+key	What the piece is cut from in the cutting room: shell, lining, interfacing…	
+key	Cutting data never changes the drape. The DXF-AAMA/ASTM export and the 1:1 print use it.	
+key	As drawn, and mirrored (the file's Quantity: R,L). Each piece starts from its cutting data; a change here is for this export only.	
+key	Each piece is a block with its cut and sew lines, notches, grain line, fold line, buttons as drill holes, name, size, quantity, category and notes. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF.	
+key	2D board	
+key	3D view	
+key	Command palette	
+key	Quick actions	
+key	Rotate 2D view -15°	
+key	Rotate 2D view +15°	
+key	Reset 2D view	
+key	Nudge selected points 1 mm	
+key	Nudge selected points 10 mm	
+key	Undo last polygon point	
+key	Close polygon or finish internal line	
+key	Flip sewing direction	
+key	Toggle seam easing	
+key	Create seam	
+key	Apply chained seam	
+key	Switch to Move 3D	
+key	Switch to Rotate 3D	
+key	Smaller 3D selection brush	
+key	Larger 3D selection brush	
+key	Body comfort (X-ray): contact pressure on the avatar	
+key	Body comfort	
+key	Body comfort (X-ray) · Alt+8	
+key	X-ray comfort	
+key	Body comfort view · pressure on the avatar as a thermal map, the garment as an X-ray wireframe · Alt+8	
+key	Pressure the garment puts on the avatar, from the solver's contact forces, with the garment drawn as an X-ray wireframe	
+key	X-ray wireframe opacity	
+key	Construction lines	
+key	Seams, elastic and tape lines and free edges drawn over the X-ray garment	
+key	Max scale	
+key	Pressure at the last colour of the map	
+key	Zone weighting	
+key	Hotspot ratios against each body zone's comfort limit instead of 2 kPa everywhere	
+key	Smoothing EMA α	
+key	Share of each completed step in the shown pressure; 1 shows every step as it is	
+key	Pressure on the body (kPa)	
+key	Model estimate from the contact barrier, not a measured interface pressure; zone limits are design defaults.	
+key	Show the avatar and the garment to measure pressure on the body	
+key	No pressure on the body	
+key	No contact	
+key	Contact	
+key	Hotspots	
+key	Peak (95th percentile)	
+key	Worst zone	
+key	body contacts	
+key	fabric membrane	
+key	seam, elastic and edge lines	
+key	limit	
+key	over limit	
+key	comfortable	
+key	tight	
+key	pinching	
+key	Neck & clavicle	
+key	Axilla	
+key	Anterior groin & inseam	
+key	Bust / chest	
+key	Waistline	
+key	Iliac crest / hip	
+key	Upper thigh	
+key	Glute	
+key	Other	
+key	Elastic / line	
+key	Trim / zipper	
+key	Strap / edge	
+key	Fabric membrane	
+key	No garment feature	
+key	Discomfort-weighted load Σ max(0, P − limit)·A	
+key	Normal load Σ P·A (nothing over a limit)	
+key	Drag to resize · double-click to reset	
+key	Pose	
+key	Background	
+key	Run the solver's heavy passes on the graphics card	
+key	Paste a key first	
+key	Turn on pausing first	
+key	Only providers paid by API key have a spend cap	
+key	Write a message first	
+key	Write a message or attach a file first	
+key	Nothing to undo	
+key	Nothing to redo	
+key	Confirm	
+key	Cancel change	
+key	Remove…	
+key	Select a boundary not yet in the measurement	
+key	Name the measurement and add at least one boundary	
+key	Name it and choose two different points	
+key	Add a measurement first	
+key	Select cloth points first	
+key	Move the playhead onto a key first	
+key	Stop recording first	
+key	Turn on Retopology first	
+key	Retopology keeps pieces apart	
+key	Welded pieces share vertices: they stay in one object	
+key	Retopology already makes quads	
+key	Select points in two or more groups, or focus a point for this alignment	
+key	Select at least two pieces	
+key	Select exactly one piece	
+key	Select the pieces to align and a reference piece	
+key	Finish the current drag, text entry or dialog first	
+key	Draft base pattern	
+key	A T-shirt, skirt or trousers made to the avatar	
+key	Ask Vicu	
+key	Describe a garment or paste a photo	
+key	Import DXF / SVG	
+key	Bring in pattern outlines at their real size	
+key	Choose or create avatar	
+key	Ready-made bodies, or one from measurements	
+key	Pick a start; everything can be undone.	
+key	Right-click for the skirt or the trousers	
+key	Or draw by hand:	
+key	Pen	
+key	SVG…	
+key	Import an SVG pattern	
+key	Change	
+key	Nudge X	
+key	Nudge Y	
+key	Type a length above zero and an angle	
+key	Type a width and a height of at least 1 mm	
+key	Tab locks and moves on · Enter places · Esc cancels	
+key	Time, length and frame	
+key	+ Key	
+key	A named marker at this time	
+key	Clear wind and gravity keys	
+key	Clear fabric keys	
+key	Pose, wind, gravity and fabric keys, and markers	
+key	Refresh audit	
+key	Run audit	
+key	Material rest lengths · not draped gaps or simulation stress.	
+key	Check authored sewing without changing the garment.	
+key	Out of date — refresh before inspecting seams.	
+key	Audit unavailable	
+key	shared material endpoints	
+key	Snapshot: no authored-sewing errors	
+key	Snapshot: authored-sewing errors	
+key	Positive B − A means extra material on side B. Easing may be intentional.	
+key	unresolved	
+key	Easing	
+key	allowed	
+key	not allowed	
+key	B direction	
+key	reversed	
+key	forward	
+key	easing required	
+key	Inspect seam	
+key	Open the existing sewing draft. The document changes only on Apply.	
+key	Several seams share this id: rename one first	
+key	Refresh the audit first	
+key	Sew these edges	
+key	Sew with easing	
+key	Apply seam changes	
+key	Apply with easing	
+key	Add notch	
+key	Apply allowance	
+key	Apply construction	
+key	Apply dart	
+key	At	
+key	Cancel dart	
+key	Clear allowance	
+key	Cut-and-sewn dart…	
+key	Marks the sewing line; the cut edge is drawn unmarked.	
+key	No notches on this boundary.	
+key	Offset this boundary outward to make the cutting line	
+key	Preview on the 2D board. Apply cuts away the triangle and sews its legs; the full contour is validated on Apply.	
+key	Slit: 1 mm from each end; V: its full span stays inside	
+key	Center from edge start	
+key	Intake width	
+key	Inward depth	
+key	FashionCraft update	
+key	Checking for updates…	
+key	Downloading and verifying the update…	
+key	FashionCraft {} is available	
+key	You have version {}.	
+key	Release notes	
+key	The ArtCraft launcher installs FashionCraft's updates: update it there.	
+key	This copy is not updated in place: download the new version from the release page.	
+key	Update and restart	
+key	Open download page	
+key	Skip this version	
+key	Later	
+key	Try again	
+key	FashionCraft is up to date ({}).	
+key	Save or discard your changes first: updating restarts FashionCraft.	
+key	update.json lists no file for this installation	
+key	The update stopped unexpectedly	
+key	Start corner	
+key	End corner	
+key	Corner treatment	
+key	Corner treatment needs a named outer or hole boundary	
+key	Miter	
+key	Mirrored hem	
+key	Mirrored hem (prev)	
+key	Mirrored hem (next)	
+key	Squared 90°	
+key	Squared 90° (prev)	
+key	Squared 90° (next)	
+key	Angled cut	
+key	Prolonged	
+key	Walk seam	
+key	Walked	
+key	Exit	
+key	Add notch pair	
+key	Matched notches	
+key	Matched notches added	
+key	Ctrl+Z to undo	
+key	Move along the seam or use Left/Right arrows · Shift+Click adds notches · Esc exits	
+key	Walk seam · click any sewn edge to roll side B along side A · Esc to exit	
+key	Shift+Click · place matched notches on both sides in one undo step	
+key	Roll side B along stationary side A by arclength to check ease and notches	
+key	Roll side B along stationary side A on the 2D board to check ease and notches	
+key	A matched notch pair is already at this seam position	
+key	Side A needs a named polygon boundary for a notch	
+key	Side B needs a named polygon boundary for a notch	
+key	Notches require an editable polygon panel	
+key	Notch boundary must be an outer edge or hole rim	
+key	A notch needs a named outer or hole boundary	
+key	Export glTF	
+key	Export FBX	
+key	Rigged to the avatar skeleton	
+key	Needs an avatar in the scene	
+key	The avatar's skeleton is exported with the garment, and each garment vertex takes its skin weights from the nearest point of the body, bound in the pose of the export's first frame. Weld seams so both sides of a seam share the same weights.	
+key	A rigged export needs the avatar: add one to the scene, or turn off Rigged to the avatar skeleton	
+key	Create a rectangle, ellipse or polygon from exact millimetre dimensions	
+key	Start or pause real-time cloth draping	
+key	Advance the cloth simulation by a single step	
+key	Move authored pins along with the posed or animated avatar	
+key	Keep authored pins fixed in world space	
+key	Let the selected seam break under high tension	
+key	Configure breaking tension thresholds on seams	
+key	Lay every piece flat in its 2D board position	
+key	Return selected pieces to their flat 3D arrangement	
+key	Return every piece to its flat 3D arrangement	
+key	Fold part of a piece across an internal line in 3D	
+key	Transfer the previous avatar's drape onto the current body	
+key	Rescale pattern pieces to fit the current avatar	
+key	Sew partial spans chosen freely along two boundaries	
+key	Sew several ordered segments to one or more opposite segments	
+key	Sew several partial spans in order across multiple edges	
+key	Rebuild piece meshes with quad-dominant topology	
+key	Rebuild piece meshes with Delaunay triangles	
+key	Use a finer simulation mesh for crisp folds	
+key	Use a coarser simulation mesh for faster draping	
+key	Place the sewn piece slightly outside its partner in 3D	
+key	Place the sewn piece slightly inside its partner in 3D	
+key	Place the sewn piece beside its partner in 3D	
+key	Hold selected pieces rigid as colliders during simulation	
+key	Let frozen pieces simulate normally again	
+key	Temporarily stiffen selected pieces to help them settle	
+key	Preserve the current draped shape of selected pieces	
+key	Exclude selected pieces from simulation	
+key	Exclude selected pieces and their seams from simulation	
+key	Include deactivated pieces back in simulation	
+key	Rotate joints or apply poses to the avatar skeleton	
+key	Reshape the avatar from body measurements	
+key	Select every pattern piece on the board	
+key	Copy selected pattern pieces to the clipboard	
+key	Paste copied pattern pieces onto the board	
+key	Insert a contour point on the selected segment	
+key	Round a corner or smooth the selected curve	
+key	Extend the selected internal line to meet the piece outline	
+key	Trim or extend an internal line against the outline	
+key	Replace part of the outer contour with an internal line	
+key	Drag on the 2D board to create an ellipse or circle piece	
+key	Drag on the 2D board to create a circular arc sector piece	
+key	Add a spiral flounce piece on the 2D board	
+key	Add a rectangular internal shape or cutout	
+key	Add an elliptical internal shape or cutout	
+key	Add an internal diamond dart inside the selected piece	
+key	Convert an internal shape into a separate pattern piece	
+key	Split a piece along the selected internal line and sew both halves	
+key	Cut and open a piece along an internal line to add fullness	
+key	Mirror and join a half-pattern across a straight fold edge	
+key	Join two sewn pieces into one along their shared seam	
+key	Create an independent copy of the selected piece	
+key	Propose seams automatically from piece arrangement	
+key	Compare boundary lengths across every seam	
+key	Paint shrinkage or stretch warmth onto pieces before draping	
+key	Reinforce a boundary or seam against stretching	
+key	Apply stabilizing tape to the selected edge	
+key	Place an image decal onto the selected pattern piece	
+key	Move, scale and rotate fabric texture UVs on pieces	
+key	Fold repeated pleats across the selected edge or internal lines	
+key	Create a single knife or box pleat	
+key	Sew folded pleat intervals automatically	
+key	Add decorative topstitching along a boundary	
+key	Add topstitching along a sewn seam	
+key	Add topstitching along a partial span of an edge	
+key	Add seam gathering ripples along a boundary or internal line	
+key	Add a corded piping trim along a boundary	
+key	Click on a piece in 2D to place buttons	
+key	Click on a piece in 2D to place buttonholes	
+key	Connect buttons to matching buttonholes for simulation	
+key	Attach a zipper trim along sewn boundaries	
+key	Select, points and Bézier handles · 2D rotation with the round handle	
+key	Move the selected panel's flat arrangement · G and R switch move and turn	
+key	X/Y/Z rings · Shift for 15°	
+key	Drag the simulated cloth with the mouse	
+key	Pause and paint problem faces; export a diagnostic report	
+key	Click for a corner, click and drag for a curve	
+key	Drag between two corners to create fabric	
+key	Click a boundary to choose its panel, then draw inside; Enter to finish	
+key	Drag a graphic to move it, its corners to scale, its top handle to turn	
+key	Click two points on the 2D board · Esc: clear	
+key	Choose two boundaries in the 2D or 3D views	
+key	{:.0} steps/s · {:.2}×	
+key	Simulate the selected pieces {}× stiffer so they hold their shape while the garment settles; click again to return them to normal	
+key	{} of the focused point	
+key	{} of the selected points	
+key	Line pieces up with {name}	
+key	{} edge or centre of {name}	
+key	Anchors not loaded: {e}	
+key	A new conversation with {}.	
+key	Allowance must be in (0, {} mm]	
+key	Cutting line: {} points	
+key	Slit	
+key	Boundary has no measurable length	
+key	#{} at {:.1} mm · {:.1} mm · {}	
+key	slit	
+key	→ Reference A	
+key	→ Reference	
+key	→ Reference B	
+key	○ Current	
+key	● Proposed	
+key	Auto-scaled board view · Apply still validates the contour and seams.	
+key	Choose a straight edge	
+key	Reference A · start → end	
+key	Reference B · start → end	
+key	Project onto the infinite line; endpoints do not clamp it.	
+key	Signed distance from the reference start toward its end.	
+key	Intersection of two infinite straight lines; not clamped to edge endpoints.	
+key	Offset from the projection; + follows a 90° turn in board coordinates.	
+key	Local result: X {:.2} mm · Y {:.2} mm	
+key	Boundary {name}	
+key	Measured {:.1} mm · deviation from target {:+.2} mm	
+key	Rest area {:.3} m² · {} triangles	
+key	Point {} · Construction	
+key	Could not start inspection: {}	
+key	Inspect collision mesh	
+key	Check current initialization	
+key	Static triangle surface used by collisions. Cosmetic visibility does not remove collision geometry.	
+key	Pause simulation before checking initialization.	
+key	VBD / OGC contact radius: {:.3} mm	
+key	Reference penalty collider only: clearance {:.3} mm · stiffness {:.3e} N/m	
+key	Inspecting a captured snapshot on CPU…	
+key	Current snapshot	
+key	Stale snapshot — inspect again after editing or simulation	
+key	Generation {} · captured at {:.6} s · CPU {:.2} ms	
+key	{} vertices ({} referenced) · {} triangles	
+key	Size: {:.3} × {:.3} × {:.3} m	
+key	Min: {:.3}, {:.3}, {:.3} m	
+key	Max: {:.3}, {:.3}, {:.3} m	
+key	Open edges: {} · nonmanifold edges: {}	
+key	Inconsistent two-face edges: {} · duplicate faces: {}	
+key	Order-sensitive geometry fingerprint, not a security hash or collision certificate.	
+key	Cloth initialization: not checked.	
+key	Captured state passed the existing VBD initialization checks.	
+key	The old captured state passed; the current state has not been checked.	
+key	Captured initialization failed: {}	
+key	No inspection yet. Analysis runs only when requested.	
+key	Indexed topology only; no welding or avatar self-intersection test. Start checks use production sewing exclusions and do not certify global inside/outside containment. No repairs or solver changes.	
+key	Free · snap off	
+key	Free	
+key	Midpoint	
+key	On edge · {:.1} mm	
+key	Angle {:.1}°	
+key	Grid {:.1} mm	
+key	Guide	
+key	Aligned	
+key	Boundary: {}	
+key	{:.1} mm · same selection in 2D / 3D	
+key	Internal line → {target} · Enter: finish · Esc: cancel	
+key	{edge} has a stored target; clear it first	
+key	{edge} is curved; make the corner sharp first	
+key	Perimeter {:.1} mm · {} corners	
+key	Insert point on {} · {:.1} mm	
+key	{name} · {:.1} mm true · {:.1} mm chord	
+key	{} guide · {}	
+key	Step {:.2} ms · detection {:.2} ms · seam gap {:.2} mm	
+key	Extension: 95% of rest area ≤ {:.1}% · max {:.1}%	
+key	High-pass RMS {:.3} mm · max {:.3} mm	
+key	{} vertices with persistent oscillation	
+key	Sample final state	
+key	Run a one-shot CPU audit after the next accepted step. If paused, this advances one step. It does not change contact coverage, the predictor or the rejection policy.	
+key	Sampling after the next accepted step…	
+key	Final sample failed: {error}	
+key	Sampling is opt-in; no final-state sample has been accepted yet.	
+key	No final-state sample yet. Sampling is opt-in and runs after the next accepted step.	
+key	Import native garment template	
+key	Unsaved garment	
+key	Save committed changes before continuing?	
+key	Unfinished drawing/sewing drafts are not saved.	
+key	Yes: save · No: discard · Cancel: stay here.	
+key	Locate missing avatar OBJ	
+key	Open a recovery-*.json snapshot	
+key	Linked mirror {:?} · {partner}	
+key	Select a panel before using Internal line	
+key	The target panel no longer exists; select a piece and activate Internal line again	
+key	Internal line · {name}	
+key	{:.1} mm · sew in 2D / 3D · draggable points and tangents	
+key	{} · step {:.1} ms · {} iterations	
+key	Step {:.1} ms · {} iterations	
+key	 % of limit	
+key	{name} · stretch {elongation:+.1} % · {:.0} % of limit	
+key	{name} · stretch {elongation:+.1} %	
+key	{name} · stretch {elongation:+.1} % · tension {:.0} N/m	
+key	Save the garment	
+key	Add a garment	
+key	Save the avatar	
+key	Save the pose	
+key	Open a pose	
+key	{} faces marked	
+key	Put the {} layered pieces back on 0	
+key	Back to none	
+key	Double-click: {}	
+key	Click the first point · then click the second point	
+key	Palette	
+key	Save the current colour in the project palette	
+key	Import DXF patterns	
+key	Generic planar DXF · no AAMA/ASTM, automatic holes or sewing inference	
+key	mm per DXF unit (blank = file units)	
+key	Curve chord error (mm)	
+key	Update preview	
+key	Scale changed — update preview and review again	
+key	{} paths · {} unsupported entities · {:.6} mm/unit{}	
+key	 (override)	
+key	 (file units)	
+key	Preview shows up to 128 paths with display-only sampling. Select closed outlines below.	
+key	Layer: {}\nEntity: {}\n{}	
+key	Closed panel outline	
+key	Unsupported entities ({})	
+key	Choose fabric	
+key	Grain: 90°. New pieces are arranged to the right of the avatar and cloth. Existing unchanged panels keep their drape; simulation caches rebuild.	
+key	Import only selected outlines; ignore all remaining paths and unsupported entities	
+key	Add {} panel(s)	
+key	Individual authored pins	
+key	Pins and freeze	
+key	Selection: {points} contour points | Active panel: {pins} authored pins	
+key	Pause simulation and finish placement before editing holds.	
+key	Unfreeze selected panels before editing their individual pins.	
+key	Unfreeze all selected panels before releasing their pins together.	
+key	Unfreeze keeps individual pins. Legacy template pins are unchanged.	
+key	Moving into the pose… {}	
+key	Esc · cancel	
+key	Add avatar	
+key	Preview A ↔ B	
+key	From point {} to point {} · {:.1} mm	
+key	Group {name} · {members} lines	
+key	Outer edge {:.1} mm · {:.2} turns	
+key	Hole {} · {} points	
+key	Presentation saved to {}	
+key	Presentation restored · camera, lighting, background and floor	
+key	World-space lighting · presentation only	
+key	Reset lighting	
+key	Save replaces presentation.json in this session folder. Restore leaves the garment and simulation unchanged.	
+key	Import SVG patterns	
+key	Choose SVG…	
+key	Physical units required · +Y down · no automatic holes or sewing	
+key	Update preview and review the outlines again	
+key	{} closed outlines · dimensions in millimetres	
+key	Display-only sampling; full geometry is used on Apply.	
+key	Conversion losses	
+key	New pieces are arranged to the right of the avatar and cloth. Existing panels keep their drape; caches rebuild. No seams are inferred.	
+key	Accept these losses and import only the selected outlines	
+key	Open trim	
+key	Import a point cache	
+key	Folder for the OBJ sequence	
+key	The video encoder stopped unexpectedly	
+key	Capture stopped: the 3D view is not on screen	
+key	Encoding the video…	
+key	the active piece	
+key	Horizontal	
+key	Vertical	
+key	Subtract	
+key	through	
+key	visible	
+key	lasso	
+key	box	
+key	 · too complex	
+key	Width of the image on the piece	
+key	Height of the image on the piece	
+key	Centre across the piece	
+key	Centre along the piece	
+key	add	
+key	subtract	
+key	replace	
+key	visible surface samples	
+key	left hand	
+key	right hand	
+key	left foot	
+key	right foot	
+key	Iso	
+key	3/4 left	
+key	3/4 right	
+key	Ambient	
+key	Save presentation	
+key	Restore presentation	
+key	Fast	
+key	Accurate	
+key	Quick previews; may need a final Accurate pass	
+key	The default balance of speed and accuracy	
+key	Smaller steps and more iterations: slower, for fitting	
+key	Cotton	
+key	Grippy	
+key	Arc	
+key	Measure	
+key	Flip X	
+key	Flip Y	
+key	Union	
+key	Intersect	
+key	Portrait 1080 × 1350	
+key	Vertical 1080 × 1920	
+key	Square 2048 × 2048	
+key	Cubic boundary example for editing and sewing experiments.	
+key	Curved panels	
+key	Local easing	
+key	Nonuniform seam correspondence example with explicit easing.	
+key	Partial and chained seams	
+key	Simple nonmatching seam example. Panels may be pinned; inspect before simulating.	
+key	Small fixture illustrating partial boundaries and ordered seam chains.	
+key	Two rectangles	
+key	Two-panel dress fixture for the 1.75 m MakeHuman mannequin. Check placement on other avatars.	
+key	Two-panel engineering fixture for the 1.75 m MakeHuman mannequin. Not a graded sewing pattern.	
+key	Export DXF-AAMA / ASTM patterns	
+key	Move 3D	
+key	Rotate 3D	
+key	Mark issue	
+key	Project	
+key	Perpendicular	
+key	Intersection	
+key	Pin selected	
+key	Unpin selected	
+key	Release panel pins	
+key	Freeze panel	
+key	Unfreeze panel	
+key	Freeze selected panels	
+key	Release selected panel pins	
+key	Unfreeze selected panels	
+key	End	
+key	Click the segment to match lengths with · Esc cancels	
+key	Click a segment of the piece to bring here · Esc cancels	
+key	Click the internal line to group with · Esc cancels	
+key	Mirror X	
+key	Mirror Y	
+key	Inner length	
+key	Inner width	
+key	Outer width	
+key	Offset per turn	
+key	Stroke exceeds 4096 samples. Draw a shorter outline.	
+key	TOOLS	
+key	Choose a tool · click or press 1–8	
+key	Select pieces, points and handles	
+key	Click corners · drag to draw curves	
+key	Drag opposite corners to create cloth	
+key	Connect named edges in 2D or 3D	
+key	Arrange the active panel · G	
+key	Rotate the active panel · R	
+key	Pull the simulated cloth	
+key	Click a panel boundary, then draw inside	
+key	Middle	
+key	To X	
+key	To Y	
+key	Center	
+key	To point X	
+key	To point Y	
+key	Across	
+key	Down	
+key	Fabric limit · tension ÷ limit tension	
+key	Strain |stretch − 1|	
+key	Building from a description	
+key	Early alpha · built on ClothCraft by erythrofr and contributors	
+key	over	
+key	under	
+key	rectangle	
+key	ellipse	
+key	Topstitching	
+key	Saves the JSON project, the patterns, the OBJ garment and the previews into the session folder.	
+key	Strengthened · simulated stiffer until released	
+key	Back to the fabric's own stiffness	
+key	Diamond dart (30 × 150 mm) added at the middle of the piece and sewn	
+key	Simulation paused · paint problem faces, then Export report	
+key	Move mode · simulation paused · moved pieces keep their drape	
+key	Edit mode · simulation paused	
+key	Target length cleared	
+key	Internal line: click inside a panel, or click its boundary to select it	
+key	Finish or cancel the current internal line before choosing another panel	
+key	All pieces unlocked in 2D	
+key	Internal lines locked in 2D: clicks and boxes now select only pieces	
+key	Internal lines unlocked in 2D	
+key	Recovery opened · Save As to keep it	
+key	Project opened	
+key	Internal line created · Sew to a boundary or add a ruffle in the inspector	
+key	Ruffle created with ease · adjust its 3D placement before simulation	
+key	Eyedropper: click a piece in the 3D view	
+key	Isolating an empty selection: the 3D view stays empty until Shift+I	
+key	Library folder created	
+key	Select cloth first: 3D Garment › Select mesh (brush, box or lasso)	
+key	Buttons fastened to their buttonholes	
+key	Buttons unfastened	
+key	Frozen pieces are held already; unfreeze them to pin single points	
+key	Those points are pinned already	
+key	No pins there	
+key	Click another internal line of this piece · Esc cancels	
+key	Click a segment of a piece outline · Esc cancels	
+key	Lengths matched	
+key	Piece matched up	
+key	Lines grouped · they move together	
+key	Export: {}	
+key	Notch position must be inside the boundary	
+key	Rotate mode · simulation paused · moved pieces keep their drape	
+key	Shared by {} pieces	
+key	This piece only	
+key	Selected pieces only	
+key	Clone this fabric for the selected piece so other pieces keep their current look	
+key	Clone this fabric for the selected piece so other pieces keep their current look. Uncheck to update every piece sharing this fabric.	
+key	Decorative zipper along one selected edge	
+key	Add a decorative zipper along one selected edge. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties.	
+key	Topstitching and decorative zippers go along one selected segment. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties.	
+key	Add a decorative 8 mm zipper 6 mm inside this single edge. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties.	
+key	An outer contour edge cannot be deleted directly	
+key	Select one seam in the seam list to delete it	
+key	Switch to Edit to delete the selected point	
+key	Select one editable point to delete it	
+key	Nothing to delete	
+key	Texture (this piece only)	
+key	Repeat and turn apply only to the selected piece	
+key	Rename…	
+key	Rename piece	
+key	Internal shape created · Cut as a hole or sew in the inspector	
+key	An internal shape needs at least 3 points	
+key	Internal shape tangents must match its points	
+key	Internal shapes require a drafted panel	
+key	Select at least one panel	
+key	Panel not found	
+key	Fabric not found	
+key	Piece name cannot be empty	
+key	Piece name must be 80 characters or fewer	
+key	Piece name contains control characters	
+key	Piece already has this name	
+key	Uncalibrated woven reference	
+key	Copy of {}	
+key	front	
+key	back	
+key	front left	
+key	front right	
+key	back left	
+key	back right	
+key	bodice front left	
+key	bodice front right	
+key	bodice front	
+key	bodice back	
+key	bodice	
+key	side front left	
+key	side front right	
+key	side back left	
+key	side back right	
+key	lapel	
+key	lapel left	
+key	lapel right	
+key	collar	
+key	upper collar	
+key	under collar	
+key	collar stand	
+key	collar fall	
+key	sleeve	
+key	sleeve left	
+key	sleeve right	
+key	sleeve upper left	
+key	sleeve upper right	
+key	sleeve under left	
+key	sleeve under right	
+key	cuff	
+key	cuff left	
+key	cuff right	
+key	belt	
+key	belt left	
+key	belt right	
+key	welt	
+key	welt left	
+key	welt right	
+key	pocket	
+key	pocket left	
+key	pocket right	
+key	pocket flap	
+key	pocket bag	
+key	hood	
+key	hood left	
+key	hood right	
+key	waistband	
+key	yoke	
+key	placket	
+key	facing	
+key	lining	
+key	skirt front	
+key	skirt back	
+key	trouser front	
+key	trouser back	
+key	panel	
+key	screenshot	
+key	scene_summary	
+key	piece_detail	
+key	select	
+key	command_list	
+key	command_run	
+key	draft_garment	
+key	garment_spec	
+key	create_piece	
+key	move_points	
+key	set_segment_length	
+key	add_point	
+key	add_dart	
+key	add_pleats	
+key	piece_edit	
+key	sew	
+key	seam_edit	
+key	place_piece	
+key	open_attachment	
+key	set_fabric	
+key	set_fabric_parameters	
+key	set_color	
+key	set_avatar	
+key	set_pose	
+key	grading	
+key	size_chart	
+key	simulate	
+key	render	
+key	save_project	
+key	export_garment	
+key	OGC separation is numerically unresolved; state unchanged. Inspect or rearrange the touching region	
+key	OGC initial touching/coplanar features: separation must be positive	
+key	GPU OGC trust-region check failed; state unchanged	
+key	f64 OGC trust-region check failed; state unchanged	
+key	Seam block OGC trust-region check failed; state unchanged	
+key	OGC zero separation; step rejected, reset the arrangement	
+key	OGC trust-region invariant failed	
+key	OGC degenerate face; step rejected	
+key	OGC degenerate initial face	
+key	shoulder-right	
+key	shoulder-left	
+key	side-right	
+key	side-left	
+key	sleeve-right	
+key	sleeve-left	
+key	sleeve-right-front	
+key	sleeve-left-front	
+key	sleeve-right-back	
+key	sleeve-left-back	
+key	sleeve-right-underarm	
+key	sleeve-left-underarm	
+key	cuff-right	
+key	cuff-left	
+key	cuff-right-attach	
+key	cuff-left-attach	
+key	cuff-right-closing	
+key	cuff-left-closing	
+key	collar-attach	
+key	collar-stand-attach	
+key	collar-upper-attach	
+key	collar-roll	
+key	collar-closing	
+key	lapel-right-roll	
+key	lapel-left-roll	
+key	belt-closing	
+key	belt-side-right	
+key	belt-side-left	
+key	welt-right	
+key	welt-left	
+key	welt-right-stitch	
+key	welt-left-stitch	
+key	pocket-right-stitch	
+key	pocket-left-stitch	
+key	pocket-stitch	
+key	pocket-attach	
+key	hood-attach	
+key	hood-crown	
+key	hood-right	
+key	hood-left	
+key	hood-seam	
+key	placket-base	
+key	placket-over-attach	
+key	placket-under-attach	
+key	front-center	
+key	back-center	
+key	centre-seam	
+key	hem-band	
+key	hem-band-attach	
+key	hem-band-closing	
+key	raglan-front-right	
+key	raglan-front-left	
+key	raglan-back-right	
+key	raglan-back-left	
+key	waist	
+key	waist-front	
+key	waist-back	
+key	waist-right	
+key	waist-left	
+key	waistband-attach	
+key	waistband-closing	
+key	waistband-front	
+key	waistband-back	
+key	waistband-right	
+key	waistband-left	
+key	crotch	
+key	inseam-right	
+key	inseam-left	
+key	outseam-right	
+key	outseam-left	
+key	bust-dart-right	
+key	bust-dart-left	
+key	auto-seam	
+key	boundary:top	
+key	boundary:bottom	
+key	boundary:left	
+key	boundary:right	
+key	boundary:hem	
+key	boundary:hem-right	
+key	boundary:hem-left	
+key	boundary:armhole	
+key	boundary:armhole-right	
+key	boundary:armhole-left	
+key	boundary:neck	
+key	boundary:neck-front	
+key	boundary:neck-back	
+key	boundary:neck-right	
+key	boundary:neck-left	
+key	boundary:neck-mid-right	
+key	boundary:neck-mid-left	
+key	boundary:neck-end-right	
+key	boundary:neck-end-left	
+key	boundary:neck-bottom	
+key	boundary:neck-seam	
+key	boundary:neckline	
+key	boundary:cap	
+key	boundary:underarm	
+key	boundary:underarm-front	
+key	boundary:underarm-back	
+key	boundary:cuff	
+key	boundary:shoulder	
+key	boundary:side	
+key	boundary:inseam	
+key	boundary:outseam	
+key	boundary:outseam-upper	
+key	boundary:outseam-lower	
+key	boundary:front	
+key	boundary:back	
+key	boundary:front-right	
+key	boundary:front-left	
+key	boundary:back-right	
+key	boundary:back-left	
+key	boundary:front-edge	
+key	boundary:front-edge-right	
+key	boundary:front-edge-left	
+key	boundary:back-edge	
+key	boundary:gorge-right	
+key	boundary:gorge-left	
+key	boundary:lapel-gorge-right	
+key	boundary:lapel-gorge-left	
+key	boundary:lapel-edge-right	
+key	boundary:lapel-edge-left	
+key	boundary:lapel-notch-right	
+key	boundary:lapel-notch-left	
+key	boundary:lapel-top-right	
+key	boundary:lapel-top-left	
+key	boundary:roll	
+key	boundary:roll-line	
+key	boundary:roll-right	
+key	boundary:roll-left	
+key	boundary:attach	
+key	boundary:attach-right	
+key	boundary:attach-left	
+key	boundary:attach-back	
+key	boundary:free	
+key	boundary:free-right	
+key	boundary:free-left	
+key	boundary:free-back-right	
+key	boundary:free-back-left	
+key	boundary:base	
+key	boundary:base-right	
+key	boundary:base-left	
+key	boundary:centre	
+key	boundary:centre-front	
+key	boundary:centre-back	
+key	boundary:outer	
+key	boundary:inner	
+key	boundary:crown	
+key	boundary:leg	
+key	boundary:leg-right	
+key	boundary:leg-left	
+key	boundary:hip	
+key	boundary:hip-right	
+key	boundary:hip-left	
+key	boundary:waist-front-right	
+key	boundary:waist-front-left	
+key	boundary:waist-back-right	
+key	boundary:waist-back-left	
+key	boundary:raglan-front	
+key	boundary:raglan-back	
+key	boundary:raglan-right	
+key	boundary:raglan-left	
+key	boundary:slit-right	
+key	boundary:slit-left	
+key	boundary:slit-base	
+key	boundary:strap-right	
+key	boundary:strap-left	
+key	boundary:strap-inner	
+key	boundary:strap-outer	
+key	boundary:strap-root	
+key	boundary:strap-root-right	
+key	boundary:strap-root-left	
+key	boundary:gusset	
+key	boundary:gusset-front	
+key	boundary:gusset-side	
+key	boundary:pouch	
+key	boundary:pouch-right	
+key	boundary:pouch-left	
+key	boundary:cup-right	
+key	boundary:cup-left	
+key	boundary:placket-over	
+key	boundary:placket-under	
+key	boundary:end-a	
+key	boundary:end-b	
+key	boundary:end-front	
+key	boundary:end-back	
+key	boundary:end-centre	
+key	boundary:end-side	
+key	boundary:end-plus	
+key	boundary:end-minus	
+key	boundary:plus	
+key	boundary:minus	
+key	boundary:top-right	
+key	boundary:top-left	
+key	boundary:bottom-right	
+key	boundary:bottom-left	
+key	boundary:top-side-right	
+key	boundary:top-side-left	
+key	boundary:style	
+key	boundary:fold	
+key	boundary:cut	
+key	boundary:dart	
+key	boundary:pocket	
+key	boundary:button-bar	

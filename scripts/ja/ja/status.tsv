@@ -1,0 +1,61 @@
+status	Piece traced on the body ({} % stretch on average) · simulate to settle	身体上にトレースしたパーツ（平均伸縮率：{}%）· シミュレーションしてなじませてください
+status	Piece made, but it cannot start on the body ({}); it starts in front	パーツを作成しましたが、身体上に配置できません（{}）。前方に配置されます
+status	Patterns at 1:1 saved: 1 pages in {}	原寸（1:1）の型紙を保存しました：1ページ（{}）
+status	Patterns at 1:1 saved: {} pages in {}	原寸（1:1）の型紙を保存しました：{}ページ（{}）
+status	Alembic saved: {} frames in {}	Alembicを保存しました：{}フレーム（{}）
+status	Avatar made to {} / {} / {} / {} / {} / {} cm · confirm to replace the current one	アバターを{} / {} / {} / {} / {} / {} cmに設定しました · 現在のアバターと置き換えるには確定してください
+status	Source: {}	ソース：{}
+status	Recorded {} frames · scrub the timeline to play the take back	{}フレームを記録しました · タイムラインをスクラブしてテイクを再生できます
+status	Recording stopped after {} frames	{}フレームで録画を停止しました
+status	Recording… {} %	録画中… {}%
+status	{} vertices · {} triangles	{}頂点 · {}三角形
+status	Size X/Y/Z: {} / {} / {} m	サイズ X/Y/Z：{} / {} / {} m
+status	Min: {}, {}, {} m · Max: {}, {}, {} m	最小：{}, {}, {} m · 最大：{}, {}, {} m
+status	Graphic {} lies across the cut; move it first	グラフィック{}が裁断線にかかっています。先に移動してください
+status	Trim {} lies across the cut; move it first	トリム{}が裁断線にかかっています。先に移動してください
+status	Tack {} lies across the cut; move it first	留め具{}が裁断線にかかっています。先に移動してください
+status	Graphic {} lies outside the new outline; move it first	グラフィック{}が新しい輪郭の外側にあります。先に移動してください
+status	Trim {} lies outside the new outline; move it first	トリム{}が新しい輪郭の外側にあります。先に移動してください
+status	Tack {} lies outside the new outline; move it first	留め具{}が新しい輪郭の外側にあります。先に移動してください
+status	Internal line {} lies outside the new outline; delete it first	内部線{}が新しい輪郭の外側にあります。先に削除してください
+status	Capturing the take… frame {} of {}	テイクを記録中… {} / {}フレーム
+status	Copied {} panels and {} internal seams · Ctrl+V to paste	{}個のパーツと{}本の内部縫い目をコピーしました · Ctrl+Vで貼り付け
+status	Exported {}: {} vertices, {} faces, {} textures	{}を書き出しました：{}頂点、{}面、{}テクスチャ
+status	Exported {} rigged, with the take as an animation	{}をリグ付きで書き出しました。テイクはアニメーションとして含まれます
+status	Exported {} rigged to the avatar skeleton	{}をアバターの骨格にリギングして書き出しました
+status	Exported {} with the take as an animation	{}をテイクのアニメーション付きで書き出しました
+status	Exported {}	{}を書き出しました
+status	Guide at {}	ガイドを{}に配置しました
+status	Guide moved to {}	ガイドを{}に移動しました
+status	Internal line → {} · now click inside this panel	内部線 → {} · このパーツの内側をクリックしてください
+status	Key set at {} s	{}秒の位置にキーを設定しました
+status	MDD cache saved: {} frames in {}	MDDキャッシュを保存しました：{}フレーム（{}）
+status	Motion: {}	モーション：{}
+status	Moving into the pose over {} steps…	{}ステップかけてポーズに移行しています…
+status	Moving into the pose… {} %	ポーズに移行しています… {}%
+status	Not superimposed: the pieces would start intersecting ({})	重ねて配置できません：パーツ同士が交差します（{}）
+status	OBJ sequence saved: {} frames of the cloth and the avatar in {}	OBJシーケンスを保存しました：布とアバターの{}フレーム（{}）
+status	Open failed; current document retained: {}	開けませんでした。現在のドキュメントは保持されています：{}
+status	Point cache saved: {} frames in {}	ポイントキャッシュを保存しました：{}フレーム（{}）
+status	Preferences could not be saved: {}	環境設定を保存できませんでした：{}
+status	Reaching with the {}	{}に手を伸ばしています
+status	Recovery save failed: {}	復元用の保存に失敗しました：{}
+status	Report failed: {}	レポートの作成に失敗しました：{}
+status	Report saved · path copied · {}	レポートを保存しました · パスをコピーしました · {}
+status	Save failed: {}	保存に失敗しました：{}
+status	Selection inverted: {} selected	選択範囲を反転しました：{}個を選択
+status	View “{}” saved with the project	ビュー「{}」をプロジェクトと一緒に保存しました
+status	View “{}” updated	ビュー「{}」を更新しました
+status	View “{}” deleted	ビュー「{}」を削除しました
+status	{} back on the arrangement · the rest keeps its drape	{}を配置画面に戻しました · ほかのパーツの着装状態は維持されます
+status	{} panels selected · drag to arrange in 2D · Ctrl+C to copy	{}個のパーツを選択しました · ドラッグして2Dで配置 · Ctrl+Cでコピー
+status	{} panels selected · {} · {} · moved pieces keep their drape	{}個のパーツを選択しました · {} · {} · 移動したパーツの着装状態は維持されます
+status	{}: select a piece, then click the point to place it	{}：パーツを選択し、配置する点をクリックしてください
+status	Motion imported: {} keys over {} s from {}	モーションを読み込みました：{}個のキー、{}秒、ソース：{}
+status	{} added · the points stay where they are	{}を追加しました · 配置点はそのままです
+status	AI agent ({}): {}	AIエージェント（{}）：{}
+status	AI agents could not start: {}	AIエージェントを起動できませんでした：{}
+status	OGC initial intersection between faces {} and {}; reset/rearrange before simulating	OGCの初期状態で面{}と面{}が交差しています。シミュレーション前にリセットまたは再配置してください
+status	All {} seams match within 1 mm	すべての{}本の縫い目が1 mm以内で一致しています
+status	{} of {} seams could not be measured · see the audit	{} / {}本の縫い目を測定できませんでした · 縫い合わせの確認を参照してください
+status	{} of {} seams differ by more than 1 mm: {}	全{}本中{}本の縫い目に1 mmを超える差があります：{}

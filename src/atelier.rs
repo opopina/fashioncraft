@@ -124,6 +124,8 @@ mod i18n;
 mod icons;
 #[path = "atelier/issue_ui.rs"]
 mod issue_ui;
+#[path = "atelier/japanese.rs"]
+mod japanese;
 #[path = "atelier/keymap.rs"]
 mod keymap;
 #[path = "atelier/layers_ui.rs"]

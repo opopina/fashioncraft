@@ -586,8 +586,13 @@ impl Atelier {
                 for (n, seam, delta) in &off {
                     ui.horizontal(|ui| {
                         super::seams_ui::seam_chip(ui, *n, &t.seams, 15.);
-                        ui.label(egui::RichText::new(&seam.id).small());
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                             egui::RichText::new(
+                             super::i18n::seam_display_name(ui_lang, &seam.id),
+                              )
+                              .small(),
+                              );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 egui::RichText::new(format!(
                                     "{} mm",

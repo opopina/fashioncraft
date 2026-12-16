@@ -1,0 +1,23 @@
+key	Capture could not be saved: {}	キャプチャを保存できませんでした：{}
+key	3D view saved as {} ({} × {} px)	3Dビューを{}として保存しました（{} × {} px）
+key	Frames saved in {}; install ffmpeg to have them encoded as a video	フレームを{}に保存しました。動画にエンコードするにはffmpegをインストールしてください
+key	The clipboard could not be read: {e}	クリップボードを読み取れませんでした：{e}
+key	The picture on the clipboard could not be read: {e}	クリップボードの画像を読み取れませんでした：{e}
+key	Open template as a new project?	ひな形を新しいプロジェクトとして開きますか？
+key	Garment templates	服のひな形
+key	The current garment will be replaced. Your avatar and simulation settings will be kept.	現在の服は置き換えられます。アバターとシミュレーション設定は保持されます。
+key	The new project has no saved path. Its first save will ask for a filename.	新しいプロジェクトには保存先がありません。初回保存時にファイル名を指定します。
+key	Saving keeps committed geometry and placement. Unfinished drawing and sewing drafts are not saved.	保存されるのは確定済みの形状と配置です。作図や縫い合わせの未確定な下書きは保存されません。
+key	The current document has unsaved changes or unfinished edits.	現在のドキュメントには未保存の変更または未完了の編集があります。
+key	Save current, then open	現在の内容を保存してから開く
+key	Discard changes and open	変更を破棄して開く
+key	Open template	ひな形を開く
+key	Original examples · metres · uncalibrated fabrics · not production patterns	オリジナルの作例 · 単位はメートル · 生地は未調整 · 製品用の型紙ではありません
+key	{} panels · {} seams · units: metres	パーツ{}個 · 縫い目{}箇所 · 単位：メートル
+key	License: {}	ライセンス：{}
+key	Choose an example or import a native template JSON file.	作例を選ぶか、FashionCraft形式のテンプレートJSONファイルを読み込んでください。
+key	Import template JSON…	テンプレートJSONを読み込む…
+key	Use this template…	このひな形を使う…
+key	Could not check for updates: {}	更新を確認できませんでした：{}
+key	Could not save the key: {e}	キーを保存できませんでした：{e}
+key	Could not remove the key: {e}	キーを削除できませんでした：{e}

@@ -1,0 +1,49 @@
+key	View	ビュー
+key	Look at the model from the {} direction	{}方向からモデルを見る
+key	Frame all	全体を表示
+key	Frame the garment and the mannequin	服とマネキン全体を表示
+key	Frame the selected piece	選択したパーツを表示
+key	Swap back to the view from before the last preset or frame	直前のプリセットまたは全体表示の前のビューに戻す
+key	Orthographic	正投影
+key	Perspective	透視投影
+key	Switch between the matched perspective and orthographic projections	透視投影と正投影を切り替えます
+key	distance {:.2} m	距離 {:.2} m
+key	Board view	作業台ビュー
+key	Rotate -90°	-90°回転
+key	Turn the board a quarter turn anticlockwise	作業台を反時計回りに90°回転
+key	Rotate +90°	+90°回転
+key	Turn the board a quarter turn clockwise	作業台を時計回りに90°回転
+key	Board view angle in degrees	作業台ビューの角度（度）
+key	Fit all	全体に合わせる
+key	Fit every piece in the window	すべてのパーツがウィンドウに収まるように表示
+key	Reset view	ビューをリセット
+key	Reset the rotation and fit the pieces again	回転をリセットし、パーツ全体が収まるように表示
+key	Avatar colour	アバターの色
+key	Skin	肌
+key	Grey	グレー
+key	Skin, eyes and hair	肌、目、髪
+key	The avatar's skin, eyes and hair, where it has them (library and MakeHuman avatars)	対応するアバター（ライブラリおよびMakeHumanのアバター）の肌、目、髪を表示します
+key	One distinct colour per piece instead of the fabric colour	生地の色の代わりに、パーツごとに異なる色を使います
+key	Tint frozen and deactivated pieces	固定または無効化したパーツに色を付ける
+key	Strain that reaches the last of the eight colours	8色のうち最後の色に達する伸びを示します
+key	Bands	帯状
+key	Global	全体
+key	|stretch − 1| against the same range for every fabric	すべての生地に同じ範囲を使った |伸び率 − 1|
+key	Estimated tension against each fabric's limit: stiff fabrics reach it sooner	生地ごとの限界に対する推定張力です。硬い生地ほど早く限界に達します
+key	Pressure	圧力
+key	Pressure on the avatar where the garment touches it: each fibre's tension times the curvature along it	服がアバターに触れる箇所の圧力です。各繊維に沿った張力に曲率を掛けて求めます
+key	Last colour at	最後の色になる値
+key	Limit tension	限界張力
+key	Tension at which a fabric counts as stretched to its wearable limit (100 %)	生地が着用可能な限界（100 %）まで伸びたとみなす張力
+key	Contact points	接触点
+key	Cloth touching the avatar, in red	アバターに接触している布地を赤で表示します
+key	Technical view · Alt+0	技術表示 · Alt+0
+key	A flat sketch: plain garment colour with outline and silhouette lines	服を単色で塗り、輪郭線とシルエット線を表示する平面図です
+key	Garment colour	服の色
+key	Line colour	線の色
+key	Line width on screen	画面上の線幅
+key	Edges	辺
+key	Silhouette	シルエット
+key	Isolate selection · Shift+I	選択範囲だけを表示 · Shift+I
+key	Show only the pieces selected now; press again to show every piece	現在選択中のパーツだけを表示します。もう一度押すとすべて表示します
+key	Isolation ended: every piece is shown again	選択範囲のみの表示を終了し、すべてのパーツを表示しました

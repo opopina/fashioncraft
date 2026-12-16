@@ -1,0 +1,83 @@
+key	PATTERN DISPLAY	型紙の表示
+key	Snap to {} mm	{} mm単位でスナップ
+key	Line dragged points and pieces up with the points around them · Ctrl: off while held	ドラッグした点やパーツを周囲の点に揃えます · Ctrlキーを押している間は無効
+key	Snap to pattern points, segment midpoints and lines	型紙上の点、辺の中点、線にスナップ
+key	Piece names	パーツ名
+key	Grain lines	地の目線
+key	Draws each piece's grain line with arrows at both ends, turned with the piece	各パーツの地の目線を両端の矢印付きで表示します。パーツと一緒に回転します
+key	Segment lengths	辺の長さ
+key	Rest length of every outline segment, in millimetres; off, only the selected piece shows them	輪郭を構成するすべての辺の元の長さをmmで表示します。オフの場合は選択したパーツだけに表示します
+key	Seam chips	縫い合わせ番号
+key	A numbered chip in each seam's colour beside its sewn edges, the same number on both sides	縫い合わせた辺のそばに縫い目と同じ色の番号を表示します。両側に同じ番号が付きます
+key	Seam guide lines	縫い目ガイド線
+key	Dashed lines between the sewn sides of every seam; the chosen or hovered seam always shows them	縫い合わせた辺の間を破線で表示します。選択中またはホバー中の縫い目には常に表示されます
+key	Grid	グリッド
+key	Graphite	グラファイト
+key	The dark drafting board	暗色の型紙作業台
+key	Paper / cutting table	用紙／裁断台
+key	2D measurements	2D計測
+key	Distances to the outline from the cursor while drawing an internal line, and from the selected internal line	内部線を描くときはカーソルから輪郭までの距離を、内部線を選択したときは線から輪郭までの距離を表示します
+key	Avatar silhouette	アバターのシルエット
+key	Front view of the avatar at the board origin, behind the pieces	作業台の原点にアバターの正面図をパーツの背後に表示します
+key	Print tiles 1:1	原寸大の印刷タイル
+key	The pages the pieces print on at actual size, as arranged on the board: page names, margins, registration marks and a 100 mm test square. The saved PDF lays the pieces out on its own sheet.	作業台上の配置に合わせて、パーツを実寸で印刷するページを表示します。ページ名、余白、位置合わせマーク、100 mmの確認用正方形が含まれます。保存するPDFでは、パーツは専用の用紙に配置されます。
+key	Portrait	縦向き
+key	Landscape	横向き
+key	Click a panel or boundary	パーツまたは辺をクリック
+key	2D ruler · two clicks · third click: new measurement · Esc: clear · Ctrl: no snap. Board distance, not a 3D surface tape.	2D定規 · 2回クリックして計測 · 3回目で新しい計測 · Escで消去 · Ctrlでスナップ無効。作業台上の距離を測ります。3D表面上の巻尺ではありません。
+key	Finish line	線を確定
+key	Close contour	輪郭を閉じる
+key	Close shape	図形を閉じる
+key	Points · Shift to add	点 · Shiftキーで追加
+key	Panels · Shift to add	パーツ · Shiftキーで追加
+key	Make this corner sharp	この角を鋭角にする
+key	Round this corner	この角を丸める
+key	Delete point	点を削除
+key	stored target(s) ignored	保存された目標を無視しました
+key	Stored targets are ignored until corrected.	保存された目標は、修正されるまで無視されます。
+key	On fold	わ裁ち
+key	locked	固定中
+key	Fold edge missing	わ裁ちの辺がありません
+key	Edge start · 0 mm	辺の始点 · 0 mm
+key	Dart preview	ダーツのプレビュー
+key	This panel has no editable points	このパーツには編集できる点がありません
+key	That point no longer exists	その点はすでにありません
+key	A contour needs at least three points	輪郭には3点以上が必要です
+key	A seam uses this point's boundaries; delete the seam first	この点の辺は縫い合わせに使われています。先に縫い合わせを削除してください
+key	Clockwise	時計回り
+key	Counterclockwise	反時計回り
+key	Add spiral at board center	作業台の中央にらせんを追加
+key	Circle: H = W	円：高さ＝幅
+key	Add at board center	作業台の中央に追加
+key	Mirrors and booleans	ミラーとブーリアン演算
+key	Create an independent mirrored copy	独立したミラーコピーを作成
+key	Unlink mirror	ミラーのリンクを解除
+key	Linked copy	リンクしたコピー
+key	Boolean · A = active panel	ブーリアン演算 · A＝操作中のパーツ
+key	Choose B	Bを選択
+key	Keep B	Bを残す
+key	Select a straight internal line first	先に直線の内部線を選択してください
+key	Wedge opened along the line	線に沿って開きを作成しました
+key	Select a closed internal shape first	先に閉じた内部図形を選択してください
+key	Outline replaced by the shape	輪郭を図形で置き換えました
+key	Cut in two and sewn along the cut	2つに分割し、切断線に沿って縫い合わせました
+key	Add internal shape	内部図形を追加
+key	Add diamond dart	ひし形のダーツを追加
+key	Diamond dart added and sewn	ひし形のダーツを追加して縫い合わせました
+key	Outline of	輪郭：
+key	Add as internal shape	内部図形として追加
+key	Outline copied as an internal shape	輪郭を内部図形としてコピーしました
+key	Fill	塗りつぶし
+key	Centre	中央
+key	Centre of the piece	パーツの中央
+key	Replicate	複製
+key	Copies	複製数
+key	Interval	間隔
+key	Internal lines from this segment	この辺から作成する内部線
+key	every	間隔
+key	Add line	線を追加
+key	Not grouped	グループ化されていません
+key	Clean up this piece	このパーツを整理
+key	Sewn boundaries and those with targets, allowances or notches keep their points.	縫い合わせ済みの辺、および目標、縫い代、ノッチのある辺の点は保持されます。
+key	Optimize this piece	このパーツを最適化
+key	Offset	オフセット

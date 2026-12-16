@@ -1,0 +1,61 @@
+key	Piece traced on the body ({} % stretch on average) · simulate to settle	パーツを体型に合わせました（平均伸び率 {} %）。シミュレーションして安定させてください
+key	Piece made, but it cannot start on the body ({}); it starts in front	パーツを作成しましたが、体型上から開始できないため、手前から開始します（{}）
+key	Patterns at 1:1 saved: 1 pages in {}	原寸大の型紙を1ページ保存しました：{}
+key	Patterns at 1:1 saved: {} pages in {}	原寸大の型紙を{}ページ保存しました：{}
+key	Alembic saved: {} frames in {}	Alembicを{}フレーム保存しました：{}
+key	Avatar made to {} / {} / {} / {} / {} / {} cm · confirm to replace the current one	身長などの寸法（{} / {} / {} / {} / {} / {} cm）でアバターを作成しました。現在のアバターを置き換えるには確定してください
+key	Source: {}	ソース：{}
+key	Recorded {} frames · scrub the timeline to play the take back	{}フレームを記録しました。タイムラインを動かすと記録を再生できます
+key	Recording stopped after {} frames	{}フレームで記録を停止しました
+key	Recording… {} %	記録中… {} %
+key	{} vertices · {} triangles	頂点 {} 個 · 三角形 {} 個
+key	Size X/Y/Z: {} / {} / {} m	サイズ X/Y/Z：{} / {} / {} m
+key	Min: {}, {}, {} m · Max: {}, {}, {} m	最小：{}, {}, {} m · 最大：{}, {}, {} m
+key	Graphic {} lies across the cut; move it first	グラフィック「{}」が裁断線に重なっています。先に移動してください
+key	Trim {} lies across the cut; move it first	装飾「{}」が裁断線に重なっています。先に移動してください
+key	Tack {} lies across the cut; move it first	仮止め「{}」が裁断線に重なっています。先に移動してください
+key	Graphic {} lies outside the new outline; move it first	グラフィック「{}」が新しい輪郭の外にあります。先に移動してください
+key	Trim {} lies outside the new outline; move it first	装飾「{}」が新しい輪郭の外にあります。先に移動してください
+key	Tack {} lies outside the new outline; move it first	仮止め「{}」が新しい輪郭の外にあります。先に移動してください
+key	Internal line {} lies outside the new outline; delete it first	内部線「{}」が新しい輪郭の外にあります。先に削除してください
+key	Capturing the take… frame {} of {}	記録をキャプチャ中… {} / {} フレーム
+key	Copied {} panels and {} internal seams · Ctrl+V to paste	パーツ {} 個と内部の縫い目 {} 個をコピーしました。Ctrl+V で貼り付けできます
+key	Exported {}: {} vertices, {} faces, {} textures	{} をエクスポートしました：頂点 {} 個、面 {} 個、テクスチャ {} 個
+key	Exported {} rigged, with the take as an animation	{} をリグ付きでエクスポートし、記録をアニメーションとして含めました
+key	Exported {} rigged to the avatar skeleton	{} をアバターの骨格に合わせたリグ付きでエクスポートしました
+key	Exported {} with the take as an animation	{} をエクスポートし、記録をアニメーションとして含めました
+key	Exported {}	{} をエクスポートしました
+key	Guide at {}	ガイドを {} に配置しました
+key	Guide moved to {}	ガイドを {} に移動しました
+key	Internal line → {} · now click inside this panel	内部線 → {} · 次にこのパーツの内側をクリックしてください
+key	Key set at {} s	{} 秒にキーを設定しました
+key	MDD cache saved: {} frames in {}	MDDキャッシュを{}フレーム保存しました：{}
+key	Motion: {}	動き：{}
+key	Moving into the pose over {} steps…	{} ステップかけてポーズに移行中…
+key	Moving into the pose… {} %	ポーズに移行中… {} %
+key	Not superimposed: the pieces would start intersecting ({})	重ね合わせできません。パーツが交差した状態で始まるためです（{}）
+key	OBJ sequence saved: {} frames of the cloth and the avatar in {}	布地とアバターのOBJ連番を{}フレーム保存しました：{}
+key	Open failed; current document retained: {}	開けませんでした。現在のドキュメントはそのままです：{}
+key	Point cache saved: {} frames in {}	ポイントキャッシュを{}フレーム保存しました：{}
+key	Preferences could not be saved: {}	環境設定を保存できませんでした：{}
+key	Reaching with the {}	{}で手を伸ばしています
+key	Recovery save failed: {}	復旧用の保存に失敗しました：{}
+key	Report failed: {}	レポートの作成に失敗しました：{}
+key	Report saved · path copied · {}	レポートを保存し、保存先をコピーしました · {}
+key	Save failed: {}	保存に失敗しました：{}
+key	Selection inverted: {} selected	選択を反転しました：{} 個を選択中
+key	View “{}” saved with the project	ビュー「{}」をプロジェクトと一緒に保存しました
+key	View “{}” updated	ビュー「{}」を更新しました
+key	View “{}” deleted	ビュー「{}」を削除しました
+key	{} back on the arrangement · the rest keeps its drape	{} を配置状態に戻しました。他のパーツのドレープは維持されます
+key	{} panels selected · drag to arrange in 2D · Ctrl+C to copy	パーツ {} 個を選択中 · ドラッグして2D上で配置 · Ctrl+C でコピー
+key	{} panels selected · {} · {} · moved pieces keep their drape	パーツ {} 個を選択中 · {} · {} · 移動したパーツのドレープは維持されます
+key	{}: select a piece, then click the point to place it	{}：パーツを選び、配置する点をクリックしてください
+key	Motion imported: {} keys over {} s from {}	{} 秒間の動きを{}個のキーとして{}から読み込みました
+key	{} added · the points stay where they are	{} を追加しました · 点の位置は変わりません
+key	AI agent ({}): {}	AIエージェント（{}）：{}
+key	AI agents could not start: {}	AIエージェントを起動できませんでした：{}
+key	OGC initial intersection between faces {} and {}; reset/rearrange before simulating	面 {} と面 {} が開始時点でOGC交差しています。シミュレーションの前にリセットするか配置し直してください
+key	All {} seams match within 1 mm	すべての縫い目（{} 箇所）の差は1 mm以内です
+key	{} of {} seams could not be measured · see the audit	{} / {} 箇所の縫い目を計測できませんでした · 縫い合わせ監査を確認してください
+key	{} of {} seams differ by more than 1 mm: {}	{} / {} 箇所の縫い目で差が1 mmを超えています：{}

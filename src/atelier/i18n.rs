@@ -1,13 +1,13 @@
 //! Interface language for the menu bar, the view tool rows and their own labels. English is
 //! the source text; other languages look it up and fall back to English. The Spanish is in
 //! this file and in the modules whose text are their own (grading, home); the Chinese, which
-//! needs a font of its own, in [`super::chinese`].
+//! needs a font of its own, in [`super::chinese`]; the Japanese menu text in [`super::japanese`].
 //!
 //! Text drawn where a `Language` value is at hand takes it: [`tr`], [`tr_any`], [`status`].
 //! Text drawn where none is, as in a window of its own, asks for the language the interface
 //! is shown in: [`tr_ui`] for a text, [`trf!`] for one with values.
-//! Japanese is selectable, but its translations are added in a later step and currently fall
-//! back to the English source text.
+//! Japanese is selectable and currently translates all menu labels and the Preferences window;
+//! other text falls back to the English source text.
 use super::chinese;
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
@@ -338,7 +338,7 @@ fn translated(language: Language, text: &str) -> Option<&'static str> {
         Language::English => None,
         Language::Spanish => spanish(text),
         Language::Chinese => chinese::chinese(text),
-        Language::Japanese => None,
+        Language::Japanese => super::japanese::japanese(text),
     }
 }
 
@@ -6820,6 +6820,198 @@ mod tests {
         assert_eq!(tr(Language::Spanish, "Freeze"), "Congelar");
         assert_eq!(tr(Language::English, "Freeze"), "Freeze");
         assert_eq!(tr(Language::Spanish, "Something new"), "Something new");
+    }
+
+    #[test]
+    fn japanese_translates_menu_titles_and_file_edit_3d_2d_sewing_materials_avatar_animation_render_display_settings_window_and_help_labels() {
+        let mut titles = vec![];
+        for (title, items) in MENUS {
+            titles.push(*title);
+            if matches!(
+                *title,
+                "File"
+                    | "Edit"
+                    | "3D Garment"
+                    | "2D Pattern"
+                    | "Sewing"
+                    | "Materials"
+                    | "Avatar"
+                    | "Animation"
+                    | "Render"
+                    | "Display"
+                    | "Settings"
+                    | "Window"
+                    | "Help"
+            ) {
+                labels(items, &mut titles);
+                if *title == "Settings" {
+                    titles.extend(["Language", "Keyboard map", "Compatible", "FashionCraft classic"]);
+                }
+                if *title == "Window" {
+                    titles.extend(["Tool rail", "Presentation", "Workspace profiles…"]);
+                }
+            }
+        }
+
+        let missing: Vec<_> = titles
+            .iter()
+            .copied()
+            .filter(|label| super::super::japanese::japanese(label).is_none())
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "no Japanese translation for {missing:?}"
+        );
+        assert_eq!(tr(Language::Japanese, "2D Pattern"), "2D型紙");
+        assert_eq!(tr(Language::Japanese, "Transform pattern"), "型紙を変形");
+        assert_eq!(tr(Language::Japanese, "Diamond dart"), "ひし形ダーツ");
+        assert_eq!(tr(Language::Japanese, "Pleats"), "プリーツ");
+        assert_eq!(tr(Language::Japanese, "Sewing"), "縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Materials"), "素材・装飾");
+        assert_eq!(tr(Language::Japanese, "Avatar"), "アバター");
+        assert_eq!(tr(Language::Japanese, "Tape measure"), "巻尺");
+        assert_eq!(tr(Language::Japanese, "Height measure"), "身長を計測");
+        assert_eq!(tr(Language::Japanese, "Circumference measure"), "周囲長を計測");
+        assert_eq!(tr(Language::Japanese, "Pose…"), "ポーズ…");
+        assert_eq!(tr(Language::Japanese, "Play animation"), "アニメーションを再生");
+        assert_eq!(tr(Language::Japanese, "Rest pose"), "基本ポーズに戻す");
+        assert_eq!(tr(Language::Japanese, "Animation"), "アニメーション");
+        assert_eq!(tr(Language::Japanese, "Record"), "記録");
+        assert_eq!(tr(Language::Japanese, "Delete animation"), "アニメーションを削除");
+        assert_eq!(tr(Language::Japanese, "Video capture…"), "ビデオをキャプチャ…");
+        assert_eq!(tr(Language::Japanese, "Render"), "描画");
+        assert_eq!(tr(Language::Japanese, "Photoreal render…"), "フォトリアル描画…");
+        assert_eq!(tr(Language::Japanese, "High-quality 3D view"), "高品質3Dビュー");
+        assert_eq!(tr(Language::Japanese, "Technical view"), "技術表示");
+        assert_eq!(tr(Language::Japanese, "Display"), "表示");
+        assert_eq!(tr(Language::Japanese, "Front"), "正面");
+        assert_eq!(tr(Language::Japanese, "Back"), "背面");
+        assert_eq!(tr(Language::Japanese, "Top"), "上面");
+        assert_eq!(tr(Language::Japanese, "Bottom"), "下面");
+        assert_eq!(tr(Language::Japanese, "Show garment"), "服を表示");
+        assert_eq!(tr(Language::Japanese, "Show avatar"), "アバターを表示");
+        assert_eq!(tr(Language::Japanese, "Show arrangement points"), "配置点を表示");
+        assert_eq!(tr(Language::Japanese, "Settings"), "設定");
+        assert_eq!(tr(Language::Japanese, "Screen axes"), "画面座標軸");
+        assert_eq!(tr(Language::Japanese, "Local axes"), "ローカル座標軸");
+        assert_eq!(tr(Language::Japanese, "World axes"), "ワールド座標軸");
+        assert_eq!(tr(Language::Japanese, "Smart guides"), "スマートガイド");
+        assert_eq!(tr(Language::Japanese, "Snap to pattern"), "型紙にスナップ");
+        assert_eq!(tr(Language::Japanese, "Snap to grid"), "グリッドにスナップ");
+        assert_eq!(tr(Language::Japanese, "Preferences…"), "環境設定…");
+        assert_eq!(tr(Language::Japanese, "Window"), "ウィンドウ");
+        assert_eq!(tr(Language::Japanese, "Home"), "ホーム");
+        assert_eq!(tr(Language::Japanese, "Split view"), "分割表示");
+        assert_eq!(tr(Language::Japanese, "3D only"), "3Dのみ");
+        assert_eq!(tr(Language::Japanese, "2D only"), "2Dのみ");
+        assert_eq!(tr(Language::Japanese, "Properties inspector"), "プロパティインスペクター");
+        assert_eq!(tr(Language::Japanese, "Reset layout"), "レイアウトをリセット");
+        assert_eq!(tr(Language::Japanese, "Workspace profiles…"), "作業画面の設定…");
+        assert_eq!(tr(Language::Japanese, "Help"), "ヘルプ");
+        assert_eq!(tr(Language::Japanese, "Keyboard shortcuts"), "キーボードショートカット");
+        assert_eq!(tr(Language::Japanese, "User manual"), "ユーザーマニュアル");
+        assert_eq!(tr(Language::Japanese, "What's new"), "更新内容");
+        assert_eq!(tr(Language::Japanese, "Check for updates…"), "更新を確認…");
+        assert_eq!(tr(Language::Japanese, "Measure fabric…"), "生地を計測…");
+        assert_eq!(tr(Language::Japanese, "Decorative zipper"), "装飾用ファスナー");
+        assert_eq!(tr(Language::Japanese, "Segment topstitch"), "線分のステッチ");
+        assert_eq!(tr(Language::Japanese, "Seam taping"), "縫い目のテープ処理");
+        assert_eq!(tr(Language::Japanese, "Segment sewing"), "線分の縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Free sewing"), "自由な縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Auto sewing"), "自動縫い合わせ");
+        assert_eq!(tr(Language::Japanese, "Stitch two edges"), "Stitch two edges");
+        assert_eq!(tr(Language::Japanese, "Pattern"), "Pattern");
+        assert_eq!(tr(Language::Japanese, "Undo"), "元に戻す");
+        assert_eq!(tr(Language::Japanese, "Something new"), "Something new");
+        assert_eq!(tr(Language::Japanese, "Simulate"), "シミュレーション開始");
+        assert_eq!(tr(Language::Japanese, "Piece"), "Piece");
+        for label in [
+            "Free patterns · Web",
+            "FreeSewing · parametric patterns",
+            "Teagan · T-shirt",
+            "Titan · trouser block",
+            "Jett · bomber",
+            "Open the website to generate a pattern from your measurements. FreeSewing / SVG import is planned; these links do not add pieces to the scene.",
+            "FreeSewing terms of use",
+            "Files & formats",
+            "FashionCraft project and template JSON",
+            "Static avatars: OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX",
+            "Pattern outlines: generic ASCII DXF · physical SVG subsets",
+            "Project and template JSON · garment OBJ (welded, quads, retopology, baked look) · glTF · GLB · FBX · USD · USDZ · Alembic · MDD and PC2 caches · SVG patterns · fiber guides",
+            "Industrial patterns: DXF-AAMA / ASTM export · 1:1 PDF and SVG print tiles",
+            "Export folder (files replaced on every export):",
+        ] {
+            assert!(
+                super::super::japanese::japanese(label).is_some(),
+                "no Japanese translation for File menu text {label:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn japanese_translates_the_preferences_window() {
+        let labels = [
+            "Preferences",
+            "Appearance",
+            "Theme",
+            "Light",
+            "Dark",
+            "Viewport appearance: use the gear above the 3D view. Pane sizes: drag a divider; double-click to reset.",
+            "Language",
+            "Language of the menus and the tool rows of the views",
+            "Keyboard map",
+            "Compatible",
+            "FashionCraft classic",
+            "Compatible: the single keys garment designers know (S rectangle, H polygon, Cmd+K freeze…). FashionCraft classic: this editor's earlier keys (G, R, M, K, D)",
+            "Navigation",
+            "Trackpad",
+            "Mouse",
+            "Trackpad: two-finger pan (2D) or orbit (3D), Shift+scroll pans 3D, pinch or Cmd/Ctrl+scroll zooms, Option/Alt+drag orbits 3D. Mouse: wheel zooms, middle or right drag pans or orbits.",
+            "Board",
+            "Snap step (mm)",
+            "Overlays",
+            "Seam links enabled at startup",
+            "Wireframe enabled at startup",
+            "Dock",
+            "Fold the dock to its icon rail when the 2D view gets narrow",
+            "Floating panel opacity",
+            "Simulation defaults for next launch",
+            "Time step (s)",
+            "Iterations",
+            "AI agents",
+            "Let AI agents use FashionCraft",
+            "MCP clients such as Claude Desktop, Claude Code, Cursor or ArtCraft's gateway work in this window through fashioncraft-cli mcp. Off, nothing listens.",
+            "They work in the open window, with undo, and save and export only into Documents/FashionCraft.",
+            "MCP client entry",
+            "Copy",
+            "The Assistant (Window › Assistant) works in this window with Claude, ChatGPT, Gemini or a local model; set its connection in its own window.",
+            "Updates",
+            "Check automatically on startup",
+            "Never",
+            "Help › Check for updates… checks now. The check reads update.json from FashionCraft's releases; nothing about your projects is sent.",
+            "Restore defaults",
+            "Stored in the session folder as",
+        ];
+        let untranslated: Vec<_> = labels
+            .iter()
+            .copied()
+            .filter(|label| super::super::japanese::japanese(label).is_none())
+            .collect();
+        assert!(
+            untranslated.is_empty(),
+            "no Japanese translation for Preferences text {untranslated:?}"
+        );
+        assert_eq!(tr(Language::Japanese, "Preferences"), "環境設定");
+        assert_eq!(tr(Language::Japanese, "Navigation"), "操作方法");
+        assert_eq!(tr(Language::Japanese, "Snap step (mm)"), "スナップ間隔（mm）");
+        assert_eq!(
+            tr(Language::Japanese, "Let AI agents use FashionCraft"),
+            "AIエージェントによるFashionCraftの操作を許可する"
+        );
+        assert_eq!(
+            tr(Language::Japanese, "Unknown preference"),
+            "Unknown preference"
+        );
     }
 
     #[test]

@@ -1,0 +1,35 @@
+key	Preferences	環境設定
+key	Appearance	外観
+key	Theme	テーマ
+key	Light	ライト
+key	Dark	ダーク
+key	Viewport appearance: use the gear above the 3D view. Pane sizes: drag a divider; double-click to reset.	3Dビューの表示は、上部の歯車アイコンから設定できます。ペインの大きさは境界線をドラッグして調整し、ダブルクリックでリセットできます。
+key	Language of the menus and the tool rows of the views	メニューと各ビューのツールバーの表示言語
+key	Compatible: the single keys garment designers know (S rectangle, H polygon, Cmd+K freeze…). FashionCraft classic: this editor's earlier keys (G, R, M, K, D)	「互換モード」では、服飾設計ツールで一般的な単独キーを使います（S：四角形、H：多角形、Cmd+K：固定など）。「FashionCraft クラシック」では、このエディターの従来のキー（G、R、M、K、D）を使います。
+key	Navigation	操作方法
+key	Trackpad	トラックパッド
+key	Mouse	マウス
+key	Trackpad: two-finger pan (2D) or orbit (3D), Shift+scroll pans 3D, pinch or Cmd/Ctrl+scroll zooms, Option/Alt+drag orbits 3D. Mouse: wheel zooms, middle or right drag pans or orbits.	トラックパッド：2本指で2Dビューを平行移動、3Dビューを回転します。Shift+スクロールで3Dビューを平行移動し、ピンチまたはCmd/Ctrl+スクロールでズーム、Option/Alt+ドラッグで3Dビューを回転します。マウス：ホイールでズームし、中ボタンまたは右ボタンのドラッグで平行移動または回転します。
+key	Board	2Dボード
+key	Snap step (mm)	スナップ間隔（mm）
+key	Overlays	オーバーレイ
+key	Seam links enabled at startup	起動時に縫い目の接続線を表示
+key	Wireframe enabled at startup	起動時にワイヤーフレームを表示
+key	Dock	ドック
+key	Fold the dock to its icon rail when the 2D view gets narrow	2Dビューが狭いときにドックをアイコン列に折りたたむ
+key	Floating panel opacity	フローティングパネルの不透明度
+key	Simulation defaults for next launch	次回起動時のシミュレーション設定
+key	Time step (s)	時間刻み（秒）
+key	Iterations	反復回数
+key	AI agents	AIエージェント
+key	Let AI agents use FashionCraft	AIエージェントによるFashionCraftの操作を許可する
+key	MCP clients such as Claude Desktop, Claude Code, Cursor or ArtCraft's gateway work in this window through fashioncraft-cli mcp. Off, nothing listens.	Claude Desktop、Claude Code、Cursor、ArtCraftのゲートウェイなどのMCPクライアントは、fashioncraft-cli mcpを通じてこのウィンドウで動作します。オフにすると接続を受け付けません。
+key	They work in the open window, with undo, and save and export only into Documents/FashionCraft.	AIエージェントは現在開いているウィンドウ内で動作し、操作は元に戻せます。保存と書き出しはDocuments/FashionCraft内に限られます。
+key	MCP client entry	MCPクライアントの設定例
+key	The Assistant (Window › Assistant) works in this window with Claude, ChatGPT, Gemini or a local model; set its connection in its own window.	アシスタント（ウィンドウ › アシスタント）は、このウィンドウでClaude、ChatGPT、Gemini、またはローカルモデルと連携します。接続設定はアシスタントのウィンドウで行います。
+key	Updates	更新
+key	Check automatically on startup	起動時に自動で確認
+key	Never	確認しない
+key	Help › Check for updates… checks now. The check reads update.json from FashionCraft's releases; nothing about your projects is sent.	ヘルプメニューの「更新を確認…」から今すぐ確認できます。FashionCraftのリリースからupdate.jsonを取得します。プロジェクトの情報は送信されません。
+key	Restore defaults	既定値に戻す
+key	Stored in the session folder as	セッションフォルダーに保存されるファイル：

@@ -1,0 +1,120 @@
+key	A grade point grows by its own rule; a proportional point follows the grade points around it	グレーディング点は個別のルールで変化し、比例点は周囲のグレーディング点に追従します
+key	A new group with the same sizes; assign pieces to it below	同じサイズ構成で新しいグループを作成します。下でパーツを割り当ててください
+key	A seam of unequal sides eases in that size when simulated.	左右の長さが異なる縫い目は、そのサイズのシミュレーション時にいせ込みます
+key	A size between this one and the next, its growths halfway	このサイズと次のサイズの中間を作成します。各部の増加量も中間になります
+key	Add distance	距離を追加
+key	Add larger size	大きいサイズを追加
+key	Add length	長さを追加
+key	Add measurement	計測項目を追加
+key	Add size	サイズを追加
+key	Add smaller size	小さいサイズを追加
+key	Add the selected boundary	選択した辺を追加
+key	All sizes	すべてのサイズ
+key	An equal step between sizes	サイズ間の増加量を均等にする
+key	Assign size group	サイズグループを割り当て
+key	Back to one size; Undo brings the sizes and rules back	サイズを1つに戻します。元に戻すとサイズとルールが復元されます
+key	Base	基準
+key	Base size	基準サイズ
+key	Both sides of every seam keep the same length in every size.	どのサイズでも、縫い目の両側の長さは同じになります
+key	Boundaries	辺
+key	Boundary	辺
+key	Clear	クリア
+key	Create sizes	サイズを作成
+key	Create sizes first: 2D Pattern › Grading › Sizes and grade rules	先にサイズを作成してください：2D型紙 › サイズ展開 › サイズとグレーディングルール
+key	Curve	曲線
+key	Distance between two points of	2点間の距離：
+key	Drape XL	XLサイズをドレープ
+key	Each piece is a block with its cut and sew lines, notches, grain line, name, size and quantity. Curves are written as points within 0.25 mm. A graded garment goes out in its base size, with its grade rules in a .rul file beside the DXF.	各パーツは、裁断線と縫い線、ノッチ、地の目線、名前、サイズ、数量を含むブロックとして出力されます。曲線は0.25 mm以内の点列で記録されます。サイズ展開した服は基準サイズで出力され、グレーディングルールはDXFと同じ場所にある.rulファイルに保存されます
+key	Equal step	均等な増加
+key	Equal step: every size grows from the one before by what the size above the base grows	均等な増加：基準サイズより大きいサイズの増加量を使い、各サイズをひとつ前のサイズから同じ量だけ拡大します
+key	Every size over the base	基準サイズに重ねて全サイズを表示
+key	Fixed distance from the end	終点からの距離を固定
+key	Fixed from the start	始点からの位置を固定
+key	Follows	追従
+key	Grade	サイズ展開
+key	Grade point	グレーディング点
+key	Grade point: it grows by its own rule	グレーディング点：独自のルールで変化します
+key	Grade point: make the selected point a grade point or a proportional one	グレーディング点：選択した点をグレーディング点または比例点にします
+key	Grade rule	グレーディングルール
+key	Grade rules	グレーディングルール
+key	Grade rules out	グレーディングルールを出力
+key	Grade rules: 	グレーディングルール：
+key	Grade the selected pieces in this group	このグループの選択したパーツをサイズ展開
+key	Grading review: every size laid over the base on the board	サイズ展開の確認：基準サイズに重ねて全サイズを作業台に表示します
+key	Grading: 2D Pattern › Grading › Sizes and grade rules	サイズ展開：2D型紙 › サイズ展開 › サイズとグレーディングルール
+key	Grading: sizes and grade rules…	サイズ展開：サイズとグレーディングルール…
+key	Graphic	グラフィック
+key	Graphic grading	グラフィックのサイズ展開
+key	Graphics follow the piece. Add an offset (mm) or a size (% of the base, proportions locked) per size.	グラフィックはパーツに追従します。サイズごとに位置のずれ（mm）または大きさ（基準サイズに対する割合。縦横比は固定）を設定できます
+key	Growth from the base size, mm: X across, Y down the board. Squares on the board are grade points; rings follow the grade points around them. Fields take sums such as 10+2.	基準サイズからの増加量（mm）です。作業台ではXが横方向、Yが下方向です。四角はグレーディング点、円は周囲のグレーディング点に追従する比例点です。入力欄では10+2のような計算式も使えます
+key	Hide size	サイズを非表示
+key	How each notch follows its boundary; the extra distance moves it away from the end it keeps (from the start for proportional ones).	各ノッチが辺に沿って移動する方法です。追加距離を指定すると、基準にする端から離れます（比例の場合は始点が基準です）
+key	Import the grade rules	グレーディングルールを読み込む
+key	In 3D	3Dで表示
+key	Insert after	後ろに挿入
+key	Insert size	サイズを挿入
+key	Lay every shown size over the base on the board	表示中のすべてのサイズを基準サイズに重ねて作業台に表示
+key	Length along the boundaries, added up; the gaps between pieces are not counted	辺に沿った長さの合計です。パーツ間のすき間は含みません
+key	Length of the selected boundaries	選択した辺の長さ
+key	Measurement	計測項目
+key	Measurement tolerance	計測値の許容差
+key	mm; in brackets the difference from the base size.	mm。括弧内は基準サイズとの差です
+key	Move the selected point in the size shown in 3D	3Dに表示中のサイズで選択点を移動
+key	Name	名前
+key	name	名前
+key	New group	新しいグループ
+key	New point of measure	新しい計測点
+key	new size	新しいサイズ
+key	New size group	新しいサイズグループ
+key	No points of measure yet. Add one from the selection below.	計測点がまだありません。下の選択項目から追加してください
+key	Notch grading	ノッチのサイズ展開
+key	Notches	ノッチ
+key	Place	位置
+key	Point	点
+key	Points of measure	計測点
+key	Points of measure (POM): measurements in every size…	計測点（POM）：各サイズの計測値…
+key	Points of measure are read in every size: create sizes first (2D Pattern › Grading › Sizes and grade rules).	計測点の値は各サイズで確認できます。先にサイズを作成してください（2D型紙 › サイズ展開 › サイズとグレーディングルール）
+key	Points of measure in every size	各サイズの計測点
+key	Proportional	比例
+key	Proportional point: it follows the grade points around it	比例点：周囲のグレーディング点に追従します
+key	Remove	削除
+key	Remove grading	サイズ展開を解除
+key	Remove group	グループを削除
+key	Remove measurement	計測項目を削除
+key	Remove size	サイズを削除
+key	Remove size group	サイズグループを削除
+key	Rename	名前を変更
+key	Rename measurement	計測項目の名前を変更
+key	Rename size	サイズ名を変更
+key	Rename size group	サイズグループ名を変更
+key	Rule table	ルール表
+key	rules	ルール
+key	Save the table as CSV…	表をCSVとして保存…
+key	Saved	保存しました
+key	Seams in each size	各サイズの縫い目
+key	Select a contour point on the board first	先に作業台で輪郭上の点を選択してください
+key	Select a piece (and a point) for a distance; select one or more boundaries for a length.	距離を測るにはパーツ（と点）を選択します。長さを測るには辺を1つ以上選択します
+key	Select a piece to see its grade rules.	パーツを選択すると、そのグレーディングルールが表示されます
+key	Select a point and show a size other than the base to use the arrows.	矢印キーを使うには、点を選択し、基準サイズ以外のサイズを表示してください
+key	Show size	サイズを表示
+key	Show the next size in 3D	次のサイズを3Dに表示
+key	Show the previous size in 3D	前のサイズを3Dに表示
+key	Show this size in 3D	このサイズを3Dに表示
+key	Show XL in 3D from the 2D bar	2DツールバーからXLサイズを3Dに表示
+key	Shown	表示中
+key	Size	サイズ
+key	Size group	サイズグループ
+key	Sizes	サイズ
+key	Sizes S M L XL, base M	サイズ S・M・L・XL、基準サイズ M
+key	Step	増加量
+key	The base size must be one of the sizes	基準サイズはサイズ一覧に含めてください
+key	the board and edits stay in the base size	作業台と編集内容は基準サイズのままです
+key	The garment is drawn in one size. List its sizes, smallest first, and choose the base: the size the pieces are drawn in.	服は1つのサイズで作図されています。小さい順にサイズを入力し、基準サイズ（パーツを作図したサイズ）を選んでください
+key	The pieces carry grade rule numbers, but no .rul file is beside the DXF: they come in ungraded.	パーツにグレーディングルール番号がありますが、DXFと同じ場所に.rulファイルがありません。サイズ展開せずに読み込みます
+key	The selected piece is graded in another size group.	選択したパーツは別のサイズグループでサイズ展開されています
+key	The size shown and simulated in 3D; the board edits the base size	3Dに表示してシミュレーションするサイズです。作業台では基準サイズを編集します
+key	The size the pieces are drawn in	パーツを作図したサイズ
+key	This piece has no editable outline to grade.	このパーツにはサイズ展開できる編集可能な輪郭がありません
+key	Tolerance ±	許容差 ±
+key	Type a growth as a sum: 10+2 mm across for the hem's corner in L	増加量は計算式で入力できます。例：Lサイズの裾の角を横方向に10+2 mm拡大
+key	Undo takes the rules back; the size on show stays	元に戻すとルールは復元されますが、表示中のサイズは変わりません

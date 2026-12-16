@@ -1,0 +1,74 @@
+key	Sewing at cursor	カーソル位置で縫い合わせ
+key	EDIT SEAM	縫い目を編集
+key	3 · CONFIRM SEAM	3 · 縫い目を確定
+key	Difference {:.1} mm	差 {:.1} mm
+key	Swap seam ends · F	縫い目の端を入れ替え · F
+key	Allow different lengths · E	異なる長さを許可 · E
+key	Different lengths: easing gathers the longer side. It does not soften the fabric.	長さが異なる場合、いせ込みを使うと長い側を縮めて合わせます。生地を柔らかくする機能ではありません。
+key	Keep adding edges, or Cmd+Enter to apply	辺を続けて追加するか、Cmd+Enterで適用
+key	Or click either canvas / press Enter to sew	どちらかのキャンバスをクリックするか、Enterキーを押して縫い合わせ
+key	F / Shift+wheel: flip direction · Esc: cancel	F／Shift+ホイール：方向を反転 · Esc：キャンセル
+key	Cancel · Esc	キャンセル · Esc
+key	PICK THE END OF THIS RANGE	この範囲の終点を選択
+key	BUILD THE TWO SEAM SIDES	縫い目の両側を作成
+key	2 · CLICK THE SECOND EDGE	2 · 2本目の辺をクリック
+key	Choose a boundary in either the 2D or 3D view.	2Dビューまたは3Dビューで辺を選択してください。
+key	The highlighted edge is side A. The next edge becomes side B.	ハイライトされた辺がA側です。次の辺がB側になります。
+key	SELECTED SEAM	選択中の縫い目
+key	Pick partial range (two clicks)	部分範囲を選択（2回クリック）
+key	Click edges in sewing order. Enter switches A/B. Reverse changes one segment.	縫い合わせる順に辺をクリックします。EnterでA側とB側を切り替えます。「反転」は1つの辺の向きを変えます。
+key	Select A then B in either view. Ranges use rest length, in mm.	どちらのビューでもA側、次にB側を選択します。範囲は元の長さを基準にmmで指定します。
+key	edge	辺
+key	Up	上へ
+key	Move earlier in the chain	縫い合わせ順を前に移動
+key	Remove this segment from the draft	この辺を下書きから削除
+key	From	開始位置
+key	To	終了位置
+key	Length	長さ
+key	Reverse the entire B side	B側全体の向きを反転
+key	Allow easing (different lengths)	いせ込みを許可（長さが異なる場合）
+key	Lengths differ. Adjust the ranges or explicitly allow easing.	長さが異なります。範囲を調整するか、いせ込みを明示的に許可してください。
+key	Apply seam	縫い目を適用
+key	Commit the seam	縫い目を確定
+key	Cancel draft	下書きをキャンセル
+key	These edges have different lengths. Click Sew with easing to gather the longer side, or adjust the ranges.	辺の長さが異なります。「いせ込みで縫い合わせ」をクリックして長い側を縮めるか、範囲を調整してください。
+key	Seam created · pick two more edges, or press Space to simulate	縫い目を作成しました · さらに2本の辺を選ぶか、Spaceキーでシミュレーション
+key	unresolved boundary	未確定の辺
+key	boundary	辺
+key	Fabric · weight and stretch	生地 · 重さと伸び
+key	Choose a fabric type	生地の種類を選択
+key	Indicative presets. Elasticity and bending must be calibrated on your fabric.	標準値は目安です。弾性と曲げ特性は使用する生地に合わせて調整してください。
+key	Fit a fabric to a workshop's tests of your own	ご自身の作業場で行った試験結果に合わせて生地を調整します
+key	Measurement source	計測値の出典
+key	Area weight	目付
+key	Thickness	厚さ
+key	Own collision distance	個別の衝突距離
+key	Gap the simulator keeps between this fabric and the avatar, the floor or other cloth; two fabrics keep the mean of theirs. Off: the scene's Collision distance in Simulation	この生地とアバター、床、ほかの布地との間にシミュレーターが保つ距離です。生地同士では両方の平均値を使います。オフの場合は「シミュレーション」のシーン全体の衝突距離を使います
+key	Collision distance	衝突距離
+key	Own friction	個別の摩擦
+key	Coulomb friction coefficient of this fabric on the avatar, the floor and other cloth; two fabrics rub with the mean of theirs. Off: the scene's Friction in Simulation	この生地とアバター、床、ほかの布地との間のクーロン摩擦係数です。生地同士では両方の平均値を使います。オフの場合は「シミュレーション」のシーン全体の摩擦を使います
+key	Friction	摩擦
+key	Internal damping	内部減衰
+key	Internal damping settles stretching and bending; the piece as a whole still moves freely.	内部減衰は伸びや曲げの振動を抑えます。パーツ全体の動きは制限しません。
+key	Stretch under 5 N on a 5 cm strip	幅5 cmの試験片に5 Nを加えたときの伸び
+key	The larger the %, the more the fabric stretches. This is not the strain at failure.	割合が大きいほど生地はよく伸びます。破断時のひずみを示す値ではありません。
+key	Warp	たて糸
+key	Weft	よこ糸
+key	Editing {id} · apply to commit	{id}を編集中 · 適用して確定
+key	Multiple edges per side	片側に複数の辺を指定
+key	Remove extra segments before switching to single-edge sewing	1辺ずつ縫い合わせる方式に切り替える前に、余分な辺を削除してください
+key	F / Shift+wheel: direction · E: easing · Q: quick actions	F／Shift+ホイール：方向 · E：いせ込み · Q：クイック操作
+key	Reverse side B · F or Shift + wheel over either canvas	B側を反転 · Fキーまたはどちらかのキャンバス上でShift+ホイール
+key	Explicitly allow unequal lengths. The longer side gathers; the fabric does not soften.	長さの違いを明示的に許可します。長い側をいせ込みますが、生地が柔らかくなるわけではありません。
+key	Enter commits a pair · Cmd+Enter commits a chain	Enterで1組を確定 · Cmd+Enterで連続した縫い合わせを確定
+key	Different lengths · click Sew with easing beside the cursor, or press E	長さが異なります · カーソルの横にある「いせ込みで縫い合わせ」をクリックするか、Eキーを押してください
+key	Start moved to this boundary · click its end	開始点をこの辺に移しました · 終点をクリックしてください
+key	Choose two different positions on the boundary	辺上の異なる位置を2つ選択してください
+key	Partial sewing · click the other endpoint on this boundary	部分的な縫い合わせ · 同じ辺のもう一方の端点をクリックしてください
+key	Seam preview ready · click Sew beside the cursor or press Enter	縫い目のプレビューができました · カーソルの横にある「縫い合わせ」をクリックするか、Enterキーを押してください
+key	First edge selected · click the second edge in either view	1本目の辺を選択しました · どちらかのビューで2本目の辺をクリックしてください
+key	3 · Confirm seam	3 · 縫い目を確定
+key	2 · Pick second edge	2 · 2本目の辺を選択
+key	1 · Pick first edge	1 · 1本目の辺を選択
+key	Flip · F	反転 · F
+key	Ease · E	いせ込み · E

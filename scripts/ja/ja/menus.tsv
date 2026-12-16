@@ -1,0 +1,286 @@
+key	File	ファイル
+key	Edit	編集
+key	3D Garment	3Dの服
+key	2D Pattern	2D型紙
+key	Sewing	縫い合わせ
+key	Materials	素材・装飾
+key	Avatar	アバター
+key	Animation	アニメーション
+key	Render	描画
+key	Display	表示
+key	Settings	設定
+key	Window	ウィンドウ
+key	Help	ヘルプ
+key	New project	新規プロジェクト
+key	Open project…	プロジェクトを開く…
+key	Open	開く
+key	Garment…	服…
+key	Trim…	装飾…
+key	Avatar…	アバター…
+key	Pose…	ポーズ…
+key	Scene and props…	シーンと小物…
+key	Add	追加
+key	Project…	プロジェクト…
+key	Save project	プロジェクトを保存
+key	Save as	名前を付けて保存
+key	Import	読み込み
+key	SVG patterns…	SVG型紙…
+key	DXF patterns…	DXF型紙…
+key	DXF-AAMA / ASTM patterns…	DXF-AAMA / ASTM型紙…
+key	OBJ…	OBJ…
+key	FBX…	FBX…
+key	glTF…	glTF…
+key	Alembic…	Alembic…
+key	USD…	USD…
+key	Point cache…	ポイントキャッシュ…
+key	Motion (BVH)…	モーション（BVH）…
+key	Python script…	Pythonスクリプト…
+key	Export	書き出し
+key	Session files (OBJ, patterns, previews)	セッションファイル（OBJ、型紙、プレビュー）
+key	OBJ (selected)…	OBJ（選択したパーツ）…
+key	glTF / GLB…	glTF / GLB…
+key	MDD cache…	MDDキャッシュ…
+key	MDD cache (Maya/3ds Max)…	MDDキャッシュ（Maya/3ds Max）…
+key	OBJ sequence…	OBJ連番…
+key	Snapshot	スナップショット
+key	2D patterns at 1:1…	原寸の2D型紙…
+key	3D view…	3Dビュー…
+key	Recover snapshot…	スナップショットを復元…
+key	Garment templates…	服のひな形…
+key	T-shirt from measurements…	寸法からTシャツを作成…
+key	Skirt from measurements…	寸法からスカートを作成…
+key	Trousers from measurements…	寸法からパンツを作成…
+key	Examples	サンプル
+key	T-shirt	Tシャツ
+key	Dress	ドレス
+key	Undo	元に戻す
+key	Redo	やり直し
+key	Delete	削除
+key	Copy	コピー
+key	Paste	貼り付け
+key	Select all	すべて選択
+key	Select all seams	すべての縫い目を選択
+key	Invert selection	選択を反転
+key	Lock	ロック
+key	Lock selected pieces	選択したパーツをロック
+key	Lock all pieces	すべてのパーツをロック
+key	Unlock all pieces	すべてのパーツのロックを解除
+key	Lock internal lines	内部線をロック
+key	Unlock internal lines	内部線のロックを解除
+key	Free patterns · Web	無料型紙 · Web
+key	FreeSewing · parametric patterns	FreeSewing · パラメトリック型紙
+key	Teagan · T-shirt	Teagan · Tシャツ
+key	Titan · trouser block	Titan · ズボンの基本型紙
+key	Jett · bomber	Jett · ボンバージャケット
+key	Open the website to generate a pattern from your measurements. FreeSewing / SVG import is planned; these links do not add pieces to the scene.	Webサイトで寸法から型紙を作成できます。FreeSewing / SVGの読み込みは今後対応予定です。これらのリンクからシーンにパーツは追加されません。
+key	FreeSewing terms of use	FreeSewingの利用規約
+key	Files & formats	ファイルと形式
+key	FashionCraft project and template JSON	FashionCraftのプロジェクトとひな形のJSON
+key	Static avatars: OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX	静的アバター：OBJ · glTF · GLB · VRM · STL · PLY · COLLADA · FBX
+key	Pattern outlines: generic ASCII DXF · physical SVG subsets	型紙の輪郭：汎用ASCII DXF · 対応するSVG形式
+key	Project and template JSON · garment OBJ (welded, quads, retopology, baked look) · glTF · GLB · FBX · USD · USDZ · Alembic · MDD and PC2 caches · SVG patterns · fiber guides	プロジェクトとひな形のJSON · 服のOBJ（頂点結合、四角形メッシュ、リトポロジー、外観を焼き込み） · glTF · GLB · FBX · USD · USDZ · Alembic · MDD / PC2キャッシュ · SVG型紙 · 繊維ガイド
+key	Industrial patterns: DXF-AAMA / ASTM export · 1:1 PDF and SVG print tiles	工業用型紙：DXF-AAMA / ASTM書き出し · 原寸PDF / SVG印刷タイル
+key	Export folder (files replaced on every export):	書き出し先フォルダー（書き出すたびにファイルを置き換えます）：
+key	Simulate	シミュレーション開始
+key	Advance one step	1ステップ進める
+key	High-resolution garment	高解像度の服
+key	Low-resolution garment	低解像度の服
+key	Custom resolution…	解像度を指定…
+key	Pieces	パーツ
+key	Archive	アーカイブ
+key	Deactivate	シミュレーションから除外
+key	Deactivate with seams	縫い目も含めてシミュレーションから除外
+key	Activate	シミュレーションに戻す
+key	Freeze	シミュレーション中に固定
+key	Unfreeze	固定を解除
+key	Strengthen	一時的に剛性を上げる
+key	Solidify	現在の形状を保つ
+key	Flip normals	法線を反転
+key	Convert to quads	四角形メッシュに変換
+key	Convert to triangles	三角形メッシュに変換
+key	Superimpose over	縫い合わせ相手の外側に重ねる
+key	Superimpose under	縫い合わせ相手の内側に重ねる
+key	Superimpose side	縫い合わせ相手の横に配置
+key	Move in 3D	3Dで移動
+key	Rotate in 3D	3Dで回転
+key	Grab cloth	布をつかむ
+key	Select mesh (brush)	メッシュを選択（ブラシ）
+key	Select mesh (box)	メッシュを選択（ボックス）
+key	Select mesh (lasso)	メッシュを選択（投げ縄）
+key	Subdivide selected mesh	選択したメッシュを細分化
+key	Pins	ピン
+key	Pin (box)	ピン留め（ボックス）
+key	Pin (lasso)	ピン留め（投げ縄）
+key	Attach all pins to avatar	すべてのピンをアバターに固定
+key	Detach all pins from avatar	すべてのピンをアバターから解除
+key	Style lines	スタイル線
+key	Edit style line	スタイル線を編集
+key	Move style line	スタイル線を移動
+key	Scale style line	スタイル線を拡大縮小
+key	Draw style line	スタイル線を描画
+key	3D pen	3Dペン
+key	Fold arrangement	内部線に沿って折る
+key	Reset 2D arrangement (all)	2D配置をすべてリセット
+key	Reset 3D arrangement (all)	3D配置をすべてリセット
+key	Reset 3D arrangement (selected)	選択したパーツの3D配置をリセット
+key	Re-drape 3D arrangement	着装状態を引き継いで3D配置し直す
+key	Garment measurements	服の計測
+key	Linear measure	直線を計測
+key	Circumference measure	周囲長を計測
+key	Tear	破れ
+key	Edit tears	破れを編集
+key	Tear seam	縫い目を裂く
+key	Mark simulation issue	シミュレーションの問題箇所を調べる
+key	Transform pattern	型紙を変形
+key	Duplicate piece	パーツを複製
+key	Cut and sew along line	線に沿って裁断して縫い合わせる
+key	Replace outline with shape	型紙の輪郭を図形に置き換える
+key	Slash and spread along line	線に沿って切り開く
+key	Merge pieces along seam	縫い合わせに沿ってパーツを結合
+key	Unfold across segment	線分を軸に展開
+key	Extend line to outline	線を型紙の輪郭まで延長
+key	Add point / split line	点を追加 / 線を分割
+key	Smooth curve	曲線を滑らかにする
+key	Cut and extend	裁断して延長
+key	Create	作成
+key	Polygon	多角形
+key	Freehand	フリーハンド
+key	Rectangle	長方形
+key	Ellipse	楕円
+key	Arc sector	扇形
+key	Spiral	らせん
+key	Internal polygon or line	内部の多角形または線
+key	Internal rectangle	内部の長方形
+key	Internal ellipse	内部の楕円
+key	Diamond dart	ひし形ダーツ
+key	Trace	なぞる
+key	Measure on the board	作業画面で計測
+key	Pleats	プリーツ
+key	Single pleat	単一プリーツ
+key	Pleat sewing	プリーツの縫い合わせ
+key	Auto fit	アバターに合わせる
+key	Grading	グレーディング
+key	Sizes and grade rules…	サイズとグレーディングルール…
+key	Points of measure (POM)…	計測点（POM）…
+key	Grade point on / off	グレーディング点の表示 / 非表示
+key	Review all sizes on the board	作業画面ですべてのサイズを確認
+key	Next size	次のサイズへ
+key	Previous size	前のサイズへ
+key	Segment sewing	線分の縫い合わせ
+key	Free sewing	自由な縫い合わせ
+key	M:N segment sewing	M:Nの線分の縫い合わせ
+key	M:N free sewing	M:Nの自由な縫い合わせ
+key	Auto sewing	自動縫い合わせ
+key	Check sewing length	縫い合わせの長さを確認
+key	Activate all seams	すべての縫い合わせを有効化
+key	Measure fabric…	生地を計測…
+key	Texture	テクスチャ
+key	Edit texture (2D)	テクスチャを編集（2D）
+key	Edit texture (3D)	テクスチャを編集（3D）
+key	Refresh textures	テクスチャを更新
+key	UV	UV
+key	UV editor	UVエディター
+key	Pack UV islands	UVアイランドをパック
+key	Automatic UV layout	UVレイアウトを自動作成
+key	Graphics	グラフィック
+key	Transform graphic	グラフィックを変形
+key	Graphic on the selected piece…	選択したパーツにグラフィックを配置…
+key	Graphic on the 3D garment	3Dの服にグラフィックを配置
+key	Buttons	ボタン
+key	Button	ボタン
+key	Buttonhole	ボタン穴
+key	Fasten buttons	ボタンを留める
+key	Decorative zipper	装飾用ファスナー
+key	Piping	パイピング
+key	Fray edge	辺にほつれを追加
+key	Tape	テープ
+key	Topstitch	ステッチ
+key	Segment topstitch	線分のステッチ
+key	Free topstitch	自由なステッチ
+key	Seamline topstitch	縫い目に沿ったステッチ
+key	Puckering	パッカリング
+key	Steam	スチーム
+key	Seam taping	縫い目のテープ処理
+key	Delete avatar	アバターを削除
+key	Delete scene and props	シーンと小物を削除
+key	Avatar measurements	アバターの計測
+key	Tape measure	巻尺
+key	Height measure	身長を計測
+key	Rest pose	基本ポーズに戻す
+key	Play animation	アニメーションを再生
+key	Avatar editor…	アバターエディター…
+key	Avatar library…	アバターライブラリ…
+key	Create avatar (MakeHuman)…	アバターを作成（MakeHuman）…
+key	Animation editor	アニメーションエディター
+key	Record	記録
+key	Delete animation	アニメーションを削除
+key	Video capture…	ビデオをキャプチャ…
+key	Photoreal render…	フォトリアル描画…
+key	High-quality 3D view	高品質3Dビュー
+key	Technical view	技術表示
+key	Viewpoint	視点
+key	Front	正面
+key	Three-quarter, avatar's left	斜め前（アバターの左側）
+key	Back	背面
+key	Avatar's right side	アバターの右側面
+key	Avatar's left side	アバターの左側面
+key	Top	上面
+key	Bottom	下面
+key	Three-quarter, avatar's right	斜め前（アバターの右側）
+key	Frame selection	選択範囲に合わせる
+key	3D garment	3Dの服
+key	Show garment	服を表示
+key	Show pins	ピンを表示
+key	Show piece names	パーツ名を表示
+key	Show internal lines	内部線を表示
+key	Show graphics	グラフィックを表示
+key	Show trims	装飾を表示
+key	Show avatar	アバターを表示
+key	Show arrangement points	配置点を表示
+key	Show joints	関節を表示
+key	Garment style	服の表示スタイル
+key	Textured with thickness	厚み付きテクスチャ表示
+key	Textured	テクスチャ表示
+key	Plain colour	単色表示
+key	Translucent	半透明表示
+key	Random piece colours	パーツの色をランダムにする
+key	Fit maps	フィット関連マップ
+key	Strain map	ひずみマップ
+key	Stress map	応力マップ
+key	Pressure map	圧力マップ
+key	Body comfort (X-ray)	着心地（X線表示）
+key	Isolate selection	選択対象のみ表示
+key	Tool names under the icons	アイコンの下にツール名を表示
+key	Gizmo	ギズモ
+key	Screen axes	画面座標軸
+key	Local axes	ローカル座標軸
+key	World axes	ワールド座標軸
+key	2D snapping	2Dスナップ
+key	Smart guides	スマートガイド
+key	Snap to pattern	型紙にスナップ
+key	Snap to grid	グリッドにスナップ
+key	Grid properties…	グリッドのプロパティ…
+key	Camera properties…	カメラのプロパティ…
+key	Simulation properties…	シミュレーションのプロパティ…
+key	Language	言語
+key	Keyboard map	キーボードマップ
+key	Compatible	互換モード
+key	FashionCraft classic	FashionCraft クラシック
+key	Preferences…	環境設定…
+key	Home	ホーム
+key	Split view	分割表示
+key	3D only	3Dのみ
+key	2D only	2Dのみ
+key	Properties inspector	プロパティインスペクター
+key	Library	ライブラリ
+key	Object browser	オブジェクトブラウザー
+key	History	履歴
+key	Assistant	アシスタント
+key	Reset layout	レイアウトをリセット
+key	Tool rail	ツールバー
+key	Presentation	プレゼンテーション
+key	Workspace profiles…	作業画面の設定…
+key	Keyboard shortcuts	キーボードショートカット
+key	User manual	ユーザーマニュアル
+key	What's new	更新内容
+key	Check for updates…	更新を確認…

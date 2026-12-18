@@ -7,11 +7,10 @@ use super::{
     potential::{Contact, Kind},
     topology::Topology,
 };
+use crate::platform::{self, Instant};
 use glam::DVec3;
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-use std::time::Instant;
 
 #[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct DetectionProfile {
@@ -652,7 +651,7 @@ impl OgcWorld {
             refit_ms += point_start.elapsed().as_secs_f64() * 1000.;
         }
         let broad_start = Instant::now();
-        let lanes = rayon::current_num_threads().min(2);
+        let lanes = platform::current_num_threads().min(2);
         let broad_phase_rebuilt = direct.is_none()
             && self
                 .candidates
@@ -684,19 +683,16 @@ impl OgcWorld {
             .as_ref()
             .map_or(candidate_pairs, |p| p.vf.len() + p.ee.len());
         let narrow_start = Instant::now();
-        let batches: Vec<_> = (0..lanes)
-            .into_par_iter()
-            .map(|lane| {
-                self.scan::<PRUNE>(
-                    x,
-                    (query_radius, settings.relaxation, search_radius),
-                    padded_radius2,
-                    lane,
-                    lanes,
-                    direct.as_ref(),
-                )
-            })
-            .collect();
+        let batches: Vec<_> = platform::par_map_range(0..lanes, |lane| {
+            self.scan::<PRUNE>(
+                x,
+                (query_radius, settings.relaxation, search_radius),
+                padded_radius2,
+                lane,
+                lanes,
+                direct.as_ref(),
+            )
+        });
         let mut distance = vec![query_radius; x.len()];
         let mut bound_distance = self.directional_bounds.then(|| vec![query_radius; x.len()]);
         let mut planes = Vec::new();

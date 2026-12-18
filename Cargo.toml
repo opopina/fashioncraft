@@ -38,11 +38,8 @@ desktop = [
 
 [dependencies]
 glam = { version = "0.34.1", features = ["serde"] }
-rayon = "1.11"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-# Agent tokens (src/agent.rs); already in the dependency tree.
-getrandom = "0.3"
 spade = "=2.15.1"
 i_overlay = "=9.0.1"
 quick-xml = "=0.41.0"
@@ -66,6 +63,12 @@ png = "0.18.1"
 miniz_oxide = "0.8.9"
 # The Assistant panel's calls to Claude and OpenAI-compatible APIs (rustls, Mozilla's roots).
 ureq = { version = "3", optional = true, features = ["json"] }
+
+# Native-only concurrency and OS entropy; `wasm32` uses sequential fallbacks in `src/platform.rs`.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = "1.11"
+# Agent tokens (src/agent.rs); already in the dependency tree on native targets.
+getrandom = "0.3"
 
 # The Assistant's API keys: the macOS keychain and the Windows credential manager. Linux keeps
 # them in a private file (src/atelier/assistant_keys.rs).

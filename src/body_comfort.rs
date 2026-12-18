@@ -1218,7 +1218,7 @@ impl ComfortTracker {
         avatar_hash: u64,
         same_world: bool,
     ) -> Result<(), String> {
-        let start = std::time::Instant::now();
+        let start = crate::platform::Instant::now();
         let ComfortInput {
             garment,
             state,

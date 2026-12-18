@@ -29,7 +29,7 @@ impl Candidates {
         skin: f64,
     ) -> Self {
         let search = radius + 2. * skin + 1e-12;
-        let (vf, ee) = rayon::join(
+        let (vf, ee) = crate::platform::join(
             || trees.0.leaf_pairs(trees.1, search, false),
             || trees.2.leaf_pairs(trees.2, search, true),
         );

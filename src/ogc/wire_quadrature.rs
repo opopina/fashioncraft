@@ -11,7 +11,6 @@ use super::{
     topology::Topology,
 };
 use glam::DVec3;
-use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -100,11 +99,8 @@ pub(super) fn audit(
         .collect();
     let bvh = Bvh::new(&boxes, &dynamic);
     let excluded = |a: usize, b: usize| a == b || excluded.contains(&[a.min(b), a.max(b)]);
-    let rows: Vec<_> = top
-        .edges
-        .par_iter()
-        .enumerate()
-        .filter_map(|(source, ids)| {
+    let rows: Vec<_> =
+        crate::platform::par_enumerate_filter_map_slice(&top.edges, |(source, ids)| {
             let [a, b] = ids.map(|i| x[i].to_array());
             let mut pairs = Vec::new();
             bvh.query(
@@ -215,8 +211,7 @@ pub(super) fn audit(
                 cycle_corrections_skipped,
                 maximum_primitive_j: maximum,
             })
-        })
-        .collect();
+        });
     let mut largest: Vec<_> = rows.iter().collect();
     largest.sort_by(|a, b| {
         b.active_pairs

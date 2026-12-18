@@ -151,7 +151,7 @@ impl VbdSolver {
                     let (v, p) = solve(&group[0]);
                     x[v] = p;
                 } else {
-                    let updates: Vec<_> = group.par_iter().map(solve).collect();
+                    let updates: Vec<_> = platform::par_map_slice(group, solve);
                     for (v, p) in updates {
                         x[v] = p;
                     }

@@ -1,4 +1,5 @@
 //! Implicit Euler, regularized Newton, matrix-free element Hessian PCG and Armijo.
+use crate::platform::{self, Instant};
 use crate::{
     contact::{Collider, Sphere},
     energy::{self, Element},
@@ -6,9 +7,7 @@ use crate::{
     model::{Material, Mesh, State},
 };
 use glam::DVec3;
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::time::Instant;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -302,17 +301,12 @@ impl ReferenceSolver {
         sphere: Option<&dyn Collider>,
     ) -> System {
         let mesh = problem.mesh;
-        let mut elements: Vec<_> = mesh
-            .triangles
-            .par_iter()
-            .map(|t| energy::membrane_element(x, t, &problem.materials[t.material]))
-            .collect();
-        elements.extend(
-            mesh.hinges
-                .par_iter()
-                .map(|h| energy::bending_element(x, h, &problem.materials[h.material]))
-                .collect::<Vec<_>>(),
-        );
+        let mut elements: Vec<_> = platform::par_map_slice(&mesh.triangles, |t| {
+            energy::membrane_element(x, t, &problem.materials[t.material])
+        });
+        elements.extend(platform::par_map_slice(&mesh.hinges, |h| {
+            energy::bending_element(x, h, &problem.materials[h.material])
+        }));
         if let Some(sp) = sphere {
             elements.extend(x.iter().enumerate().filter_map(|(i, p)| {
                 sp.element(

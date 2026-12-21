@@ -738,6 +738,12 @@ impl Conversation {
             messages: Vec::new(),
         }
     }
+    /// Rebuilds a conversation saved by the Assistant's history, with its provider-native
+    /// messages exactly as they were.
+    pub fn restore(provider: Provider, messages: Vec<Value>) -> Self {
+        CONVERSATION_EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Self { provider, messages }
+    }
     pub fn provider(&self) -> Provider {
         self.provider
     }

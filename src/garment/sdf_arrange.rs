@@ -3,6 +3,7 @@
 //!
 //! Everything here adjusts only transient 3D starting positions (`State.x`); 2D pattern
 //! coordinates in metres remain untouched as the material rest geometry.
+use crate::platform::Instant;
 use crate::{
     avatar::{MeshCollider, SurfaceMesh, diagnostics::check_vbd_initialization},
     avatar_landmarks,
@@ -16,7 +17,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     f64::consts::TAU,
     sync::Arc,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 /// Minimum open seam 3D gap (metres) that triggers the gentle implicit seam stiffness ramp.

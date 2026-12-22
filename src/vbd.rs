@@ -1,5 +1,6 @@
 //! CPU f64 Vertex Block Descent with OGC trust regions. Exact local gradients
 //! and Hessians, positive local solve + objective-checked steps. No XPBD.
+use crate::platform::{self, Instant};
 use crate::{
     avatar::SurfaceMesh,
     energy,
@@ -9,9 +10,8 @@ use crate::{
     ogc::{ContactSet, OgcSettings, OgcWorld},
 };
 use glam::{DMat3, DVec3};
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeSet, sync::Arc, time::Instant};
+use std::{collections::BTreeSet, sync::Arc};
 pub mod audit;
 mod coloring;
 pub mod friction;
@@ -1187,9 +1187,8 @@ impl VbdSolver {
             clipped = 0;
             let mut residual = 0.0;
             for color in &colors {
-                let updates: Vec<_> = color
-                    .par_iter()
-                    .map(|&v| -> Result<_, String> {
+                let updates: Vec<_> =
+                    platform::par_try_map_slice(color, |&v| -> Result<_, String> {
                         if self.garment.mesh.pins[v].is_some() {
                             return Ok((v, x[v], false, 0.0));
                         }
@@ -1202,8 +1201,7 @@ impl VbdSolver {
                             (target[v], inertia[v]),
                         )?;
                         Ok((v, accepted, truncated, residual))
-                    })
-                    .collect::<Result<Vec<_>, _>>()?;
+                    })?;
                 for (v, p, c, r) in updates {
                     x[v] = p;
                     clipped += usize::from(c);

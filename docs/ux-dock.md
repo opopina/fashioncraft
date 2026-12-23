@@ -40,7 +40,8 @@ docked browser instead of opening a second copy.
 - A comfort hotspot on a seam selects the seam and its first side, not only the piece.
 - `Tab` while drawing with the Pen, an internal line or the Rectangle tool opens a numeric pill
   (`board_hud.rs`): length and angle, or width and height; `Tab` locks and advances, `Enter`
-  places the point or makes the rectangle as one edit, `Esc` cancels and keeps the tool.
+  places the point or makes the rectangle as one edit, `Esc` cancels and keeps the tool. The
+  pill stays where it opened so its fields can be clicked; typing replaces an untouched value.
 - The toolbar's simulate button and the status bar follow `rest::SimUiState`: Empty (muted, with
   its reason), Stale (pattern changed while paused), Simulating (settling estimate from the RMS
   speed, not a convergence proof), Settled (green) and Paused.

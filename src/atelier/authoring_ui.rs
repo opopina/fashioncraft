@@ -118,6 +118,13 @@ pub(super) struct AuthoringUi {
     pub hover: super::hover::HoverState,
     /// The numbers typed beside the pointer while drawing (`Tab` on the 2D board).
     pub numeric_hud: Option<super::board_hud::CursorNumericHud>,
+    /// The pointer was over the drawing board last frame; read and cleared at frame start.
+    pub board_hovered: bool,
+    /// Where the numeric pill sits on screen, fixed when it opens so its fields can be clicked.
+    pub numeric_hud_at: Option<egui::Pos2>,
+    /// The pill's field still has to take the keyboard: a new egui area draws its first frame
+    /// disabled, which drops the focus requested when the pill opened.
+    pub numeric_hud_claim: bool,
     pub replace: bool,
     pub ends: Vec<BoundaryRef>,
     /// Where each of `ends` was clicked, along its boundary (0 at its start, 1 at its end).

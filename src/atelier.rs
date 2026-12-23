@@ -2285,6 +2285,7 @@ impl eframe::App for Atelier {
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        board::reserve_tab_for_numeric_hud(&mut self.authoring, &ctx);
         self.begin_demo_frame(&ctx);
         i18n::Language::show(self.prefs.language);
         ctx.data_mut(|d| d.insert_temp(egui::Id::new(i18n::LANGUAGE_KEY), self.prefs.language));

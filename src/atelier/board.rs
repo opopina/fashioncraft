@@ -815,6 +815,43 @@ fn hud_field_id(k: usize) -> egui::Id {
     egui::Id::new(("board.hud.field", k))
 }
 
+/// Whether `Tab` would open the numeric pill for the current tool and draft.
+fn numeric_hud_can_open(authoring: &super::authoring_ui::AuthoringUi) -> bool {
+    let line =
+        matches!(authoring.tool, Tool::Draw | Tool::InternalLine) && !authoring.draft.is_empty();
+    line || authoring.tool == Tool::Rectangle
+}
+
+/// egui turns a `Tab` press into a focus move at the start of the frame, and the first
+/// focusable widget drawn (a toolbar button, or the board canvas itself) takes that focus
+/// before `tick_numeric_hud` runs. Call before any widget is drawn: when `Tab` is meant for
+/// the pill, cancel the pending focus move so it reaches the board.
+pub(super) fn reserve_tab_for_numeric_hud(
+    authoring: &mut super::authoring_ui::AuthoringUi,
+    ctx: &egui::Context,
+) {
+    let hovered = std::mem::take(&mut authoring.board_hovered);
+    if !hovered || authoring.numeric_hud.is_some() || !numeric_hud_can_open(authoring) {
+        return;
+    }
+    let tab = ctx.input(|i| {
+        i.events.iter().any(|e| {
+            matches!(
+                e,
+                egui::Event::Key {
+                    key: egui::Key::Tab,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } if modifiers.is_none()
+            )
+        })
+    });
+    if tab && !ctx.egui_wants_keyboard_input() {
+        ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+    }
+}
+
 /// Pure numeric-pill frame update; returns `(pill_open, commit_rectangle)`.
 fn tick_numeric_hud(
     authoring: &mut super::authoring_ui::AuthoringUi,
@@ -858,6 +895,8 @@ fn tick_numeric_hud(
             CursorNumericHud::open(HudMode::Size, anchor, pointer)
         };
         authoring.numeric_hud = Some(hud);
+        authoring.numeric_hud_at = None;
+        authoring.numeric_hud_claim = true;
         ctx.memory_mut(|m| m.request_focus(hud_field_id(0)));
     }
     // A tool change, or a contour finished elsewhere, closes the pill.
@@ -870,7 +909,14 @@ fn tick_numeric_hud(
         authoring.numeric_hud = None;
         return (false, false);
     }
-    let hud_focused = ctx.memory(|m| m.has_focus(hud_field_id(0)) || m.has_focus(hud_field_id(1)));
+    // A field focused only since last frame does not have its Tab/Escape filter yet (egui sets
+    // it a frame later), so egui may have dropped its focus on Escape before this runs.
+    let hud_focused = ctx.memory(|m| {
+        let [a, b] = [hud_field_id(0), hud_field_id(1)];
+        m.has_focus(a)
+            || m.has_focus(b)
+            || (m.focused().is_none() && (m.had_focus_last_frame(a) || m.had_focus_last_frame(b)))
+    });
     let hud = authoring.numeric_hud.as_mut().unwrap();
     if let Some(pointer) = pointer {
         hud.follow(pointer);
@@ -885,6 +931,10 @@ fn tick_numeric_hud(
             i.consume_key(egui::Modifiers::NONE, egui::Key::Escape),
         )
     });
+    if tab {
+        // For the same reason egui may also have queued a focus move for this Tab.
+        ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+    }
     let before = hud.focus;
     let event = hud.on_keys(tab, enter, escape);
     if hud.focus != before {
@@ -932,11 +982,15 @@ fn tick_numeric_hud(
     }
 }
 
+/// Draws the numeric pill. `board_pressed`: the board canvas was pressed or clicked this
+/// frame, which egui treats as a click away from the focused field; the board ignores clicks
+/// while the pill is open, so the click hands the keyboard back to the pill instead.
 fn show_numeric_hud(
     authoring: &mut super::authoring_ui::AuthoringUi,
     lang: i18n::Language,
     ctx: &egui::Context,
     rect: egui::Rect,
+    board_pressed: bool,
 ) {
     use super::board_hud::HudMode;
     let Some(hud) = authoring.numeric_hud.as_mut() else {
@@ -975,17 +1029,27 @@ fn show_numeric_hud(
             }
         }
     }
-    let at = ctx
-        .pointer_hover_pos()
-        .unwrap_or_else(|| board.screen(rect, hud.anchor))
-        + Vec2::new(16., 18.);
-    let at = egui::pos2(
-        at.x.clamp(
-            rect.left() + 4.,
-            (rect.right() - 230.).max(rect.left() + 4.),
-        ),
-        at.y.clamp(rect.top() + 4., (rect.bottom() - 60.).max(rect.top() + 4.)),
-    );
+    let at = *authoring.numeric_hud_at.get_or_insert_with(|| {
+        let at = ctx
+            .pointer_hover_pos()
+            .unwrap_or_else(|| board.screen(rect, hud.anchor))
+            + Vec2::new(16., 18.);
+        egui::pos2(
+            at.x.clamp(
+                rect.left() + 4.,
+                (rect.right() - 230.).max(rect.left() + 4.),
+            ),
+            at.y.clamp(rect.top() + 4., (rect.bottom() - 60.).max(rect.top() + 4.)),
+        )
+    });
+    let claim = &mut authoring.numeric_hud_claim;
+    let elsewhere = ctx.memory(|m| {
+        m.focused()
+            .is_some_and(|id| id != hud_field_id(0) && id != hud_field_id(1))
+    });
+    if elsewhere {
+        *claim = false;
+    }
     let labels = hud.labels();
     let units = hud.units();
     egui::Area::new(egui::Id::new("board.hud"))
@@ -1001,6 +1065,7 @@ fn show_numeric_hud(
                 .shadow(visuals.popup_shadow)
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
+                        let focus = hud.focus;
                         for k in 0..2 {
                             let field = &mut hud.fields[k];
                             let label = if field.locked {
@@ -1013,12 +1078,45 @@ fn show_numeric_hud(
                                     .strong()
                                     .color(super::workspace::accent(&visuals)),
                             );
+                            // Tab and Escape stay with the field for the pill to read; egui
+                            // would otherwise move or drop the focus before the pill sees them.
                             let edit = ui.add(
                                 egui::TextEdit::singleline(&mut field.text)
                                     .id(hud_field_id(k))
-                                    .lock_focus(true)
+                                    .event_filter(egui::EventFilter {
+                                        tab: true,
+                                        horizontal_arrows: true,
+                                        vertical_arrows: true,
+                                        escape: true,
+                                    })
                                     .desired_width(56.),
                             );
+                            // Re-requesting a focused field would reset the Tab/Escape filter
+                            // it just set.
+                            if k == focus && (board_pressed || *claim) {
+                                if !edit.has_focus() {
+                                    edit.request_focus();
+                                }
+                                if edit.enabled() {
+                                    *claim = false;
+                                }
+                            }
+                            // An untouched field shows the pointer's value, which changes
+                            // length as it follows; the whole of it stays selected (egui
+                            // clamps the range) so typing replaces it.
+                            if edit.has_focus() && !edit.changed() && !field.locked && !field.edited
+                            {
+                                let mut state =
+                                    egui::text_edit::TextEditState::load(ui.ctx(), edit.id)
+                                        .unwrap_or_default();
+                                state
+                                    .cursor
+                                    .set_char_range(Some(egui::text::CCursorRange::two(
+                                        egui::text::CCursor::new(egui::text::CharIndex(0)),
+                                        egui::text::CCursor::new(egui::text::CharIndex(usize::MAX)),
+                                    )));
+                                state.store(ui.ctx(), edit.id);
+                            }
                             if edit.has_focus() {
                                 hud.focus = k;
                             }
@@ -2820,6 +2918,7 @@ impl Atelier {
         } else {
             None
         };
+        self.authoring.board_hovered = response.hover_pos().is_some();
         let hud_open = self.numeric_hud_tick(ui.ctx(), rect, &response);
         if self.authoring.tool == Tool::Graphic {
             self.graphic_tool_events(&response, rect);
@@ -2833,7 +2932,11 @@ impl Atelier {
         }
         self.paint_board(ui, rect, &response);
         if hud_open {
-            self.numeric_hud_show(ui.ctx(), rect);
+            self.numeric_hud_show(
+                ui.ctx(),
+                rect,
+                response.is_pointer_button_down_on() || response.clicked(),
+            );
         }
         if self.authoring.tool == Tool::Graphic {
             self.paint_graphic_handles(ui, rect);
@@ -2895,8 +2998,14 @@ impl Atelier {
     }
 
     /// The numeric pill beside the pointer, with a fuchsia line to where Enter puts the point.
-    fn numeric_hud_show(&mut self, ctx: &egui::Context, rect: egui::Rect) {
-        show_numeric_hud(&mut self.authoring, self.prefs.language, ctx, rect);
+    fn numeric_hud_show(&mut self, ctx: &egui::Context, rect: egui::Rect, board_pressed: bool) {
+        show_numeric_hud(
+            &mut self.authoring,
+            self.prefs.language,
+            ctx,
+            rect,
+            board_pressed,
+        );
     }
 
     /// Corner tools for the point picked on the board. A boundary's target length is edited
@@ -6854,6 +6963,177 @@ mod tests {
         }
     }
 
+    /// In the app, toolbar buttons and the focusable board canvas are drawn before the pill's
+    /// tick; egui hands them the `Tab` focus move unless it is reserved at frame start.
+    #[test]
+    fn numeric_hud_opens_on_tab_after_focusable_widgets() {
+        let rect = canvas(900., 700.);
+        let frame = |reserve: bool| {
+            let ctx = egui::Context::default();
+            let mut authoring = super::super::authoring_ui::AuthoringUi {
+                tool: Tool::Draw,
+                draft: vec![DVec2::new(0.1, 0.1)],
+                tangents: vec![DVec2::ZERO],
+                board_hovered: true,
+                ..Default::default()
+            };
+            let mut open = false;
+            let mut out = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(rect),
+                    events: vec![egui::Event::Key {
+                        key: egui::Key::Tab,
+                        physical_key: None,
+                        pressed: true,
+                        repeat: false,
+                        modifiers: egui::Modifiers::NONE,
+                    }],
+                    ..Default::default()
+                },
+                |ui| {
+                    if reserve {
+                        reserve_tab_for_numeric_hud(&mut authoring, ui.ctx());
+                    }
+                    let _ = ui.button("Pen");
+                    let _ = ui.interact(
+                        rect,
+                        ui.id().with("pattern-canvas"),
+                        egui::Sense::click_and_drag(),
+                    );
+                    let hover = Some(egui::pos2(300., 300.));
+                    open = tick_numeric_hud(&mut authoring, ui.ctx(), rect, hover).0;
+                },
+            );
+            out.textures_delta.clear();
+            (open, ctx.memory(|m| m.focused()))
+        };
+        let (open, _) = frame(false);
+        assert!(
+            !open,
+            "without the reservation a toolbar button takes the Tab"
+        );
+        let (open, focused) = frame(true);
+        assert!(open, "Tab over the board must open the pill");
+        assert_eq!(focused, Some(hud_field_id(0)));
+    }
+
+    /// Frame after frame, with nothing re-requesting focus by hand: typing replaces the
+    /// pointer's value, Tab moves on, a press on the board keeps the keyboard with the pill,
+    /// Enter places the point and Esc closes a reopened pill.
+    #[test]
+    fn numeric_hud_takes_typing_enter_and_escape_across_frames() {
+        let ctx = egui::Context::default();
+        let rect = canvas(900., 700.);
+        let anchor = DVec2::new(0.1, 0.1);
+        let mut authoring = super::super::authoring_ui::AuthoringUi {
+            tool: Tool::Draw,
+            draft: vec![anchor],
+            tangents: vec![DVec2::ZERO],
+            ..Default::default()
+        };
+        let hover = egui::pos2(300., 300.);
+        let key = |key| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let press = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let frame = |authoring: &mut super::super::authoring_ui::AuthoringUi,
+                     events: Vec<egui::Event>| {
+            authoring.board_hovered = true;
+            let mut out = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(rect),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    reserve_tab_for_numeric_hud(authoring, ui.ctx());
+                    let _ = ui.button("Pen");
+                    let response = ui.interact(
+                        rect,
+                        ui.id().with("pattern-canvas"),
+                        egui::Sense::click_and_drag(),
+                    );
+                    let (open, _) = tick_numeric_hud(authoring, ui.ctx(), rect, Some(hover));
+                    if open {
+                        show_numeric_hud(
+                            authoring,
+                            i18n::Language::English,
+                            ui.ctx(),
+                            rect,
+                            response.is_pointer_button_down_on() || response.clicked(),
+                        );
+                    }
+                },
+            );
+            out.textures_delta.clear();
+        };
+        frame(
+            &mut authoring,
+            vec![egui::Event::PointerMoved(hover), key(egui::Key::Tab)],
+        );
+        assert!(authoring.numeric_hud.is_some());
+        // One key per frame, as typed: only the first digit replaces the live value.
+        for digit in ["1", "4", "5"] {
+            frame(&mut authoring, vec![egui::Event::Text(digit.into())]);
+        }
+        assert_eq!(
+            authoring.numeric_hud.as_ref().unwrap().fields[0].text,
+            "145"
+        );
+        frame(&mut authoring, vec![key(egui::Key::Tab)]);
+        for digit in ["9", "0"] {
+            frame(&mut authoring, vec![egui::Event::Text(digit.into())]);
+        }
+        let hud = authoring.numeric_hud.as_ref().unwrap();
+        assert!(hud.fields[0].locked);
+        assert_eq!(hud.fields[1].text, "90");
+        // A press on the board, away from the pill, would drop the field's focus.
+        let away = egui::pos2(120., 500.);
+        frame(
+            &mut authoring,
+            vec![egui::Event::PointerMoved(away), press(away, true)],
+        );
+        frame(&mut authoring, vec![press(away, false)]);
+        assert!(ctx.memory(|m| m.has_focus(hud_field_id(1))));
+        frame(&mut authoring, vec![key(egui::Key::Enter)]);
+        assert!(
+            authoring.numeric_hud.is_none(),
+            "Enter must place the point"
+        );
+        assert_eq!(authoring.draft.len(), 2);
+        let placed = authoring.draft[1];
+        assert!(
+            (placed - (anchor + DVec2::new(0., -0.145))).length() < 1e-7,
+            "{placed:?}"
+        );
+        frame(
+            &mut authoring,
+            vec![egui::Event::PointerMoved(hover), key(egui::Key::Tab)],
+        );
+        assert!(authoring.numeric_hud.is_some());
+        frame(&mut authoring, vec![key(egui::Key::Escape)]);
+        assert!(authoring.numeric_hud.is_none(), "Esc must close the pill");
+        assert_eq!(authoring.draft.len(), 2);
+        // Tab straight after opening skips to the angle.
+        frame(
+            &mut authoring,
+            vec![egui::Event::PointerMoved(hover), key(egui::Key::Tab)],
+        );
+        frame(&mut authoring, vec![key(egui::Key::Tab)]);
+        frame(&mut authoring, vec![]);
+        assert!(ctx.memory(|m| m.has_focus(hud_field_id(1))));
+        assert_eq!(authoring.numeric_hud.as_ref().unwrap().focus, 1);
+    }
+
     #[test]
     fn numeric_hud_yields_keys_when_focus_moves_to_another_field() {
         let ctx = egui::Context::default();
@@ -6892,7 +7172,7 @@ mod tests {
                             .input_mut(|i| i.consume_key(egui::Modifiers::NONE, key));
                     }
                     if result.0 {
-                        show_numeric_hud(authoring, i18n::Language::English, ui.ctx(), rect);
+                        show_numeric_hud(authoring, i18n::Language::English, ui.ctx(), rect, false);
                     }
                     egui::Window::new("Assistant").show(ui.ctx(), |ui| {
                         ui.add(egui::TextEdit::singleline(chat).id(chat_id));

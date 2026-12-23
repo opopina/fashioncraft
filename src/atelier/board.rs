@@ -174,11 +174,25 @@ pub(super) struct InsertHint {
     pub edge: String,
     /// Material position of the insertion point, in board coordinates.
     pub point: DVec2,
-    /// Material position of the clickable `+` badge. It sits just outside the
-    /// boundary so that clicking the boundary itself still selects it.
-    pub badge: DVec2,
     /// Material arclength from the boundary's first endpoint, in metres.
     pub at_m: f64,
+    /// Unit normal of the boundary at `point`, pointing out of the piece, in
+    /// board coordinates.
+    pub outward: DVec2,
+}
+
+/// Screen distance of the clickable `+` badge from its insertion point. The
+/// badge sits on the outward normal, so moving straight to it keeps the same
+/// projection on the boundary, and clicking the boundary still selects it.
+const INSERT_BADGE_OFFSET_PX: f32 = 20.;
+
+impl InsertHint {
+    fn badge_screen(&self, board: &Board, rect: egui::Rect) -> egui::Pos2 {
+        let on_edge = board.screen(rect, self.point);
+        let direction =
+            (board.screen(rect, self.point + self.outward * 1e-3) - on_edge).normalized();
+        on_edge + direction * INSERT_BADGE_OFFSET_PX
+    }
 }
 
 /// Summed length of an open polyline, in metres.
@@ -2814,9 +2828,10 @@ impl Atelier {
         });
         self.authoring.board.hover_snap = hover_snap;
         self.authoring.board.insert_hint = if self.authoring.tool == Tool::Edit {
-            response
-                .hover_pos()
-                .and_then(|pos| self.segment_hit(rect, pos))
+            response.hover_pos().and_then(|pos| {
+                self.held_insert_hint(rect, pos)
+                    .or_else(|| self.segment_hit(rect, pos))
+            })
         } else {
             None
         };
@@ -3341,17 +3356,6 @@ impl Atelier {
             let Some(poly) = self.board_polygon(i) else {
                 continue;
             };
-            let origin = self.board_origin(i);
-            let angle = self.board_angle(i);
-            // Local rest coordinates to board material coordinates.
-            let placed = |uv: DVec2| origin + authoring::rotate_2d(uv, angle);
-            let screen = |uv: DVec2| self.authoring.board.screen(rect, placed(uv));
-            let centroid = poly.points.iter().fold(DVec2::ZERO, |sum, p| sum + *p)
-                / poly.points.len().max(1) as f64;
-            let placed_centroid = placed(centroid);
-            // The badge offset is 18 screen pixels, expressed in material metres so
-            // it stays the same size at every zoom.
-            let offset_m = 18. / self.authoring.board.scale.max(1.) as f64;
             for (k, name) in poly.edges.iter().enumerate() {
                 // The split command refuses a boundary that carries a stored
                 // target or belongs to a seam, so the badge is not offered there.
@@ -3361,39 +3365,102 @@ impl Atelier {
                 {
                     continue;
                 }
-                let Ok(points) = poly.edge_points(k) else {
-                    continue;
-                };
-                let total: f64 = points
-                    .windows(2)
-                    .map(|pair| pair[0].distance(pair[1]))
-                    .sum();
-                let mut along = 0.;
-                for pair in points.windows(2) {
-                    let (a, b) = (pair[0], pair[1]);
-                    let (start, end) = (screen(a), screen(b));
-                    let d = end - start;
-                    let t = ((pos - start).dot(d) / d.length_sq().max(1e-12)).clamp(0., 1.);
-                    let distance = pos.distance(start + d * t);
-                    let length = a.distance(b);
-                    let at_m = along + length * t as f64;
-                    if distance < best && at_m > 1e-4 && at_m < total - 1e-4 {
-                        best = distance;
-                        let point = placed(a + (b - a) * t as f64);
-                        let outward = (point - placed_centroid).normalize_or_zero();
-                        hit = Some(InsertHint {
-                            panel: panel.id.clone(),
-                            edge: name.clone(),
-                            point,
-                            badge: point + outward * offset_m,
-                            at_m,
-                        });
-                    }
-                    along += length;
+                if let Some((distance, candidate)) = self.edge_insert_hit(i, k, rect, pos)
+                    && distance < best
+                {
+                    best = distance;
+                    hit = Some(candidate);
                 }
             }
         }
         hit
+    }
+    /// Projection of the pointer onto contour boundary `k` of panel `i`: the
+    /// screen distance to it and the insertion it gives. Positions within
+    /// 0.1 mm of either corner give none.
+    fn edge_insert_hit(
+        &self,
+        i: usize,
+        k: usize,
+        rect: egui::Rect,
+        pos: egui::Pos2,
+    ) -> Option<(f32, InsertHint)> {
+        let poly = self.board_polygon(i)?;
+        let name = poly.edges.get(k)?;
+        let points = poly.edge_points(k).ok()?;
+        let origin = self.board_origin(i);
+        let angle = self.board_angle(i);
+        // Local rest coordinates to board material coordinates.
+        let placed = |uv: DVec2| origin + authoring::rotate_2d(uv, angle);
+        let screen = |uv: DVec2| self.authoring.board.screen(rect, placed(uv));
+        let total = polyline_length(&points);
+        let n = poly.points.len();
+        let area: f64 = (0..n)
+            .map(|j| poly.points[j].perp_dot(poly.points[(j + 1) % n]))
+            .sum();
+        let mut along = 0.;
+        let mut best: Option<(f32, InsertHint)> = None;
+        for pair in points.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            let (start, end) = (screen(a), screen(b));
+            let d = end - start;
+            let t = ((pos - start).dot(d) / d.length_sq().max(1e-12)).clamp(0., 1.);
+            let distance = pos.distance(start + d * t);
+            let length = a.distance(b);
+            let at_m = along + length * t as f64;
+            if best.as_ref().is_none_or(|(d, _)| distance < *d)
+                && at_m > 1e-4
+                && at_m < total - 1e-4
+            {
+                best = Some((
+                    distance,
+                    InsertHint {
+                        panel: self.project.template.panels[i].id.clone(),
+                        edge: name.clone(),
+                        point: placed(a + (b - a) * t as f64),
+                        at_m,
+                        outward: authoring::rotate_2d(
+                            (b - a).perp().normalize_or_zero() * -area.signum(),
+                            angle,
+                        ),
+                    },
+                ));
+            }
+            along += length;
+        }
+        best
+    }
+    /// The current insert hint, kept while the pointer travels from the boundary
+    /// to its `+` badge. The badge sits farther out than the boundary snap
+    /// distance, so recomputing the hint there would drop or slide it away.
+    fn held_insert_hint(&self, rect: egui::Rect, pos: egui::Pos2) -> Option<InsertHint> {
+        let hint = self.authoring.board.insert_hint.as_ref()?;
+        let on_edge = self.authoring.board.screen(rect, hint.point);
+        let badge = hint.badge_screen(&self.authoring.board, rect);
+        if pos.distance(on_edge) <= SNAP_EDGE_PX
+            || segment_distance(pos, on_edge, badge) > SNAP_POINT_PX
+        {
+            return None;
+        }
+        let i = self
+            .project
+            .template
+            .panels
+            .iter()
+            .position(|p| p.id == hint.panel)?;
+        if self.board_locked(&hint.panel) {
+            return None;
+        }
+        let poly = self.board_polygon(i)?;
+        let k = poly.edges.iter().position(|name| *name == hint.edge)?;
+        let points = poly.edge_points(k).ok()?;
+        let total = polyline_length(&points);
+        if total <= 0. {
+            return None;
+        }
+        let uv = fashioncraft::garment::curves::arclength_point(&points, hint.at_m / total);
+        let point = self.board_origin(i) + authoring::rotate_2d(uv, self.board_angle(i));
+        (point.distance(hint.point) < 1e-9).then(|| hint.clone())
     }
     /// Insert a point when the visible `+` badge is clicked. Returns true when
     /// the click belonged to the badge and must not select anything else. The
@@ -3402,7 +3469,7 @@ impl Atelier {
         let Some(hint) = self.authoring.board.insert_hint.clone() else {
             return false;
         };
-        let badge = self.authoring.board.screen(rect, hint.badge);
+        let badge = hint.badge_screen(&self.authoring.board, rect);
         if badge.distance(pos) > SNAP_POINT_PX {
             return false;
         }
@@ -3411,6 +3478,29 @@ impl Atelier {
             edge: hint.edge,
             at_m: hint.at_m,
         })
+    }
+    /// Shift+click on a contour boundary in the Edit tool inserts a point where
+    /// the click lands. Returns true when the click was such an insertion, even
+    /// when the split is refused (the edit reports why in the status).
+    fn shift_click_insert(&mut self, rect: egui::Rect, pos: egui::Pos2, shift: bool) -> bool {
+        if !shift || self.authoring.tool != Tool::Edit {
+            return false;
+        }
+        let Some(hit) = self.board_hit(rect, pos) else {
+            return false;
+        };
+        let Part::Edge(k) = hit.part else {
+            return false;
+        };
+        let Some((_, hint)) = self.edge_insert_hit(hit.index, k, rect, pos) else {
+            return false;
+        };
+        self.edit(Command::SplitBoundary {
+            panel: hint.panel,
+            edge: hint.edge,
+            at_m: hint.at_m,
+        });
+        true
     }
     /// Open the 2D selection context menu when right-clicking an internal line/shape,
     /// a sewn boundary, or a piece whose internal line/shape or seam is already selected.
@@ -3819,6 +3909,9 @@ impl Atelier {
                 self.place_trim_at(rect, pos);
             } else if self.insert_hint_clicked(rect, pos) {
                 // Consumed by the visible insert marker.
+            } else if self.shift_click_insert(rect, pos, response.ctx.input(|i| i.modifiers.shift))
+            {
+                // Consumed by Shift+click point insertion.
             } else if let Some((panel, k)) = self.delete_badge_at(rect, pos) {
                 self.edit(Command::RemovePoint { panel, point: k });
             } else if matches!(self.authoring.tool, Tool::Draw | Tool::InternalLine) {
@@ -5435,7 +5528,7 @@ impl Atelier {
             && let Some(hint) = &board.insert_hint
         {
             let on_edge = board.screen(rect, hint.point);
-            let at = board.screen(rect, hint.badge);
+            let at = hint.badge_screen(board, rect);
             let color = Color32::from_rgb(0x00, 0x8A, 0x66);
             painter.line_segment([on_edge, at], Stroke::new(1., color));
             painter.circle_filled(on_edge, 3., color);

@@ -235,7 +235,17 @@ Implementation: `authoring/clipboard.rs` and `Command::{Paste,LayoutGroup}` own 
 ### Existing numeric tools
 
 Adapted from FireflyTheReal / julienfoss; see [provenance and integration fixes](firefly-integration.md).
-In Edit, Shift-click contour points to select several. Drag a selected point or use arrow keys (1 mm; Shift: 10 mm). Numeric coordinates and rectangle dimensions are in the inspector. The nearby + badge splits a boundary at sampled material arclength, sewn or not; Delete removes a point. See [Editing sewn boundaries](#editing-sewn-boundaries) for what both do to seams, notches, targets and grading. Internal sewing paths remain separate from outer-contour point selection.
+In Edit, Shift-click contour points to select several. Drag a selected point or use arrow keys (1 mm; Shift: 10 mm). Numeric coordinates and rectangle dimensions are in the inspector. Delete removes a point. See [Editing sewn boundaries](#editing-sewn-boundaries) for what splitting and deleting do to seams, notches, targets and grading. Internal sewing paths remain separate from outer-contour point selection.
+
+### Inserting a contour point
+
+In **Edit**, hover an unsewn contour that has no stored target length, more than 0.1 mm from either end. A circled **+** badge appears 20 px outside the edge, on the outward normal at the hovered point, with a short line back to a mark on the boundary. The chip gives the boundary name and the distance from that boundary's first endpoint. A locked piece, a seam on the boundary, or a stored target length hides the badge. Clearing the target, or deleting the seam, brings it back.
+
+The insert point stays at the hovered place while the pointer moves from the edge onto the badge. Clicking the badge splits the boundary there at the sampled material arclength. A plain click on the contour selects the boundary. The badge stays only while the pointer is within 10 px of the line from the insert point to the badge; leaving that line places the badge from the new hover, or hides it.
+
+**Shift+click** on a contour edge inserts a point at the click. A Shift+click close enough to a corner to pick the point still adds that point to the selection. The badge is offered on unsewn boundaries with no stored target length. Shift+click still asks for the split on a sewn or targeted boundary, and the command accepts or refuses it under the rules in [Editing sewn boundaries](#editing-sewn-boundaries). A refused split leaves the document unchanged and reports the reason in the status line.
+
+Each successful insert is one undo step. Ctrl+Z removes the new point. Save/Open keeps the split geometry.
 
 ### Editing sewn boundaries
 

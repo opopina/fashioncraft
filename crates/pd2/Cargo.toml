@@ -16,3 +16,7 @@ base64 = "0.22"
 [[bin]]
 name = "pd2dump"
 path = "src/bin/pd2dump.rs"
+
+[[bin]]
+name = "pd2geom"
+path = "src/bin/pd2geom.rs"

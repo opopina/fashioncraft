@@ -39,7 +39,9 @@ interoperability and reimplementation. The discipline applied throughout:
    geometry to pieces) is **deferred**; its complete schema is captured in `piece-schema.md` so it
    can resume without re-deriving. Remaining there: per-type reflection version-group counts, the
    `PMCanvas` sub-object schemas, and mapping decoded pieces → FashionCraft panels.
-2. **Data harvest** — open the master databases for size systems, standard bodies and grade tables.
-   *(in progress)*
+2. **Data harvest** — DONE. The master databases open directly with `mdbtools` (not actually
+   encrypted); see `master-data.md`. Recovered a ~167-code grade-point/measurement dictionary,
+   per-garment-type panel→grade-point mappings, grade-rule sets and size-pitch tables, plus a
+   261-entry English piece-name taxonomy. Full exports kept local (`_assets/mdb_csv/`).
 3. **Seam-allowance code engine** — the first new FashionCraft pattern-engineering capability,
    clean-roomed from the PatternMagic design (and cross-referenced with Seamly2D / GarmentCode).

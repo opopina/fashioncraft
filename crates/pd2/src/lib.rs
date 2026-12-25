@@ -22,6 +22,7 @@
 
 use std::io::Read;
 
+pub mod geom;
 pub mod model;
 
 /// Base64 of UTF-16LE "SHINOMA" — default body key for file version Major < 11.
@@ -270,8 +271,13 @@ pub enum Value {
     UShortArr(Vec<u16>),
     UIntArr(Vec<u32>),
     ULongArr(Vec<u64>),
-    /// MF geometry / other complex kinds carried as raw bytes for now (kinds 26..=36).
-    Raw { kind: u8, data: Vec<u8> },
+    // MF geometry (kinds 26..=36)
+    Point(geom::Point),
+    Point3(geom::Point3),
+    Size(geom::Size),
+    Rect(geom::Rect),
+    Path(geom::Path),
+    PointArr(Vec<geom::Point>),
 }
 
 impl Value {
@@ -386,8 +392,40 @@ impl<'a> Reader<'a> {
             25 => Value::ULongArr((0..count).map(|_| {
                 let s = self.bytes(8)?; Ok(u64::from_le_bytes(s.try_into().unwrap()))
             }).collect::<R<_>>()?),
-            // MF geometry (26..=36) and anything else: not yet byte-mapped; surface raw.
-            // We cannot know their length from `count` alone, so stop structured parsing here.
+            // MF geometry (26..=36): self-describing. Decode from the current position with a
+            // geometry cursor, then advance past exactly what it consumed.
+            26..=36 => {
+                let mut g = geom::GCur::new(&self.b[self.p..]);
+                let v = match kind {
+                    26 => Value::Rect(g.rect().ok_or(Pd2Error::Truncated("rect"))?),
+                    27 => Value::Point(g.point().ok_or(Pd2Error::Truncated("point"))?),
+                    28 => Value::Size(g.size().ok_or(Pd2Error::Truncated("size"))?),
+                    29 => Value::Point({
+                        let p = g.point().ok_or(Pd2Error::Truncated("vector"))?;
+                        p // MFVector shares the point layout
+                    }),
+                    30 => {
+                        // MFRectR = MFRect + rotation angle (flag-tagged scalar). Surface the rect.
+                        let r = g.rect().ok_or(Pd2Error::Truncated("rectr"))?;
+                        g.tagged_scalar().ok_or(Pd2Error::Truncated("rectr angle"))?;
+                        Value::Rect(r)
+                    }
+                    31 => Value::Path(g.path().ok_or(Pd2Error::Truncated("path"))?),
+                    34 => {
+                        let mut pts = Vec::with_capacity(count);
+                        for _ in 0..count {
+                            pts.push(g.point().ok_or(Pd2Error::Truncated("pointarr"))?);
+                        }
+                        Value::PointArr(pts)
+                    }
+                    35 => Value::Point3(g.point3().ok_or(Pd2Error::Truncated("3dpoint"))?),
+                    36 => Value::Point3(g.point3().ok_or(Pd2Error::Truncated("3dvector"))?),
+                    _ => return Err(Pd2Error::UnknownKind(kind)),
+                };
+                let consumed = g.p;
+                self.p += consumed;
+                v
+            }
             k => return Err(Pd2Error::UnknownKind(k)),
         })
     }

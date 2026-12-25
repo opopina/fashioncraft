@@ -320,6 +320,11 @@ impl Value {
             Value::Int(v) => Some(*v),
             Value::Short(v) => Some(*v as i32),
             Value::UShort(v) => Some(*v as i32),
+            Value::UInt(v) => Some(*v as i32),
+            Value::Byte(v) => Some(*v as i32),
+            Value::SByte(v) => Some(*v as i32),
+            Value::ULong(v) => Some(*v as i32),
+            Value::Long(v) => Some(*v as i32),
             _ => None,
         }
     }

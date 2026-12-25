@@ -41,10 +41,19 @@ pub fn parse_arc_block(block: &[u8]) -> Option<Segment> {
 /// start): curve_i = pts[3i], pts[3i+1], pts[3i+2], pts[3i+3].
 pub fn parse_curve_ctrlpts(block: &[u8]) -> Option<Vec<Segment>> {
     let mut g = GCur::new(block);
+    // The block carries two u16 length prefixes: `num4` (SegmentPath's loop bound) then the
+    // MFPoint[]'s own element count (written by GetBytes(MFPoint[])). The control points follow.
+    let _num4 = g.u16()?;
     let count = g.u16()? as usize;
     let mut pts = Vec::with_capacity(count);
+    // Best effort: capture the control points that decode cleanly rather than discarding the whole
+    // curve run if one point is malformed. The segment-path walker derives the member count from
+    // `num4` independently, so a short read here never desyncs the record stream.
     for _ in 0..count {
-        pts.push(g.point()?);
+        match g.point() {
+            Some(p) => pts.push(p),
+            None => break,
+        }
     }
     Some(curves_from_ctrlpts(&pts))
 }
@@ -142,7 +151,9 @@ mod tests {
 
     #[test]
     fn curve_block_parses_count_prefixed_points() {
-        let mut b = (4u16).to_le_bytes().to_vec();
+        // Two u16 prefixes (num4, then the MFPoint[] element count) precede the control points.
+        let mut b = (4u16).to_le_bytes().to_vec(); // num4
+        b.extend((4u16).to_le_bytes()); // MFPoint[] count
         for i in 0..4 {
             b.extend(mfpoint_f64(i as f64, (i * i) as f64));
         }

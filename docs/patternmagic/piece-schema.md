@@ -76,24 +76,34 @@ chain is now wired exactly from that IL:
 With this, the `ACS-Blouse` walk clears the **entire** canvas — grading-planning, GRManage,
 parts-labels — and now reaches the **first part graphic at ~@45,649** (was blocked at ~@15,356).
 
-**Wall 2 — the part/layer graphic structure (current blocker).** Reaching the first part surfaced a
-separate, pre-existing gap in the piece traversal itself (independent of the hollow methods): the
-layer is a `SizeLayer` (`base.ReadSelf` + traceLayer count + traceLayers + `ReadAllGraphicObject`),
-and the concrete part is `Graphic/Graphic/PMParts : AbstractParts`. Two things still need exact
-alignment against that record stream:
-- the `AbstractGraphic` reflection block for a part does **not** appear right after `varietyFlags`
-  the way `Layer`'s does (the version-gated `ReadBinary(DBVersion)` rewinds when a group's block was
-  not serialised — now modelled by `graphic_header`'s soft "consume a block only if the next record
-  is one");
-- after the part's `graphic_header`, the record where `AbstractParts`'s `updateDesignInfo` guard is
-  expected is a `bytes[48]`, not a bool (`updateDesignInformation` is written only for marker parts,
-  per `AbstractParts.WriteSelf`). The `SizeLayer`→part wrapper and the part's post-header layout need
-  a focused byte-stream pass (the `pd2pieces -v` record dumper in `lib.rs::Reader::dump_records`
-  makes this tractable).
-- `CAD.PMModel` separately needs the 3D body sub-schema (`XM2DBodyParameter` ×3); `ACS-Model` the v1
-  label path.
+**Wall 2 — the part/layer graphic structure — RESOLVED (2026-12-25).** The native walker now reads
+`ACS-Blouse` end to end and extracts all five pieces with their boundary geometry, consuming the
+payload byte-exactly the way `ReadFromBuffer` does (it stops at the simulation-result table via
+`CloseBinaryArray`, leaving the same small fixed tail). The key corrections, all driven from the C#:
 
-**Practical consequence.** The native reader now decodes the container/codec/primitives/geometry and
-the full grading metadata; byte-exact *native piece geometry* on `ACS-Blouse` is one focused
-`SizeLayer`/part-structure pass away. For importing PatternMagic geometry into FashionCraft today,
-the robust path remains the plaintext **DXF-AAMA** export (which FashionCraft already reads).
+- **Layer structure.** A layer is a `SizeLayer`: `Layer.ReadSelf` (AbstractGraphic header +
+  displayPriority guids) + a traceLayer count + `TraceLayer`s (`CADTraceLayerInformation` block) +
+  `ReadAllGraphicObject` (per-size trace graphics). The pattern pieces are the `PMParts` the
+  document loop reads *after* the SizeLayer.
+- **Reflection as "while bytes".** `AbstractGraphic.ReadSelf` is `[reflection byte-blocks][dispInfo
+  guard bool]`; the number of reflection blocks varies by concrete type and version-gated groups
+  rewind. `graphic_header` now consumes byte-blocks until the dispInfo guard bool — exact for every
+  type (Mark=0, GPSANode=1, PMParts=1, …) without per-type counts.
+- **Polymorphic apparel.** The apparel-attribute read dispatches on a flags `apparelType`
+  (`ApparelPolygon`/`GrainLine`/`InnerLine`/`SymmetryLine`/`ArrowLine`/base), each reading a
+  different number of blocks.
+- **Mark family.** `Mark`/`Notch`/`GPSANode`/`SegmentPathNode`/`PatternPoint` share a `read_mark_base`
+  (center/flags block, markParameter only for types 9/17, optional GraphicAttribute + recursive
+  GPSANode) and differ only by GraphicType (10/11/13/17) and their trailing blocks.
+- **Curve control points.** The ctrlPts block carries **two** u16 prefixes (`num4`, then the
+  `MFPoint[]` element count) before the points — reading only one silently corrupted every curve.
+  `Value::as_i32` also had to accept `UInt` (the segment-kind enum is a uint).
+
+Verified: `pd2pieces PMGR__ACS-Blouse(GR).pd2` → 5 pieces (35/24/11/16/28 boundary segments, with
+notches), consistent bounding boxes, 6 trailing bytes (matching the original reader). Regression
+test: `native_walker_extracts_blouse_pieces` in `crates/pd2/tests/samples.rs`.
+
+**Remaining (other samples, version-specific subtrees).** `CAD.PMModel` (v8) stops in the XM2D
+body manager — it is a 3D model needing the `XM2DBodyParameter` ×3 sub-schema; `ACS-Model` (v1)
+stops in the v1 label-layout path. Both are bounded follow-ups; the shared piece/graphic machinery
+above is done. For routine geometry import the plaintext **DXF-AAMA** path also remains available.

@@ -65,6 +65,11 @@ impl<'a> Walker<'a> {
         self.r.pos()
     }
 
+    /// Bytes left unread in the payload (0 == reached exact end of file).
+    pub fn remaining(&self) -> usize {
+        self.r.remaining()
+    }
+
     fn log(&mut self, msg: impl Into<String>) {
         let m = msg.into();
         if self.verbose {
@@ -126,7 +131,39 @@ impl<'a> Walker<'a> {
                 self.read_image()?;
             }
         }
+        // Trailing document sections (read to reach EOF, validating the whole walk):
+        // graffiti layers (each a plain Layer.ReadSelf) and XM2D simulation results.
+        let graffiti = self.r.read_int()?;
+        self.log(format!("graffiti layers: {graffiti}"));
+        for _ in 0..graffiti {
+            self.read_graffiti_layer()?;
+        }
+        let sim = self.r.read_u16_val()?;
+        self.log(format!("xm2d sim results: {sim}"));
+        for _ in 0..sim {
+            self.read_xm2d_sim_result()?;
+        }
         Ok(pieces)
+    }
+
+    fn read_graffiti_layer(&mut self) -> R<()> {
+        // The graffiti loop reads each as a plain Layer.ReadSelf: AbstractGraphic header +
+        // displayPriority count + guids (no SizeLayer trace/graphics tail).
+        self.graphic_header(1, 7)?;
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.r.read_guid()?;
+        }
+        Ok(())
+    }
+    fn read_xm2d_sim_result(&mut self) -> R<()> {
+        // XM2DSimulationResult.ReadSelf: AbstractXM2DData base (one block) + uint bodyVersion +
+        // imageFile + simResult (both LongBinary blobs).
+        self.r.read_block()?; // AbstractXM2DData base block
+        self.r.read_u32_val()?; // bodyVersion key
+        self.r.skip()?; // imageFile (LongBinary)
+        self.r.skip()?; // simResult (LongBinary)
+        Ok(())
     }
 
     // ---- canvas ----
@@ -555,12 +592,29 @@ impl<'a> Walker<'a> {
     }
 
     fn read_layer(&mut self) -> R<()> {
-        // Layer.ReadSelf: AbstractGraphic base (reflection 1), then displayPriorityCount + guids.
+        // SizeLayer.ReadSelf = Layer.ReadSelf (AbstractGraphic header + displayPriority guids)
+        // then a traceLayer count + TraceLayers, then ReadAllGraphicObject (per-size graphics).
+        // The concrete SizeLayer carries Layer(4)+SizeLayer(4) DBA fields, all @1.00 -> one group.
         self.graphic_header(1, 5)?;
-        let n = self.r.read_int()?;
-        for _ in 0..n {
+        let dp = self.r.read_int()?; // displayPriorityPartsList count
+        for _ in 0..dp {
             self.r.read_guid()?;
         }
+        let tl = self.r.read_int()?; // traceLayer count
+        self.log(format!("SizeLayer: displayPriority={dp} traceLayers={tl}"));
+        for _ in 0..tl {
+            self.read_trace_layer()?;
+        }
+        // ReadAllGraphicObject: per-size trace graphics. Their boundaries are discarded here — the
+        // extractable piece boundaries live in the PMParts read by the document (layer) loop.
+        self.read_all_graphic_object()?;
+        Ok(())
+    }
+    fn read_trace_layer(&mut self) -> R<()> {
+        // TraceLayer.ReadSelf (GraphicType 121): AbstractGraphic header (no own DBA fields) +
+        // CADTraceLayerInformation (one DBA block, 5 fields @ 1.00).
+        self.graphic_header(0, 121)?;
+        self.r.read_block()?; // traceLayerInfo
         Ok(())
     }
 
@@ -597,6 +651,9 @@ impl<'a> Walker<'a> {
                 5 => self.read_polygon(&mut boundary, &mut notches)?,
                 9 => self.read_mark()?,
                 10 => notches.push(self.read_notch()?),
+                11 => self.read_gpsa_node()?,
+                17 => self.read_pattern_point()?,
+                37 => self.read_parts_info()?,
                 other => {
                     return Err(Pd2Error::Malformed(leak(format!(
                         "unmapped child graphic type {other}"
@@ -605,6 +662,44 @@ impl<'a> Walker<'a> {
             }
         }
         Ok((boundary, notches))
+    }
+
+    fn read_parts_info(&mut self) -> R<()> {
+        // PartsInfo (GraphicType 37): AbstractGraphic header + a counts block
+        // [int textRowCount][u16 gpCount][gpCount × bool], then TextRows, then present GPSANodes.
+        self.graphic_header(3, 37)?;
+        let block = self.r.read_block()?;
+        let mut g = GCur::new(&block);
+        let text_row_count = read_i32(&mut g).unwrap_or(0);
+        let gp_count = g.u16().unwrap_or(0);
+        let mut gp_present = Vec::new();
+        for _ in 0..gp_count {
+            gp_present.push(g.u8().unwrap_or(0) != 0);
+        }
+        for _ in 0..text_row_count {
+            self.read_text_row()?;
+        }
+        for present in gp_present {
+            if present {
+                self.read_gpsa_node()?;
+            }
+        }
+        Ok(())
+    }
+    fn read_text_row(&mut self) -> R<()> {
+        // TextRow.ReadSelf: one DBA block + an int count + that many Text graphics (type 28,
+        // header-only).
+        self.r.read_block()?; // DBA
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.graphic_header(3, 28)?; // Text.ReadSelf = base header only
+        }
+        Ok(())
+    }
+    fn read_pattern_point(&mut self) -> R<()> {
+        // PatternPoint (GraphicType 17) is a Mark subtype; its base reads the mark machinery.
+        self.read_mark_base(17)?;
+        Ok(())
     }
 
     fn read_polygon(&mut self, out: &mut Vec<Segment>, notches: &mut Vec<Point>) -> R<()> {
@@ -649,6 +744,7 @@ impl<'a> Walker<'a> {
         // One segment of the given kind.
         let was_member = self.in_segpath;
         self.in_segpath = true;
+        let _ = _path_count;
         let kind = self.r.read()?.as_i32().unwrap_or(0);
         match kind {
             1 => {
@@ -659,12 +755,19 @@ impl<'a> Walker<'a> {
                 }
             }
             2 => {
-                let b = self.r.read_block()?; // ctrlPts block
+                let b = self.r.read_block()?; // ctrlPts block: [u16 count][MFPoint[] array4]
+                let num4 = u16::from_le_bytes(b.get(0..2).unwrap_or(&[0; 2]).try_into().unwrap())
+                    as usize;
+                // Number of cubic segments = Curve.ReadSelf calls (C#: k = 0,3,.. while k+3<=num4).
+                // Derive it from the point count, independent of whether every control point parses
+                // (an infinity-sentinel coord must not drop the guid reads and desync the stream).
+                let curve_count = if num4 >= 3 { (num4 - 3) / 3 + 1 } else { 0 };
+                for _ in 0..curve_count {
+                    // Curve : Line overrides ConvertFromBinary to a no-op, so each segment reads
+                    // only its guid-only member header; the control points come from the block.
+                    self.r.read_guid()?;
+                }
                 if let Some(mut curves) = parse_curve_ctrlpts(&b) {
-                    // one Curve.ReadSelf (guid-only) per curve segment
-                    for _ in 0..curves.len() {
-                        self.r.read_guid()?;
-                    }
                     out.append(&mut curves);
                 }
             }
@@ -702,53 +805,50 @@ impl<'a> Walker<'a> {
     }
 
     fn read_segment_path_node(&mut self) -> R<()> {
-        // SegmentPathNode : PathNode : Mark → Mark header + joinType record.
-        self.read_mark()?;
-        self.r.skip()?; // joinType
+        // SegmentPathNode : PathNode : Mark (GraphicType 13) → Mark base + a joinType record.
+        self.read_mark_base(13)?;
+        self.r.skip()?; // joinType (CommonJoinType)
         Ok(())
     }
 
-    fn read_mark(&mut self) -> R<()> {
-        self.graphic_header(REFL_MARK, 9)?;
-        let block = self.r.read_block()?; // [centerPoint][hasAttr][hasGp]
-        let mut g = GCur::new(&block);
-        let _center = g.point();
-        let has_attr = g.u8().unwrap_or(0) != 0;
-        let has_gp = g.u8().unwrap_or(0) != 0;
-        // markParameter is read for Mark types {9,17}; this generic Mark (type 9) reads it.
-        self.r.read_block()?; // markParameter (CADMarkParameter block)
-        if has_attr {
-            self.read_graphic_attribute()?;
-        }
-        if has_gp {
-            self.read_gpsa_node()?;
-        }
-        Ok(())
-    }
-
-    fn read_notch(&mut self) -> R<Point> {
-        // Notch : Mark → Mark base + CADNotchParameter + a geometry block.
-        self.graphic_header(REFL_MARK, 10)?;
-        let mb = self.r.read_block()?; // Mark [centerPoint][hasAttr][hasGp]
+    /// `Mark.ReadSelf` base, shared by Mark/Notch/GPSANode: the AbstractGraphic header, a
+    /// `[MFPoint center][bool hasAttr][bool hasGp]` block, then — for Mark types {9,17} only — a
+    /// markParameter block, an optional GraphicAttribute, and an optional (recursive) GPSANode.
+    fn read_mark_base(&mut self, gtype: u32) -> R<Point> {
+        self.graphic_header(REFL_MARK, gtype)?;
+        let mb = self.r.read_block()?;
         let mut mg = GCur::new(&mb);
         let center = mg.point().unwrap_or(Point { x: 0., y: 0. });
         let has_attr = mg.u8().unwrap_or(0) != 0;
         let has_gp = mg.u8().unwrap_or(0) != 0;
+        if matches!(gtype, 9 | 17) {
+            self.r.read_block()?; // markParameter (CADMarkParameter)
+        }
         if has_attr {
             self.read_graphic_attribute()?;
         }
         if has_gp {
             self.read_gpsa_node()?;
         }
-        self.r.read_block()?; // CADNotchParameter
+        Ok(center)
+    }
+
+    fn read_mark(&mut self) -> R<()> {
+        self.read_mark_base(9)?;
+        Ok(())
+    }
+
+    fn read_notch(&mut self) -> R<Point> {
+        // Notch : Mark (GraphicType 10) → Mark base + CADNotchParameter + a geometry block.
+        let center = self.read_mark_base(10)?;
+        self.r.read_block()?; // cadNotchParameter
         self.r.read_block()?; // Notch geometry block
         Ok(center)
     }
 
     fn read_gpsa_node(&mut self) -> R<()> {
-        // GPSANode : Mark → Mark base + a byte[] block.
-        self.graphic_header(REFL_MARK, 9)?;
-        self.r.read_block()?; // Mark [centerPoint][hasAttr][hasGp]
+        // GPSANode : Mark (GraphicType 11) → Mark base + one data byte[] block.
+        self.read_mark_base(11)?;
         self.r.read_block()?; // GPSANode data block
         Ok(())
     }
@@ -772,21 +872,69 @@ impl<'a> Walker<'a> {
             self.r.read_block()?;
         }
         if self.r.read_bool()? {
-            self.r.skip()?; // apparelAttributeType
-            self.r.read_block()?; // ApparelAttribute block
+            self.read_apparel()?;
         }
         self.r.skip()?; // graphicVarietyFlags
-        // Reflection blocks (DBArchiveByte): one byte-block per version group, but a group whose
-        // block was not serialised contributes nothing (the version-gated read rewinds — see
-        // DBArchiveByte.ReadArrayBytes + DBBinaryAccess.ReadBinaryMemory(DBVersion)). Consume a
-        // block only when the next record actually is one.
-        for _ in 0..reflection_groups {
-            if self.r.peek_is_bytes() {
-                self.r.read_block()?;
-            }
+        // Reflection blocks (DBArchiveByte.ReadArrayBytes): zero or more byte-blocks, one per
+        // serialised version group. The count varies by concrete type and a group whose block was
+        // not serialised contributes nothing (the version-gated read rewinds — see
+        // DBBinaryAccess.ReadBinaryMemory(DBVersion)). In `AbstractGraphic.ReadSelf` the reflection
+        // is always immediately followed by the dispInformation guard, which is a bool — so consume
+        // byte-blocks until that bool, which is exact regardless of the group count.
+        let _ = reflection_groups;
+        while self.r.peek_is_bytes() {
+            self.r.read_block()?;
         }
         // Inverted guard: a FALSE here means dispInformation is present.
         if !self.r.read_bool()? {
+            self.r.read_block()?;
+        }
+        Ok(())
+    }
+
+    /// Polymorphic apparel-attribute read (`AbstractGraphic.ReadSelf` else-branch): a flags
+    /// `apparelType` record selects the concrete subclass, each of whose `ReadSelf` reads the base
+    /// `ApparelAttribute` block first, then subtype extras.
+    fn read_apparel(&mut self) -> R<()> {
+        let atype = match self.r.read()? {
+            Value::ULong(v) => v,
+            Value::UInt(v) => v as u64,
+            Value::Int(v) => v as u64,
+            Value::Long(v) => v as u64,
+            Value::UShort(v) => v as u64,
+            Value::Short(v) => v as u64,
+            other => return Err(Pd2Error::Unexpected("apparel type", crate::kind_name(&other))),
+        };
+        self.r.read_block()?; // ApparelAttribute base block (type + flags)
+        match atype {
+            1 | 2 | 4 | 8 | 16 | 32 => {
+                self.r.read_block()?; // ApparelPolygon: + isEdited block
+            }
+            256 => {
+                self.r.read_block()?; // InnerLine: + isCutLine/isCamCutterLine block
+            }
+            128 => {
+                // GrainLine: + grainLineParameter + grain block
+                self.read_line_parameter()?;
+                self.r.read_block()?;
+            }
+            512 => {
+                // SymmetryLine: + symmetry block + symmetryLineParameter
+                self.r.read_block()?;
+                self.read_line_parameter()?;
+            }
+            562_949_953_421_312 => {
+                // ArrowLine: + arrowLineParameter + arrow block
+                self.read_line_parameter()?;
+                self.r.read_block()?;
+            }
+            _ => {} // base ApparelAttribute: just the base block
+        }
+        Ok(())
+    }
+    fn read_line_parameter(&mut self) -> R<()> {
+        // Grain/Symmetry/ArrowLineParameter.ReadSelf: a single DBArchiveByte block (soft).
+        if self.r.peek_is_bytes() {
             self.r.read_block()?;
         }
         Ok(())

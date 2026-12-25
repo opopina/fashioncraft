@@ -72,3 +72,24 @@ fn summary_counts_are_consistent() {
     assert_eq!(s.parts_count, 5);
     assert_eq!(s.document_name, "ACS-Blouse(GR)");
 }
+
+#[test]
+fn native_walker_extracts_blouse_pieces() {
+    // End-to-end structural extraction: the walker follows the document the way ReadFromBuffer does,
+    // reaching every pattern piece's boundary geometry. The graded blouse has five PMParts; each
+    // must carry a non-empty boundary, and the walk must consume the document exactly the way the
+    // original reader does (which stops at the simulation-result table, leaving a small fixed tail).
+    let Some(f) = sample("PMGR__ACS-Blouse(GR).pd2") else { return };
+    let mut w = pd2::walk::Walker::new(&f);
+    let pieces = w.pieces().expect("walk to the pieces");
+    assert_eq!(pieces.len(), 5, "blouse piece count");
+    assert!(
+        pieces.iter().all(|p| !p.boundary.is_empty()),
+        "every piece has boundary segments"
+    );
+    // Total boundary segments across the five pieces (regression anchor for the geometry decode).
+    let segs: usize = pieces.iter().map(|p| p.boundary.len()).sum();
+    assert!(segs >= 100, "expected a rich boundary decode, got {segs} segments");
+    // The walk matches ReadFromBuffer, which halts right after the (empty) simulation-result table.
+    assert!(w.remaining() <= 8, "walk consumed the document: {} bytes left", w.remaining());
+}

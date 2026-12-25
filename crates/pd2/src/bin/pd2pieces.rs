@@ -24,7 +24,7 @@ fn main() {
     w.verbose = verbose;
     match w.pieces() {
         Ok(pieces) => {
-            println!("pieces: {}", pieces.len());
+            println!("pieces: {} (walk ended at @{}, {} bytes remaining)", pieces.len(), w.pos(), w.remaining());
             for (i, p) in pieces.iter().enumerate() {
                 let (lines, curves, arcs) = p.boundary.iter().fold((0, 0, 0), |(l, c, a), s| match s {
                     Segment::Line { .. } => (l + 1, c, a),

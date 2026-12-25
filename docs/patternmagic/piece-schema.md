@@ -59,22 +59,41 @@ XM2DFabricParameter, stitch/fold/sim/measure/texture — for empty 3D data); and
 itself (AbstractGraphic header → ReadAllGraphicObject → Polygon/SegmentPath → Line/Curve/Arc) is
 complete and unit-tested.
 
-**Two walls prevent reaching the pieces on the available samples:**
-1. **Hollow methods.** Several grading-planning types (`GPointItem`, `ItemInfo`, `FLPartsMeasureGp`,
-   `FLMeasure2Gp`) have `ReadSelf`/`WriteSelf` bodies that dnSpy could not decompile. `GPointItem`
-   and `ItemInfo` were recovered from their byte patterns, but `FLPartsMeasureGp`'s nested
-   `FLMeasure2Gp`/`FLMeasuredData` chain (read 30× in the graded sample) has no clean repeating
-   pattern to infer safely. The recovery README notes hollow methods need **one more runtime IL
-   capture** exercising that feature — not possible in this environment.
-2. **Deeply-populated, version-specific subtrees.** Each sample populates a different large subtree:
-   `ACS-Blouse` the grading-planning tree (wall 1); `CAD.PMModel` the 3D body data
-   (`XM2DBodyParameter` ×3, since it is a model with an avatar), which needs its own sub-schema
-   mapping; `ACS-Model` the v1 label path. These are bounded but extensive.
+**Wall 1 — hollow methods — RESOLVED (2026-12-25).** The dnSpy-failed `ReadSelf` bodies
+(`GPointItem`, `ItemInfo`, `FLPartsMeasureGp`, `FLMeasure2Gp`, plus the geometry/serialization
+siblings) were re-decompiled on the Windows box with **ILSpy single-type mode + raw `ildasm` IL**
+(the hollow-ness was a *decompiler crash*, not encryption — the IL was present all along; see
+`reextract-hollow-methods.md`). They live in `PatternMagicII-RE/_decompile_fixes/`. The grading
+chain is now wired exactly from that IL:
+- `FLPartsMeasureGp` = DBA block + u16 count + loop(`FLMeasure2Gp`);
+  `FLMeasure2Gp` = 2×i16 `buiCode` + u16 count + loop(u16 key + `FLMeasuredData`[1 block]).
+- `FLData` tail fixed: the byte[] record holds **two** u16 counts (`FLPartsMeasureGp`, `FLMasterCode`);
+  the `FLMasterCode` loop had been missing.
+- `GPointItem` / `ItemInfo` empirical guesses **confirmed** against the IL.
+- `PartsShift`, and the `GRManage→GRInfo→MinorInfo`/`SwitchData`/`SerialNoSide(Lists)` chain, wired
+  from their (non-hollow) `ReadSelf`.
 
-**Practical consequence.** Byte-exact *native* `.pd2` geometry extraction is blocked on these samples
-by the hollow methods and the breadth of populated metadata that must be skipped to reach the
-pieces. For importing PatternMagic geometry into FashionCraft, the robust path is the plaintext
-**DXF-AAMA** export (which FashionCraft already reads, and which PatternMagic produces); the native
-reader delivers the container/codec/primitive/geometry decode and the format knowledge. Finishing
-the native piece extractor would require a fresh runtime IL capture of the hollow methods plus
-mapping the remaining 3D-body / grading sub-schemas.
+With this, the `ACS-Blouse` walk clears the **entire** canvas — grading-planning, GRManage,
+parts-labels — and now reaches the **first part graphic at ~@45,649** (was blocked at ~@15,356).
+
+**Wall 2 — the part/layer graphic structure (current blocker).** Reaching the first part surfaced a
+separate, pre-existing gap in the piece traversal itself (independent of the hollow methods): the
+layer is a `SizeLayer` (`base.ReadSelf` + traceLayer count + traceLayers + `ReadAllGraphicObject`),
+and the concrete part is `Graphic/Graphic/PMParts : AbstractParts`. Two things still need exact
+alignment against that record stream:
+- the `AbstractGraphic` reflection block for a part does **not** appear right after `varietyFlags`
+  the way `Layer`'s does (the version-gated `ReadBinary(DBVersion)` rewinds when a group's block was
+  not serialised — now modelled by `graphic_header`'s soft "consume a block only if the next record
+  is one");
+- after the part's `graphic_header`, the record where `AbstractParts`'s `updateDesignInfo` guard is
+  expected is a `bytes[48]`, not a bool (`updateDesignInformation` is written only for marker parts,
+  per `AbstractParts.WriteSelf`). The `SizeLayer`→part wrapper and the part's post-header layout need
+  a focused byte-stream pass (the `pd2pieces -v` record dumper in `lib.rs::Reader::dump_records`
+  makes this tractable).
+- `CAD.PMModel` separately needs the 3D body sub-schema (`XM2DBodyParameter` ×3); `ACS-Model` the v1
+  label path.
+
+**Practical consequence.** The native reader now decodes the container/codec/primitives/geometry and
+the full grading metadata; byte-exact *native piece geometry* on `ACS-Blouse` is one focused
+`SizeLayer`/part-structure pass away. For importing PatternMagic geometry into FashionCraft today,
+the robust path remains the plaintext **DXF-AAMA** export (which FashionCraft already reads).

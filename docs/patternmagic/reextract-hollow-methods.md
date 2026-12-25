@@ -1,5 +1,13 @@
 # TODO (Windows box / tomorrow): re-decompile the hollow method bodies
 
+> **DONE (2026-12-25).** Recovered with ILSpy single-type mode + raw `ildasm` IL and committed to
+> `PatternMagicII-RE/_decompile_fixes/` (`*.cs` + `il/*.il`). All four blockers plus the geometry/
+> serialization siblings came through. The grading chain is now wired into `crates/pd2/src/walk.rs`
+> (`FLPartsMeasureGp`/`FLMeasure2Gp`/`FLData`/`PartsShift`/`MinorInfo`/`SwitchData`), and the
+> `ACS-Blouse` walk advanced from ~@15,356 to the first part graphic (~@45,649). The remaining work
+> is the part/`SizeLayer` graphic-structure pass — see `piece-schema.md` "Wall 2". The notes below
+> are kept for provenance.
+
 ## What's wrong (and what's *not*)
 
 A handful of methods in the recovered C# came through as empty with an

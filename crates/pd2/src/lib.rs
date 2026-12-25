@@ -421,6 +421,66 @@ impl<'a> Reader<'a> {
         self.read().map(|_| ())
     }
 
+    /// Peek whether the next record is a byte-block (`DataKind::Bytes` == 2) without consuming.
+    /// Mirrors the C# `ReadBinary(dbver) as byte[]` reflection read, which yields a usable block
+    /// only when one is actually present (and otherwise leaves the stream positioned for the next
+    /// read), so a version group with no stored block contributes zero records here.
+    pub fn peek_is_bytes(&self) -> bool {
+        self.b.get(self.p + 2).copied() == Some(2)
+    }
+
+    /// Non-destructive hex dump of the next `n` payload bytes (diagnostics only).
+    pub fn peek_hex(&self, n: usize) -> String {
+        let end = (self.p + n).min(self.b.len());
+        self.b[self.p..end]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Non-destructive decode of the next `n` records as `@pos vMaj.Min kind[count]`
+    /// (diagnostics only) — uses the same `read()` logic so value sizes are exact.
+    pub fn dump_records(&self, n: usize) -> String {
+        let mut c = Reader { b: self.b, p: self.p, last_ver: self.last_ver };
+        let mut out = Vec::new();
+        for _ in 0..n {
+            let pos = c.p;
+            match c.read() {
+                Ok(v) => {
+                    let val = match &v {
+                        Value::Bool(b) => format!("={b}"),
+                        Value::Byte(b) => format!("={b}"),
+                        Value::Int(i) => format!("={i}"),
+                        Value::UInt(i) => format!("={i}"),
+                        Value::Short(i) => format!("={i}"),
+                        Value::UShort(i) => format!("={i}"),
+                        Value::ULong(i) => format!("={i}"),
+                        Value::Bytes(b) => {
+                            let mut s = format!("[{}]", b.len());
+                            if b.len() >= 4 {
+                                let t = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+                                s.push_str(&format!(" u32={t}"));
+                            }
+                            if b.len() == 12 {
+                                let ser = u64::from_le_bytes(b[4..12].try_into().unwrap());
+                                s.push_str(&format!(" ser={ser}"));
+                            }
+                            s
+                        }
+                        _ => String::new(),
+                    };
+                    out.push(format!("@{pos} v{}.{} {}{}", c.last_ver.0, c.last_ver.1, kind_name(&v), val))
+                }
+                Err(e) => {
+                    out.push(format!("@{pos} ERR {e}"));
+                    break;
+                }
+            }
+        }
+        out.join("\n")
+    }
+
     /// Read one record: [Major u8][Minor u8][kind u8][count u16][value].
     /// (Version gating is ignored — we keep every record.)
     pub fn read(&mut self) -> R<Value> {

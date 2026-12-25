@@ -418,11 +418,12 @@ impl<'a> Walker<'a> {
         Ok(())
     }
     fn read_item_info(&mut self) -> R<()> {
-        // ItemInfo.ReadSelf is hollow; inferred: DBA header block, ushort count, count named blocks.
+        // ItemInfo.ReadSelf (recovered IL): DBA (1 group: itemName, itemCode @ 1.00) + tagged u16
+        // count + loop(SpecialRule), where each SpecialRule is one DBA block (ruleItem, ruleCode).
         self.r.read_block()?; // DBA
         let c = self.r.read_u16_val()?;
         for _ in 0..c {
-            self.r.read_block()?;
+            self.r.read_block()?; // SpecialRule = 1 DBA block
         }
         Ok(())
     }
@@ -432,30 +433,59 @@ impl<'a> Walker<'a> {
         Ok(())
     }
     fn read_fldata(&mut self) -> R<()> {
-        // AbstractFLData.ReadSelf: DBA (FLData+AbstractFLData fields, 1 group) + int + loop.
-        self.r.read_block()?; // DBA
+        // FLData.ReadSelf = AbstractFLData.ReadSelf (base) then the FLData-specific tail
+        // (confirmed against the recovered IL, FLData.cs / AbstractFLData.cs).
+        //
+        // base (AbstractFLData): DBA (5 fields @ 1.00, one group) + tagged i32 count
+        //   + loop(tagged u16 size key + FLMeasuredData[1 DBA block]).
+        self.r.read_block()?; // DBA: flNumber, measureType, flComment, execFlag, isReCalcFlag
         let n = self.r.read_int()?;
         for _ in 0..n {
-            self.r.read_u16_val()?; // key
+            self.r.read_u16_val()?; // size key
             self.r.read_block()?; // FLMeasuredData = 1 DBA block
         }
-        // FLData own: block [num, num2] + loop(uint + FLPartsMeasureGp)
+        // FLData tail: one tagged byte[] record whose bytes are two raw u16 counts
+        // ([num = FLPartsMeasureGp][num2 = FLMasterCode], via StartPutBytes/PutBytes), then
+        // the two loops — the num2/FLMasterCode loop was missing before the IL recovery.
         let block = self.r.read_block()?;
         let mut g = GCur::new(&block);
-        let num = read_i32(&mut g).unwrap_or(0);
+        let num = g.u16().unwrap_or(0); // FLPartsMeasureGp count
+        let num2 = g.u16().unwrap_or(0); // FLMasterCode count
         for _ in 0..num {
-            self.r.read_u32_val()?; // key
+            self.r.read_u32_val()?; // partsSerial key (tagged uint)
             self.read_flparts_measure_gp()?;
+        }
+        for _ in 0..num2 {
+            self.r.read_block()?; // FLMasterCode = 1 DBA block (partsSerial, masterBuiCode @ 1.00)
         }
         Ok(())
     }
     fn read_flparts_measure_gp(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("FLPartsMeasureGp (hollow method)"))
+        // FLPartsMeasureGp.ReadSelf (recovered IL): DBA (1 group: dispPartFlag @ 1.00)
+        // + tagged u16 count + loop(FLMeasure2Gp).
+        self.r.read_block()?; // DBA
+        let n = self.r.read_u16_val()?;
+        for _ in 0..n {
+            self.read_flmeasure2_gp()?;
+        }
+        Ok(())
+    }
+    fn read_flmeasure2_gp(&mut self) -> R<()> {
+        // FLMeasure2Gp.ReadSelf (recovered IL): two tagged i16 buiCode entries, a tagged u16
+        // count, then loop(tagged u16 size key + FLMeasuredData[1 DBA block]).
+        self.r.skip()?; // buiCode[0] (tagged i16)
+        self.r.skip()?; // buiCode[1] (tagged i16)
+        let n = self.r.read_u16_val()?;
+        for _ in 0..n {
+            self.r.read_u16_val()?; // size key
+            self.r.read_block()?; // FLMeasuredData = 1 DBA block
+        }
+        Ok(())
     }
     fn read_gpoint_item(&mut self) -> R<()> {
-        // GPointItem.ReadSelf is a hollow (un-decompiled) method; structure inferred from the byte
-        // pattern: a DBA header block, then two [ushort count][count × (ushort key, double value)]
-        // dictionaries (per-size grade shifts).
+        // GPointItem.ReadSelf (recovered IL, confirms the earlier byte-pattern guess): a DBA header
+        // block (7 fields @ 1.00: buiCode, newBuiCode, formulaX/Y, lockReCalcX/Y, isReplica), then
+        // two [tagged u16 count][count × (tagged u16 size key, tagged f64 shift)] dictionaries (X,Y).
         self.r.read_block()?; // DBA header
         for _ in 0..2 {
             let c = self.r.read_u16_val()?;
@@ -746,8 +776,14 @@ impl<'a> Walker<'a> {
             self.r.read_block()?; // ApparelAttribute block
         }
         self.r.skip()?; // graphicVarietyFlags
+        // Reflection blocks (DBArchiveByte): one byte-block per version group, but a group whose
+        // block was not serialised contributes nothing (the version-gated read rewinds — see
+        // DBArchiveByte.ReadArrayBytes + DBBinaryAccess.ReadBinaryMemory(DBVersion)). Consume a
+        // block only when the next record actually is one.
         for _ in 0..reflection_groups {
-            self.r.read_block()?;
+            if self.r.peek_is_bytes() {
+                self.r.read_block()?;
+            }
         }
         // Inverted guard: a FALSE here means dispInformation is present.
         if !self.r.read_bool()? {
@@ -874,14 +910,49 @@ impl<'a> Walker<'a> {
         Ok(())
     }
     fn read_minor_info(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("MinorInfo schema pending"))
+        // MinorInfo.ReadSelf: DBA (2 fields @ 1.00, one group) + SerialNoSide.
+        self.r.read_block()?;
+        self.read_serial_no_side()?;
+        Ok(())
+    }
+    fn read_serial_no_side(&mut self) -> R<()> {
+        // SerialNoSide.ReadSelf: DBA (1 group) + CADPartsGraphicSerial (one tagged u64).
+        self.r.read_block()?;
+        self.r.read_u64()?; // sizeSerialNo.serialNumber
+        Ok(())
+    }
+    fn read_serial_no_side_lists(&mut self) -> R<()> {
+        // SerialNoSideLists.ReadSelf: DBA (1 group) + tagged i32 count + loop(SerialNoSide).
+        self.r.read_block()?;
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.read_serial_no_side()?;
+        }
+        Ok(())
     }
     fn read_switch_data(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("SwitchData schema pending"))
+        // SwitchData.ReadSelf: DBA (1 group) + grIndex (CADPartsGraphicSerial, one tagged u64)
+        // + tagged bool guard -> SerialNoSideLists.
+        self.r.read_block()?;
+        self.r.read_u64()?; // grIndex.serialNumber
+        if self.r.read_bool()? {
+            self.read_serial_no_side_lists()?;
+        }
+        Ok(())
     }
 
     fn read_parts_shift(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("PartsShift schema pending"))
+        // PartsShift.ReadSelf (no DBA fields): tagged i32 count + loop(GPointItem), then a tagged
+        // i32 count + loop(tagged i32 gpKindCounter).
+        let num = self.r.read_int()?;
+        for _ in 0..num {
+            self.read_gpoint_item()?;
+        }
+        let num2 = self.r.read_int()?;
+        for _ in 0..num2 {
+            self.r.read_int()?; // gpKindCounterArray[j]
+        }
+        Ok(())
     }
 }
 

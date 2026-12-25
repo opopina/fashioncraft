@@ -71,7 +71,27 @@ The `[Major][Minor]` is a per-record version; a reader skips records newer than 
 | 18 | Guid | 16 bytes |
 | 19 | DateTime | i64 (`DateTime.FromBinary`) |
 | 20–25 | i16[]/i32[]/i64[]/u16[]/u32[]/u64[] | `count` elements |
-| 26–36 | MF geometry | MFRect, MFPoint, MFSize, MFVector, MFRectR, MFAbstractPath (line/arc/curve), MFPoint[], MF3DPoint, MF3DVector — *byte layouts in progress* |
+| 26–36 | MF geometry | MFRect(26), MFPoint(27), MFSize(28), MFVector(29), MFRectR(30), MFAbstractPath(31: line/arc/curve), MFPoint[](34), MF3DPoint(35), MF3DVector(36) — self-describing, see below |
+
+### MF geometry byte layouts
+
+Coordinates use a **fixed-point scale of 100000**: a coordinate is stored as `int32 = round(v×100000)`
+when it is integral and in range, else as an 8-byte `f64`. A per-coordinate selector byte says which.
+Decode: int32 value → `v = i / 100000.0` (with `i == i32::MIN` → −∞, `i == i32::MAX` → +∞); f64 used as-is.
+
+- **MFPoint** = `[flag:u8][x][y]`, where flag selects the x/y encodings: `0` = x i32, y i32; `1` = x i32,
+  y f64; `2` = x f64, y i32; `3` = x f64, y f64. Total 9 / 13 / 13 / 17 bytes.
+- **MFSize**, **MFVector** — same shape as MFPoint (two scaled scalars + a flag).
+- **MF3DPoint** — three scaled scalars + flag(s).
+- **MFLine** = MFPoint `start` + MFPoint `end`.
+- **MFCurve** = four MFPoints: `start`, `startCtrl`, `endCtrl`, `end` → a **cubic Bézier** segment.
+- **MFArc** = `[startRadian:f64][sweepRadian:f64]` + MFCircle(`center`:MFPoint + `radius`:f64). Angles are
+  plain doubles (not scaled).
+- **MFRect** = MFPoint `origin` + MFSize `size`; **MFRectR** = MFRect + rotation angle.
+
+In the record stream these are self-describing: the reader reads the selector byte(s)
+(`GetByteTypeArrayLength`) then the flag-dependent data (`GetByteArrayLength(flag)`); the record's
+`count` field is 0 for them.
 
 ### Bytes blocks
 

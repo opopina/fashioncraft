@@ -56,9 +56,12 @@ and Bézier Splines* (2014). No third-party code is reused.
 - [x] **Core geometry** — contours, placement, section extraction, tracing, tests.
 - [x] **Fit-to-curve matching** — `fit_to_library` snaps a selected curve to the nearest template
       edge; tested on recovered and noisy arcs.
-- [ ] **Authoring commands** — commit a traced section onto a panel (set a boundary edge's curve, or
-      add an internal design line), and a "fit selected curve to a French curve" edit; one undo step
-      each, validated in `authoring::apply`.
+- [x] **Fit command** — `Command::FitFrenchCurve { panel, edge }` snaps a curved boundary edge to
+      the closest template section, keeping its endpoints (one undo step, validated in
+      `authoring::apply`, archived-seam policy `KeptRevalidatedOnRestore`).
+- [ ] **Trace command** — commit a *placed-and-traced* section onto a panel (set a boundary edge's
+      curve, or add an internal design line).
 - [ ] **Board tool** — a draggable French-curve palette/overlay in `atelier/board.rs`: choose a
       curve, move/rotate/scale/flip it (drawn with its cutouts), highlight the section, commit via
-      the command; plus a **"Fit to French curve"** action in the edge/curve context menu.
+      the trace command; plus a **"Fit to French curve"** action in the edge/curve context menu that
+      runs `Command::FitFrenchCurve`.

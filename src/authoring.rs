@@ -238,6 +238,13 @@ pub enum Command {
         anchor: usize,
         curved: bool,
     },
+    /// Snap a curved boundary edge to the closest section of a French-curve template, keeping the
+    /// edge's endpoints. The edge must already be curved — there is no shape to match on a straight
+    /// segment.
+    FitFrenchCurve {
+        panel: String,
+        edge: String,
+    },
     /// Required length of a named boundary, in metres. `0.0` clears the stored
     /// target without moving geometry; a positive value stores and enforces it.
     TargetLength {
@@ -901,6 +908,7 @@ impl Command {
             Self::DartCutSew { .. } => "Dart",
             Self::RemovePoint { .. } => "Delete point",
             Self::CurvePoint { .. } => "Curve point",
+            Self::FitFrenchCurve { .. } => "Fit French curve",
             Self::TargetLength { .. } => "Target length",
             Self::SeamAllowance { .. } => "Seam allowance",
             Self::SetCornerTreatment { .. } => "Corner treatment",
@@ -6085,6 +6093,43 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 && let Some(polygon) = p.polygon.as_mut()
             {
                 reattach_edited_edges(polygon, &curve_pt_att, |_, _| false)?;
+            }
+            selected = Some(panel);
+        }
+        Command::FitFrenchCurve { panel, edge } => {
+            use crate::garment::{curves, french_curve};
+            let p = template
+                .panels
+                .iter_mut()
+                .find(|p| p.id == panel)
+                .ok_or("Panel not found")?;
+            let polygon = p
+                .polygon
+                .as_mut()
+                .ok_or("This panel has no editable contour")?;
+            let ei = polygon
+                .edges
+                .iter()
+                .position(|e| e == &edge)
+                .ok_or("Edge not found")?;
+            let n = polygon.points.len();
+            let (a, b) = (polygon.points[ei], polygon.points[(ei + 1) % n]);
+            let ctrl = *polygon
+                .curves
+                .get(&edge)
+                .ok_or("This edge is straight; there is no curve to fit")?;
+            // Match the edge's current shape to the closest French-curve template section. The
+            // replacement cubic shares the edge's endpoints, so only the interior controls change.
+            let target = curves::flatten([a, ctrl[0], ctrl[1], b], curves::FLATNESS_M)?;
+            let m = french_curve::fit_to_library(&target)
+                .ok_or("No French-curve match for this edge")?;
+            let att = shapes::capture_edge_attachments(polygon, |e| e == edge, true)?;
+            polygon.curves.insert(edge.clone(), [m.cubic[1], m.cubic[2]]);
+            normalize(p);
+            if !att.is_empty()
+                && let Some(polygon) = p.polygon.as_mut()
+            {
+                reattach_edited_edges(polygon, &att, |_, _| false)?;
             }
             selected = Some(panel);
         }

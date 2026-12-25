@@ -4794,6 +4794,7 @@ mod track_a_fix3 {
             | Command::MovePointGroups { .. }
             | Command::Nudge { .. }
             | Command::CurvePoint { .. }
+            | Command::FitFrenchCurve { .. }
             | Command::TargetLength { .. }
             | Command::TransformPointGroups { .. }
             | Command::AlignPointGroups { .. }

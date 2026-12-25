@@ -20,3 +20,7 @@ path = "src/bin/pd2dump.rs"
 [[bin]]
 name = "pd2geom"
 path = "src/bin/pd2geom.rs"
+
+[[bin]]
+name = "pd2pieces"
+path = "src/bin/pd2pieces.rs"

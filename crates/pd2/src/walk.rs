@@ -1,0 +1,821 @@
+//! Structural traversal of a `.pd2` payload: walks the record stream the way the original
+//! `ReadFromBuffer` does, to extract each piece's boundary geometry.
+//!
+//! The byte-level format is decoded by `lib.rs`/`geom.rs`; this module follows the *structure*
+//! (headers, the reflection blocks, the child-graphic dispatch) documented in
+//! `docs/patternmagic/piece-schema.md`. Every read consumes exactly one self-delimiting record, so
+//! a wrong branch surfaces as an `Unexpected`/`Malformed` error rather than silent corruption.
+
+use crate::geom::{GCur, Point};
+use crate::piece::{parse_arc_block, parse_curve_ctrlpts, parse_line_block, Segment};
+use crate::{Pd2Error, Pd2File, Reader, Value};
+
+type R<T> = Result<T, Pd2Error>;
+
+// Reflection version-group counts (number of byte[] records a type's DBArchiveByte block reads),
+// derived from the [DBArchiveByte(Ver=)] attributes across each concrete type's inheritance chain.
+const REFL_PMPARTS: usize = 1; // PMParts(3) + AbstractParts(9), all Ver 1.00
+const REFL_POLYGON: usize = 1; // Polygon(2) @ 1.00
+const REFL_SEGPATH: usize = 0; // SegmentPath/AbstractPath/AbstractGraphic: no attributed fields
+const REFL_MARK: usize = 0; // Mark/AbstractGraphic: none
+const REFL_GRAPHIC_ATTR: usize = 1; // PartsAttribute(2)+GraphicAttribute(1)+CADDBItem @ 1.00
+
+/// A decoded pattern piece: its identity plus its boundary as ordered segments.
+#[derive(Debug, Clone)]
+pub struct Piece {
+    pub serial: u64,
+    pub kind: u32,
+    pub boundary: Vec<Segment>,
+    pub notches: Vec<Point>,
+}
+
+/// Walks a payload's record stream.
+pub struct Walker<'a> {
+    r: Reader<'a>,
+    canvas_type: u8,
+    #[allow(dead_code)]
+    major: u16,
+    in_segpath: bool,
+    pub verbose: bool,
+    pub trace: Vec<String>,
+}
+
+impl<'a> Walker<'a> {
+    pub fn new(file: &'a Pd2File) -> Self {
+        // file version "8.00" -> data version major = 8 + 3 = 11.
+        let major = file
+            .version
+            .split('.')
+            .next()
+            .and_then(|s| s.parse::<u16>().ok())
+            .map(|v| v + 3)
+            .unwrap_or(4);
+        Walker {
+            r: file.records(),
+            canvas_type: 1, // PMCanvas sets CanvasType = 1 (PatternMaking)
+            major,
+            in_segpath: false,
+            verbose: false,
+            trace: Vec::new(),
+        }
+    }
+
+    /// Current byte offset in the payload.
+    pub fn pos(&self) -> usize {
+        self.r.pos()
+    }
+
+    fn log(&mut self, msg: impl Into<String>) {
+        let m = msg.into();
+        if self.verbose {
+            eprintln!("@{:>7} {}", self.r.pos(), m);
+        }
+        self.trace.push(format!("@{} {}", self.r.pos(), m));
+    }
+
+    /// Extract every piece in the document.
+    pub fn pieces(&mut self) -> R<Vec<Piece>> {
+        // --- top-of-file tables ---
+        let layer_count = self.r.read_int()?;
+        let _parts_in_layer0 = self.r.read_int()?;
+        let _graffiti = self.r.read_int()?;
+        let _design_table = self.r.read_block()?;
+        let _canvas_table = self.r.read_block()?;
+        self.log(format!("tables read; layers={layer_count}"));
+
+        // --- canvas (large sub-structure; see read_canvas) ---
+        self.read_canvas()?;
+
+        // DesignImageData guard
+        if self.r.read_bool()? {
+            self.r.read_block()?;
+        }
+        // DesignSizeInfo
+        self.read_design_size_info()?;
+        // parts labels
+        self.read_parts_labels()?;
+
+        // --- layers → pieces ---
+        let mut pieces = Vec::new();
+        let n_layers = self.r.read_int()?;
+        self.log(format!("layer loop: {n_layers} layers"));
+        for li in 0..n_layers {
+            let _layer_header = self.r.read_block()?; // LayerName, InnerSizeNo
+            self.read_layer()?; // Layer.ReadSelf (base + displayPriority guids)
+            let pm_count = self.r.read_int()?;
+            self.log(format!("layer {li}: {pm_count} PMParts"));
+            for _ in 0..pm_count {
+                let piece = self.read_pmparts()?;
+                pieces.push(piece);
+                // trailing per-part images
+                let img_count = self.r.read_int()?;
+                for _ in 0..img_count {
+                    self.read_image()?;
+                }
+            }
+            let pb_count = self.r.read_int()?;
+            for _ in 0..pb_count {
+                self.read_pmparts()?; // PBParts share the AbstractParts shape for our purposes
+                let img_count = self.r.read_int()?;
+                for _ in 0..img_count {
+                    self.read_image()?;
+                }
+            }
+            let layer_img = self.r.read_int()?;
+            for _ in 0..layer_img {
+                self.read_image()?;
+            }
+        }
+        Ok(pieces)
+    }
+
+    // ---- canvas ----
+    fn read_canvas(&mut self) -> R<()> {
+        // PMCanvas is a graphic: AbstractGraphic header, reflection = 4 (AbstractCanvas has 4
+        // version groups). PMCanvas graphic type reads a BoundRect (not in the opt-out set).
+        self.graphic_header(4, 200)?;
+        self.log("canvas: graphic header done");
+
+        let chart_count = self.r.read_int()?;
+        self.log(format!("charts={chart_count}"));
+        for _ in 0..chart_count {
+            self.read_chart()?;
+        }
+        if self.r.read_int()? == 1 {
+            self.log("SAManage present");
+            self.read_sa_manage()?;
+        }
+        if self.r.read_int()? == 1 {
+            self.log("GRManage present");
+            self.read_gr_manage()?;
+        }
+        let ll = self.r.read_int()?;
+        self.log(format!("labelLayouts={ll}"));
+        for _ in 0..ll {
+            self.read_parts_info_item_layout()?;
+        }
+        self.read_save_information()?;
+        self.log("saveInfo done");
+        // canvasRecoverInformation
+        self.read_recover_info()?;
+        // unitInformation: DBA, 1 group.
+        self.r.read_block()?;
+        self.log("recover+unit done");
+        // xm2DDataManager (always read for PMCanvas).
+        self.read_xm2d()?;
+        self.log("xm2d done");
+        // textures (Major >= 5).
+        if self.major >= 5 {
+            let tex = self.r.read_int()?;
+            for _ in 0..tex {
+                self.read_texture_image()?;
+            }
+        }
+        // PMCanvas guards.
+        if self.r.read_bool()? {
+            self.read_planning_manage()?;
+        }
+        if self.r.read_bool()? {
+            self.r.read()?; // plotRect: MFRect record
+        }
+        if self.r.read_bool()? {
+            self.read_parts_box_manager()?;
+        }
+        Ok(())
+    }
+
+    fn read_chart(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("Chart.ReadSelf schema pending"))
+    }
+    fn read_parts_info_item_layout(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group: guid, id:int, layoutType:enum u8, layoutName:string
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.read_parts_info_item_row()?;
+        }
+        Ok(())
+    }
+    fn read_parts_info_item_row(&mut self) -> R<()> {
+        let num = self.r.read_int()?;
+        for _ in 0..num {
+            self.read_parts_info_item()?;
+        }
+        Ok(())
+    }
+    fn read_parts_info_item(&mut self) -> R<()> {
+        // reflection 1 group: partsInfoItemType:i64, font:MLFont. The type decides a text record.
+        let block = self.r.read_block()?;
+        let t = i64::from_le_bytes(block.get(0..8).unwrap_or(&[0; 8]).try_into().unwrap());
+        if matches!(t, 1 | 32768 | 65536) {
+            self.r.skip()?; // text:string
+        }
+        Ok(())
+    }
+    fn read_save_information(&mut self) -> R<()> {
+        // CADSaveInformation.ReadSelf: DBA (4 groups) + 5 CADDBItem (brand/item/season/
+        // patternMaker/designer) + ushort collectSaveInformation count + loop.
+        for _ in 0..4 {
+            self.r.read_block()?;
+        }
+        for _ in 0..5 {
+            self.read_db_item()?;
+        }
+        let num = self.r.read_u16_val()?;
+        for _ in 0..num {
+            self.read_collect_design_information()?;
+        }
+        Ok(())
+    }
+    fn read_db_item(&mut self) -> R<()> {
+        self.r.read_block()?; // CADDBItem: DBA, 1 group
+        Ok(())
+    }
+    fn read_collect_design_information(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("CADCollectDesignInformation schema pending"))
+    }
+    fn read_recover_info(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group: version:uint
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.r.skip()?; // assemblyName:string
+            self.r.skip()?; // typeName:string
+            self.r.read_block()?; // data:byte[]
+        }
+        Ok(())
+    }
+    fn read_xm2d(&mut self) -> R<()> {
+        // XM2DDataManager: 0 DBA records.
+        let gc = self.r.read_u32_val()?;
+        self.log(format!("xm2d graphics={gc}"));
+        for _ in 0..gc {
+            self.r.read_block()?; // XM2DGraphicData = 1 block
+        }
+        self.xm2d_body_manager()?;
+        let bc = self.r.read_u32_val()?;
+        self.log(format!("xm2d partsBoxBodies={bc}"));
+        for _ in 0..bc {
+            self.r.read_guid()?;
+            self.xm2d_body_manager()?;
+        }
+        self.xm2d_parts_group_manager()?;
+        self.xm2d_stitch_manager()?;
+        self.xm2d_fold_manager()?;
+        self.xm2d_sim_manager()?;
+        self.xm2d_measure_manager()?;
+        if self.major >= 5 {
+            self.xm2d_texture_manager()?;
+        }
+        Ok(())
+    }
+
+    fn xm2d_body_manager(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA group 1.00
+        self.r.read_block()?; // DBA group 2.00
+        let _n = self.r.read_int()?; // bodyParams count
+        self.r.read_block()?; // sizeBodyDict block
+        if self.major >= 7 {
+            self.r.read_guid()?; // bodyGuid (>= 4.0)
+            self.r.read_int()?; // (>= 6.0) count
+            self.r.read_int()?; // (>= 6.0) count
+            self.r.read_int()?; // (>= 7.0) count
+        }
+        Ok(())
+    }
+    fn xm2d_parts_group_manager(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group
+        let n = self.r.read_int()?; // XM2DPartsGroup count
+        for _ in 0..n {
+            return Err(Pd2Error::Malformed("XM2DPartsGroup schema pending"));
+        }
+        if self.major >= 8 {
+            let f = self.r.read_int()?; // XM2DFabricParameter count
+            for _ in 0..f {
+                self.r.read_block()?; // base header block
+                self.r.read_block()?; // fabricName + param dict
+            }
+        }
+        Ok(())
+    }
+    fn xm2d_stitch_manager(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group
+        let _n = self.r.read_int()?; // XM2DStitchGroup count
+        if self.major >= 7 {
+            let _e = self.r.read_int()?; // XM2DElasticGroup count
+        }
+        Ok(())
+    }
+    fn xm2d_fold_manager(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group
+        let _a = self.r.read_int()?;
+        let _b = self.r.read_int()?;
+        if self.major >= 7 {
+            let _c = self.r.read_int()?;
+        }
+        Ok(())
+    }
+    fn xm2d_sim_manager(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group
+        self.r.read_u16_val()?; // fixInfo count
+        self.r.read_u16_val()?; // fixObject count
+        if self.major >= 7 {
+            self.r.read_u16_val()?; // simBodyObject count
+            self.r.read_u16_val()?; // simFixInfo count
+        }
+        Ok(())
+    }
+    fn xm2d_measure_manager(&mut self) -> R<()> {
+        if self.major >= 4 {
+            self.r.read_block()?; // base block header
+            self.r.read_u16_val()?; // measure count
+        }
+        Ok(())
+    }
+    fn xm2d_texture_manager(&mut self) -> R<()> {
+        self.r.read_block()?; // base block header
+        let _n = self.r.read_u32_val()?; // texture count
+        self.read_xm2d_texture()?; // buttonTexture (always)
+        Ok(())
+    }
+    fn read_xm2d_texture(&mut self) -> R<()> {
+        self.r.read_block()?; // base DBA 1 group
+        self.r.read_block()?; // texture data block
+        Ok(())
+    }
+    fn read_texture_image(&mut self) -> R<()> {
+        self.graphic_header(0, 27)?; // 0 DBA fields
+        self.r.read_block()?; // [graphicSerial][imageName]
+        self.r.read_block()?; // MLBitmap bytes
+        Ok(())
+    }
+    fn read_planning_manage(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group: corporationID:int, corporationName:string
+        let block = self.r.read_block()?; // seven int counts n1..n7
+        let mut g = GCur::new(&block);
+        let counts: Vec<i32> = (0..7).map(|_| read_i32(&mut g).unwrap_or(0)).collect();
+        self.log(format!("PlanningManage counts={counts:?}"));
+        for _ in 0..counts[0] {
+            self.read_parts_flags()?;
+        }
+        for _ in 0..counts[1] {
+            self.read_item_manage()?;
+        }
+        for _ in 0..counts[2] {
+            return Err(Pd2Error::Malformed("FLDataReg schema pending"));
+        }
+        for _ in 0..counts[3] {
+            return Err(Pd2Error::Malformed("GRIntersect schema pending"));
+        }
+        for _ in 0..counts[4] {
+            return Err(Pd2Error::Malformed("PasteData schema pending"));
+        }
+        for _ in 0..counts[5] {
+            return Err(Pd2Error::Malformed("ReplicaData schema pending"));
+        }
+        for _ in 0..counts[6] {
+            return Err(Pd2Error::Malformed("PlanningManage n7 schema pending"));
+        }
+        Ok(())
+    }
+    fn read_parts_flags(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.r.read_block()?; // BuiFlags DBA
+            self.r.read_u64()?; // grIndex (CADPartsGraphicSerial)
+        }
+        Ok(())
+    }
+    fn read_item_manage(&mut self) -> R<()> {
+        // ItemManage has no DBA fields — the header is just the counts block.
+        let block = self.r.read_block()?; // [num:i32][flag:bool][num2:i32][num3:i32][num4:i32]
+        let mut g = GCur::new(&block);
+        let num = read_i32(&mut g).unwrap_or(0);
+        let flag = g.u8().unwrap_or(0) != 0;
+        let num2 = read_i32(&mut g).unwrap_or(0);
+        let num3 = read_i32(&mut g).unwrap_or(0);
+        let num4 = read_i32(&mut g).unwrap_or(0);
+        self.log(format!("ItemManage: {num} GPointItem, flag={flag} se={num2}/{num3} fl={num4}"));
+        for _ in 0..num {
+            self.read_gpoint_item()?;
+        }
+        if flag {
+            self.read_grading_info()?;
+        }
+        for _ in 0..(num2 + num3) {
+            self.read_size_effect()?;
+        }
+        for _ in 0..num4 {
+            self.r.skip()?; // string key
+            self.read_fldata()?;
+        }
+        Ok(())
+    }
+    fn read_grading_info(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("GradingInfo schema pending"))
+    }
+    fn read_size_effect(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("SizeEffect schema pending"))
+    }
+    fn read_fldata(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("FLData schema pending"))
+    }
+    fn read_gpoint_item(&mut self) -> R<()> {
+        // GPointItem.ReadSelf is a hollow (un-decompiled) method; structure inferred from the byte
+        // pattern: a DBA header block, then two [ushort count][count × (ushort key, double value)]
+        // dictionaries (per-size grade shifts).
+        self.r.read_block()?; // DBA header
+        for _ in 0..2 {
+            let c = self.r.read_u16_val()?;
+            for _ in 0..c {
+                self.r.read_u16_val()?; // size key
+                self.r.skip()?; // shift value (double)
+            }
+        }
+        Ok(())
+    }
+    fn read_parts_box_manager(&mut self) -> R<()> {
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            return Err(Pd2Error::Malformed("PBPartsGroup schema pending"));
+        }
+        Ok(())
+    }
+
+    fn read_design_size_info(&mut self) -> R<()> {
+        let count = self.r.read_int()?;
+        for _ in 0..count {
+            self.r.read_block()?; // CADDesignSize: DBA, 1 group
+        }
+        Ok(())
+    }
+
+    fn read_parts_labels(&mut self) -> R<()> {
+        let count = self.r.read_int()?;
+        for _ in 0..count {
+            let label_type = self.r.read()?.as_i32().unwrap_or(0);
+            if label_type == 2 {
+                self.read_parts_label(false)?; // PBPartsLabel
+            } else {
+                self.read_parts_label(true)?; // PMPartsLabel
+                let cloth = self.r.read_int()?;
+                for _ in 0..cloth {
+                    self.r.read_block()?; // CADClothInformation
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn read_parts_label(&mut self, _pm: bool) -> R<()> {
+        // AbstractPartsLabel.ReadSelf: DBA(1) + partsNameDBItem guard + saManage guard + version gate.
+        self.r.read_block()?; // DBArchiveByte, 1 group
+        if self.r.read_bool()? {
+            self.read_graphic_attribute()?; // PartsAttribute.ReadSelf
+        }
+        if self.r.read_bool()? {
+            self.read_sa_manage()?;
+        }
+        if self.major >= 9 {
+            self.r.read_int()?; // printOrder
+        }
+        // PMPartsLabel adds partsShift/grManage guards (PBPartsLabel does not); both read via guard.
+        if _pm {
+            if self.r.read_bool()? {
+                self.read_parts_shift()?;
+            }
+            if self.r.read_bool()? {
+                self.read_gr_manage()?;
+            }
+            // version >= 2.0 && IsEntryIntoJournaler cloth block is skipped at read-time (set false).
+        }
+        Ok(())
+    }
+
+    fn read_layer(&mut self) -> R<()> {
+        // Layer.ReadSelf: AbstractGraphic base (reflection 1), then displayPriorityCount + guids.
+        self.graphic_header(1, 5)?;
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.r.read_guid()?;
+        }
+        Ok(())
+    }
+
+    fn read_image(&mut self) -> R<()> {
+        // Image.ReadSelf: AbstractGraphic base (reflection 1) for a type-27 graphic.
+        self.graphic_header(1, 27)?;
+        Ok(())
+    }
+
+    // ---- a piece ----
+    fn read_pmparts(&mut self) -> R<Piece> {
+        self.log("PMParts");
+        // AbstractGraphic header (type 100), reflection 1.
+        self.graphic_header(REFL_PMPARTS, 100)?;
+        // AbstractParts: updateDesignInfo guard → CADUpdateDesignInformation (DBA 2 groups).
+        if self.r.read_bool()? {
+            self.r.read_block()?;
+            self.r.read_block()?;
+        }
+        let (boundary, notches) = self.read_all_graphic_object()?;
+        Ok(Piece { serial: 0, kind: 100, boundary, notches })
+    }
+
+    fn read_all_graphic_object(&mut self) -> R<(Vec<Segment>, Vec<Point>)> {
+        let count = self.r.read_int()?;
+        let mut boundary = Vec::new();
+        let mut notches = Vec::new();
+        self.log(format!("ReadAllGraphicObject: {count} children"));
+        for _ in 0..count {
+            let peek = self.r.read_block()?; // [u32 type][u64 serial]
+            let gtype = u32::from_le_bytes(peek.get(0..4).unwrap_or(&[0; 4]).try_into().unwrap());
+            match gtype {
+                4 => self.read_segment_path(&mut boundary, &mut notches)?,
+                5 => self.read_polygon(&mut boundary, &mut notches)?,
+                9 => self.read_mark()?,
+                10 => notches.push(self.read_notch()?),
+                other => {
+                    return Err(Pd2Error::Malformed(leak(format!(
+                        "unmapped child graphic type {other}"
+                    ))))
+                }
+            }
+        }
+        Ok((boundary, notches))
+    }
+
+    fn read_polygon(&mut self, out: &mut Vec<Segment>, notches: &mut Vec<Point>) -> R<()> {
+        self.graphic_header(REFL_POLYGON, 5)?;
+        if !self.in_segpath {
+            self.read_path_notches(notches)?;
+        }
+        let block = self.r.read_block()?;
+        let mut g = GCur::new(&block);
+        let seg_path_count = read_i32(&mut g).unwrap_or(0);
+        let seg_node_count = read_i32(&mut g).unwrap_or(0);
+        self.log(format!("Polygon: {seg_path_count} segpaths, {seg_node_count} nodes"));
+        for _ in 0..seg_path_count {
+            self.read_segment_path(out, notches)?;
+        }
+        for _ in 0..seg_node_count {
+            self.read_segment_path_node()?;
+        }
+        Ok(())
+    }
+
+    fn read_segment_path(&mut self, out: &mut Vec<Segment>, notches: &mut Vec<Point>) -> R<()> {
+        self.graphic_header(REFL_SEGPATH, 4)?;
+        if !self.in_segpath {
+            self.read_path_notches(notches)?;
+        }
+        // SegmentPath counts block.
+        let block = self.r.read_block()?;
+        let mut g = GCur::new(&block);
+        let _path_count = g.u16().unwrap_or(0);
+        let join_count = g.u16().unwrap_or(0);
+        for _ in 0..join_count {
+            g.u8();
+        }
+        let gp_count = g.u16().unwrap_or(0);
+        let mut gp_present = Vec::new();
+        if gp_count > 0 {
+            for _ in 0..gp_count {
+                gp_present.push(g.u8().unwrap_or(0) != 0);
+            }
+        }
+        // One segment of the given kind.
+        let was_member = self.in_segpath;
+        self.in_segpath = true;
+        let kind = self.r.read()?.as_i32().unwrap_or(0);
+        match kind {
+            1 => {
+                self.r.read_guid()?; // Line.ReadSelf guid-only header (member)
+                let b = self.r.read_block()?;
+                if let Some(seg) = parse_line_block(&b) {
+                    out.push(seg);
+                }
+            }
+            2 => {
+                let b = self.r.read_block()?; // ctrlPts block
+                if let Some(mut curves) = parse_curve_ctrlpts(&b) {
+                    // one Curve.ReadSelf (guid-only) per curve segment
+                    for _ in 0..curves.len() {
+                        self.r.read_guid()?;
+                    }
+                    out.append(&mut curves);
+                }
+            }
+            3 => {
+                self.r.read_guid()?; // Arc.ReadSelf guid-only header
+                let b = self.r.read_block()?;
+                if let Some(seg) = parse_arc_block(&b) {
+                    out.push(seg);
+                }
+            }
+            other => return Err(Pd2Error::Malformed(leak(format!("segment kind {other}")))),
+        }
+        self.in_segpath = was_member;
+        // grade-point / SA nodes
+        for present in gp_present {
+            if present {
+                self.read_gpsa_node()?;
+            }
+        }
+        Ok(())
+    }
+
+    fn read_path_notches(&mut self, notches: &mut Vec<Point>) -> R<()> {
+        // AbstractPath (non-member): [reverseCount u16][notchCount u16][hasAttr bool] + notches + attr.
+        let block = self.r.read_block()?;
+        let notch_count = u16::from_le_bytes(block.get(2..4).unwrap_or(&[0; 2]).try_into().unwrap());
+        let has_attr = *block.get(4).unwrap_or(&0) != 0;
+        for _ in 0..notch_count {
+            notches.push(self.read_notch()?);
+        }
+        if has_attr {
+            self.read_graphic_attribute()?;
+        }
+        Ok(())
+    }
+
+    fn read_segment_path_node(&mut self) -> R<()> {
+        // SegmentPathNode : PathNode : Mark → Mark header + joinType record.
+        self.read_mark()?;
+        self.r.skip()?; // joinType
+        Ok(())
+    }
+
+    fn read_mark(&mut self) -> R<()> {
+        self.graphic_header(REFL_MARK, 9)?;
+        let block = self.r.read_block()?; // [centerPoint][hasAttr][hasGp]
+        let mut g = GCur::new(&block);
+        let _center = g.point();
+        let has_attr = g.u8().unwrap_or(0) != 0;
+        let has_gp = g.u8().unwrap_or(0) != 0;
+        // markParameter is read for Mark types {9,17}; this generic Mark (type 9) reads it.
+        self.r.read_block()?; // markParameter (CADMarkParameter block)
+        if has_attr {
+            self.read_graphic_attribute()?;
+        }
+        if has_gp {
+            self.read_gpsa_node()?;
+        }
+        Ok(())
+    }
+
+    fn read_notch(&mut self) -> R<Point> {
+        // Notch : Mark → Mark base + CADNotchParameter + a geometry block.
+        self.graphic_header(REFL_MARK, 10)?;
+        let mb = self.r.read_block()?; // Mark [centerPoint][hasAttr][hasGp]
+        let mut mg = GCur::new(&mb);
+        let center = mg.point().unwrap_or(Point { x: 0., y: 0. });
+        let has_attr = mg.u8().unwrap_or(0) != 0;
+        let has_gp = mg.u8().unwrap_or(0) != 0;
+        if has_attr {
+            self.read_graphic_attribute()?;
+        }
+        if has_gp {
+            self.read_gpsa_node()?;
+        }
+        self.r.read_block()?; // CADNotchParameter
+        self.r.read_block()?; // Notch geometry block
+        Ok(center)
+    }
+
+    fn read_gpsa_node(&mut self) -> R<()> {
+        // GPSANode : Mark → Mark base + a byte[] block.
+        self.graphic_header(REFL_MARK, 9)?;
+        self.r.read_block()?; // Mark [centerPoint][hasAttr][hasGp]
+        self.r.read_block()?; // GPSANode data block
+        Ok(())
+    }
+
+    fn read_graphic_attribute(&mut self) -> R<()> {
+        // GraphicAttribute : PartsAttribute : CADDBItem → DBArchiveByte reflection.
+        for _ in 0..REFL_GRAPHIC_ATTR {
+            self.r.read_block()?;
+        }
+        Ok(())
+    }
+
+    // ---- AbstractGraphic header ----
+    fn graphic_header(&mut self, reflection_groups: usize, gtype: u32) -> R<()> {
+        self.read_graphic_id()?;
+        if self.in_segpath {
+            return Ok(());
+        }
+        // BoundRect unless the graphic type opts out.
+        if !matches!(gtype, 1 | 9 | 11 | 12 | 17) {
+            self.r.read_block()?;
+        }
+        if self.r.read_bool()? {
+            self.r.skip()?; // apparelAttributeType
+            self.r.read_block()?; // ApparelAttribute block
+        }
+        self.r.skip()?; // graphicVarietyFlags
+        for _ in 0..reflection_groups {
+            self.r.read_block()?;
+        }
+        // Inverted guard: a FALSE here means dispInformation is present.
+        if !self.r.read_bool()? {
+            self.r.read_block()?;
+        }
+        Ok(())
+    }
+
+    fn read_graphic_id(&mut self) -> R<()> {
+        if self.in_segpath {
+            self.r.read_guid()?;
+            return Ok(());
+        }
+        let block = self.r.read_block()?;
+        let is_entry = match self.canvas_type {
+            1 => *block.get(20).unwrap_or(&0) != 0, // [guid 16][u32 4][bool]
+            _ => *block.get(16).unwrap_or(&0) != 0, // canvas_type 3: [guid 16][bool]
+        };
+        self.r.read_u64()?; // CADPartsGraphicSerial.serial
+        if is_entry {
+            if self.canvas_type == 1 {
+                self.r.read_guid()?; // layerSerial
+            }
+            self.r.read_guid()?; // partsSerial
+        }
+        Ok(())
+    }
+
+    // ---- seam-allowance / grading managers ----
+    fn read_sa_manage(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group: saManageSerialNumber:Guid, isSaNotch:bool
+        let n = self.r.read_int()?;
+        self.log(format!("SAManage: {n} SAInfo"));
+        for _ in 0..n {
+            self.read_sa_info()?;
+        }
+        Ok(())
+    }
+    fn read_sa_info(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA group 1.00
+        self.r.read_block()?; // DBA group 4.00
+        self.read_sa_index()?; // saIndex.ReadSelf
+        self.r.skip()?; // CADMilanSACode : RB enum
+        self.read_sa_mode_parameter()?; // polymorphic
+        Ok(())
+    }
+    fn read_sa_index(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("SAIndex schema pending"))
+    }
+    fn read_sa_mode_parameter(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("CADSAModeParameter schema pending"))
+    }
+
+    fn read_gr_manage(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group: grManageSerialNumber:Guid
+        let n = self.r.read_int()?;
+        self.log(format!("GRManage: {n} GRInfo"));
+        for _ in 0..n {
+            self.read_gr_info()?;
+        }
+        Ok(())
+    }
+    fn read_gr_info(&mut self) -> R<()> {
+        self.r.read_block()?; // DBA 1 group
+        let block = self.r.read_block()?; // [serialNumber:u64][minorCount:i32][hasSwitch:bool]
+        let mut g = GCur::new(&block);
+        let _serial = (g.u16(), g.u16(), g.u16(), g.u16());
+        let minor_count = read_i32(&mut g).unwrap_or(0);
+        let has_switch = g.u8().unwrap_or(0) != 0;
+        for _ in 0..minor_count {
+            self.read_minor_info()?;
+        }
+        if has_switch {
+            self.read_switch_data()?;
+        }
+        Ok(())
+    }
+    fn read_minor_info(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("MinorInfo schema pending"))
+    }
+    fn read_switch_data(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("SwitchData schema pending"))
+    }
+
+    fn read_parts_shift(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("PartsShift schema pending"))
+    }
+}
+
+fn read_i32(g: &mut GCur) -> Option<i32> {
+    let a = g.u16()? as i32;
+    let b = g.u16()? as i32;
+    Some(a | (b << 16))
+}
+
+/// Leak a dynamic message into a &'static str for the error type (diagnostics only).
+fn leak(s: String) -> &'static str {
+    Box::leak(s.into_boxed_str())
+}
+
+#[allow(dead_code)]
+fn _value_kind(v: &Value) -> &'static str {
+    crate::kind_name(v)
+}

@@ -25,6 +25,7 @@ use std::io::Read;
 pub mod geom;
 pub mod model;
 pub mod piece;
+pub mod walk;
 
 /// Base64 of UTF-16LE "SHINOMA" — default body key for file version Major < 11.
 pub const KEY_SHINOMA: &str = "UwBIAEkATgBPAE0AQQA=";
@@ -41,8 +42,40 @@ pub enum Pd2Error {
     BadBody,
     #[error("unknown DataKind {0}")]
     UnknownKind(u8),
+    #[error("expected {0} record, found {1}")]
+    Unexpected(&'static str, &'static str),
+    #[error("malformed {0}")]
+    Malformed(&'static str),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+}
+
+/// Short name of a value's kind, for error messages.
+pub fn kind_name(v: &Value) -> &'static str {
+    match v {
+        Value::Bool(_) => "bool",
+        Value::Byte(_) => "byte",
+        Value::Bytes(_) => "bytes",
+        Value::Char(_) => "char",
+        Value::Chars(_) => "chars",
+        Value::Decimal(_) => "decimal",
+        Value::Double(_) => "double",
+        Value::Float(_) => "float",
+        Value::Short(_) => "short",
+        Value::Int(_) => "int",
+        Value::Long(_) => "long",
+        Value::SByte(_) => "sbyte",
+        Value::Str(_) => "str",
+        Value::UShort(_) => "ushort",
+        Value::UInt(_) => "uint",
+        Value::ULong(_) => "ulong",
+        Value::Guid(_) => "guid",
+        Value::DateTime(_) => "datetime",
+        Value::ShortArr(_) | Value::IntArr(_) | Value::LongArr(_) | Value::UShortArr(_)
+        | Value::UIntArr(_) | Value::ULongArr(_) => "array",
+        Value::Point(_) | Value::Point3(_) | Value::Size(_) | Value::Rect(_)
+        | Value::Path(_) | Value::PointArr(_) => "geom",
+    }
 }
 
 type R<T> = Result<T, Pd2Error>;
@@ -105,7 +138,7 @@ impl Pd2File {
 
     /// A record reader positioned at the start of the payload.
     pub fn records(&self) -> Reader<'_> {
-        Reader { b: &self.payload, p: 0 }
+        Reader { b: &self.payload, p: 0, last_ver: (0, 0) }
     }
 }
 
@@ -296,6 +329,8 @@ impl Value {
 pub struct Reader<'a> {
     b: &'a [u8],
     p: usize,
+    /// `(Major, Minor)` version of the most recently read record.
+    pub last_ver: (u8, u8),
 }
 
 impl<'a> Reader<'a> {
@@ -321,11 +356,69 @@ impl<'a> Reader<'a> {
         Ok(s)
     }
 
+    /// Read one record and require it to be an `i32`.
+    pub fn read_int(&mut self) -> R<i32> {
+        match self.read()? {
+            Value::Int(v) => Ok(v),
+            other => Err(Pd2Error::Unexpected("i32", kind_name(&other))),
+        }
+    }
+    /// Read one record and require it to be a bool.
+    pub fn read_bool(&mut self) -> R<bool> {
+        match self.read()? {
+            Value::Bool(v) => Ok(v),
+            other => Err(Pd2Error::Unexpected("bool", kind_name(&other))),
+        }
+    }
+    /// Read one record and require it to be a byte block.
+    pub fn read_block(&mut self) -> R<Vec<u8>> {
+        match self.read()? {
+            Value::Bytes(v) => Ok(v),
+            other => Err(Pd2Error::Unexpected("bytes", kind_name(&other))),
+        }
+    }
+    /// Read one record and require it to be a u64/ulong.
+    pub fn read_u64(&mut self) -> R<u64> {
+        match self.read()? {
+            Value::ULong(v) => Ok(v),
+            Value::Long(v) => Ok(v as u64),
+            other => Err(Pd2Error::Unexpected("u64", kind_name(&other))),
+        }
+    }
+    /// Read one record and require it to be a Guid.
+    pub fn read_guid(&mut self) -> R<[u8; 16]> {
+        match self.read()? {
+            Value::Guid(g) => Ok(g),
+            other => Err(Pd2Error::Unexpected("guid", kind_name(&other))),
+        }
+    }
+    /// Read one record and require it to be a u32/uint.
+    pub fn read_u32_val(&mut self) -> R<u32> {
+        match self.read()? {
+            Value::UInt(v) => Ok(v),
+            Value::Int(v) => Ok(v as u32),
+            other => Err(Pd2Error::Unexpected("u32", kind_name(&other))),
+        }
+    }
+    /// Read one record and require it to be a u16/ushort.
+    pub fn read_u16_val(&mut self) -> R<u16> {
+        match self.read()? {
+            Value::UShort(v) => Ok(v),
+            Value::Short(v) => Ok(v as u16),
+            other => Err(Pd2Error::Unexpected("u16", kind_name(&other))),
+        }
+    }
+    /// Skip one record of any kind.
+    pub fn skip(&mut self) -> R<()> {
+        self.read().map(|_| ())
+    }
+
     /// Read one record: [Major u8][Minor u8][kind u8][count u16][value].
     /// (Version gating is ignored — we keep every record.)
     pub fn read(&mut self) -> R<Value> {
-        let _major = self.u8()?;
-        let _minor = self.u8()?;
+        let major = self.u8()?;
+        let minor = self.u8()?;
+        self.last_ver = (major, minor);
         let kind = self.u8()?;
         let count = self.u16()? as usize;
         self.value(kind, count)

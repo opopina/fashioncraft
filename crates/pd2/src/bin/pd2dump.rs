@@ -38,7 +38,8 @@ fn main() {
     while !r.at_end() && n < max {
         match r.read() {
             Ok(v) => {
-                println!("[{:>4}] @{:>7}  {}", n, r.pos(), describe(&v));
+                let (maj, min) = r.last_ver;
+                println!("[{:>4}] @{:>7}  v{maj}.{min:02}  {}", n, r.pos(), describe(&v));
                 n += 1;
             }
             Err(e) => {

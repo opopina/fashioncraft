@@ -53,12 +53,16 @@ impl<'a> GCur<'a> {
     pub fn remaining(&self) -> usize {
         self.b.len().saturating_sub(self.p)
     }
-    fn u8(&mut self) -> Option<u8> {
+    pub fn u8(&mut self) -> Option<u8> {
         let v = *self.b.get(self.p)?;
         self.p += 1;
         Some(v)
     }
-    fn i16(&mut self) -> Option<i16> {
+    pub fn u16(&mut self) -> Option<u16> {
+        let s = self.take(2)?;
+        Some(u16::from_le_bytes([s[0], s[1]]))
+    }
+    pub fn i16(&mut self) -> Option<i16> {
         let s = self.take(2)?;
         Some(i16::from_le_bytes([s[0], s[1]]))
     }
@@ -66,7 +70,7 @@ impl<'a> GCur<'a> {
         let s = self.take(4)?;
         Some(i32::from_le_bytes(s.try_into().ok()?))
     }
-    fn f64(&mut self) -> Option<f64> {
+    pub fn f64(&mut self) -> Option<f64> {
         let s = self.take(8)?;
         Some(f64::from_le_bytes(s.try_into().ok()?))
     }

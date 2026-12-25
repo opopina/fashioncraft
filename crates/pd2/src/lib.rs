@@ -24,6 +24,7 @@ use std::io::Read;
 
 pub mod geom;
 pub mod model;
+pub mod piece;
 
 /// Base64 of UTF-16LE "SHINOMA" — default body key for file version Major < 11.
 pub const KEY_SHINOMA: &str = "UwBIAEkATgBPAE0AQQA=";

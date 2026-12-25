@@ -65,9 +65,12 @@ and Bézier Splines* (2014). No third-party code is reused.
       - **the sewn partner** — if the edge is one side of a simple seam, the congruent curve is
         carried to the matching edge (a reflection of the shape onto the partner's chord, reversed
         per the seam's `reverse_b`) so the seam stays length-matched.
-- [ ] **Trace command** — commit a *placed-and-traced* section onto a panel (set a boundary edge's
-      curve, or add an internal design line).
-- [ ] **Board tool** — a draggable French-curve palette/overlay in `atelier/board.rs`: choose a
-      curve, move/rotate/scale/flip it (drawn with its cutouts), highlight the section, commit via
-      the trace command; plus a **"Fit to French curve"** action in the edge/curve context menu that
-      runs `Command::FitFrenchCurve`.
+- [x] **Board tool** — a dockable/floating **French curves palette** (`atelier/french_curve_ui.rs`,
+      a new `PanelId::FrenchCurves`) showing the 28 curves as thumbnails. Picking one arms the
+      `Tool::FrenchCurve`: the curve is drawn on the 2D board (outer + cutouts), dragged to move,
+      sized/turned/flipped from the panel; clicking two points on it sets a section (highlighted
+      green, endpoints marked), and **Trace** commits that section as an internal design line
+      (`Command::InternalLine`). The panel defaults to a floating tray but docks like any panel.
+      `FASHIONCRAFT_FC_SHOT` builds a one-shot demo scene and saves a screenshot (a dev/CI aid).
+- [ ] **Trace onto a boundary edge** — a follow-up: commit a traced section as a boundary edge's
+      curve (not only an internal line), with endpoint snapping.

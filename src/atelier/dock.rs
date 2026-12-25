@@ -31,17 +31,19 @@ pub(super) enum PanelId {
     Assistant,
     AvatarPose,
     Library,
+    FrenchCurves,
     History,
 }
 
 impl PanelId {
-    pub(super) const ALL: [PanelId; 7] = [
+    pub(super) const ALL: [PanelId; 8] = [
         PanelId::ObjectBrowser,
         PanelId::PropertyEditor,
         PanelId::BodyComfort,
         PanelId::Assistant,
         PanelId::AvatarPose,
         PanelId::Library,
+        PanelId::FrenchCurves,
         PanelId::History,
     ];
 
@@ -54,6 +56,7 @@ impl PanelId {
             PanelId::Assistant => "Assistant",
             PanelId::AvatarPose => "Avatar",
             PanelId::Library => "Library",
+            PanelId::FrenchCurves => "French curves",
             PanelId::History => "History",
         }
     }
@@ -66,6 +69,7 @@ impl PanelId {
             PanelId::Assistant => icons::Icon::Wave,
             PanelId::AvatarPose => icons::Icon::Avatar,
             PanelId::Library => icons::Icon::Sheet,
+            PanelId::FrenchCurves => icons::Icon::Arc,
             PanelId::History => icons::Icon::Undo,
         }
     }
@@ -355,6 +359,7 @@ impl Atelier {
             PanelId::Assistant => self.assistant.open,
             PanelId::AvatarPose => self.authoring.pose.open || self.authoring.avatar_shape.open,
             PanelId::Library => self.authoring.library.open,
+            PanelId::FrenchCurves => self.authoring.french_curves.open,
             PanelId::History => self.authoring.history_ui.open,
         }
     }
@@ -376,6 +381,7 @@ impl Atelier {
                 }
             }
             PanelId::Library => self.authoring.library.open = open,
+            PanelId::FrenchCurves => self.authoring.french_curves.open = open,
             PanelId::History => self.authoring.history_ui.open = open,
         }
     }
@@ -458,6 +464,12 @@ impl Atelier {
                     .id_salt("dock.library")
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.library_panel(ui));
+            }
+            PanelId::FrenchCurves => {
+                egui::ScrollArea::vertical()
+                    .id_salt("dock.french_curves")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| self.french_curves_panel(ui));
             }
             PanelId::History => self.history_panel(ui),
         }

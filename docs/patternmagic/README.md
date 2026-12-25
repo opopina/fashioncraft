@@ -32,6 +32,13 @@ interoperability and reimplementation. The discipline applied throughout:
   FashionCraft (seam allowance, notches, grading, measurements, nesting), with the managed/native
   boundary.
 
+## Geometry import — working path
+
+PatternMagic geometry imports into FashionCraft today via its **DXF-AAMA** export, which FashionCraft
+already reads: all 21 jacket pieces and 10 one-piece-dress pieces import with boundaries, grade
+points and notches (see `dxf-import.md`, regression test `tests/patternmagic_dxf.rs`). Use this for
+geometry; the native `.pd2` reader is for metadata + format knowledge.
+
 ## Roadmap for this effort
 
 1. **`.pd2` reader** — container, body codec and primitive/geometry decoding are done and validated

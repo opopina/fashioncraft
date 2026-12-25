@@ -1,0 +1,64 @@
+# French curves
+
+A **French curve** is the plastic/wood drafting implement a patternmaker lays against a few points
+to trace a smooth edge — an armhole, a neckline, a hip. This feature brings the full **Wichmann
+drafting set** to the 2D board: pick a curve from a palette, drop it on the board, move / rotate /
+scale / flip it into place like the real tool, then trace a section of one of its edges to draft a
+smooth boundary or internal curve. A one-click **"Fit to French curve"** action snaps an existing
+curve to the closest template edge.
+
+## The library (`assets/french_curves/`)
+
+The templates are the 24+ curves on the public-domain plate *"Kurvenlineale von Gebrüder Wichmann,
+Berlin"* (Fig. 6), `wichmann-plate.png`. `extract_wichmann.py` (PIL/numpy/scipy) thresholds the
+plate, labels each shape, Moore-traces its **outer silhouette and its cutout edges** (the enclosed
+slots the shape wraps around — also traceable), simplifies (Douglas–Peucker) and normalizes each
+contour into a unit local frame, writing `wichmann.json`. That JSON is embedded in the binary
+(`include_str!`) and loaded once into the palette. Re-run the script to regenerate the data if the
+plate or tracing parameters change.
+
+Each physical French curve has curvature that varies smoothly along its edges — that is what makes a
+traced section fair. `src/garment/french_curve.rs` also carries a `clothoid()` generator (an Euler
+spiral, curvature linear in arc length) as the mathematical ideal of that property, used in tests.
+
+## Model (`src/garment/french_curve.rs`)
+
+Pure, mesh-independent, material metres — it touches no document or draped state.
+
+- `FrenchCurve { name, contours: Vec<Vec<DVec2>> }` — a template as closed boundary polylines in a
+  normalized local frame: `contours[0]` is the outer silhouette, `contours[1..]` are the cutouts.
+  Every contour is a traceable edge.
+- `Placement { origin, angle, scale, flip }` — the implement's board transform (rigid + uniform
+  scale, with an optional flip for the mirror-image curve). `apply()` maps local → board;
+  `placed_contours()` gives all contours on the board for drawing.
+- `FrenchCurve::section(contour, s0, s1)` — extract the arc-length window `[s0, s1]` of a contour as
+  one cubic Bézier.
+- `FrenchCurve::trace(placement, contour, s0, s1)` — that section placed on the board: a cubic in
+  board metres, ready to become an edge's `[p0, c1, c2, p3]`.
+- `fit_to_library(target)` — **snap a curve to its closest French-curve equivalent** (Singh's
+  editing/correspondence, automated): for every template contour it scans section windows, pins a
+  similarity transform by mapping the section's two endpoints onto the target's two endpoints
+  (trying the flipped template and reversed target), refines the window by coordinate descent, and
+  keeps the lowest Hausdorff distance. Returns `FitMatch { template, contour, placement, section,
+  cubic, error, reversed }` whose replacement `cubic` shares the target's endpoints; the caller
+  decides whether `error` is small enough to apply.
+
+## Provenance
+
+The curve shapes are traced from a historical public-domain plate (Gebr. Wichmann catalogue, early
+20th century). The tracing, fitting and matching code is original (clean-room), grounded in K.
+Singh, *Interactive Curve Design using Digital French Curves* (1999) and ThatsMaths, *French Curves
+and Bézier Splines* (2014). No third-party code is reused.
+
+## Status / roadmap
+
+- [x] **Library extraction** — the full Wichmann set (outer silhouettes + cutouts) → `wichmann.json`.
+- [x] **Core geometry** — contours, placement, section extraction, tracing, tests.
+- [x] **Fit-to-curve matching** — `fit_to_library` snaps a selected curve to the nearest template
+      edge; tested on recovered and noisy arcs.
+- [ ] **Authoring commands** — commit a traced section onto a panel (set a boundary edge's curve, or
+      add an internal design line), and a "fit selected curve to a French curve" edit; one undo step
+      each, validated in `authoring::apply`.
+- [ ] **Board tool** — a draggable French-curve palette/overlay in `atelier/board.rs`: choose a
+      curve, move/rotate/scale/flip it (drawn with its cutouts), highlight the section, commit via
+      the command; plus a **"Fit to French curve"** action in the edge/curve context menu.

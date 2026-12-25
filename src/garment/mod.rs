@@ -11,6 +11,7 @@ pub mod dxf_aama;
 pub mod dxf_import;
 pub mod embedding;
 pub mod export;
+pub mod french_curve;
 pub mod freehand;
 pub mod grading;
 pub mod graphics;

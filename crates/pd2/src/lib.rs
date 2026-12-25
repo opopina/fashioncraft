@@ -392,6 +392,14 @@ impl<'a> Reader<'a> {
             other => Err(Pd2Error::Unexpected("guid", kind_name(&other))),
         }
     }
+    /// Read one record and require it to be a byte.
+    pub fn read_byte(&mut self) -> R<u8> {
+        match self.read()? {
+            Value::Byte(v) => Ok(v),
+            Value::SByte(v) => Ok(v as u8),
+            other => Err(Pd2Error::Unexpected("byte", kind_name(&other))),
+        }
+    }
     /// Read one record and require it to be a u32/uint.
     pub fn read_u32_val(&mut self) -> R<u32> {
         match self.read()? {

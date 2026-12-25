@@ -411,13 +411,46 @@ impl<'a> Walker<'a> {
         Ok(())
     }
     fn read_grading_info(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("GradingInfo schema pending"))
+        self.r.read_block()?; // DBA 1 group
+        if self.r.read_bool()? {
+            self.read_item_info()?;
+        }
+        Ok(())
+    }
+    fn read_item_info(&mut self) -> R<()> {
+        // ItemInfo.ReadSelf is hollow; inferred: DBA header block, ushort count, count named blocks.
+        self.r.read_block()?; // DBA
+        let c = self.r.read_u16_val()?;
+        for _ in 0..c {
+            self.r.read_block()?;
+        }
+        Ok(())
     }
     fn read_size_effect(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("SizeEffect schema pending"))
+        self.r.read_block()?; // DBA 1 group
+        self.r.read_block()?; // [ushort num + num x (ushort key, double value)]
+        Ok(())
     }
     fn read_fldata(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("FLData schema pending"))
+        // AbstractFLData.ReadSelf: DBA (FLData+AbstractFLData fields, 1 group) + int + loop.
+        self.r.read_block()?; // DBA
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.r.read_u16_val()?; // key
+            self.r.read_block()?; // FLMeasuredData = 1 DBA block
+        }
+        // FLData own: block [num, num2] + loop(uint + FLPartsMeasureGp)
+        let block = self.r.read_block()?;
+        let mut g = GCur::new(&block);
+        let num = read_i32(&mut g).unwrap_or(0);
+        for _ in 0..num {
+            self.r.read_u32_val()?; // key
+            self.read_flparts_measure_gp()?;
+        }
+        Ok(())
+    }
+    fn read_flparts_measure_gp(&mut self) -> R<()> {
+        Err(Pd2Error::Malformed("FLPartsMeasureGp (hollow method)"))
     }
     fn read_gpoint_item(&mut self) -> R<()> {
         // GPointItem.ReadSelf is a hollow (un-decompiled) method; structure inferred from the byte
@@ -756,16 +789,64 @@ impl<'a> Walker<'a> {
     fn read_sa_info(&mut self) -> R<()> {
         self.r.read_block()?; // DBA group 1.00
         self.r.read_block()?; // DBA group 4.00
-        self.read_sa_index()?; // saIndex.ReadSelf
-        self.r.skip()?; // CADMilanSACode : RB enum
-        self.read_sa_mode_parameter()?; // polymorphic
+        self.read_sa_index()?; // saIndex = CADPartsGraphicSerial (1 ulong)
+        let code = self.r.read_u16_val()?; // CADMilanSACode : ushort
+        self.read_sa_mode_parameter(code)?;
         Ok(())
     }
     fn read_sa_index(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("SAIndex schema pending"))
+        self.r.read_u64()?; // CADPartsGraphicSerial.serialNumber
+        Ok(())
     }
-    fn read_sa_mode_parameter(&mut self) -> R<()> {
-        Err(Pd2Error::Malformed("CADSAModeParameter schema pending"))
+    /// Polymorphic CADSAModeParameter.ReadSelf: base (DBA 2 groups + count + SAControllPoint pairs)
+    /// then per-subtype extras dispatched on the saCode.
+    fn read_sa_mode_parameter(&mut self, code: u16) -> R<()> {
+        self.r.read_block()?; // DBA group 1.00
+        self.r.read_block()?; // DBA group 2.10
+        let n = self.r.read_int()?;
+        for _ in 0..n {
+            self.r.skip()?; // SAControllPoint param[0] (double)
+            self.r.skip()?; // param[1] (double)
+        }
+        match code {
+            // Extended/RightAngle/TurnBack/FoldInThree/RightAngleHeightAttached: + cornerCutParam
+            2 | 3 | 4 | 5 | 23 => self.read_corner_cut_param()?,
+            // Twoway: + twowayParam[2] + distanceLineChord[2]
+            7 => {
+                for _ in 0..4 {
+                    self.r.skip()?;
+                }
+            }
+            // Gradient / Gradient2: + saIndex + cornerCutParam + subSaCode(byte) + recursive child
+            11 | 12 | 13 => {
+                self.read_sa_index()?;
+                self.read_corner_cut_param()?;
+                let sub = self.r.read_byte()? as u16;
+                if sub != 0 {
+                    self.read_sa_mode_parameter(sub)?;
+                }
+            }
+            // Fit* / HemFit: inherited cornerCutParam + fitParam
+            14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 => {
+                self.read_corner_cut_param()?;
+                self.read_fit_param()?;
+            }
+            // Dart/Mitering/UnevenNormal/Uneven/base: base only
+            _ => {}
+        }
+        Ok(())
+    }
+    fn read_corner_cut_param(&mut self) -> R<()> {
+        self.r.read_block()?; // CADSACornerCutParam: DBA 1 group
+        Ok(())
+    }
+    fn read_fit_param(&mut self) -> R<()> {
+        self.r.read_block()?; // CADSAFitParam: DBA 1 group
+        let sub = self.r.read_byte()? as u16; // saCode
+        if sub != 0 {
+            self.read_sa_mode_parameter(sub)?;
+        }
+        Ok(())
     }
 
     fn read_gr_manage(&mut self) -> R<()> {

@@ -47,3 +47,34 @@ Then `PMCanvas`: planningManage guard bool RB (→PlanningManage.ReadSelf); plot
 - Not deserialized: `PatternLine.ReadSelf`, `Corner.ReadSelf` (both throw not-implemented).
 
 Sources: decompiled C# under `extraction/` (`Graphic/`, `CADInformation/`, `DesignFormatLibrary/`, `MFLibs/`). Clean-room spec; no code copied.
+
+## Status of the structural extractor (crates/pd2/src/walk.rs)
+
+The walker follows `ReadFromBuffer` record-by-record (the self-delimiting stream makes every drift
+an explicit error). It traverses, verified against real samples: the top tables; the PMCanvas
+graphic header; charts/SAManage(+SAInfo/SAMode)/GRManage; label layouts (PartsInfoItem); save /
+recover / unit information; the whole XM2DDataManager (graphics, body/partsGroup incl.
+XM2DFabricParameter, stitch/fold/sim/measure/texture — for empty 3D data); and into PlanningManage
+(PartsFlags/BuiFlags, ItemManage/GPointItem/GradingInfo/ItemInfo/SizeEffect). The piece decode
+itself (AbstractGraphic header → ReadAllGraphicObject → Polygon/SegmentPath → Line/Curve/Arc) is
+complete and unit-tested.
+
+**Two walls prevent reaching the pieces on the available samples:**
+1. **Hollow methods.** Several grading-planning types (`GPointItem`, `ItemInfo`, `FLPartsMeasureGp`,
+   `FLMeasure2Gp`) have `ReadSelf`/`WriteSelf` bodies that dnSpy could not decompile. `GPointItem`
+   and `ItemInfo` were recovered from their byte patterns, but `FLPartsMeasureGp`'s nested
+   `FLMeasure2Gp`/`FLMeasuredData` chain (read 30× in the graded sample) has no clean repeating
+   pattern to infer safely. The recovery README notes hollow methods need **one more runtime IL
+   capture** exercising that feature — not possible in this environment.
+2. **Deeply-populated, version-specific subtrees.** Each sample populates a different large subtree:
+   `ACS-Blouse` the grading-planning tree (wall 1); `CAD.PMModel` the 3D body data
+   (`XM2DBodyParameter` ×3, since it is a model with an avatar), which needs its own sub-schema
+   mapping; `ACS-Model` the v1 label path. These are bounded but extensive.
+
+**Practical consequence.** Byte-exact *native* `.pd2` geometry extraction is blocked on these samples
+by the hollow methods and the breadth of populated metadata that must be skipped to reach the
+pieces. For importing PatternMagic geometry into FashionCraft, the robust path is the plaintext
+**DXF-AAMA** export (which FashionCraft already reads, and which PatternMagic produces); the native
+reader delivers the container/codec/primitive/geometry decode and the format knowledge. Finishing
+the native piece extractor would require a fresh runtime IL capture of the hollow methods plus
+mapping the remaining 3D-body / grading sub-schemas.

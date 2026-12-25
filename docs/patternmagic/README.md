@@ -1,0 +1,41 @@
+# PatternMagic II / CREACOMPO interoperability & feature harvest
+
+This folder documents an effort to let FashionCraft **read patterns from** and **learn
+pattern-engineering techniques from** CREACOMPO GLOBAL / PatternMagic II (Toray ACS, internal
+codename "Milan"), an established commercial apparel-CAD system.
+
+## Provenance & clean-room stance
+
+PatternMagic II is proprietary. This work was undertaken as **authorized reverse engineering** for
+interoperability and reimplementation. The discipline applied throughout:
+
+- **File-format reading is interoperability.** The `.pd2` reader (`crates/pd2`) is written against an
+  independently reverse-engineered *specification* of the byte layout — field order, framing,
+  compression and cipher parameters — not by transliterating the original application's code. A
+  format reader lets users get their own data out; the format itself is the interoperable part.
+- **Everything else is clean-room ideas, not code.** Where PatternMagic's design informs new
+  FashionCraft features (seam-allowance treatments, notch systems, grading vocabulary), we take the
+  *approach, the vocabulary and the data*, and reimplement independently. No proprietary source is
+  copied into this MIT-licensed project.
+- **Data assets** (size systems, standard bodies, grade tables, sample patterns) are treated as
+  interop/test material, harvested with the system's own documented mechanisms.
+
+> Note for maintainers: these notes and the reader are kept on a feature branch and committed
+> locally. Before anything here is published, review what detail about a third-party commercial
+> format should live in a public repository vs. internal notes.
+
+## Documents
+
+- [`pd2-format.md`](pd2-format.md) — the reverse-engineered `.pd2` container + body-codec + record
+  spec that `crates/pd2` implements.
+- `app-capabilities.md` *(planned)* — the whole-app capability map and what to clean-room into
+  FashionCraft (seam allowance, notches, grading, measurements, nesting), with the managed/native
+  boundary.
+
+## Roadmap for this effort
+
+1. **`.pd2` reader** — finish MF-geometry + per-piece decode; round-trip a real piece against the
+   plaintext `ACS-Jacket.dxf` sample (same pieces, independent ground truth).
+2. **Data harvest** — open the master databases for size systems, standard bodies and grade tables.
+3. **Seam-allowance code engine** — the first new FashionCraft pattern-engineering capability,
+   clean-roomed from the PatternMagic design (and cross-referenced with Seamly2D / GarmentCode).

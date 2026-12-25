@@ -2482,6 +2482,20 @@ impl Atelier {
                     polygon: poly.clone(),
                 });
             }
+            if curved
+                && ui
+                    .button(i18n::tr(ui_lang, "Fit to French curve"))
+                    .on_hover_text(i18n::tr(
+                        ui_lang,
+                        "Snap this curve to the closest French-curve template, keeping its ends.",
+                    ))
+                    .clicked()
+            {
+                self.edit(Command::FitFrenchCurve {
+                    panel: edge.panel.clone(),
+                    edge: poly.edges[k].clone(),
+                });
+            }
             ui.small(i18n::tr(
                 ui_lang,
                 "Drag the points or handles on the 2D plane.",

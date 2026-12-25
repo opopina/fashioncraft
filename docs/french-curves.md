@@ -58,7 +58,13 @@ and Bézier Splines* (2014). No third-party code is reused.
       edge; tested on recovered and noisy arcs.
 - [x] **Fit command** — `Command::FitFrenchCurve { panel, edge }` snaps a curved boundary edge to
       the closest template section, keeping its endpoints (one undo step, validated in
-      `authoring::apply`, archived-seam policy `KeptRevalidatedOnRestore`).
+      `authoring::apply`, archived-seam policy `KeptRevalidatedOnRestore`). It matches:
+      - **sub-sections as well as whole arcs** — the scan covers short→long windows and the
+        similarity transform supplies the scale, so a short edge snaps to a short, scaled section;
+      - **mirrored templates** — the scan tries the flipped stencil and the reversed target;
+      - **the sewn partner** — if the edge is one side of a simple seam, the congruent curve is
+        carried to the matching edge (a reflection of the shape onto the partner's chord, reversed
+        per the seam's `reverse_b`) so the seam stays length-matched.
 - [ ] **Trace command** — commit a *placed-and-traced* section onto a panel (set a boundary edge's
       curve, or add an internal design line).
 - [ ] **Board tool** — a draggable French-curve palette/overlay in `atelier/board.rs`: choose a

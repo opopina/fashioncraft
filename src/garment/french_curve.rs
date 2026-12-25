@@ -299,10 +299,12 @@ fn fit_contour(name: &str, ci: usize, contour: &[DVec2], target: &[DVec2]) -> Op
         })
     };
 
-    // Coarse scan of section start and width.
+    // Coarse scan of section start and width. The widths run from a short sub-arc to nearly the
+    // whole edge, so a small boundary can snap to a short, scaled section of a template as readily
+    // as a long boundary snaps to a long one (the similarity transform supplies the scale).
     let mut best: Option<FitMatch> = None;
-    let starts = 14;
-    let widths = [0.2, 0.33, 0.5, 0.66, 0.85];
+    let starts = 18;
+    let widths = [0.08, 0.12, 0.18, 0.26, 0.37, 0.5, 0.66, 0.85];
     for flip in [false, true] {
         for reversed in [false, true] {
             for si in 0..=starts {

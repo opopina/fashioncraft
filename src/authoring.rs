@@ -2861,6 +2861,96 @@ pub(super) fn seam_uses(template: &GarmentTemplate, panel: &str, edge: &str) -> 
     })
 }
 
+/// Apply a boundary edge's interior Bézier controls, keeping its endpoints: capture internal-line
+/// attachments on the edge, write the controls, re-normalize, and reattach. Used by
+/// `Command::FitFrenchCurve` for both the fitted edge and its sewn partner.
+fn fit_french_apply_edge(
+    template: &mut GarmentTemplate,
+    panel: &str,
+    edge: &str,
+    ctrl: [DVec2; 2],
+) -> Result<(), String> {
+    let p = template
+        .panels
+        .iter_mut()
+        .find(|p| p.id == panel)
+        .ok_or("Panel not found")?;
+    let polygon = p.polygon.as_mut().ok_or("This panel has no editable contour")?;
+    if !polygon.edges.iter().any(|e| e == edge) {
+        return Err("Edge not found".into());
+    }
+    let att = shapes::capture_edge_attachments(polygon, |e| e == edge, true)?;
+    polygon.curves.insert(edge.to_string(), ctrl);
+    normalize(p);
+    if !att.is_empty()
+        && let Some(polygon) = p.polygon.as_mut()
+    {
+        reattach_edited_edges(polygon, &att, |_, _| false)?;
+    }
+    Ok(())
+}
+
+/// The partner edge of a *simple* (one-edge-to-one-edge) seam that uses `(panel, edge)`, with the
+/// seam's `reverse_b`. Chained (multi-edge) seams and non-boundary references are left alone.
+fn fit_french_seam_partner(
+    template: &GarmentTemplate,
+    panel: &str,
+    edge: &str,
+) -> Option<(String, String, bool)> {
+    for seam in &template.seams {
+        if !seam.a_tail.is_empty() || !seam.b_tail.is_empty() {
+            continue;
+        }
+        let is = |r: &crate::garment::seam::BoundaryRef| {
+            r.panel == panel && r.edge.as_deref() == Some(edge)
+        };
+        if is(&seam.a) {
+            if let Some(e) = &seam.b.edge {
+                return Some((seam.b.panel.clone(), e.clone(), seam.reverse_b));
+            }
+        } else if is(&seam.b) {
+            if let Some(e) = &seam.a.edge {
+                return Some((seam.a.panel.clone(), e.clone(), seam.reverse_b));
+            }
+        }
+    }
+    None
+}
+
+/// Interior controls for a partner edge so its curve is congruent to the fitted edge's: a
+/// reflection of the shape onto the partner's chord (sewn pieces fold together, mirroring the
+/// bulge), reversed when the seam reverses `b`. This keeps the two sewn edges matched in length.
+fn fit_french_congruent(
+    a: DVec2,
+    b: DVec2,
+    ctrl: [DVec2; 2],
+    af: DVec2,
+    bf: DVec2,
+    reverse: bool,
+) -> Option<[DVec2; 2]> {
+    let (ce, cf) = (b - a, bf - af);
+    let (le, lf) = (ce.length(), cf.length());
+    if le < 1e-9 || lf < 1e-9 {
+        return None;
+    }
+    // Express each control in the fitted edge's chord frame: `t` along the chord, `m` perpendicular,
+    // both as fractions of the chord length.
+    let (ue, ne) = (ce / le, DVec2::new(-ce.y / le, ce.x / le));
+    let norm = |c: DVec2| {
+        let r = c - a;
+        (r.dot(ue) / le, r.dot(ne) / le)
+    };
+    let (t1, m1) = norm(ctrl[0]);
+    let (t2, m2) = norm(ctrl[1]);
+    let (uf, nf) = (cf / lf, DVec2::new(-cf.y / lf, cf.x / lf));
+    let place = |t: f64, m: f64| af + (uf * t + nf * m) * lf;
+    Some(if reverse {
+        [place(1.0 - t2, -m2), place(1.0 - t1, -m1)]
+    } else {
+        [place(t1, -m1), place(t2, -m2)]
+    })
+}
+
 /// An error leaves the input byte-for-byte unchanged; no partial edit is visible.
 /// Fit a stroke and close it explicitly with a straight edge when necessary.
 /// Coordinates remain in board/material metres. Validation uses the same
@@ -6098,38 +6188,47 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
         }
         Command::FitFrenchCurve { panel, edge } => {
             use crate::garment::{curves, french_curve};
-            let p = template
-                .panels
-                .iter_mut()
-                .find(|p| p.id == panel)
-                .ok_or("Panel not found")?;
-            let polygon = p
-                .polygon
-                .as_mut()
-                .ok_or("This panel has no editable contour")?;
-            let ei = polygon
-                .edges
-                .iter()
-                .position(|e| e == &edge)
-                .ok_or("Edge not found")?;
-            let n = polygon.points.len();
-            let (a, b) = (polygon.points[ei], polygon.points[(ei + 1) % n]);
-            let ctrl = *polygon
-                .curves
-                .get(&edge)
-                .ok_or("This edge is straight; there is no curve to fit")?;
-            // Match the edge's current shape to the closest French-curve template section. The
+            // Read the edge's current cubic and match it to the closest French-curve section. The
             // replacement cubic shares the edge's endpoints, so only the interior controls change.
+            let (a, b, ctrl) = {
+                let p = template
+                    .panels
+                    .iter()
+                    .find(|p| p.id == panel)
+                    .ok_or("Panel not found")?;
+                let polygon = p.polygon.as_ref().ok_or("This panel has no editable contour")?;
+                let ei = polygon
+                    .edges
+                    .iter()
+                    .position(|e| e == &edge)
+                    .ok_or("Edge not found")?;
+                let n = polygon.points.len();
+                let ctrl = *polygon
+                    .curves
+                    .get(&edge)
+                    .ok_or("This edge is straight; there is no curve to fit")?;
+                (polygon.points[ei], polygon.points[(ei + 1) % n], ctrl)
+            };
             let target = curves::flatten([a, ctrl[0], ctrl[1], b], curves::FLATNESS_M)?;
             let m = french_curve::fit_to_library(&target)
                 .ok_or("No French-curve match for this edge")?;
-            let att = shapes::capture_edge_attachments(polygon, |e| e == edge, true)?;
-            polygon.curves.insert(edge.clone(), [m.cubic[1], m.cubic[2]]);
-            normalize(p);
-            if !att.is_empty()
-                && let Some(polygon) = p.polygon.as_mut()
-            {
-                reattach_edited_edges(polygon, &att, |_, _| false)?;
+            let fitted = [m.cubic[1], m.cubic[2]];
+
+            // If this edge is one side of a simple seam, carry the congruent curve to its partner so
+            // the seam stays matched ("I turned the stencil over on the other piece").
+            let partner = fit_french_seam_partner(&template, &panel, &edge).and_then(|(fp, fe, rev)| {
+                let p = template.panels.iter().find(|p| p.id == fp)?;
+                let polygon = p.polygon.as_ref()?;
+                let fi = polygon.edges.iter().position(|e| e == &fe)?;
+                let n = polygon.points.len();
+                let (af, bf) = (polygon.points[fi], polygon.points[(fi + 1) % n]);
+                let fc = fit_french_congruent(a, b, fitted, af, bf, rev)?;
+                Some((fp, fe, fc))
+            });
+
+            fit_french_apply_edge(&mut template, &panel, &edge, fitted)?;
+            if let Some((fp, fe, fc)) = partner {
+                fit_french_apply_edge(&mut template, &fp, &fe, fc)?;
             }
             selected = Some(panel);
         }

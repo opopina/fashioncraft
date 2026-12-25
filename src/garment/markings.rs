@@ -76,6 +76,83 @@ pub enum CornerTreatment {
     Prolonged,
 }
 
+/// A named seam-allowance corner finish — the "seam-allowance code" concept from
+/// industrial pattern CAD (where each edge carries a code that bundles a corner
+/// behaviour and a default width). Each code maps onto an existing
+/// [`CornerTreatment`]; the enum exists so callers and UI can offer the familiar
+/// finishes by name and apply a sensible default width in one step.
+///
+/// The families mirror the corner treatments in established pattern CAD (mitered,
+/// extended-to-intersection, squared/right-angle, chamfered, and hem fold-backs);
+/// no third-party code is used — only the public notion of these finishes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaCode {
+    /// Standard mitered extension of the allowance (the usual default).
+    Mitered,
+    /// Extend the adjacent allowance lines to their exact intersection (sharp points).
+    Extended,
+    /// Square the corner perpendicular to the outgoing edge (right-angle finish).
+    SquaredToEdge,
+    /// Square the corner perpendicular to the incoming edge.
+    SquaredToPrevEdge,
+    /// Chamfer the corner to reduce bulk at a sharp point.
+    Chamfered,
+    /// Fold-back finish for the corner where a hem starts.
+    HemFoldStart,
+    /// Fold-back finish for the corner where a hem ends.
+    HemFoldEnd,
+}
+
+impl SaCode {
+    /// The corner treatment this code applies.
+    pub fn corner_treatment(self) -> CornerTreatment {
+        match self {
+            SaCode::Mitered => CornerTreatment::Miter,
+            SaCode::Extended => CornerTreatment::Prolonged,
+            SaCode::SquaredToEdge => CornerTreatment::Squared90,
+            SaCode::SquaredToPrevEdge => CornerTreatment::Squared90Prev,
+            SaCode::Chamfered => CornerTreatment::AngledCut,
+            SaCode::HemFoldStart => CornerTreatment::MirroredHem,
+            SaCode::HemFoldEnd => CornerTreatment::MirroredHemPrev,
+        }
+    }
+
+    /// A sensible default allowance width in metres for this code (10 mm for cut
+    /// edges, wider for hem fold-backs). Callers may override.
+    pub fn default_width_m(self) -> f64 {
+        match self {
+            SaCode::HemFoldStart | SaCode::HemFoldEnd => 0.02,
+            _ => 0.01,
+        }
+    }
+
+    /// A short stable identifier, for UI and round-tripping.
+    pub fn label(self) -> &'static str {
+        match self {
+            SaCode::Mitered => "mitered",
+            SaCode::Extended => "extended",
+            SaCode::SquaredToEdge => "squared",
+            SaCode::SquaredToPrevEdge => "squared-prev",
+            SaCode::Chamfered => "chamfered",
+            SaCode::HemFoldStart => "hem-fold-start",
+            SaCode::HemFoldEnd => "hem-fold-end",
+        }
+    }
+
+    /// Every code, for building a picker.
+    pub fn all() -> [SaCode; 7] {
+        [
+            SaCode::Mitered,
+            SaCode::Extended,
+            SaCode::SquaredToEdge,
+            SaCode::SquaredToPrevEdge,
+            SaCode::Chamfered,
+            SaCode::HemFoldStart,
+            SaCode::HemFoldEnd,
+        ]
+    }
+}
+
 impl CornerTreatment {
     pub const ALL: [Self; 7] = [
         Self::Miter,
@@ -903,6 +980,17 @@ impl PolygonPattern {
             .unwrap_or_default()
     }
 
+    /// Apply a named seam-allowance code to `edge`: set its allowance width (the
+    /// code's default when `width_m` is `None`) and its corner treatment in one
+    /// step. Uses only the existing draft maps, so it leaves historical documents
+    /// and the mesh/solver untouched exactly as a direct width edit does.
+    pub fn apply_sa_code(&mut self, edge: &str, code: SaCode, width_m: Option<f64>) {
+        let width = width_m.unwrap_or_else(|| code.default_width_m());
+        self.seam_allowances.insert(edge.to_string(), width);
+        self.corner_treatments
+            .insert(edge.to_string(), code.corner_treatment());
+    }
+
     /// A seam allowance applies to a closed boundary of the material (an outer
     /// edge or a hole rim). An open internal line has two sides, so it is not a
     /// cutting-contour boundary.
@@ -1435,6 +1523,40 @@ mod tests {
                 && (-0.01 - 1e-9..=1.01 + 1e-9).contains(&p.y)
         }));
         assert!(contour.holes.is_empty());
+    }
+
+    #[test]
+    fn sa_code_sets_width_treatment_and_builds_contour() {
+        let mut poly = square();
+        // Apply the default (mitered, 10 mm) code to every edge via the code API.
+        let edges = poly.edges.clone();
+        for name in &edges {
+            poly.apply_sa_code(name, SaCode::Mitered, None);
+        }
+        for name in &edges {
+            assert_eq!(poly.allowance_of(name), 0.01);
+            assert_eq!(poly.corner_treatment_of(name), CornerTreatment::Miter);
+        }
+        // Behaves exactly like setting a uniform 10 mm allowance: the square grows by 10 mm.
+        let contour = poly.cutting_contour().unwrap().unwrap();
+        assert!((signed_area(&contour.outer) - 1.02 * 1.02).abs() < 1e-9);
+
+        // A non-default code maps through to its corner treatment and an explicit width.
+        poly.apply_sa_code(&edges[0], SaCode::SquaredToEdge, Some(0.015));
+        assert_eq!(poly.allowance_of(&edges[0]), 0.015);
+        assert_eq!(poly.corner_treatment_of(&edges[0]), CornerTreatment::Squared90);
+    }
+
+    #[test]
+    fn sa_code_catalogue_is_consistent() {
+        // Every code is distinct, labelled, and maps to a treatment; hems default wider.
+        let all = SaCode::all();
+        let mut labels: Vec<&str> = all.iter().map(|c| c.label()).collect();
+        labels.sort();
+        labels.dedup();
+        assert_eq!(labels.len(), all.len(), "labels must be unique");
+        assert_eq!(SaCode::Mitered.corner_treatment(), CornerTreatment::Miter);
+        assert!(SaCode::HemFoldStart.default_width_m() > SaCode::Mitered.default_width_m());
     }
 
     #[test]

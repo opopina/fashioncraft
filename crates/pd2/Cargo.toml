@@ -1,0 +1,26 @@
+[package]
+name = "pd2"
+version = "0.1.0"
+edition = "2021"
+description = "Reader for PatternMagic II / CREACOMPO .pd2 pattern files (reverse-engineered, clean-room from the recovered format spec)"
+license = "MIT"
+
+[dependencies]
+flate2 = "1"
+rc2 = "0.8"
+cbc = { version = "0.1", features = ["block-padding", "alloc"] }
+cipher = { version = "0.4", features = ["block-padding", "alloc"] }
+thiserror = "2"
+base64 = "0.22"
+
+[[bin]]
+name = "pd2dump"
+path = "src/bin/pd2dump.rs"
+
+[[bin]]
+name = "pd2geom"
+path = "src/bin/pd2geom.rs"
+
+[[bin]]
+name = "pd2pieces"
+path = "src/bin/pd2pieces.rs"

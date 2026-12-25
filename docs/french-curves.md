@@ -7,6 +7,8 @@ scale / flip it into place like the real tool, then trace a section of one of it
 smooth boundary or internal curve. A one-click **"Fit to French curve"** action snaps an existing
 curve to the closest template edge.
 
+![The French curves panel and a curve in action: all 28 Wichmann templates as thumbnails on the right, one dropped onto a panel on the 2D board with a section highlighted (green) between its two endpoints, and committed French-curve design lines on the piece — one of them draped on the avatar in 3D](screenshots/french-curves.png)
+
 ## The library (`assets/french_curves/`)
 
 The templates are the 24+ curves on the public-domain plate *"Kurvenlineale von Gebrüder Wichmann,

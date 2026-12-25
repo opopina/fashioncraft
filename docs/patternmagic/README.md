@@ -43,5 +43,7 @@ interoperability and reimplementation. The discipline applied throughout:
    encrypted); see `master-data.md`. Recovered a ~167-code grade-point/measurement dictionary,
    per-garment-type panel→grade-point mappings, grade-rule sets and size-pitch tables, plus a
    261-entry English piece-name taxonomy. Full exports kept local (`_assets/mdb_csv/`).
-3. **Seam-allowance code engine** — the first new FashionCraft pattern-engineering capability,
-   clean-roomed from the PatternMagic design (and cross-referenced with Seamly2D / GarmentCode).
+3. **Seam-allowance code engine** — STARTED. FashionCraft already has a capable SA engine (7 corner
+   treatments + self-intersection refusal); added the `SaCode` industrial-finish preset layer on top
+   (see `seam-allowance.md`). The genuine gap — tapered/variable-width allowance — is specified there
+   as an owner-reviewed change (it needs a codebase-wide struct-field refactor).

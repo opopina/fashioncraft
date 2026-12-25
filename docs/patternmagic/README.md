@@ -34,8 +34,12 @@ interoperability and reimplementation. The discipline applied throughout:
 
 ## Roadmap for this effort
 
-1. **`.pd2` reader** — finish MF-geometry + per-piece decode; round-trip a real piece against the
-   plaintext `ACS-Jacket.dxf` sample (same pieces, independent ground truth).
+1. **`.pd2` reader** — container, body codec and primitive/geometry decoding are done and validated
+   (see `pd2-format.md`). The structural piece extractor (reflection traversal that attributes
+   geometry to pieces) is **deferred**; its complete schema is captured in `piece-schema.md` so it
+   can resume without re-deriving. Remaining there: per-type reflection version-group counts, the
+   `PMCanvas` sub-object schemas, and mapping decoded pieces → FashionCraft panels.
 2. **Data harvest** — open the master databases for size systems, standard bodies and grade tables.
+   *(in progress)*
 3. **Seam-allowance code engine** — the first new FashionCraft pattern-engineering capability,
    clean-roomed from the PatternMagic design (and cross-referenced with Seamly2D / GarmentCode).

@@ -14,8 +14,9 @@ and clean-room stance.
 | Body codec: RC2-CBC (both key variants) → raw DEFLATE | ✅ complete, decodes v1 / v5 / v8 samples |
 | Tagged primitive record stream (`DataKind` 0–25) | ✅ complete |
 | Top-of-file tables (`Summary`: names, counts, sizes) | ✅ complete |
-| MF geometry (kinds 26–36: points, lines, arcs, curves) | ⏳ in progress |
-| Per-piece `ReadSelf` schemas → FashionCraft panels | ⏳ next |
+| MF geometry (kinds 26–36: points, lines, arcs, curves) | ✅ complete |
+| Boundary-geometry block parsers (Line/Curve/Arc) | ✅ complete, unit-tested + checked on real bytes |
+| Structural piece extractor (reflection traversal → panels) | 📋 deferred — full schema captured in `docs/patternmagic/piece-schema.md` |
 
 ## Usage
 

@@ -28,6 +28,32 @@ fn shape(p: &Panel) -> serde_json::Value {
     serde_json::json!([p.pattern, p.polygon, p.grain_degrees, p.pin_points])
 }
 
+/// How far, in its own old material frame, the partner's origin moves when `edited`'s did: the
+/// mirror image of the step `normalize` put in `edited`'s placement. A flat partner keeps its
+/// placement, but a wrapped one is bent round a line fixed in the world, so leaving its origin
+/// would slide its cloth round that line, away from where the edited piece's went.
+/// None when the edit did more to the placement than slide the piece in its own plane.
+fn partner_origin_shift(old: &GarmentTemplate, edited: &Panel, axis: MirrorAxis) -> Option<DVec2> {
+    let before = old.panels.iter().find(|p| p.id == edited.id)?;
+    if before.placement.rotation_degrees != edited.placement.rotation_degrees {
+        return None;
+    }
+    let step = before.placement.rotation().inverse()
+        * (edited.placement.translation - before.placement.translation);
+    if step.z.abs() > 1e-9 {
+        return None;
+    }
+    let lo = DVec2::new(step.x, -step.y);
+    let far = DVec2::new(
+        before.pattern.width - edited.pattern.width,
+        before.pattern.height - edited.pattern.height,
+    ) - lo;
+    Some(match axis {
+        MirrorAxis::X => DVec2::new(far.x, lo.y),
+        MirrorAxis::Y => DVec2::new(lo.x, far.y),
+    })
+}
+
 pub(super) fn synchronize(old: &GarmentTemplate, t: &mut GarmentTemplate) -> Result<(), String> {
     // Removing a piece or replacing the garment also removes its relationship.
     t.mirror_links
@@ -69,7 +95,14 @@ pub(super) fn synchronize(old: &GarmentTemplate, t: &mut GarmentTemplate) -> Res
             link.axis,
             DVec2::new(source.pattern.width, source.pattern.height),
         );
+        let shift = partner_origin_shift(old, &source, link.axis);
+        let wrapped = t.panel_wraps.contains_key(&t.panels[to].id);
         let target = &mut t.panels[to];
+        if let Some(shift) = shift.filter(|_| wrapped) {
+            target.placement.translation = target
+                .placement
+                .transform(DVec3::new(shift.x, -shift.y, 0.));
+        }
         target.pattern = source.pattern;
         target.polygon = Some(polygon);
         target.grain_degrees = match link.axis {
@@ -86,7 +119,8 @@ pub(super) fn synchronize(old: &GarmentTemplate, t: &mut GarmentTemplate) -> Res
             })
             .collect();
         // IDs, boundary directions, fabric, board layout and arrangement remain
-        // those of the existing target. Its contour was mirrored on creation;
+        // those of the existing target (a wrapped one's origin followed above, so its
+        // cloth stays about its wrap). Its contour was mirrored on creation;
         // reflecting every later edit keeps that orientation, so seam ranges
         // must NOT be flipped again on each edit. Compile validates all seams.
     }

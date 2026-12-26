@@ -1,0 +1,15 @@
+# Brazilian Portuguese interface texts added in v0.2.10 (drafted by the maintainers; to be checked by the translator).
+# One line per text: kind<TAB>English<TAB>Portuguese.
+key	French curves	Curvas francesas
+key	Pick a curve, drop it on the board, trace a section.	Escolha uma curva, solte-a na prancha e trace uma seção.
+key	Select a piece to trace onto	Selecione uma peça sobre a qual traçar
+key	Flip (turn the stencil over)	Inverter (virar o gabarito ao contrário)
+key	Size (m)	Tamanho (m)
+key	Edge:	Borda:
+key	Outer edge	Borda externa
+key	Cutout	Recorte
+key	Drag on the board to move it. Click two points on the curve for a section.	Arraste na prancha para movê-la. Clique em dois pontos da curva para escolher uma seção.
+key	Trace to internal line	Traçar como linha interna
+key	Clear section	Limpar a seção
+key	Fit to French curve	Ajustar à curva francesa
+key	Snap this curve to the closest French-curve template, keeping its ends.	Ajusta esta curva ao gabarito de curva francesa mais próximo, mantendo suas extremidades.

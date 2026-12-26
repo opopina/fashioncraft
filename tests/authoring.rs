@@ -195,6 +195,355 @@ fn seams_survive_remeshing_and_panel_deletion_removes_references() {
 }
 
 #[test]
+fn fit_french_curve_propagates_to_a_sewn_partner() {
+    // Fitting one edge of a seam carries the congruent curve to the matching edge, so the seam
+    // stays matched ("I turned the stencil over on the other piece").
+    let t = fixture();
+    let a = t.panels[0].id.clone();
+    let mut t = authoring::apply(&t, Command::Duplicate { panel: a.clone() })
+        .unwrap()
+        .template;
+    let b = t.panels[1].id.clone();
+    t.panels[1]
+        .polygon
+        .as_mut()
+        .unwrap()
+        .meshing
+        .as_mut()
+        .unwrap()
+        .target_edge_m = 0.03;
+    let t = authoring::apply(
+        &t,
+        Command::Sew {
+            a: edge(&a, "edge_1"),
+            b: edge(&b, "edge_1"),
+            reverse: true,
+            ease: false,
+        },
+    )
+    .unwrap()
+    .template;
+    assert!(!t.seams.is_empty());
+
+    // Give panel A's edge_1 collinear Bézier handles: it reads as curved but its length (and the
+    // seam) is unchanged.
+    let ei = t.panels[0]
+        .polygon
+        .as_ref()
+        .unwrap()
+        .edges
+        .iter()
+        .position(|e| e == "edge_1")
+        .unwrap();
+    let t = authoring::apply(
+        &t,
+        Command::CurvePoint {
+            panel: a.clone(),
+            anchor: ei,
+            curved: true,
+        },
+    )
+    .unwrap()
+    .template;
+    let curved = |t: &GarmentTemplate, panel: &str, e: &str| {
+        t.panels
+            .iter()
+            .find(|x| x.id == panel)
+            .unwrap()
+            .polygon
+            .as_ref()
+            .unwrap()
+            .curves
+            .contains_key(e)
+    };
+    assert!(!curved(&t, &b, "edge_1"), "partner starts straight");
+
+    // Fitting A's edge_1 reshapes it and carries a congruent curve to the sewn partner B.
+    let out = authoring::apply(
+        &t,
+        Command::FitFrenchCurve {
+            panel: a.clone(),
+            edge: "edge_1".into(),
+        },
+    )
+    .unwrap()
+    .template;
+    assert!(curved(&out, &a, "edge_1"), "fitted edge is curved");
+    assert!(
+        curved(&out, &b, "edge_1"),
+        "sewn partner received a congruent curve"
+    );
+}
+
+/// The two interior controls of `edge` in its chord frame: `(t, m)` along and across the directed
+/// chord, as fractions of its length. `m > 0` is the left of the chord.
+fn chord_frame(t: &GarmentTemplate, panel: &str, edge: &str) -> Option<[(f64, f64); 2]> {
+    let poly = t.panels.iter().find(|p| p.id == panel)?.polygon.as_ref()?;
+    let i = poly.edges.iter().position(|e| e == edge)?;
+    let (a, b) = (poly.points[i], poly.points[(i + 1) % poly.points.len()]);
+    let c = b - a;
+    let l2 = c.length_squared();
+    let ctrl = poly.curves.get(edge)?;
+    Some(ctrl.map(|q| ((q - a).dot(c) / l2, c.perp_dot(q - a) / l2)))
+}
+
+/// Whether `edge`'s curve bulges away from its piece's interior.
+fn bulges_outward(t: &GarmentTemplate, panel: &str, edge: &str) -> bool {
+    let poly = t
+        .panels
+        .iter()
+        .find(|p| p.id == panel)
+        .unwrap()
+        .polygon
+        .as_ref()
+        .unwrap();
+    let winding: f64 = poly
+        .points
+        .iter()
+        .zip(poly.points.iter().cycle().skip(1))
+        .map(|(p, q)| p.perp_dot(*q))
+        .sum();
+    // The handle farther from the chord decides (a handle may sit on its anchor).
+    let [(_, m1), (_, m2)] = chord_frame(t, panel, edge).unwrap();
+    let m = if m1.abs() >= m2.abs() { m1 } else { m2 };
+    assert!(m != 0., "a bulge");
+    (m > 0.) != (winding > 0.)
+}
+
+/// Give `edge` a symmetric bulge of `depth` metres away from the piece's interior.
+fn bulge_outward(t: &mut GarmentTemplate, panel: &str, edge: &str, depth: f64) {
+    let poly = t
+        .panels
+        .iter_mut()
+        .find(|p| p.id == panel)
+        .unwrap()
+        .polygon
+        .as_mut()
+        .unwrap();
+    let i = poly.edges.iter().position(|e| e == edge).unwrap();
+    let (a, b) = (poly.points[i], poly.points[(i + 1) % poly.points.len()]);
+    let winding: f64 = poly
+        .points
+        .iter()
+        .zip(poly.points.iter().cycle().skip(1))
+        .map(|(p, q)| p.perp_dot(*q))
+        .sum();
+    let c = b - a;
+    let left = DVec2::new(-c.y, c.x).normalize();
+    let out = if winding > 0. { -left } else { left };
+    poly.curves.insert(
+        edge.to_string(),
+        [a + c / 3. + out * depth, a + c * (2. / 3.) + out * depth],
+    );
+}
+
+#[test]
+fn fit_french_curve_keeps_the_side_the_partner_bulges_to() {
+    // Two copies of a piece whose sewn edges bulge the same way (both outward, as in
+    // `examples/templates/curved-panels.json`): fitting one carries the fit to the other on the
+    // side it already bulged to, not reflected into the piece.
+    let t = fixture();
+    let a = t.panels[0].id.clone();
+    let mut t = authoring::apply(&t, Command::Duplicate { panel: a.clone() })
+        .unwrap()
+        .template;
+    let b = t.panels[1].id.clone();
+    bulge_outward(&mut t, &a, "edge_1", 0.03);
+    bulge_outward(&mut t, &b, "edge_1", 0.03);
+    let t = authoring::apply(
+        &t,
+        Command::Sew {
+            a: edge(&a, "edge_1"),
+            b: edge(&b, "edge_1"),
+            reverse: false,
+            ease: false,
+        },
+    )
+    .unwrap()
+    .template;
+    assert!(bulges_outward(&t, &a, "edge_1") && bulges_outward(&t, &b, "edge_1"));
+
+    let out = authoring::apply(
+        &t,
+        Command::FitFrenchCurve {
+            panel: a.clone(),
+            edge: "edge_1".into(),
+        },
+    )
+    .unwrap()
+    .template;
+    assert!(
+        bulges_outward(&out, &a, "edge_1"),
+        "fitted edge still bulges outward"
+    );
+    assert!(
+        bulges_outward(&out, &b, "edge_1"),
+        "the partner's copy keeps its side"
+    );
+    let (fa, fb) = (
+        chord_frame(&out, &a, "edge_1").unwrap(),
+        chord_frame(&out, &b, "edge_1").unwrap(),
+    );
+    for ((ta, ma), (tb, mb)) in fa.into_iter().zip(fb) {
+        assert!(
+            (ta - tb).abs() < 1e-9 && (ma - mb).abs() < 1e-9,
+            "congruent: {fa:?} vs {fb:?}"
+        );
+    }
+    assert_ne!(
+        fb,
+        chord_frame(&t, &b, "edge_1").unwrap(),
+        "the partner did change"
+    );
+}
+
+#[test]
+fn fit_french_curve_leaves_a_partner_with_its_own_curve() {
+    // A partner drawn deeper (a cap eased onto its armhole) keeps its curve: only the selected
+    // edge is fitted.
+    let t = fixture();
+    let a = t.panels[0].id.clone();
+    let mut t = authoring::apply(&t, Command::Duplicate { panel: a.clone() })
+        .unwrap()
+        .template;
+    let b = t.panels[1].id.clone();
+    bulge_outward(&mut t, &a, "edge_1", 0.03);
+    bulge_outward(&mut t, &b, "edge_1", 0.06);
+    let t = authoring::apply(
+        &t,
+        Command::Sew {
+            a: edge(&a, "edge_1"),
+            b: edge(&b, "edge_1"),
+            reverse: false,
+            ease: true,
+        },
+    )
+    .unwrap()
+    .template;
+    let out = authoring::apply(
+        &t,
+        Command::FitFrenchCurve {
+            panel: a.clone(),
+            edge: "edge_1".into(),
+        },
+    )
+    .unwrap()
+    .template;
+    let polygon = |t: &GarmentTemplate, id: &str| {
+        let poly = t
+            .panels
+            .iter()
+            .find(|p| p.id == id)
+            .unwrap()
+            .polygon
+            .as_ref()
+            .unwrap();
+        (poly.points.clone(), poly.curves.clone())
+    };
+    assert_ne!(
+        chord_frame(&out, &a, "edge_1"),
+        chord_frame(&t, &a, "edge_1"),
+        "the selected edge was fitted"
+    );
+    assert_eq!(
+        polygon(&out, &b),
+        polygon(&t, &b),
+        "the partner's own curve is untouched"
+    );
+}
+
+#[test]
+fn fit_french_curve_copies_to_a_straight_partner_outward_like_the_fitted_edge() {
+    // Pieces drawn in opposite directions (clockwise and counter-clockwise), their matching edges
+    // sewn end-to-end: a straight partner fits either way round, so the copy bulges the same way
+    // relative to its own interior as the fitted edge does, not merely to the same side of a chord.
+    let t = fixture();
+    let a = t.panels[0].id.clone();
+    let t = authoring::apply(
+        &t,
+        Command::Polygon {
+            tangents: vec![],
+            points: vec![
+                DVec2::new(2., 3.),
+                DVec2::new(2.4, 3.),
+                DVec2::new(2.4, 3.3),
+                DVec2::new(2., 3.3),
+            ],
+            meshing: MeshingSettings {
+                target_edge_m: 0.05,
+                ..Default::default()
+            },
+            fabric: "woven-reference".into(),
+            replace: false,
+        },
+    )
+    .unwrap()
+    .template;
+    let b = t.panels.last().unwrap().id.clone();
+    assert_ne!(a, b);
+    // A's edge_1 runs up its left side; B's edge_4 runs down its left side. A's slight curve
+    // (within the "same curve" tolerance of the straight partner) fits either way round on B.
+    let mut t = authoring::apply(
+        &t,
+        Command::Sew {
+            a: edge(&a, "edge_1"),
+            b: edge(&b, "edge_4"),
+            reverse: true,
+            ease: true,
+        },
+    )
+    .unwrap()
+    .template;
+    bulge_outward(&mut t, &a, "edge_1", 0.0015);
+    let out = authoring::apply(
+        &t,
+        Command::FitFrenchCurve {
+            panel: a.clone(),
+            edge: "edge_1".into(),
+        },
+    )
+    .unwrap()
+    .template;
+    assert!(
+        chord_frame(&out, &b, "edge_4").is_some(),
+        "the straight partner received the curve"
+    );
+    assert_eq!(
+        bulges_outward(&out, &a, "edge_1"),
+        bulges_outward(&out, &b, "edge_4"),
+        "both edges bulge the same way relative to their pieces"
+    );
+}
+
+#[test]
+fn fit_french_curve_on_the_curved_panels_example_keeps_both_bulges_outward() {
+    // The report: in `examples/templates/curved-panels.json` both `edge_1` bulge 40 mm the same
+    // way; fitting one must not send the other's bulge to the opposite side.
+    let t: GarmentTemplate =
+        serde_json::from_str(include_str!("../examples/templates/curved-panels.json")).unwrap();
+    assert!(bulges_outward(&t, "panel_1", "edge_1") && bulges_outward(&t, "panel_2", "edge_1"));
+    let out = authoring::apply(
+        &t,
+        Command::FitFrenchCurve {
+            panel: "panel_1".into(),
+            edge: "edge_1".into(),
+        },
+    )
+    .unwrap()
+    .template;
+    assert!(bulges_outward(&out, "panel_1", "edge_1"));
+    assert!(
+        bulges_outward(&out, "panel_2", "edge_1"),
+        "the partner's bulge did not flip"
+    );
+    assert_ne!(
+        chord_frame(&out, "panel_2", "edge_1"),
+        chord_frame(&t, "panel_2", "edge_1"),
+        "the partner, drawn with the same curve, was carried along"
+    );
+}
+
+#[test]
 fn unequal_seam_lengths_require_explicit_ease() {
     let t = fixture();
     let t = authoring::apply(
@@ -4794,6 +5143,7 @@ mod track_a_fix3 {
             | Command::MovePointGroups { .. }
             | Command::Nudge { .. }
             | Command::CurvePoint { .. }
+            | Command::FitFrenchCurve { .. }
             | Command::TargetLength { .. }
             | Command::TransformPointGroups { .. }
             | Command::AlignPointGroups { .. }

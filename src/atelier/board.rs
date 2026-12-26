@@ -1063,6 +1063,35 @@ pub(super) fn same_edge(a: &BoundaryRef, b: &BoundaryRef) -> bool {
     a.panel == b.panel && a.edge == b.edge && (a.edge.is_some() || a.side == b.side)
 }
 
+/// Nearest point on a placed French-curve contour to a board point: its arc-length fraction
+/// (0..=1) and the distance in metres. Used to set a section endpoint from a click.
+fn french_curve_nearest(
+    fc: &fashioncraft::garment::french_curve::FrenchCurve,
+    placement: &fashioncraft::garment::french_curve::Placement,
+    contour: usize,
+    world: DVec2,
+) -> Option<(f64, f64)> {
+    let poly = fc.contour(contour)?;
+    let placed: Vec<DVec2> = poly.iter().map(|&p| placement.apply(p)).collect();
+    let total: f64 = placed.windows(2).map(|w| w[0].distance(w[1])).sum();
+    if total < 1e-9 {
+        return None;
+    }
+    let (mut best_d, mut best_s, mut acc) = (f64::MAX, 0.0, 0.0);
+    for w in placed.windows(2) {
+        let seg = w[1] - w[0];
+        let len = seg.length();
+        let t = ((world - w[0]).dot(seg) / seg.length_squared().max(1e-18)).clamp(0., 1.);
+        let d = world.distance(w[0] + seg * t);
+        if d < best_d {
+            best_d = d;
+            best_s = (acc + len * t) / total;
+        }
+        acc += len;
+    }
+    Some((best_s, best_d))
+}
+
 fn enter_freehand_draft(authoring: &mut super::authoring_ui::AuthoringUi) {
     authoring.board.clear_preview();
     authoring.board.freehand.enabled = true;
@@ -2482,6 +2511,20 @@ impl Atelier {
                     polygon: poly.clone(),
                 });
             }
+            if curved
+                && ui
+                    .button(i18n::tr(ui_lang, "Fit to French curve"))
+                    .on_hover_text(i18n::tr(
+                        ui_lang,
+                        "Snap this curve to the closest French-curve template, keeping its ends.",
+                    ))
+                    .clicked()
+            {
+                self.edit(Command::FitFrenchCurve {
+                    panel: edge.panel.clone(),
+                    edge: poly.edges[k].clone(),
+                });
+            }
             ui.small(i18n::tr(
                 ui_lang,
                 "Drag the points or handles on the 2D plane.",
@@ -3454,6 +3497,12 @@ impl Atelier {
     }
 
     fn board_events(&mut self, response: &egui::Response, rect: egui::Rect) {
+        // The French-curve tool takes over the board: drag moves the placed template, a click near
+        // its active edge sets a section endpoint. No selection/marquee/draft runs meanwhile.
+        if self.authoring.tool == Tool::FrenchCurve {
+            self.french_curve_interact(response, rect);
+            return;
+        }
         let pos = response.interact_pointer_pos();
         if response.drag_started_by(egui::PointerButton::Primary)
             && let Some(start) = response.ctx.input(|i| i.pointer.press_origin())
@@ -4071,6 +4120,117 @@ impl Atelier {
         }
         true
     }
+    /// Interaction for the French-curve tool: drag moves the placed template, a click near its
+    /// active edge sets one of the two section endpoints (cycling start → end → restart).
+    fn french_curve_interact(&mut self, response: &egui::Response, rect: egui::Rect) {
+        let Some((template, contour, placement)) = self
+            .authoring
+            .french_curves
+            .placing
+            .as_ref()
+            .map(|p| (p.template, p.contour, p.placement))
+        else {
+            return;
+        };
+        if response.dragged_by(egui::PointerButton::Primary)
+            && let Some(pos) = response.interact_pointer_pos()
+        {
+            let delta = response.drag_delta();
+            let shift = self.authoring.board.world(rect, pos)
+                - self.authoring.board.world(rect, pos - delta);
+            if let Some(pl) = self.authoring.french_curves.placing.as_mut() {
+                pl.placement.origin += shift;
+            }
+            return;
+        }
+        if response.clicked()
+            && let Some(pos) = response.interact_pointer_pos()
+        {
+            let world = self.authoring.board.world(rect, pos);
+            let fc = &fashioncraft::garment::french_curve::library()[template];
+            if let Some((s, dist_m)) = french_curve_nearest(fc, &placement, contour, world)
+                && dist_m * self.authoring.board.pixels_per_metre() < 14.
+                && let Some(pl) = self.authoring.french_curves.placing.as_mut()
+            {
+                if pl.section[0].is_none() {
+                    pl.section[0] = Some(s);
+                } else if pl.section[1].is_none() {
+                    pl.section[1] = Some(s);
+                } else {
+                    pl.section = [Some(s), None];
+                }
+            }
+        }
+    }
+
+    /// Draw the placed French curve, its move handle, the chosen section endpoints and the traced
+    /// section preview (called at the end of `paint_board`).
+    fn paint_french_curve(&self, rect: egui::Rect, painter: &egui::Painter) {
+        use fashioncraft::garment::curves;
+        let Some(pl) = self.authoring.french_curves.placing.as_ref() else {
+            return;
+        };
+        let board = &self.authoring.board;
+        let fc = &fashioncraft::garment::french_curve::library()[pl.template];
+        let active = egui::Color32::from_rgb(0xE6, 0x39, 0x9A);
+        let idle = egui::Color32::from_gray(150);
+        // Once a section is chosen, the stencil recedes to a faint translucent outline so the
+        // traced line reads as the result sitting on top of it — a dark pencil line drawn against a
+        // see-through french curve — rather than as a second curve stuck to the stencil edge.
+        let traced = pl.section_window().is_some();
+        let stencil_w = if traced { 1.0 } else { 1.5 };
+        let fade = |c: egui::Color32| if traced { c.gamma_multiply(0.35) } else { c };
+        for (ci, contour) in fc.placed_contours(&pl.placement).into_iter().enumerate() {
+            if contour.is_empty() {
+                continue;
+            }
+            let mut pts: Vec<egui::Pos2> = contour.iter().map(|&p| board.screen(rect, p)).collect();
+            pts.push(pts[0]);
+            let color = fade(if ci == pl.contour { active } else { idle });
+            painter.add(egui::Shape::line(pts, egui::Stroke::new(stencil_w, color)));
+        }
+        painter.circle_filled(board.screen(rect, pl.placement.origin), 5., fade(active));
+        if let Some(contour) = fc.contour(pl.contour) {
+            let placed: Vec<glam::DVec2> = contour.iter().map(|&p| pl.placement.apply(p)).collect();
+            let amber = egui::Color32::from_rgb(0xF2, 0xA6, 0x3B);
+            for s in pl.section.iter().flatten() {
+                let p = curves::arclength_point(&placed, *s);
+                painter.circle_stroke(board.screen(rect, p), 6., egui::Stroke::new(2., amber));
+            }
+        }
+        if let Some((s0, s1)) = pl.section_window()
+            && let Some((apts, atans)) = fc.trace_spline(&pl.placement, pl.contour, s0, s1)
+        {
+            // The preview is the exact piecewise cubic that a Trace commits: smooth within each of
+            // the implement's arcs, sharp where they meet. Flatten the same anchors+tangents the
+            // internal line stores so what is drawn is what is kept.
+            let mut flat: Vec<glam::DVec2> = vec![apts[0]];
+            for k in 0..apts.len().saturating_sub(1) {
+                let seg = [
+                    apts[k],
+                    apts[k] + atans[k],
+                    apts[k + 1] - atans[k + 1],
+                    apts[k + 1],
+                ];
+                if let Ok(samples) = curves::flatten(seg, curves::FLATNESS_M) {
+                    flat.extend_from_slice(&samples[1..]);
+                }
+            }
+            let pts: Vec<egui::Pos2> = flat.iter().map(|&p| board.screen(rect, p)).collect();
+            if pts.len() >= 2 {
+                // A dark halo lifts the traced "ink" line clear of the stencil beneath it.
+                painter.add(egui::Shape::line(
+                    pts.clone(),
+                    egui::Stroke::new(5.5, egui::Color32::from_black_alpha(140)),
+                ));
+                painter.add(egui::Shape::line(
+                    pts,
+                    egui::Stroke::new(3., egui::Color32::from_rgb(0x3A, 0xD0, 0x6A)),
+                ));
+            }
+        }
+    }
+
     fn paint_board(&mut self, ui: &egui::Ui, rect: egui::Rect, response: &egui::Response) {
         let ui_lang = self.prefs.language;
         // Selection can change while the Piece inspector is hidden.
@@ -5244,6 +5404,7 @@ impl Atelier {
         if welcome {
             self.welcome_card(ui.ctx(), rect);
         }
+        self.paint_french_curve(rect, &painter);
         self.authoring.board.badge_zoom_latch = zoom_latches.into_iter().collect();
     }
     /// Drafting overlay: where the next click will land and why, the live

@@ -2299,6 +2299,25 @@ fn spanish(text: &str) -> Option<&'static str> {
         "Drag the points or handles on the 2D plane." => {
             "Arrastra los puntos o tiradores en el plano 2D."
         }
+        "French curves" => "Curvas francesas",
+        "Pick a curve, drop it on the board, trace a section." => {
+            "Elige una curva, suéltala en el tablero y calca una sección."
+        }
+        "Select a piece to trace onto" => "Selecciona una pieza sobre la que calcar",
+        "Flip (turn the stencil over)" => "Invertir (dar la vuelta a la plantilla)",
+        "Size (m)" => "Tamaño (m)",
+        "Edge:" => "Borde:",
+        "Outer edge" => "Borde exterior",
+        "Cutout" => "Recorte",
+        "Drag on the board to move it. Click two points on the curve for a section." => {
+            "Arrastra en el tablero para moverla. Haz clic en dos puntos de la curva para elegir una sección."
+        }
+        "Trace to internal line" => "Calcar como línea interna",
+        "Clear section" => "Quitar la sección",
+        "Fit to French curve" => "Ajustar a curva francesa",
+        "Snap this curve to the closest French-curve template, keeping its ends." => {
+            "Ajusta esta curva a la plantilla de curva francesa más cercana, conservando sus extremos."
+        }
         "Draw the first panel of a new garment; replaces the current garment when the contour is closed" => {
             "Dibuja la primera pieza de una prenda nueva; reemplaza la prenda actual al cerrar el contorno"
         }

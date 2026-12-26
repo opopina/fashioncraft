@@ -1,0 +1,14 @@
+# v0.2.10 French curves: the palette, the placed-curve controls and the fit button
+key	French curves	曲线板
+key	Pick a curve, drop it on the board, trace a section.	选一把曲线板，放到板面上，描摹一段。
+key	Select a piece to trace onto	选择要描摹到的裁片
+key	Flip (turn the stencil over)	翻转（把曲线板翻面）
+key	Size (m)	尺寸（米）
+key	Edge:	边：
+key	Outer edge	外边
+key	Cutout	镂空
+key	Drag on the board to move it. Click two points on the curve for a section.	在板面上拖动可移动它。在曲线上点击两点以选定一段。
+key	Trace to internal line	描摹为内部线
+key	Clear section	清除所选段
+key	Fit to French curve	拟合到曲线板
+key	Snap this curve to the closest French-curve template, keeping its ends.	将此曲线吸附到最接近的曲线板模板，端点保持不变。

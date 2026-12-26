@@ -37,6 +37,8 @@ pub(super) enum Tool {
     Sector,
     /// Move, scale and turn graphics on the 2D board.
     Graphic,
+    /// Position a French-curve template on the board and trace a section of it.
+    FrenchCurve,
 }
 #[derive(Default)]
 pub(super) struct AuthoringUi {
@@ -54,6 +56,8 @@ pub(super) struct AuthoringUi {
     pub graphic_tool: super::graphics_ui::GraphicTool,
     /// The library window.
     pub library: super::library_ui::LibraryUi,
+    /// The French-curve palette and in-progress placement.
+    pub french_curves: super::french_curve_ui::FrenchCurvesUi,
     /// The avatar pose window and skeleton view.
     pub pose: super::pose_ui::PoseUi,
     /// The scene objects window.
@@ -1565,6 +1569,7 @@ impl Atelier {
                     Tool::Inspect => super::icons::Icon::Warning,
                     Tool::Measure => super::icons::Icon::Measure,
                     Tool::Graphic => super::icons::Icon::Graphic,
+                    Tool::FrenchCurve => super::icons::Icon::Arc,
                 };
                 let button = {
                     let key = tool_command(tool, rotate)
@@ -4688,6 +4693,8 @@ fn tool_command(tool: Tool, rotate: bool) -> Option<super::commands::CommandId> 
         Tool::Measure => C::ToolMeasure,
         Tool::Inspect => C::ToolInspect,
         Tool::Graphic => C::ToolGraphic,
+        // Activated from the French curves panel, not a toolbar/command-palette entry.
+        Tool::FrenchCurve => return None,
     })
 }
 

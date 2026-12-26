@@ -5082,6 +5082,25 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         "boundary:dart" => "省道",
         "boundary:pocket" => "口袋边",
         "boundary:button-bar" => "扣位线",
+        "French curves" => "曲线板",
+        "Pick a curve, drop it on the board, trace a section." => {
+            "选一把曲线板，放到板面上，描摹一段。"
+        }
+        "Select a piece to trace onto" => "选择要描摹到的裁片",
+        "Flip (turn the stencil over)" => "翻转（把曲线板翻面）",
+        "Size (m)" => "尺寸（米）",
+        "Edge:" => "边：",
+        "Outer edge" => "外边",
+        "Cutout" => "镂空",
+        "Drag on the board to move it. Click two points on the curve for a section." => {
+            "在板面上拖动可移动它。在曲线上点击两点以选定一段。"
+        }
+        "Trace to internal line" => "描摹为内部线",
+        "Clear section" => "清除所选段",
+        "Fit to French curve" => "拟合到曲线板",
+        "Snap this curve to the closest French-curve template, keeping its ends." => {
+            "将此曲线吸附到最接近的曲线板模板，端点保持不变。"
+        }
         "Selected pieces only" => "仅所选裁片",
         "Clone this fabric for the selected piece so other pieces keep their current look. Uncheck to update every piece sharing this fabric." => {
             "为所选裁片复制此面料，使其他裁片保持当前外观。取消勾选可更新共享此面料的所有裁片。"

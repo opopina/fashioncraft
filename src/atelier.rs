@@ -102,6 +102,8 @@ mod fabric_kit_ui;
 mod fabrics_ui;
 #[path = "atelier/file_dialog.rs"]
 mod file_dialog;
+#[path = "atelier/french_curve_ui.rs"]
+mod french_curve_ui;
 #[path = "atelier/garment_display.rs"]
 mod garment_display;
 #[path = "atelier/garment_files.rs"]

@@ -270,7 +270,8 @@ pub(super) fn hint_3d(tool: Tool, navigation: NavigationMode) -> &'static str {
             | Tool::Sector
             | Tool::Measure
             | Tool::InternalLine
-            | Tool::WalkSeam,
+            | Tool::WalkSeam
+            | Tool::FrenchCurve,
             NavigationMode::Mouse,
         ) => {
             "Select a boundary · right drag: orbit · middle drag: pan · wheel: zoom toward the cursor"
@@ -298,7 +299,8 @@ pub(super) fn hint_3d(tool: Tool, navigation: NavigationMode) -> &'static str {
             | Tool::Sector
             | Tool::Measure
             | Tool::InternalLine
-            | Tool::WalkSeam,
+            | Tool::WalkSeam
+            | Tool::FrenchCurve,
             NavigationMode::Trackpad,
         ) => {
             "Select a boundary · two-finger scroll or Option/Alt+drag: orbit · Shift+scroll: pan · pinch/Cmd+scroll: zoom"

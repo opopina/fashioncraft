@@ -5509,6 +5509,25 @@ pub(super) fn portuguese(text: &str) -> Option<&'static str> {
         "frame" => "quadro",
         "seams" => "costuras",
         "seam" => "costura",
+        "French curves" => "Curvas francesas",
+        "Pick a curve, drop it on the board, trace a section." => {
+            "Escolha uma curva, solte-a na prancha e trace uma seção."
+        }
+        "Select a piece to trace onto" => "Selecione uma peça sobre a qual traçar",
+        "Flip (turn the stencil over)" => "Inverter (virar o gabarito ao contrário)",
+        "Size (m)" => "Tamanho (m)",
+        "Edge:" => "Borda:",
+        "Outer edge" => "Borda externa",
+        "Cutout" => "Recorte",
+        "Drag on the board to move it. Click two points on the curve for a section." => {
+            "Arraste na prancha para movê-la. Clique em dois pontos da curva para escolher uma seção."
+        }
+        "Trace to internal line" => "Traçar como linha interna",
+        "Clear section" => "Limpar a seção",
+        "Fit to French curve" => "Ajustar à curva francesa",
+        "Snap this curve to the closest French-curve template, keeping its ends." => {
+            "Ajusta esta curva ao gabarito de curva francesa mais próximo, mantendo suas extremidades."
+        }
         "Add a decorative 8 mm zipper 6 mm inside this single edge. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties." => {
             "Adicionar um zíper decorativo de 8 mm a 6 mm dentro desta borda. Para um zíper funcional, costure as duas bordas, selecione a costura e ative Zíper em suas propriedades."
         }

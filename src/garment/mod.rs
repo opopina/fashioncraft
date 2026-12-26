@@ -12,6 +12,7 @@ pub mod dxf_import;
 pub mod embedding;
 pub mod export;
 pub mod freehand;
+pub mod french_curve;
 pub mod grading;
 pub mod graphics;
 mod legacy_refine;

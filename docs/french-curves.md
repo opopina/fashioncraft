@@ -19,6 +19,21 @@ contour into a unit local frame, writing `wichmann.json`. That JSON is embedded 
 (`include_str!`) and loaded once into the palette. Re-run the script to regenerate the data if the
 plate or tracing parameters change.
 
+### Canonical cubic arcs (the segmentation heuristic)
+
+A raster-traced polyline is noisy, and fighting that noise at trace time is the wrong layer. Instead
+each contour is decomposed **once**, at load, into the canonical cubic Bézier arcs the real implement
+is built from (`segment_into_cubics`). Starting at the contour's sharpest vertex, the window grows
+one step at a time; a single best-fit cubic tracks one arc with a low, steady *geometric* error (the
+raster-noise floor) until the window crosses a **trade-off joint** into the next arc, at which point
+the error climbs sharply. The longest window still within the floor becomes an arc, and the next
+starts at the cut. This finds every joint — including a smooth (G1) **curvature swap** that turns no
+sharp angle and a per-vertex corner detector would miss — purely from where the fit diverges. The
+arcs then *define* the curve; `contours` is just their flattening for drawing and the single-cubic
+fit. Tracing a section (`trace_arcs`/`trace_spline`) de Casteljau-slices these fair arcs, so the
+drawn and committed curve follows the stencil edge faithfully, smooth within each arc and sharp only
+at a genuine corner.
+
 Each physical French curve has curvature that varies smoothly along its edges — that is what makes a
 traced section fair. `src/garment/french_curve.rs` also carries a `clothoid()` generator (an Euler
 spiral, curvature linear in arc length) as the mathematical ideal of that property, used in tests.

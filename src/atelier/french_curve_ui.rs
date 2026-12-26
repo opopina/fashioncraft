@@ -145,9 +145,16 @@ impl Atelier {
             return;
         };
         let fc = &french_curve::library()[template];
-        let Ok((cubic, _)) = fc.trace(&placement, contour, window.0, window.1) else {
+        // The committed line is a piecewise cubic fitted to the stencil edge: smooth within each of
+        // the implement's arcs, with a sharp break where two arcs meet — not a single stiff cubic
+        // that cuts across the shape, nor a faceted polyline.
+        let Some((arc_pts, arc_tans)) = fc.trace_spline(&placement, contour, window.0, window.1)
+        else {
             return;
         };
+        if arc_pts.len() < 2 {
+            return;
+        }
         let Some(panel_id) = self.authoring.selected.clone() else {
             self.authoring.error = Some(i18n::tr_ui("Select a piece to trace onto").into());
             return;
@@ -157,26 +164,14 @@ impl Atelier {
         };
         let origin = fashioncraft::authoring::layout(&self.project.template, i);
         let angle = self.project.template.panels[i].layout_rotation_degrees;
-        let flat =
-            fashioncraft::garment::curves::flatten(cubic, 0.001).unwrap_or_else(|_| cubic.to_vec());
-        let samples = resample_even(&flat, 12);
-        let n = samples.len();
-        if n < 2 {
-            return;
-        }
-        let mut points = Vec::with_capacity(n);
-        let mut tangents = Vec::with_capacity(n);
-        for (idx, p) in samples.iter().enumerate() {
-            let tan_board = if idx == 0 {
-                (samples[1] - samples[0]) / 3.
-            } else if idx + 1 >= n {
-                (samples[n - 1] - samples[n - 2]) / 3.
-            } else {
-                (samples[idx + 1] - samples[idx - 1]) / 6.
-            };
-            points.push(fashioncraft::authoring::rotate_2d(*p - origin, -angle));
-            tangents.push(fashioncraft::authoring::rotate_2d(tan_board, -angle));
-        }
+        let points: Vec<_> = arc_pts
+            .iter()
+            .map(|p| fashioncraft::authoring::rotate_2d(*p - origin, -angle))
+            .collect();
+        let tangents: Vec<_> = arc_tans
+            .iter()
+            .map(|t| fashioncraft::authoring::rotate_2d(*t, -angle))
+            .collect();
         if self.edit(fashioncraft::authoring::Command::InternalLine {
             panel: panel_id,
             points,
@@ -254,9 +249,8 @@ impl Atelier {
         };
         let base = fashioncraft::authoring::layout(&self.project.template, i);
         let designs = [
-            (0usize, DVec2::new(0.08, 0.10), 0.30, 0.25, 0.25, 0.70),
-            (2, DVec2::new(0.24, 0.30), 0.24, -0.6, 0.15, 0.62),
-            (3, DVec2::new(0.12, 0.40), 0.20, 1.4, 0.20, 0.78),
+            (0usize, DVec2::new(0.06, 0.11), 0.30, 0.30, 0.22, 0.72),
+            (6, DVec2::new(0.19, 0.41), 0.26, -0.70, 0.18, 0.66),
         ];
         for (t, off, scale, angle, s0, s1) in designs {
             self.authoring.french_curves.placing = Some(Placing {
@@ -271,12 +265,12 @@ impl Atelier {
             template: 0,
             contour: 0,
             placement: Placement {
-                origin: base + DVec2::new(0.2, 0.16),
-                angle: 0.4,
-                scale: 0.34,
+                origin: base + DVec2::new(0.25, 0.17),
+                angle: 0.55,
+                scale: 0.30,
                 flip: false,
             },
-            section: [Some(0.25), Some(0.72)],
+            section: [Some(0.26), Some(0.74)],
         });
         self.authoring.tool = Tool::FrenchCurve;
         self.authoring.french_curves.open = true;
@@ -284,17 +278,6 @@ impl Atelier {
         self.home.open = false;
         self.authoring.welcome_dismissed = true;
     }
-}
-
-/// Resample a polyline to `n` points evenly spaced by arc length.
-fn resample_even(poly: &[glam::DVec2], n: usize) -> Vec<glam::DVec2> {
-    use fashioncraft::garment::curves;
-    if poly.len() < 2 || n < 2 {
-        return poly.to_vec();
-    }
-    (0..n)
-        .map(|i| curves::arclength_point(poly, i as f64 / (n - 1) as f64))
-        .collect()
 }
 
 /// Draw one French-curve template as a small clickable thumbnail (outer silhouette + cutouts).

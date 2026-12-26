@@ -4174,16 +4174,22 @@ impl Atelier {
         let fc = &fashioncraft::garment::french_curve::library()[pl.template];
         let active = egui::Color32::from_rgb(0xE6, 0x39, 0x9A);
         let idle = egui::Color32::from_gray(150);
+        // Once a section is chosen, the stencil recedes to a faint translucent outline so the
+        // traced line reads as the result sitting on top of it — a dark pencil line drawn against a
+        // see-through french curve — rather than as a second curve stuck to the stencil edge.
+        let traced = pl.section_window().is_some();
+        let stencil_w = if traced { 1.0 } else { 1.5 };
+        let fade = |c: egui::Color32| if traced { c.gamma_multiply(0.35) } else { c };
         for (ci, contour) in fc.placed_contours(&pl.placement).into_iter().enumerate() {
             if contour.is_empty() {
                 continue;
             }
             let mut pts: Vec<egui::Pos2> = contour.iter().map(|&p| board.screen(rect, p)).collect();
             pts.push(pts[0]);
-            let color = if ci == pl.contour { active } else { idle };
-            painter.add(egui::Shape::line(pts, egui::Stroke::new(1.5, color)));
+            let color = fade(if ci == pl.contour { active } else { idle });
+            painter.add(egui::Shape::line(pts, egui::Stroke::new(stencil_w, color)));
         }
-        painter.circle_filled(board.screen(rect, pl.placement.origin), 5., active);
+        painter.circle_filled(board.screen(rect, pl.placement.origin), 5., fade(active));
         if let Some(contour) = fc.contour(pl.contour) {
             let placed: Vec<glam::DVec2> = contour.iter().map(|&p| pl.placement.apply(p)).collect();
             let amber = egui::Color32::from_rgb(0xF2, 0xA6, 0x3B);
@@ -4193,14 +4199,35 @@ impl Atelier {
             }
         }
         if let Some((s0, s1)) = pl.section_window()
-            && let Ok((cubic, _)) = fc.trace(&pl.placement, pl.contour, s0, s1)
-            && let Ok(flat) = curves::flatten(cubic, curves::FLATNESS_M)
+            && let Some((apts, atans)) = fc.trace_spline(&pl.placement, pl.contour, s0, s1)
         {
+            // The preview is the exact piecewise cubic that a Trace commits: smooth within each of
+            // the implement's arcs, sharp where they meet. Flatten the same anchors+tangents the
+            // internal line stores so what is drawn is what is kept.
+            let mut flat: Vec<glam::DVec2> = vec![apts[0]];
+            for k in 0..apts.len().saturating_sub(1) {
+                let seg = [
+                    apts[k],
+                    apts[k] + atans[k],
+                    apts[k + 1] - atans[k + 1],
+                    apts[k + 1],
+                ];
+                if let Ok(samples) = curves::flatten(seg, curves::FLATNESS_M) {
+                    flat.extend_from_slice(&samples[1..]);
+                }
+            }
             let pts: Vec<egui::Pos2> = flat.iter().map(|&p| board.screen(rect, p)).collect();
-            painter.add(egui::Shape::line(
-                pts,
-                egui::Stroke::new(3., egui::Color32::from_rgb(0x3A, 0xD0, 0x6A)),
-            ));
+            if pts.len() >= 2 {
+                // A dark halo lifts the traced "ink" line clear of the stencil beneath it.
+                painter.add(egui::Shape::line(
+                    pts.clone(),
+                    egui::Stroke::new(5.5, egui::Color32::from_black_alpha(140)),
+                ));
+                painter.add(egui::Shape::line(
+                    pts,
+                    egui::Stroke::new(3., egui::Color32::from_rgb(0x3A, 0xD0, 0x6A)),
+                ));
+            }
         }
     }
 

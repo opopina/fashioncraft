@@ -6,7 +6,7 @@
 //! Text drawn where a `Language` value is at hand takes it: [`tr`], [`tr_any`], [`status`].
 //! Text drawn where none is, as in a window of its own, asks for the language the interface
 //! is shown in: [`tr_ui`] for a text, [`trf!`] for one with values.
-use super::chinese;
+use super::{chinese, japanese};
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
 
@@ -20,6 +20,8 @@ pub(super) enum Language {
     Spanish,
     #[serde(alias = "Chinese", alias = "中文", alias = "简体中文", alias = "汉语")]
     Chinese,
+    #[serde(alias = "Japanese", alias = "日本語")]
+    Japanese,
 }
 
 thread_local! {
@@ -28,13 +30,14 @@ thread_local! {
 }
 
 impl Language {
-    pub(super) const ALL: [Self; 3] = [Self::English, Self::Spanish, Self::Chinese];
+    pub(super) const ALL: [Self; 4] = [Self::English, Self::Spanish, Self::Chinese, Self::Japanese];
     /// The language's own name.
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::English => "English",
             Self::Spanish => "Español",
             Self::Chinese => "中文",
+            Self::Japanese => "日本語",
         }
     }
 
@@ -65,6 +68,7 @@ impl Language {
         match primary.as_str() {
             "c" | "posix" | "en" => Some(Self::English),
             "es" => Some(Self::Spanish),
+            "ja" => Some(Self::Japanese),
             "zh" => {
                 // Stop before BCP-47 singleton extensions (`-u-`, `-t-`, `-x-`).
                 let rest: Vec<String> = parts.take_while(|part| part.len() > 1).collect();
@@ -121,6 +125,7 @@ fn windows_ui_language_tag(ui_lang: u16) -> Option<&'static str> {
     Some(match primary {
         0x09 => "en",
         0x0a => "es",
+        0x11 => "ja",
         // `LANG_CHINESE` (0x04): Simplified neutral (0x00), PRC (0x02), Singapore (0x04);
         // Traditional Taiwan (0x01), Hong Kong (0x03), Macau (0x05), and other sublanguages.
         0x04 => match sublang {
@@ -321,6 +326,7 @@ fn translated(language: Language, text: &str) -> Option<&'static str> {
         Language::English => None,
         Language::Spanish => spanish(text),
         Language::Chinese => chinese::chinese(text),
+        Language::Japanese => super::japanese::japanese(text),
     }
 }
 
@@ -821,6 +827,8 @@ pub(super) fn boundary_display_name(language: Language, name: &str) -> String {
                 (Language::Spanish, b'r') => "der.",
                 (Language::Chinese, b'l') => "左",
                 (Language::Chinese, b'r') => "右",
+                (Language::Japanese, b'l') => "左",
+                (Language::Japanese, b'r') => "右",
                 _ => "",
             };
             return format!(
@@ -851,6 +859,7 @@ pub(super) fn fabric_display_name(language: Language, name: &str) -> String {
                 Language::English => format!("{preset} (approx.)"),
                 Language::Spanish => format!("{preset} (aprox.)"),
                 Language::Chinese => format!("{preset}（约）"),
+                Language::Japanese => format!("{preset}（概算）"),
             };
         }
         let preset = fabric_display_name(language, base);
@@ -1114,6 +1123,9 @@ fn status_direct(language: Language, text: &str) -> Option<String> {
                 return Some(out);
             }
         }
+        return None;
+    }
+    if language == Language::Japanese {
         return None;
     }
     for (template, translation) in STATUS_TEMPLATES {
@@ -6992,6 +7004,35 @@ mod tests {
             assert_eq!(tr(Language::Chinese, english), chinese);
         }
         assert_eq!(tr(Language::Chinese, "Something new"), "Something new");
+    }
+
+    #[test]
+    fn japanese_covers_the_main_menu() {
+        let mut all = vec![];
+        for (title, items) in super::super::menus::MENUS {
+            all.push(*title);
+            fn labels(items: &[super::super::menus::Item], all: &mut Vec<&'static str>) {
+                for item in items {
+                    match item {
+                        super::super::menus::Item::Run(label, _) => all.push(label),
+                        super::super::menus::Item::Sub(label, inner) => {
+                            all.push(label);
+                            labels(inner, all);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            labels(items, &mut all);
+        }
+        let untranslated: Vec<&str> = all
+            .iter()
+            .copied()
+            .filter(|label| super::japanese::japanese(label).is_none())
+            .collect();
+        assert!(untranslated.is_empty(), "no Japanese for {untranslated:?}");
+        assert_eq!(Language::from_locale_tag("ja_JP", false), Some(Language::Japanese));
+        assert_eq!(tr(Language::Japanese, "File"), "ファイル");
     }
 
     /// Text drawn where no `Language` value is at hand follows the language shown on its

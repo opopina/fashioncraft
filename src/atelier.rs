@@ -120,6 +120,8 @@ mod home;
 mod hover;
 #[path = "atelier/i18n.rs"]
 mod i18n;
+#[path = "atelier/japanese.rs"]
+mod japanese;
 #[path = "atelier/icons.rs"]
 mod icons;
 #[path = "atelier/issue_ui.rs"]

@@ -309,12 +309,14 @@ pub(super) fn cut_label(language: Language, cutting: &CutInfo, on_fold: bool) ->
     let mut text = match language {
         Language::Spanish => format!("Cortar ×{total}"),
         Language::Chinese => format!("裁剪 ×{total}"),
+        Language::Japanese => format!("裁断 ×{total}"),
         Language::English => format!("Cut ×{total}"),
     };
     if on_fold {
         text.push_str(match language {
             Language::Spanish => " · Al doblez",
             Language::Chinese => " · 对折裁剪",
+            Language::Japanese => " · わ裁ち",
             Language::English => " · On fold",
         });
     }
@@ -323,18 +325,21 @@ pub(super) fn cut_label(language: Language, cutting: &CutInfo, on_fold: bool) ->
             text.push_str(match language {
                 Language::Spanish => " · Par simétrico",
                 Language::Chinese => " · 镜像对",
+                Language::Japanese => " · 左右対称の組",
                 Language::English => " · Mirrored pair",
             });
         } else if cutting.right == 0 {
             text.push_str(match language {
                 Language::Spanish => " · En espejo",
                 Language::Chinese => " · 镜像",
+                Language::Japanese => " · ミラー",
                 Language::English => " · Mirrored",
             });
         } else {
             text.push_str(&match language {
                 Language::Spanish => format!(" · {} + {} en espejo", cutting.right, cutting.left),
                 Language::Chinese => format!(" · {} + {} 镜像", cutting.right, cutting.left),
+                Language::Japanese => format!(" · {} + {} ミラー", cutting.right, cutting.left),
                 Language::English => format!(" · {} + {} mirrored", cutting.right, cutting.left),
             });
         }
@@ -547,6 +552,8 @@ pub(super) fn sew_status(language: Language, mismatched: usize) -> String {
         // Chinese has no plural forms: one line counts for every number.
         (Language::Chinese, 0) => "可以缝合".into(),
         (Language::Chinese, n) => format!("{n} 条缝线长度不一致"),
+        (Language::Japanese, 0) => "縫い合わせ可能".into(),
+        (Language::Japanese, n) => format!("{n}本の縫い目の長さが一致していません"),
     }
 }
 
@@ -566,18 +573,21 @@ pub(super) fn cut_badge(
         Some(match language {
             Language::Spanish => "Al doblez",
             Language::Chinese => "对折裁剪",
+            Language::Japanese => "わ裁ち",
             Language::English => "On fold",
         })
     } else if cutting.left > 0 && cutting.left == cutting.right {
         Some(match language {
             Language::Spanish => "Par",
             Language::Chinese => "成对",
+            Language::Japanese => "組",
             Language::English => "Pair",
         })
     } else if cutting.left > 0 {
         Some(match language {
             Language::Spanish => "Espejo",
             Language::Chinese => "镜像",
+            Language::Japanese => "ミラー",
             Language::English => "Mirrored",
         })
     } else {

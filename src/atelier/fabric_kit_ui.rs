@@ -166,6 +166,7 @@ pub(super) fn note_text(lang: i18n::Language, note: &Note) -> String {
         i18n::Language::English => note.english(),
         i18n::Language::Spanish => spanish_note(note),
         i18n::Language::Chinese => chinese_note(note),
+        i18n::Language::Japanese => note.english(),
     }
 }
 

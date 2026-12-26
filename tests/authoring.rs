@@ -195,6 +195,66 @@ fn seams_survive_remeshing_and_panel_deletion_removes_references() {
 }
 
 #[test]
+fn fit_french_curve_propagates_to_a_sewn_partner() {
+    // Fitting one edge of a seam carries the congruent curve to the matching edge, so the seam
+    // stays matched ("I turned the stencil over on the other piece").
+    let t = fixture();
+    let a = t.panels[0].id.clone();
+    let mut t = authoring::apply(&t, Command::Duplicate { panel: a.clone() })
+        .unwrap()
+        .template;
+    let b = t.panels[1].id.clone();
+    t.panels[1]
+        .polygon
+        .as_mut()
+        .unwrap()
+        .meshing
+        .as_mut()
+        .unwrap()
+        .target_edge_m = 0.03;
+    let t = authoring::apply(
+        &t,
+        Command::Sew { a: edge(&a, "edge_1"), b: edge(&b, "edge_1"), reverse: true, ease: false },
+    )
+    .unwrap()
+    .template;
+    assert!(!t.seams.is_empty());
+
+    // Give panel A's edge_1 collinear Bézier handles: it reads as curved but its length (and the
+    // seam) is unchanged.
+    let ei = t.panels[0]
+        .polygon
+        .as_ref()
+        .unwrap()
+        .edges
+        .iter()
+        .position(|e| e == "edge_1")
+        .unwrap();
+    let t = authoring::apply(&t, Command::CurvePoint { panel: a.clone(), anchor: ei, curved: true })
+        .unwrap()
+        .template;
+    let curved = |t: &GarmentTemplate, panel: &str, e: &str| {
+        t.panels
+            .iter()
+            .find(|x| x.id == panel)
+            .unwrap()
+            .polygon
+            .as_ref()
+            .unwrap()
+            .curves
+            .contains_key(e)
+    };
+    assert!(!curved(&t, &b, "edge_1"), "partner starts straight");
+
+    // Fitting A's edge_1 reshapes it and carries a congruent curve to the sewn partner B.
+    let out = authoring::apply(&t, Command::FitFrenchCurve { panel: a.clone(), edge: "edge_1".into() })
+        .unwrap()
+        .template;
+    assert!(curved(&out, &a, "edge_1"), "fitted edge is curved");
+    assert!(curved(&out, &b, "edge_1"), "sewn partner received a congruent curve");
+}
+
+#[test]
 fn unequal_seam_lengths_require_explicit_ease() {
     let t = fixture();
     let t = authoring::apply(
@@ -4794,6 +4854,7 @@ mod track_a_fix3 {
             | Command::MovePointGroups { .. }
             | Command::Nudge { .. }
             | Command::CurvePoint { .. }
+            | Command::FitFrenchCurve { .. }
             | Command::TargetLength { .. }
             | Command::TransformPointGroups { .. }
             | Command::AlignPointGroups { .. }

@@ -130,6 +130,8 @@ mod keymap;
 mod layers_ui;
 #[path = "atelier/layout.rs"]
 mod layout;
+#[path = "atelier/french_curve_ui.rs"]
+mod french_curve_ui;
 #[path = "atelier/library_ui.rs"]
 mod library_ui;
 #[path = "atelier/line_springs_ui.rs"]
@@ -2227,6 +2229,7 @@ impl eframe::App for Atelier {
     /// no frames then), so an AI agent's calls are answered either way.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_dialogs(ctx);
+        self.french_curve_shot_once(ctx);
         self.drive_agent(ctx);
         self.drive_assistant_eval(ctx);
         // `ui` steps the simulation; a hidden window still steps one an agent asked for.

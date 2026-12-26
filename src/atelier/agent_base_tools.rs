@@ -605,9 +605,22 @@ impl Atelier {
             )
         });
         let clear_before = self.blocker().is_none();
+        let template_before = self.project.template.clone();
         let sigs_before = self.snapshot_panel_signatures();
         if !self.edit_sequence(build.commands, &build.names, build.history_name) {
             return Err(self.status.clone());
+        }
+        // A trim, a colour or other look leaves the cloth where it was: nothing to check, and
+        // a drape that a fresh start check would now fault (cloth resting in contact) is not
+        // the edit's doing. The cached blocker is keyed on the edit history, not the drape,
+        // so it could call a draped state clear and the edit was then rolled back.
+        if build.lay.is_none()
+            && fashioncraft::authoring::only_appearance_changed(
+                &template_before,
+                &self.project.template,
+            )
+        {
+            return Ok(ToolResult::text(build.done));
         }
         if let (Some(lay), Some(before)) = (&build.lay, before)
             && let Err(e) = self.lay_new_piece(lay, before)
@@ -940,6 +953,8 @@ impl Atelier {
     /// Tools that build on the garment wait while cloth starts inside cloth: clearing that comes
     /// first. Looking, undoing, moving pieces and resetting stay open.
     pub(super) fn refuse_while_blocked(&mut self, name: &str) -> Option<String> {
+        // Looks only (a trim, a graphic, a colour) are left out: they leave the cloth where it is, so
+        // they cannot make the start worse, and a drape resting in contact would refuse them for good.
         const BUILD: &[&str] = &[
             "create_piece",
             "move_points",
@@ -950,8 +965,6 @@ impl Atelier {
             "sew",
             "add_detail",
             "add_buttons",
-            "add_trim",
-            "place_graphic",
             "attach_prop_3d",
             "add_internal_line",
             "bend_segment",
@@ -961,7 +974,6 @@ impl Atelier {
             "trace_on_body",
             "set_fabric",
             "set_fabric_parameters",
-            "set_color",
             "measure_fabric",
             "grading",
             "points_of_measure",

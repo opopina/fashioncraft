@@ -20,6 +20,11 @@ pub struct FabricPreset {
     pub bending: [f64; 2],
     pub source: &'static str,
     pub evidence: &'static str,
+    /// Coefficient of friction on normally moist skin, where a measurement of a like
+    /// textile exists (Gerhardt et al. 2008, J. R. Soc. Interface 5:1317: nylon 0.37,
+    /// cotton/polyester 0.43; their mean over textiles, 0.46, is the skin model's default
+    /// for the rest).
+    pub skin_friction: Option<f64>,
 }
 impl FabricPreset {
     pub fn properties(&self) -> FabricProperties {
@@ -29,6 +34,7 @@ impl FabricPreset {
             shear: self.shear,
             bend_warp: self.bending[0],
             bend_weft: self.bending[1],
+            skin_friction: self.skin_friction,
             ..Default::default()
         };
         p.warp = stiffness_for_extension(self.extension[0], &p).unwrap();
@@ -49,6 +55,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 120.,
         bending: [0.00003, 0.00002],
         source: MIT_SOURCE,
+        skin_friction: Some(0.43),
         evidence: "MIT #5: measured mass and thickness; elasticity/bending estimated.",
     },
     FabricPreset {
@@ -60,6 +67,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 25.,
         bending: [0.000015, 0.00001],
         source: WANG_SOURCE,
+        skin_friction: Some(0.43),
         evidence: "Wang 2011, Gray Interlock (60% cotton, 40% polyester): measured mass; other values estimated.",
     },
     FabricPreset {
@@ -71,6 +79,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 100.,
         bending: [0.00018, 0.00012],
         source: MIT_SOURCE,
+        skin_friction: None,
         evidence: "MIT #6: measured mass and thickness; elasticity/bending estimated.",
     },
     FabricPreset {
@@ -82,6 +91,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 300.,
         bending: [0.0004, 0.00025],
         source: MIT_SOURCE,
+        skin_friction: Some(0.43),
         evidence: "MIT #13 (one specimen): measured mass and thickness; elasticity/bending estimated.",
     },
     FabricPreset {
@@ -93,6 +103,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 500.,
         bending: [0.001, 0.0008],
         source: LEATHER_SOURCE,
+        skin_friction: None,
         evidence: "PURLEDER Auto Nappa: stated mass, median thickness 0.9–1.1 mm; mechanics estimated. Leather-goods/furniture reference.",
     },
     FabricPreset {
@@ -104,6 +115,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 50.,
         bending: [0.000008, 0.000005],
         source: MIT_SOURCE,
+        skin_friction: None,
         evidence: "MIT #3: measured mass and thickness; elasticity/bending estimated.",
     },
     FabricPreset {
@@ -115,6 +127,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 170.,
         bending: [0.00008, 0.00005],
         source: MIT_SOURCE,
+        skin_friction: Some(0.43),
         evidence: "MIT #8: measured mass and thickness; elasticity/bending estimated.",
     },
     FabricPreset {
@@ -126,6 +139,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 80.,
         bending: [0.000012, 0.00001],
         source: MIT_SOURCE,
+        skin_friction: Some(0.37),
         evidence: "MIT #25: measured mass and thickness; elasticity/bending estimated.",
     },
     FabricPreset {
@@ -137,6 +151,7 @@ pub const PRESETS: &[FabricPreset] = &[
         shear: 15.,
         bending: [0.00002, 0.000015],
         source: MIT_SOURCE,
+        skin_friction: None,
         evidence: "MIT #1: measured mass and thickness; elasticity/bending estimated. Knit loops are not simulated.",
     },
 ];

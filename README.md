@@ -165,7 +165,9 @@ Materials, Avatar, Animation, Render, Display, Settings and Window.
   that break under load, and torn seams.
 - **3D garment:** arrangement points on the body, SDF collision-clear shell arrangement, fold
   arrangement, superimpose, re-drape and auto fit on a straight-arm draping A-pose with
-  wrist-length sleeves. Cloth simulation on the GPU, with friction, pins, freezing, strengthening
+  wrist-length sleeves. Cloth simulation on the GPU, with friction (and textile-on-skin
+  friction by skin moisture), an optional soft-tissue avatar whose breasts, belly, buttocks,
+  thighs and upper arms dent and lift under the cloth, pins, freezing, strengthening
   and layers; strain, stress, pressure and **Body comfort (X-ray)** (`Alt+8`) maps with 9-zone
   hotspots and seam/trim load attribution; steam and puckering.
 - **Fabrics and trims:** fabric presets with colour, normal, roughness, displacement, opacity and

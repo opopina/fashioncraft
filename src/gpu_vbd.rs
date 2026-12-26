@@ -788,6 +788,13 @@ impl GpuVbd {
         let max_seam_gap_m = g.max_seam_gap(&state.x);
         profile.post_ms += post_start.elapsed().as_secs_f64() * 1000.;
         let step_ms = start.elapsed().as_secs_f64() * 1000.;
+        let (directional_vertices, active_contacts, contact_terms, minimum_distance_m) = (
+            contacts.directional.vertex_count(),
+            contacts.active_contacts,
+            contacts.contacts.len(),
+            contacts.minimum_distance,
+        );
+        solver.last_contacts = Some(contacts);
         Ok(VbdMetrics {
             seam_blocks,
             motion: Some(motion_metrics),
@@ -802,14 +809,14 @@ impl GpuVbd {
             gpu_subgroups: self.subgroups,
             precision_vertices,
             precision_ms,
-            directional_vertices: contacts.directional.vertex_count(),
+            directional_vertices,
             iterations: settings.iterations,
             truncated_vertices,
-            contacts: contacts.active_contacts,
-            contact_terms: contacts.contacts.len(),
+            contacts: active_contacts,
+            contact_terms,
             detection_updates,
             broad_phase_rebuilds,
-            minimum_distance_m: contacts.minimum_distance,
+            minimum_distance_m,
             max_seam_gap_m,
             extension_p95_percent,
             extension_max_percent,

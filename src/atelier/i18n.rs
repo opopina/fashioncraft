@@ -2358,6 +2358,24 @@ fn spanish(text: &str) -> Option<&'static str> {
         "Frame the panel" => "Encuadrar la pieza",
         "FreeSewing · parametric patterns" => "FreeSewing · patrones paramétricos",
         "Friction" => "Fricción",
+        "Dry" => "Seca",
+        "Moist" => "Húmeda",
+        "Wet" => "Mojada",
+        "Soft body" => "Cuerpo blando",
+        "On skin" => "Sobre la piel",
+        "Friction on skin" => "Fricción sobre la piel",
+        "Friction coefficient of this fabric on normally moist skin, used when Simulation › Skin is on (measured textiles: nylon 0.37, cotton 0.43). Off: the skin's textile default, 0.46" => {
+            "Coeficiente de fricción de esta tela sobre piel normalmente húmeda, usado cuando Simulación › Piel está activo (textiles medidos: nailon 0,37, algodón 0,43). Desactivado: el valor textil de la piel, 0,46"
+        }
+        "Cloth on the avatar rubs as textiles do on skin: 0.46 on normally moist skin (a fabric can set its own in the Fabric tab), three quarters of that on dry skin, up to twice on wet skin, and less where it presses harder. None keeps the Friction value above on the avatar" => {
+            "La tela roza el avatar como los textiles sobre la piel: 0,46 sobre piel normalmente húmeda (una tela puede fijar el suyo en la pestaña Tela), tres cuartos de eso sobre piel seca, hasta el doble sobre piel mojada, y menos donde aprieta más. Ninguno mantiene sobre el avatar el valor de Fricción de arriba"
+        }
+        "Give the avatar soft tissue: the breasts, belly, buttocks, thighs and upper arms dent under tight cloth and a cup lifts a breast. Estimated from the avatar's joints and tissue measurements in the literature, not from a person; the body stays rigid without joint landmarks" => {
+            "Dar tejido blando al avatar: el pecho, el vientre, los glúteos, los muslos y los brazos se hunden bajo la tela ajustada y una copa levanta un pecho. Estimado a partir de las articulaciones del avatar y de medidas de tejidos de la literatura, no de una persona; sin articulaciones el cuerpo sigue rígido"
+        }
+        "Softness: 1 keeps the tissue as estimated, 2 makes it twice as soft" => {
+            "Blandura: 1 deja el tejido como se estimó, 2 lo hace el doble de blando"
+        }
         "From" => "Desde",
         "From the avatar" => "Desde el avatar",
         "From the file's units to metres" => "De las unidades del archivo a metros",

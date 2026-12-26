@@ -615,6 +615,12 @@ pub struct FittingScene {
     pub quasistatic: bool,
     /// Conservative adaptive step cap for this run; reset when loading a project.
     pub next_dt: f64,
+    /// How many of the collider's vertices, from the first, are the avatar's own (the rest
+    /// are scene objects): the skin, for friction and soft tissue.
+    pub avatar_vertices: usize,
+    /// The avatar's soft tissue, estimated from its joint landmarks on its rest shape; none
+    /// without landmarks or without an avatar. Read when the simulation's `soft_body` is on.
+    pub tissue: Option<Arc<crate::soft_body::TissueMap>>,
 }
 impl FittingScene {
     /// A failed Newton solve never silently advances time. Retry from the exact
@@ -903,6 +909,29 @@ impl FittingProject {
         } else {
             SurfaceMesh::load_obj(&self.avatar_path)?
         };
+        // Tissue regions are per vertex, estimated on the rest shape (arms away from the
+        // body) from the rest landmarks; posing moves the vertices, not their tissue.
+        let tissue = if self.avatar_removed {
+            None
+        } else {
+            crate::garment::arrangement::load_sidecar(&self.avatar_path)
+                .ok()
+                .flatten()
+                .and_then(|sidecar| {
+                    let landmarks = sidecar
+                        .landmarks
+                        .into_iter()
+                        .map(|l| (l.id, l.position_m))
+                        .collect();
+                    crate::soft_body::TissueMap::estimate(&surface, &landmarks).ok()
+                })
+                .map(Arc::new)
+        };
+        let avatar_vertices = if self.avatar_removed {
+            0
+        } else {
+            surface.vertices.len()
+        };
         if !self.avatar_removed
             && let Some(posed) = self.avatar_pose.as_ref().filter(|p| !p.pose.is_empty())
         {
@@ -979,6 +1008,8 @@ impl FittingProject {
             state,
             quasistatic: self.quasistatic,
             next_dt: self.solver.dt,
+            avatar_vertices,
+            tissue,
         })
     }
     /// Saves to `path`: a `.fcraft` archive or a loose JSON document with its `.assets`

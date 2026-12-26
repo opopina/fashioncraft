@@ -36,6 +36,10 @@ pub struct FabricProperties {
     /// Friction coefficient; none uses the scene's (see `Material::friction`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friction: Option<f64>,
+    /// Friction coefficient on normally moist skin; none uses the skin model's textile
+    /// default (see `Material::skin_friction`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skin_friction: Option<f64>,
 }
 impl Default for FabricProperties {
     fn default() -> Self {
@@ -57,6 +61,7 @@ impl From<&Material> for FabricProperties {
             collision_distance: m.collision_distance,
             internal_damping: m.internal_damping,
             friction: m.friction,
+            skin_friction: m.skin_friction,
         }
     }
 }
@@ -76,6 +81,7 @@ impl FabricProperties {
             collision_distance: self.collision_distance,
             internal_damping: self.internal_damping,
             friction: self.friction,
+            skin_friction: self.skin_friction,
         }
     }
 }

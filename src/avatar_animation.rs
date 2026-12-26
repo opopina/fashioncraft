@@ -1063,10 +1063,31 @@ pub fn run(
 }
 
 /// [`run`], each solver step taken by `step` — for instance on the GPU, which works on the
-/// same solver (its obstacle, pins and contacts) as the CPU does.
+/// same solver (its obstacle, pins and contacts) as the CPU does. The body is rigid.
 pub fn run_stepping(
     garment: Arc<CompiledGarment>,
     surface: &SurfaceMesh,
+    state: State,
+    recorder: Recorder,
+    settings: &VbdSettings,
+    step_with: impl FnMut(&mut VbdSolver, &mut State, &VbdSettings) -> Result<(), String>,
+    progress: impl FnMut(&Recorder, &State) -> bool,
+) -> Result<(Recorder, State), String> {
+    run_stepping_soft(
+        garment, surface, None, state, recorder, settings, step_with, progress,
+    )
+}
+
+/// [`run_stepping`] with the avatar's soft `tissue` when the settings ask for a soft body:
+/// the posed body is the tissue's goal at every step, the cloth's loads dent it, and the
+/// dented body is the obstacle. `avatar_vertices` says how many of `surface`'s vertices
+/// are the avatar's (the tissue map's); `None` keeps the body rigid. The take records the
+/// cloth alone, as before: played back, the body is posed rigid.
+#[allow(clippy::too_many_arguments)]
+pub fn run_stepping_soft(
+    garment: Arc<CompiledGarment>,
+    surface: &SurfaceMesh,
+    tissue: Option<(&crate::soft_body::TissueMap, usize)>,
     mut state: State,
     mut recorder: Recorder,
     settings: &VbdSettings,
@@ -1079,6 +1100,17 @@ pub fn run_stepping(
     };
     let base = garment.clone();
     let mut solver = VbdSolver::new(garment, Some(&floored(surface)), &state)?;
+    let mut soft = match (&settings.soft_body, tissue) {
+        (Some(soft), Some((map, avatar_vertices))) => {
+            solver.set_skin_vertices(avatar_vertices)?;
+            Some(crate::soft_body::SoftBody::new(
+                &floored(surface),
+                map,
+                soft,
+            )?)
+        }
+        _ => None,
+    };
     recorder.begin(&state.x);
     while !recorder.finished() {
         let (dt, obstacle) = recorder.plan(settings.dt);
@@ -1091,7 +1123,19 @@ pub fn run_stepping(
             state.x[v] = p;
             state.v[v] = DVec3::ZERO;
         }
-        solver.set_obstacle(&state.x, &floored(&obstacle))?;
+        let obstacle = floored(&obstacle);
+        match &mut soft {
+            Some(body) => {
+                // The body moves on to its next pose; the tissue follows with its dents and
+                // the last step's loads, and the dented body is this step's obstacle.
+                body.set_goal(&obstacle.vertices, dt)?;
+                if let Some((force, gap)) = solver.obstacle_loads(&state.x, settings) {
+                    body.step(&force, &gap, dt)?;
+                }
+                solver.set_obstacle(&state.x, &body.surface(&obstacle.triangles))?;
+            }
+            None => solver.set_obstacle(&state.x, &obstacle)?,
+        }
         let mut step = recorder.step_settings(settings);
         step.dt = dt;
         step.iterations = ((settings.iterations as f64 * dt / settings.dt).ceil() as usize)

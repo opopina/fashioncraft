@@ -97,6 +97,23 @@ The residual is RMS force over free DOFs, compared with `max(abs_tol, rel_tol * 
 | [Automatic Digital Garment Initialization, 2024](https://wanghmin.github.io/publication/liu-2024-adg/) | Initial panel arrangement and sewing relationships influence assembly. Prioritize after the two-sewn-panel example. |
 | [Genesis, Simulator](https://genesis-world.readthedocs.io/en/latest/api_reference/engine/simulator.html) | Architectural reference separating solvers and coupling. No Genesis component is integrated. |
 
+### Soft mannequin and skin friction (26 December 2026)
+
+Sources read for the [soft mannequin](soft-mannequin.md). None of their code was reused; the implementation is independent.
+
+| Source consulted | Used for |
+|---|---|
+| Jakobsen, *Advanced Character Physics*, GDC 2001 (archived copy of teknikus.dk) | Verlet-style velocities from positions, distance constraints by projection with inverse masses, soft constraints, collisions by projection |
+| Blender manual, *Physics › Soft Body* (introduction, settings, forces, collision pages, read from the manual's source repository) | Goal springs with per-vertex strength and damping, edge springs, bending, the particle view of a mesh |
+| Müller, Heidelberger, Teschner, Gross, *Meshless deformations based on shape matching*, SIGGRAPH 2005; Müller et al., *A robust method to extract the rotational part of deformations*, 2016 | The breast clusters' rigid goal and the iterative rotation extraction |
+| Wikipedia, *Soft-body dynamics* and *Breast physics* | Survey of methods (mass–spring, FEM, shape matching, pressure, PBD) and of games' spring-driven breast motion; the latter motivates a cluster with its own frequency rather than per-vertex springs |
+| Rafapp/jellyengine (GitHub, MIT) | A damped mass–spring soft body with Euler integration; README only, no formulas or code taken |
+| Haake & Scurr, *A dynamic model of the breast during exercise*, Sports Eng. 2010; Cai et al., *A piecewise mass-spring-damper model of the human breast*, J. Biomech. 2018; breast FE studies (2023–2024) | Breast as a damped oscillator: spring about 245 N/m, damping ratio 0.2–0.5, resonance near 4 Hz; fat 0.4–3 kPa, gland 2–45 kPa |
+| Tyurin et al., *Study of friction in the "textile-human" system…*, E3S Web Conf. 420 (2023), PDF | Table 1 tissue moduli (skin, fat, muscle, joints, bone); knit-on-silicone coefficients 0.13–0.63 by speed and wrap angle |
+| Ezazshahabi, Latifi, Amani Tehran, *Analysis of frictional behavior of woven fabrics by a multi-directional tactile sensing mechanism*, J. Eng. Fibers Fabr. 10(3) 2015, PDF | The 5 g/cm² reference pressure; weave-direction dependence (not modelled); Carr et al. 1988 on friction falling with pressure |
+| Inoue, *Surface friction properties of fabrics and human skin*, in *New Tribological Ways*, InTech 2011, PDF | Skin–fabric friction follows skin moisture, not the fabric's own coefficient; bare-skin MIU 0.42 ± 0.19 |
+| Gerhardt et al., *Influence of epidermal hydration on the friction of human skin against textiles*, J. R. Soc. Interface 2008; Derler & Gerhardt, *Tribology of skin*, Tribol. Lett. 2012 | Textile-on-skin 0.46 ± 0.15 (nylon 0.37, cotton/polyester 0.43); +26–43 % from very dry to moist skin; wet skin about twice dry; pressure dependence |
+
 ARCSim/remeshing still needs deeper investigation: this initial review claims no source-code reading or license validation. Remeshing must transfer material configuration, mass and state without silently changing the rest pattern.
 
 ## Licenses and reuse

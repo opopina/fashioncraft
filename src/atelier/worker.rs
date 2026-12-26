@@ -3,9 +3,11 @@
 //! retained when the window is slow or hidden (no growing animation queue).
 use eframe::{egui, wgpu};
 use fashioncraft::{
+    avatar::SurfaceMesh,
     fitting::FittingScene,
     gpu_vbd::GpuVbd,
     model::State,
+    soft_body::SoftBody,
     vbd::{FinalDiagnostics, FinalDiagnosticsBackend, Grab, VbdMetrics, VbdSettings, VbdSolver},
 };
 use std::{
@@ -31,6 +33,9 @@ pub(super) struct Done {
     pub generation: u64,
     pub had_grab: bool,
     pub result: Result<(State, VbdMetrics), String>,
+    /// The avatar (with its props) as its soft tissue leaves it after this step; none while
+    /// the body is rigid.
+    pub avatar: Option<Arc<SurfaceMesh>>,
 }
 pub(super) type Latest = Arc<Mutex<Option<Done>>>;
 
@@ -178,8 +183,9 @@ fn start_inner(
         .stack_size(8 * 1024 * 1024)
         .spawn(move || {
             let gpu = backend.map(|(device, queue)| GpuVbd::new(device, queue));
-            // Solver for (generation, floor), and the avatar surface it was last given.
-            let mut cache: Option<((u64, Option<u64>), VbdSolver, usize)> = None;
+            // Solver for (generation, floor), the avatar surface it was last given, and the
+            // avatar's soft tissue when the settings ask for it.
+            let mut cache: Option<((u64, Option<u64>), VbdSolver, usize, Option<SoftBody>)> = None;
             let mut active: Option<Work> = None;
             let mut deadline = Instant::now();
             loop {
@@ -230,6 +236,7 @@ fn start_inner(
                 }
                 let previous = request.map(|_| w.scene.state.clone());
                 w.once = false;
+                let mut soft_avatar = None;
                 let result: Result<(State, VbdMetrics), String> = (|| {
                     // An empty project (no pieces yet) has nothing to simulate: it idles, with
                     // no solver and no GPU buffers.
@@ -250,27 +257,50 @@ fn start_inner(
                         }
                         None => std::borrow::Cow::Borrowed(&*w.scene.collider.surface),
                     };
-                    if cache.as_ref().is_none_or(|(k, _, _)| *k != key) {
-                        cache = Some((
-                            key,
-                            VbdSolver::new(
-                                w.scene.garment.clone(),
-                                Some(&surface()),
-                                &w.scene.state,
-                            )?,
-                            avatar,
-                        ));
+                    if cache.as_ref().is_none_or(|(k, ..)| *k != key) {
+                        let mut solver = VbdSolver::new(
+                            w.scene.garment.clone(),
+                            Some(&surface()),
+                            &w.scene.state,
+                        )?;
+                        solver.set_skin_vertices(w.scene.avatar_vertices)?;
+                        cache = Some((key, solver, avatar, None));
                         // A sample belongs to the solver generation that made it.
                         clear_final_diagnostics();
-                    } else if let Some((_, solver, last)) = cache.as_mut()
+                    } else if let Some((_, solver, last, soft)) = cache.as_mut()
                         && *last != avatar
                     {
-                        // The same body moved (a pose change in progress): move it in place.
-                        solver.set_obstacle(&w.scene.state.x, &surface())?;
+                        // The same body moved (a pose change in progress): move it in place,
+                        // its tissue keeping its dents.
+                        match soft {
+                            Some(body) => {
+                                body.set_goal(&surface().vertices, w.settings.dt)?;
+                                solver.set_obstacle(
+                                    &w.scene.state.x,
+                                    &body.surface(&surface().triangles),
+                                )?;
+                            }
+                            None => solver.set_obstacle(&w.scene.state.x, &surface())?,
+                        }
                         *last = avatar;
                     }
-                    let solver = &mut cache.as_mut().unwrap().1;
-                    let metrics = if w.gpu {
+                    let (_, solver, _, soft) = cache.as_mut().unwrap();
+                    // The tissue follows the settings: made when they ask for it (or ask for
+                    // other tissue), dropped when they stop, the body going back to its pose.
+                    match (&w.settings.soft_body, &w.scene.tissue) {
+                        (Some(wanted), Some(tissue)) => {
+                            if soft.as_ref().is_none_or(|b| b.settings() != wanted) {
+                                *soft = Some(SoftBody::new(&surface(), tissue, wanted)?);
+                                solver.set_obstacle(&w.scene.state.x, &surface())?;
+                            }
+                        }
+                        _ => {
+                            if soft.take().is_some() {
+                                solver.set_obstacle(&w.scene.state.x, &surface())?;
+                            }
+                        }
+                    }
+                    let mut metrics = if w.gpu {
                         gpu.as_ref()
                             .ok_or_else(|| {
                                 "GPU simulation requested without a GPU backend".to_owned()
@@ -279,6 +309,26 @@ fn start_inner(
                     } else {
                         solver.step(&mut w.scene.state, &w.settings, w.grab.as_ref())
                     }?;
+                    // The cloth's loads dent the tissue; the moved body is the next step's
+                    // obstacle. The avatar shown is the body without its floor.
+                    if let Some(body) = soft
+                        && let Some((force, gap)) =
+                            solver.obstacle_loads(&w.scene.state.x, &w.settings)
+                    {
+                        let moved = body.step(&force, &gap, w.settings.dt)?;
+                        if moved > 1e-7 {
+                            solver.set_obstacle(
+                                &w.scene.state.x,
+                                &body.surface(&surface().triangles),
+                            )?;
+                        }
+                        metrics.tissue_motion_m = Some(moved);
+                        let shown = &w.scene.collider.surface;
+                        soft_avatar = Some(Arc::new(SurfaceMesh {
+                            vertices: body.positions()[..shown.vertices.len()].to_vec(),
+                            triangles: shown.triangles.clone(),
+                        }));
+                    }
                     if let (Some(request), Some(previous)) = (request, previous) {
                         let backend = if w.gpu {
                             FinalDiagnosticsBackend::CpuAuditOfGpuState
@@ -335,6 +385,7 @@ fn start_inner(
                     generation: w.generation,
                     had_grab,
                     result,
+                    avatar: soft_avatar,
                 });
                 drop(slot);
                 #[cfg(test)]
@@ -484,6 +535,8 @@ mod final_diagnostics_transport_tests {
                 state: scene.state.clone(),
                 quasistatic: scene.quasistatic,
                 next_dt: scene.next_dt,
+                avatar_vertices: scene.avatar_vertices,
+                tissue: scene.tissue.clone(),
             },
             settings: settings.clone(),
             grab: None,
@@ -585,7 +638,8 @@ mod final_diagnostics_transport_tests {
                 Some(Done {
                     generation: first.generation,
                     had_grab: first.had_grab,
-                    result: first.result.clone()
+                    result: first.result.clone(),
+                    avatar: None,
                 }),
                 12
             )

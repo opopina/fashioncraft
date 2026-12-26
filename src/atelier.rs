@@ -515,6 +515,7 @@ pub fn run(
                 },
                 send: tx,
                 receive,
+                soft_avatar: None,
                 generation: 0,
                 pending: false,
                 playing: perf_test,
@@ -635,6 +636,9 @@ struct Atelier {
     camera: Camera,
     send: mpsc::Sender<Work>,
     receive: worker::Latest,
+    /// The avatar as its soft tissue leaves it after the last accepted step, for drawing;
+    /// none while the body is rigid.
+    soft_avatar: Option<std::sync::Arc<fashioncraft::avatar::SurfaceMesh>>,
     generation: u64,
     pending: bool,
     playing: bool,
@@ -1531,6 +1535,7 @@ impl Atelier {
         let done = self.receive.lock().unwrap().take();
         if let Some(done) = current_worker_result(done, self.generation) {
             self.pending = false;
+            self.soft_avatar = done.avatar;
             match done.result {
                 Ok((state, m)) => {
                     self.simulation_error = None;
@@ -1589,6 +1594,8 @@ impl Atelier {
             state: self.scene.state.clone(),
             quasistatic: false,
             next_dt: self.settings.dt,
+            avatar_vertices: self.scene.avatar_vertices,
+            tissue: self.scene.tissue.clone(),
         };
         let sent = queue_work(
             &self.send,

@@ -59,6 +59,7 @@ pub mod render;
 pub mod retopology;
 pub mod scripting;
 pub mod session_protocol;
+pub mod soft_body;
 pub mod solver;
 pub mod solver_lab;
 pub mod template_catalog;

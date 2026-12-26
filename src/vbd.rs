@@ -50,6 +50,15 @@ pub struct VbdSettings {
         skip_serializing_if = "is_default_max_substeps"
     )]
     pub max_substeps: usize,
+    /// The avatar's soft tissue (see [`crate::soft_body`]); none keeps the body rigid, as
+    /// before this setting existed. The solver does not read it: the caller steps the tissue
+    /// between cloth steps and moves the obstacle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub soft_body: Option<crate::soft_body::SoftBodySettings>,
+    /// The avatar's skin as a friction partner (see [`friction::SkinFriction`]); none gives
+    /// cloth on the avatar the fabric's or the scene's coefficient, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skin: Option<friction::SkinFriction>,
 }
 /// Most parts a step is split into by default: at 1/60 s with the 3 mm contact distance,
 /// enough for cloth moving at about 3.4 m/s, as fast as it falls in a 60 cm drop.
@@ -245,12 +254,20 @@ impl Default for VbdSettings {
             wind: None,
             floor: None,
             max_substeps: DEFAULT_MAX_SUBSTEPS,
+            soft_body: None,
+            skin: None,
         }
     }
 }
 impl VbdSettings {
     pub fn validate(&self) -> Result<(), String> {
         self.contact.validate()?;
+        if let Some(soft) = &self.soft_body {
+            soft.validate()?;
+        }
+        if let Some(skin) = &self.skin {
+            skin.validate()?;
+        }
         if !self.dt.is_finite()
             || !(1e-6..=0.025).contains(&self.dt)
             || self.iterations == 0
@@ -356,6 +373,10 @@ pub enum FinalDiagnosticsBackend {
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct VbdMetrics {
+    /// Largest move of a soft-tissue vertex of the avatar after this step, m; none while the
+    /// body is rigid. Set by the caller that steps the tissue, not by the solver.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tissue_motion_m: Option<f64>,
     pub seam_blocks: SeamBlockMetrics,
     pub motion: Option<crate::motion::MotionMetrics>,
     pub time_s: f64,
@@ -431,6 +452,17 @@ pub struct VbdSolver {
     /// Each moving vertex's own friction coefficient, from its fabric; empty when no fabric
     /// sets one, so every contact takes the scene's.
     fabric_friction: Vec<Option<f64>>,
+    /// Each moving vertex's fabric coefficient on skin, where its fabric sets one.
+    fabric_skin_friction: Vec<Option<f64>>,
+    /// Rest area of each moving vertex, m² (a third of its triangles'): a normal force over it
+    /// is the contact pressure.
+    vertex_area: Vec<f64>,
+    /// How many of the fixed vertices, from the first, are the avatar's skin (the rest are
+    /// props and the floor). All of them unless [`Self::set_skin_vertices`] says otherwise.
+    skin_vertices: usize,
+    /// The contacts the last accepted step ended with, at its final positions: what the
+    /// cloth presses the obstacle with (see [`Self::obstacle_loads`]).
+    pub(crate) last_contacts: Option<ContactSet>,
 }
 /// Shared atomic rollback snapshot for both CPU [`VbdSolver::step`] and GPU [`crate::gpu_vbd::GpuVbd::step`].
 ///
@@ -450,6 +482,7 @@ pub(crate) struct StepRollback {
     friction: Vec<Option<friction::FrictionTerm>>,
     contact_refresh_audit: Option<Vec<f64>>,
     contact_refresh_capture: Option<crate::ogc::diagnostics::RefreshEvent>,
+    last_contacts: Option<ContactSet>,
 }
 
 impl StepRollback {
@@ -471,6 +504,7 @@ impl StepRollback {
             friction: std::mem::take(&mut solver.friction),
             contact_refresh_audit,
             contact_refresh_capture: std::mem::take(&mut solver.contact_refresh_capture),
+            last_contacts: solver.last_contacts.clone(),
         }
     }
 
@@ -494,6 +528,7 @@ impl StepRollback {
             solver.contact_refresh_audit = Some(audit);
         }
         solver.contact_refresh_capture = self.contact_refresh_capture;
+        solver.last_contacts = self.last_contacts;
     }
 }
 
@@ -653,17 +688,27 @@ impl VbdSolver {
             solid_rotation: vec![],
             collision: vec![],
             fabric_friction: vec![],
+            fabric_skin_friction: vec![],
+            vertex_area: vec![0.; n],
+            skin_vertices: avatar.map_or(0, |a| a.vertices.len()),
+            last_contacts: None,
         };
         let mut collision = vec![None; n];
         let mut fabric_friction = vec![None; n];
+        let mut fabric_skin_friction = vec![None; n];
         for t in &solver.garment.mesh.triangles {
             let m = &solver.garment.materials[t.material];
             for v in t.vertices {
+                solver.vertex_area[v] += t.area / 3.;
                 if let Some(d) = m.collision_distance {
                     collision[v] = Some(collision[v].map_or(d, |c: f64| c.max(d)));
                 }
                 if let Some(mu) = m.friction {
                     fabric_friction[v] = Some(fabric_friction[v].map_or(mu, |f: f64| f.max(mu)));
+                }
+                if let Some(mu) = m.skin_friction {
+                    fabric_skin_friction[v] =
+                        Some(fabric_skin_friction[v].map_or(mu, |f: f64| f.max(mu)));
                 }
             }
         }
@@ -673,7 +718,110 @@ impl VbdSolver {
         if fabric_friction.iter().any(Option::is_some) {
             solver.fabric_friction = fabric_friction;
         }
+        if fabric_skin_friction.iter().any(Option::is_some) {
+            solver.fabric_skin_friction = fabric_skin_friction;
+        }
         Ok(solver)
+    }
+
+    /// How many of the obstacle's vertices, from its first, are the avatar's skin: the
+    /// skin friction model applies to contacts with them alone, and [`Self::obstacle_loads`]
+    /// reports their loads. By default every obstacle vertex counts as skin.
+    pub fn set_skin_vertices(&mut self, count: usize) -> Result<(), String> {
+        if count > self.world.fixed.len() {
+            return Err("More skin vertices than the obstacle has".into());
+        }
+        self.skin_vertices = count;
+        Ok(())
+    }
+
+    /// What the cloth at `x` (its own positions) puts on every obstacle vertex through the
+    /// contacts the last accepted step ended with: the force (N, the contact and friction
+    /// energies' negative gradient) and the gap (m) to the nearest cloth primitive it is in
+    /// contact with, infinite with none near. None before any step. Only pressing contacts
+    /// exert force; every retained contact bounds the gap.
+    pub fn obstacle_loads(
+        &self,
+        x: &[DVec3],
+        settings: &VbdSettings,
+    ) -> Option<(Vec<DVec3>, Vec<f64>)> {
+        use crate::ogc::geometry::{edge_edge_distance, point_edge_distance, point_face_distance};
+        use crate::ogc::potential::Kind;
+        let contacts = self.last_contacts.as_ref()?;
+        let moving = self.world.moving;
+        if x.len() != moving {
+            return None;
+        }
+        let world_x = self.world.positions(x);
+        let fixed = self.world.fixed.len();
+        let k = settings.contact.stiffness;
+        let touching: Vec<(usize, &crate::ogc::potential::Contact)> = contacts
+            .contacts
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.vertices[..c.count].iter().any(|v| *v >= moving))
+            .collect();
+        let loads: Vec<Vec<(usize, DVec3, f64)>> = touching
+            .par_iter()
+            .map(|&(i, c)| {
+                let p = c.vertices.map(|v| world_x[v].to_array());
+                let d = match c.kind {
+                    Kind::PointPoint => world_x[c.vertices[0]].distance(world_x[c.vertices[1]]),
+                    Kind::PointEdge => point_edge_distance(p[0], p[1], p[2]),
+                    Kind::PointFace | Kind::PointTriangle => {
+                        point_face_distance(p[0], p[1], p[2], p[3])
+                    }
+                    Kind::EdgeEdge | Kind::EdgeEdgeInterior | Kind::SegmentSegment => {
+                        edge_edge_distance(p[0], p[1], p[2], p[3])
+                    }
+                };
+                let d = if d.is_finite() {
+                    d.abs()
+                } else {
+                    f64::INFINITY
+                };
+                let r = contacts.radius(i, settings.contact.radius);
+                let pressing = c.value(&world_x, r, k) > 0.;
+                let friction = self.friction.get(i).and_then(|f| f.as_ref());
+                c.vertices[..c.count]
+                    .iter()
+                    .filter(|v| **v >= moving)
+                    .map(|&v| {
+                        let mut force = DVec3::ZERO;
+                        if pressing {
+                            let g = c.block(&world_x, v, r, k).1;
+                            if g.is_finite() {
+                                force -= g;
+                            }
+                        }
+                        if let Some(term) = friction.filter(|t| t.vertices[..t.count].contains(&v))
+                        {
+                            let j = term.energy(|u| {
+                                std::array::from_fn(|a| {
+                                    if u == v {
+                                        Jet::<3>::variable(world_x[u][a], a)
+                                    } else {
+                                        Jet::c(world_x[u][a])
+                                    }
+                                })
+                            });
+                            let g = DVec3::from_array(j.g);
+                            if g.is_finite() {
+                                force -= g;
+                            }
+                        }
+                        (v - moving, force, d)
+                    })
+                    .collect()
+            })
+            .collect();
+        let mut force = vec![DVec3::ZERO; fixed];
+        let mut gap = vec![f64::INFINITY; fixed];
+        for (v, f, d) in loads.into_iter().flatten() {
+            force[v] += f;
+            gap[v] = gap[v].min(d);
+        }
+        Some((force, gap))
     }
     /// Friction data for `contacts` from the positions `start` at the start of the step, with
     /// each fabric's own coefficient where it sets one.
@@ -683,7 +831,20 @@ impl VbdSolver {
         start: &[DVec3],
         settings: &VbdSettings,
     ) -> Vec<Option<friction::FrictionTerm>> {
-        friction::fabric_friction_terms(contacts, start, start, settings, &self.fabric_friction)
+        let skin = settings.skin.as_ref().map(|skin| friction::SkinModel {
+            settings: skin,
+            vertices: self.skin_vertices,
+            fabric_textile: &self.fabric_skin_friction,
+            vertex_area: &self.vertex_area,
+        });
+        friction::skin_friction_terms(
+            contacts,
+            start,
+            start,
+            settings,
+            &self.fabric_friction,
+            skin.as_ref(),
+        )
     }
     /// Whether vertex `v` gives no way to contact `c`: it sits on the lower-layer side of a
     /// contact between pieces of different simulation layers. That side keeps no energy of
@@ -1239,6 +1400,7 @@ impl VbdSolver {
             crate::garment::diagnostics::extension_percent(&self.garment, state);
         metrics.step_ms = start.elapsed().as_secs_f64() * 1000.0;
         metrics.solve_ms = metrics.step_ms - metrics.detection_ms;
+        self.last_contacts = Some(contacts);
         Ok(metrics)
     }
 }

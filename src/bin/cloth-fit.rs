@@ -64,6 +64,14 @@ struct Args {
     /// Coulomb friction coefficient of every contact (the editor's default is 0.3).
     #[arg(long)]
     friction: Option<f64>,
+    /// The avatar's skin as a friction partner: dry, normal, moist or wet (textile-on-skin
+    /// coefficients scaled by moisture and pressure; see docs/soft-mannequin.md).
+    #[arg(long)]
+    skin: Option<String>,
+    /// Give the avatar soft tissue (breasts, belly, buttocks, thighs, upper arms) that dents
+    /// and lifts under the cloth, from its joint landmarks.
+    #[arg(long)]
+    soft_body: bool,
     /// Most parts a step may be split into when the cloth moves faster than one step allows
     /// (the project's value, or 16; 1 never splits).
     #[arg(long)]
@@ -111,11 +119,40 @@ fn run_ogc(
     if let Some(friction) = args.friction {
         settings.friction = friction;
     }
+    if let Some(skin) = &args.skin {
+        use fashioncraft::vbd::friction::SkinFriction;
+        settings.skin = Some(match skin.as_str() {
+            "dry" => SkinFriction::dry(),
+            "normal" => SkinFriction::normal(),
+            "moist" => SkinFriction::moist(),
+            "wet" => SkinFriction::wet(),
+            _ => return Err("--skin takes dry, normal, moist or wet".into()),
+        });
+    }
+    if args.soft_body {
+        settings.soft_body = Some(Default::default());
+    }
     if let Some(parts) = args.max_substeps {
         settings.max_substeps = parts;
     }
     settings.validate()?;
     project.simulation = Some(settings.clone());
+    solver.set_skin_vertices(scene.avatar_vertices)?;
+    let obstacle = floored
+        .clone()
+        .unwrap_or_else(|| (*scene.collider.surface).clone());
+    let mut soft = match (&settings.soft_body, &scene.tissue) {
+        (Some(soft), Some(tissue)) => Some(fashioncraft::soft_body::SoftBody::new(
+            &obstacle, tissue, soft,
+        )?),
+        (Some(_), None) => {
+            eprintln!(
+                "cloth-fit: --soft-body needs an avatar with joint landmarks; the body stays rigid"
+            );
+            None
+        }
+        _ => None,
+    };
     #[cfg(feature = "desktop")]
     let gpu = if args.gpu_sim {
         use eframe::wgpu;
@@ -167,6 +204,16 @@ fn run_ogc(
         };
         #[cfg(not(feature = "desktop"))]
         let m = solver.step(&mut scene.state, &settings, None)?;
+        let mut m = m;
+        if let Some(body) = &mut soft
+            && let Some((force, gap)) = solver.obstacle_loads(&scene.state.x, &settings)
+        {
+            let moved = body.step(&force, &gap, settings.dt)?;
+            if moved > 1e-7 {
+                solver.set_obstacle(&scene.state.x, &body.surface(&obstacle.triangles))?;
+            }
+            m.tissue_motion_m = Some(moved);
+        }
         serde_json::to_writer(&mut log, &m)?;
         writeln!(log)?;
         if i % 30 == 0 || i + 1 == args.steps {
@@ -196,6 +243,7 @@ fn run_ogc(
         "vertices":scene.state.x.len(),"triangles":scene.garment.mesh.triangles.len(),"wall_ms":wall_ms,
         "mean_step_ms":if rows.is_empty(){0.}else{wall_ms/rows.len() as f64},"last":rows.last(),
         "seams":scene.garment.seams.iter().map(|s|serde_json::json!({"id":s.id,"max_gap_m":s.max_gap(&scene.state.x)})).collect::<Vec<_>>(),
+        "soft_body":soft.as_ref().map(|b|serde_json::json!({"soft_vertices":b.soft_vertices(),"last_motion_m":b.last_motion_m,"largest_displacement_m":(0..b.mapped()).map(|i|b.displacement(i).length()).fold(0.,f64::max)})),
         "scope":if settings.friction>0.{"OGC two-sided VF/EE normal contact, self-contact, sparse directional bounds with isotropic fallback; local seam exclusions; lagged smoothed Coulomb friction (normal force and basis from the start of each step); fixed iteration budgets do not certify equilibrium"}else{"OGC two-sided VF/EE normal contact, self-contact, sparse directional bounds with isotropic fallback; local seam exclusions; no friction; fixed iteration budgets do not certify equilibrium"}});
     fs::write(
         args.output.join("run.json"),

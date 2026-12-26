@@ -351,10 +351,13 @@ pub fn tools() -> Vec<Tool> {
         tool(
             "simulation_settings",
             "Read or change the simulation's settings (the Simulation properties panel): \
-             quality (fast, normal, accurate), gpu, iterations, damping, friction, \
-             collision_distance_mm, gravity_m_s2, wind_m_s, wind_from_degrees (0 = from the \
-             front), floor, floor_height_cm, particle_distance_mm (remeshes and restarts the \
-             drape). Without arguments it reports them.",
+             quality (fast, normal, accurate), gpu, iterations, damping, friction, skin (none, \
+             dry, normal, moist, wet: cloth on the avatar rubs as textiles do on skin of that \
+             moisture), soft_body (the avatar's breasts, belly, buttocks, thighs and upper arms \
+             dent and lift under the cloth), collision_distance_mm, gravity_m_s2, wind_m_s, \
+             wind_from_degrees (0 = from the front), floor, floor_height_cm, \
+             particle_distance_mm (remeshes and restarts the drape). Without arguments it \
+             reports them.",
             object(
                 json!({
                     "quality": {"type": "string", "enum": ["fast", "normal", "accurate"]},
@@ -362,6 +365,8 @@ pub fn tools() -> Vec<Tool> {
                     "iterations": {"type": "integer", "minimum": 2, "maximum": 128},
                     "damping": {"type": "number", "minimum": 0, "maximum": 10},
                     "friction": {"type": "number", "minimum": 0, "maximum": 1.5},
+                    "skin": {"type": "string", "enum": ["none", "dry", "normal", "moist", "wet"]},
+                    "soft_body": {"type": "boolean"},
                     "collision_distance_mm": {"type": "number", "minimum": 0.5, "maximum": 20},
                     "gravity_m_s2": {"type": "number"},
                     "wind_m_s": {"type": "number", "minimum": 0, "maximum": 40},
@@ -627,6 +632,22 @@ pub fn change_simulation(
     if let Some(v) = number(args, "friction") {
         settings.friction = v.clamp(0., 1.5);
         changed.push("friction");
+    }
+    if let Some(skin) = args.get("skin").and_then(Value::as_str) {
+        use crate::vbd::friction::SkinFriction;
+        settings.skin = match skin.to_ascii_lowercase().as_str() {
+            "none" | "off" => None,
+            "dry" => Some(SkinFriction::dry()),
+            "normal" => Some(SkinFriction::normal()),
+            "moist" => Some(SkinFriction::moist()),
+            "wet" => Some(SkinFriction::wet()),
+            _ => return Err("skin: none, dry, normal, moist or wet".into()),
+        };
+        changed.push("skin");
+    }
+    if let Some(on) = args.get("soft_body").and_then(Value::as_bool) {
+        settings.soft_body = on.then(Default::default);
+        changed.push("soft body");
     }
     if let Some(v) = number(args, "collision_distance_mm") {
         settings.contact.radius = v.clamp(0.5, 20.) / 1000.;

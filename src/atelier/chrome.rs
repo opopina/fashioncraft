@@ -1020,8 +1020,15 @@ impl Atelier {
             .collect();
         let display = self.prefs.garment_display;
         let collider = self.scene.collider.clone();
-        let shown_avatar = (display.avatar && !self.project.avatar_removed)
-            .then_some(animated_avatar.as_deref().unwrap_or(&collider.surface));
+        // The animation's posed avatar, else the body as its soft tissue leaves it, else
+        // the rigid body.
+        let soft_avatar = self.soft_avatar.clone();
+        let shown_avatar = (display.avatar && !self.project.avatar_removed).then_some(
+            animated_avatar
+                .as_deref()
+                .or(soft_avatar.as_deref())
+                .unwrap_or(&collider.surface),
+        );
         // The avatar's skin and hair, moved with it as it is posed.
         let look_shown = display.avatar_look && !display.schematic;
         if let Some(body) = shown_avatar.filter(|_| look_shown) {

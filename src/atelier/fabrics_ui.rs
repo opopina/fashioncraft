@@ -380,6 +380,23 @@ impl Atelier {
                 if let Some(mu) = p.friction.as_mut() {
                     value(ui, i18n::tr(ui_lang, "Friction"), mu, 0.01, 0., 1.5, "");
                 }
+                let mut on_skin = p.skin_friction.is_some();
+                let on_skin_changed = super::workspace::prop_row(ui, i18n::tr(ui_lang, "On skin"), |ui| {
+                    ui.checkbox(&mut on_skin, "")
+                        .on_hover_text(
+                            i18n::tr(ui_lang, "Friction coefficient of this fabric on normally moist skin, used when \
+                             Simulation › Skin is on (measured textiles: nylon 0.37, cotton 0.43). Off: the \
+                             skin's textile default, 0.46"),
+                        )
+                        .changed()
+                })
+                .inner;
+                if on_skin_changed {
+                    p.skin_friction = on_skin.then_some(fashioncraft::vbd::friction::DEFAULT_TEXTILE_FRICTION);
+                }
+                if let Some(mu) = p.skin_friction.as_mut() {
+                    value(ui, i18n::tr(ui_lang, "Friction on skin"), mu, 0.01, 0., 1.5, "");
+                }
                 let mut damping_ms = p.internal_damping * 1000.;
                 if value(ui, i18n::tr(ui_lang, "Internal damping"), &mut damping_ms, 0.1, 0., 100., " ms") {
                     p.internal_damping = damping_ms / 1000.;

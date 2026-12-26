@@ -1109,6 +1109,24 @@ pub(super) fn portuguese(text: &str) -> Option<&'static str> {
         "Frame the panel" => "Enquadrar o painel",
         "FreeSewing · parametric patterns" => "FreeSewing · moldes paramétricos",
         "Friction" => "Atrito",
+        "Dry" => "Seca",
+        "Moist" => "Úmida",
+        "Wet" => "Molhada",
+        "Soft body" => "Corpo macio",
+        "On skin" => "Na pele",
+        "Friction on skin" => "Atrito na pele",
+        "Friction coefficient of this fabric on normally moist skin, used when Simulation › Skin is on (measured textiles: nylon 0.37, cotton 0.43). Off: the skin's textile default, 0.46" => {
+            "Coeficiente de atrito deste tecido em pele normalmente úmida, usado quando Simulação › Pele está ligado (têxteis medidos: náilon 0,37, algodão 0,43). Desligado: o valor têxtil da pele, 0,46"
+        }
+        "Cloth on the avatar rubs as textiles do on skin: 0.46 on normally moist skin (a fabric can set its own in the Fabric tab), three quarters of that on dry skin, up to twice on wet skin, and less where it presses harder. None keeps the Friction value above on the avatar" => {
+            "O tecido roça o avatar como os têxteis roçam a pele: 0,46 em pele normalmente úmida (um tecido pode definir o seu na aba Tecido), três quartos disso em pele seca, até o dobro em pele molhada, e menos onde aperta mais. Nenhum mantém no avatar o valor de Atrito acima"
+        }
+        "Give the avatar soft tissue: the breasts, belly, buttocks, thighs and upper arms dent under tight cloth and a cup lifts a breast. Estimated from the avatar's joints and tissue measurements in the literature, not from a person; the body stays rigid without joint landmarks" => {
+            "Dar tecido macio ao avatar: seios, barriga, nádegas, coxas e braços afundam sob tecido justo e um bojo levanta um seio. Estimado a partir das articulações do avatar e de medidas de tecidos da literatura, não de uma pessoa; sem articulações o corpo continua rígido"
+        }
+        "Softness: 1 keeps the tissue as estimated, 2 makes it twice as soft" => {
+            "Maciez: 1 deixa o tecido como estimado, 2 o torna duas vezes mais macio"
+        }
         "From" => "De",
         "From the avatar" => "Do avatar",
         "From the file's units to metres" => "Das unidades do arquivo para metros",

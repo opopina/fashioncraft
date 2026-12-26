@@ -5082,6 +5082,24 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         "boundary:dart" => "省道",
         "boundary:pocket" => "口袋边",
         "boundary:button-bar" => "扣位线",
+        "Dry" => "干燥",
+        "Moist" => "湿润",
+        "Wet" => "潮湿",
+        "Soft body" => "软体",
+        "Cloth on the avatar rubs as textiles do on skin: 0.46 on normally moist skin (a fabric can set its own in the Fabric tab), three quarters of that on dry skin, up to twice on wet skin, and less where it presses harder. None keeps the Friction value above on the avatar" => {
+            "布料在人台上的摩擦与织物在皮肤上一致：正常湿度皮肤为 0.46（面料可在“面料”页设置自己的值），干燥皮肤为其四分之三，潮湿皮肤最高为两倍，压得越紧越小。选“无”则人台沿用上方的摩擦值"
+        }
+        "Give the avatar soft tissue: the breasts, belly, buttocks, thighs and upper arms dent under tight cloth and a cup lifts a breast. Estimated from the avatar's joints and tissue measurements in the literature, not from a person; the body stays rigid without joint landmarks" => {
+            "为人台加入软组织：胸部、腹部、臀部、大腿和上臂会在紧身布料下凹陷，罩杯会托起胸部。由人台关节和文献中的组织测量估算，并非来自真人；没有关节标记时身体保持刚性"
+        }
+        "Softness: 1 keeps the tissue as estimated, 2 makes it twice as soft" => {
+            "柔软度：1 保持估算的组织，2 使其柔软一倍"
+        }
+        "On skin" => "在皮肤上",
+        "Friction on skin" => "皮肤摩擦",
+        "Friction coefficient of this fabric on normally moist skin, used when Simulation › Skin is on (measured textiles: nylon 0.37, cotton 0.43). Off: the skin's textile default, 0.46" => {
+            "此面料在正常湿度皮肤上的摩擦系数，在“模拟 › 皮肤”开启时使用（实测织物：尼龙 0.37，棉 0.43）。关闭时使用皮肤的织物默认值 0.46"
+        }
         "Selected pieces only" => "仅所选裁片",
         "Clone this fabric for the selected piece so other pieces keep their current look. Uncheck to update every piece sharing this fabric." => {
             "为所选裁片复制此面料，使其他裁片保持当前外观。取消勾选可更新共享此面料的所有裁片。"

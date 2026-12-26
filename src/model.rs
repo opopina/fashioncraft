@@ -31,6 +31,11 @@ pub struct Material {
     /// none uses the scene's friction. Two pieces of cloth rub with the mean of theirs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friction: Option<f64>,
+    /// Coulomb friction coefficient of this fabric on normally moist skin, when the scene
+    /// models the avatar's skin (`VbdSettings::skin`); none uses the skin's textile default.
+    /// Without a skin model it is unused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skin_friction: Option<f64>,
 }
 
 fn is_zero(v: &f64) -> bool {
@@ -52,6 +57,7 @@ impl Default for Material {
             collision_distance: None,
             internal_damping: 0.0,
             friction: None,
+            skin_friction: None,
         }
     }
 }
@@ -91,6 +97,14 @@ impl Material {
             .is_some_and(|mu| !(0.0..=MAX_FRICTION).contains(&mu))
         {
             return Err(format!("Friction must be between 0 and {MAX_FRICTION}"));
+        }
+        if self
+            .skin_friction
+            .is_some_and(|mu| !(0.0..=MAX_FRICTION).contains(&mu))
+        {
+            return Err(format!(
+                "Friction on skin must be between 0 and {MAX_FRICTION}"
+            ));
         }
         if !self.grain_degrees.is_finite()
             || !self.compression_ratio.is_finite()

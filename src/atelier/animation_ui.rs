@@ -562,6 +562,8 @@ impl Atelier {
         let stop = Arc::new(AtomicBool::new(false));
         let garment = self.scene.garment.clone();
         let surface = self.scene.collider.surface.clone();
+        let tissue = self.scene.tissue.clone();
+        let avatar_vertices = self.scene.avatar_vertices;
         let state = self.scene.state.clone();
         let settings = self.settings.clone();
         // With GPU compute on, the recording steps on the GPU too.
@@ -581,9 +583,10 @@ impl Atelier {
                         None => solver.step(state, step, None).map(|_| ()),
                     };
                 let mut shown = std::time::Instant::now() - SHOW_EVERY;
-                avatar_animation::run_stepping(
+                avatar_animation::run_stepping_soft(
                     garment,
                     &surface,
+                    tissue.as_deref().map(|t| (t, avatar_vertices)),
                     state,
                     recorder,
                     &settings,

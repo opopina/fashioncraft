@@ -7,6 +7,7 @@ use glam::DVec3;
 
 /// Friction of new documents: a typical value for cotton on skin and on cotton.
 pub(super) const DEFAULT_FRICTION: f64 = fashioncraft::vbd::EDITOR_FRICTION;
+use fashioncraft::vbd::friction::SkinFriction;
 
 /// Time step (s) and solver iterations of each quality preset.
 pub(super) const PRESETS: [(&str, f64, usize, &str); 3] = [
@@ -82,6 +83,65 @@ impl Atelier {
                 }
             }
         });
+        // The avatar's skin as a friction partner: measured textile-on-skin coefficients,
+        // scaled by the skin's moisture and by the pressure.
+        prop_row(ui, i18n::tr(ui_lang, "Skin"), |ui| {
+            ui.spacing_mut().item_spacing.x = 2.;
+            let moisture = self.settings.skin.as_ref().map(|s| s.moisture);
+            for (label, value) in [
+                ("None", None),
+                ("Dry", Some(0.)),
+                ("Normal", Some(0.5)),
+                ("Moist", Some(0.75)),
+                ("Wet", Some(1.)),
+            ] {
+                let current = moisture == value;
+                let button = ui.selectable_label(current, i18n::tr(ui_lang, label));
+                super::demo::mark(ui.ctx(), format_args!("skin.{label}"), button.rect);
+                if button.clicked() {
+                    self.settings.skin = value.map(SkinFriction::with_moisture);
+                }
+            }
+            ui.small("?").on_hover_text(i18n::tr(
+                ui_lang,
+                "Cloth on the avatar rubs as textiles do on skin: 0.46 on normally moist skin \
+                 (a fabric can set its own in the Fabric tab), three quarters of that on dry \
+                 skin, up to twice on wet skin, and less where it presses harder. None keeps \
+                 the Friction value above on the avatar",
+            ));
+        });
+        // Soft tissue over the avatar: it dents and lifts under the cloth.
+        let mut soft = self.settings.soft_body.is_some();
+        let soft_changed = prop_row(ui, i18n::tr(ui_lang, "Soft body"), |ui| {
+            let changed = ui
+                .checkbox(&mut soft, "")
+                .on_hover_text(i18n::tr(
+                    ui_lang,
+                    "Give the avatar soft tissue: the breasts, belly, buttocks, thighs and \
+                     upper arms dent under tight cloth and a cup lifts a breast. Estimated from \
+                     the avatar's joints and tissue measurements in the literature, not from a \
+                     person; the body stays rigid without joint landmarks",
+                ))
+                .changed();
+            if let Some(settings) = self.settings.soft_body.as_mut() {
+                ui.add(
+                    egui::DragValue::new(&mut settings.softness)
+                        .range(0.25..=4.0)
+                        .speed(0.01)
+                        .fixed_decimals(2)
+                        .prefix("× "),
+                )
+                .on_hover_text(i18n::tr(
+                    ui_lang,
+                    "Softness: 1 keeps the tissue as estimated, 2 makes it twice as soft",
+                ));
+            }
+            changed
+        })
+        .inner;
+        if soft_changed {
+            self.settings.soft_body = soft.then(Default::default);
+        }
         let mut gap = self.settings.contact.radius * 1000.;
         prop_row(ui, i18n::tr(ui_lang, "Collision distance"), |ui| {
             if ui

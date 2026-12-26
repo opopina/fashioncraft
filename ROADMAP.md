@@ -93,7 +93,9 @@ Acceptance: an unfamiliar user can draft a simple top, join its intended boundar
 - [x] First headless dress screening with VBD control, XPBD/OGC, finite-stiffness AVBD and a native Box3D lattice. [Results and failed gates](docs/solver-lab-results.md); no new editor backend promoted.
 - [x] Conservative GPU BVH candidate search, explicit overflow retries and resident fixed geometry; exact contact geometry/bounds remain on CPU ([scope](docs/gpu-contact-search.md)).
 - [ ] Fully resident GPU contact, fewer transfers, dense scenes and animated avatars.
-- [ ] Friction, layered garments, better seam closure and calibrated material response.
+- [x] Friction (scene, per fabric, and textile-on-skin by moisture and pressure; [soft-mannequin.md](docs/soft-mannequin.md)).
+- [x] A soft-tissue avatar, staggered with the cloth step ([soft-mannequin.md](docs/soft-mannequin.md)); painted tissue maps, volume and a within-step coupling remain open.
+- [ ] Layered garments, better seam closure and calibrated material response.
 
 The [18 October solver review](docs/solver-landscape-2026-10.md) proposes matched-model VBD/XPBD/compliant-ALM comparisons and separate external Newton/PPF evaluations, with a ruffled dress, small fixtures and matched pull/release controls. The saved Garment now has diagnostic and trajectory evidence; the [coupled seam experiment](docs/seam-block-refinement.md) failed its combined quality/performance gate and stays disabled. Next: complete-material-patch diagnosis and a reusable benchmark before another production correction. XPBD/OGC and finite-stiffness AVBD now have CPU research adapters; a separate native Box3D lattice is also tested. They are not selectable editor backends. DAT and the other external candidates remain unimplemented. The [15 October review](docs/research-2026-10-15.md) remains historical background.
 

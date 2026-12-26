@@ -525,12 +525,30 @@ fn point_at_arclength(poly: &[DVec2], distance: f64) -> DVec2 {
 
 // ---- template library (the Wichmann set, embedded) ----
 
-const WICHMANN_JSON: &str = include_str!("../../assets/french_curves/wichmann.json");
+/// The canonical cubic arcs, baked once from `wichmann.json` by `generate_cubics_json` (run via the
+/// `regenerate_wichmann_cubics_asset` test). The runtime load parses these directly and does no
+/// segmentation; regenerate the asset if the plate tracing or the segmentation changes.
+const WICHMANN_CUBICS_JSON: &str = include_str!("../../assets/french_curves/wichmann-cubics.json");
 
+#[derive(serde::Deserialize)]
+struct RawCubicSet {
+    curves: Vec<RawCubicCurve>,
+}
+#[derive(serde::Deserialize)]
+struct RawCubicCurve {
+    name: String,
+    contours: Vec<Vec<[[f64; 2]; 4]>>,
+}
+
+// The polyline source + its parse are only needed to regenerate the baked cubics.
+#[cfg(test)]
+const WICHMANN_JSON: &str = include_str!("../../assets/french_curves/wichmann.json");
+#[cfg(test)]
 #[derive(serde::Deserialize)]
 struct RawSet {
     curves: Vec<RawCurve>,
 }
+#[cfg(test)]
 #[derive(serde::Deserialize)]
 struct RawCurve {
     name: String,
@@ -540,17 +558,58 @@ struct RawCurve {
 }
 
 fn load_wichmann() -> Vec<FrenchCurve> {
-    let set: RawSet =
-        serde_json::from_str(WICHMANN_JSON).expect("embedded wichmann.json must parse");
-    let to_poly = |v: &[[f64; 2]]| v.iter().map(|p| DVec2::new(p[0], p[1])).collect::<Vec<_>>();
+    let set: RawCubicSet =
+        serde_json::from_str(WICHMANN_CUBICS_JSON).expect("embedded wichmann-cubics.json must parse");
+    let to_arc = |c: &[[f64; 2]; 4]| c.map(|p| DVec2::new(p[0], p[1]));
     set.curves
         .into_iter()
         .map(|c| {
-            let mut contours = vec![to_poly(&c.outer)];
-            contours.extend(c.holes.iter().map(|h| to_poly(h)));
-            FrenchCurve::from_contours(c.name, contours, true)
+            let arcs: Vec<Vec<[DVec2; 4]>> = c
+                .contours
+                .iter()
+                .map(|ctr| ctr.iter().map(to_arc).collect())
+                .collect();
+            let contours = arcs.iter().map(|a| flatten_arcs(a)).collect();
+            FrenchCurve { name: c.name, arcs, contours }
         })
         .collect()
+}
+
+/// Serialize the Wichmann set as canonical cubic arcs (baked once into `wichmann-cubics.json` so the
+/// runtime load does no segmentation). Reads the polyline `wichmann.json` and segments each contour.
+#[cfg(test)]
+fn generate_cubics_json() -> String {
+    #[derive(serde::Serialize)]
+    struct CubicSet {
+        curves: Vec<CubicCurve>,
+    }
+    #[derive(serde::Serialize)]
+    struct CubicCurve {
+        name: String,
+        contours: Vec<Vec<[[f64; 2]; 4]>>,
+    }
+    let set: RawSet =
+        serde_json::from_str(WICHMANN_JSON).expect("embedded wichmann.json must parse");
+    let to_poly = |v: &[[f64; 2]]| v.iter().map(|p| DVec2::new(p[0], p[1])).collect::<Vec<_>>();
+    let curves = set
+        .curves
+        .into_iter()
+        .map(|c| {
+            let mut polys = vec![to_poly(&c.outer)];
+            polys.extend(c.holes.iter().map(|h| to_poly(h)));
+            let contours = polys
+                .iter()
+                .map(|p| {
+                    segment_into_cubics(p, true)
+                        .iter()
+                        .map(|cu| cu.map(|q| [q.x, q.y]))
+                        .collect()
+                })
+                .collect();
+            CubicCurve { name: c.name, contours }
+        })
+        .collect();
+    serde_json::to_string_pretty(&CubicSet { curves }).expect("serialize cubics")
 }
 
 /// The French-curve palette: the full Wichmann drafting set, loaded once.
@@ -937,6 +996,21 @@ mod tests {
         for t in &tans[1..tans.len() - 1] {
             assert_ne!(*t, DVec2::ZERO, "a smooth wave should gain no sharp corner");
         }
+    }
+
+    #[test]
+    fn regenerate_wichmann_cubics_asset() {
+        // Bake the canonical arcs once:
+        //   FASHIONCRAFT_GEN_CUBICS=1 cargo test regenerate_wichmann_cubics_asset
+        // A no-op otherwise, so it never fights the committed asset in CI.
+        if std::env::var_os("FASHIONCRAFT_GEN_CUBICS").is_none() {
+            return;
+        }
+        std::fs::write(
+            "assets/french_curves/wichmann-cubics.json",
+            super::generate_cubics_json(),
+        )
+        .expect("write cubics asset");
     }
 
     /// Max distance from a point to a polyline (point-to-nearest-segment).

@@ -33,6 +33,7 @@ const SOURCES: &[&str] = &[
     include_str!("garment/curves.rs"),
     include_str!("garment/pins.rs"),
     include_str!("garment/domain.rs"),
+    include_str!("garment/construction/mod.rs"),
 ];
 
 /// Commands `edit` does not take, and why.

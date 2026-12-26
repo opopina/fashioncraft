@@ -197,6 +197,7 @@ pub fn basic(kind: GarmentKind, subdivisions: u32) -> GarmentTemplate {
         internal_lines_locked: false,
         pins_attached: false,
         grading: None,
+        construction: None,
         version: 2,
         name: format!("{} / MakeHuman 1.75 m engineering fixture", kind.name()),
         fabric_appearance: Default::default(),

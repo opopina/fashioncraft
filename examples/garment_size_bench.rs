@@ -287,6 +287,7 @@ fn build_grid(panel_count: usize, seam_count: usize, edge_m: f64) -> GarmentTemp
         trims: vec![],
         archive: vec![],
         grading: None,
+        construction: None,
     }
 }
 
@@ -470,6 +471,7 @@ fn build_quilted(line_count: usize, hole_count: usize, edge_m: f64) -> GarmentTe
         trims: vec![],
         archive: vec![],
         grading: None,
+        construction: None,
     }
 }
 

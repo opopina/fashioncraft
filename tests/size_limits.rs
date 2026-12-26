@@ -71,6 +71,7 @@ fn empty_template(name: &str) -> GarmentTemplate {
         trims: vec![],
         archive: vec![],
         grading: None,
+        construction: None,
     }
 }
 

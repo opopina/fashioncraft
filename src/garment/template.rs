@@ -768,6 +768,10 @@ pub struct GarmentTemplate {
     /// are derived, and the size on show is what compiles. Absent in ungraded documents.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grading: Option<super::grading::Grading>,
+    /// Variables and drafting steps the outlines follow. The panels stay the garment: this
+    /// moves them when a variable changes. Absent in documents drawn without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub construction: Option<super::construction::Construction>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1534,6 +1538,10 @@ impl GarmentTemplate {
     ) -> Result<(CompiledGarment, bool), String> {
         // A graded garment compiles in the sizes on show; the derived template carries no
         // grading, so this does not recurse.
+        if let Some(construction) = &self.construction {
+            construction.validate()?;
+            super::construction::apply::check_bindings(self, construction)?;
+        }
         if let Some(grading) = &self.grading {
             grading.validate()?;
             if let Some(sized) = super::grading::apply::view(self)? {
@@ -2668,6 +2676,7 @@ impl GarmentTemplate {
             internal_lines_locked: false,
             pins_attached: false,
             grading: None,
+            construction: None,
             fabric_appearance: Default::default(),
             graphics: vec![],
             trims: vec![],

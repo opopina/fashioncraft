@@ -3,6 +3,7 @@
 pub mod appearance;
 pub mod arrangement;
 pub mod auto_sew;
+pub mod construction;
 pub mod curvefit;
 pub mod curves;
 pub mod diagnostics;

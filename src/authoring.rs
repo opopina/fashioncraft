@@ -551,6 +551,17 @@ pub enum Command {
     FitPieces {
         scales: Vec<(String, DVec2)>,
     },
+    /// Set or remove the garment's construction: its variables, drafting steps and the contour
+    /// points that follow them. Points bound before and after move by the difference; points
+    /// newly bound stay where they are. Edits made by hand are kept. One undo step.
+    SetConstruction {
+        construction: Option<Box<crate::garment::construction::Construction>>,
+    },
+    /// Give variables of the garment's construction new expressions, by name, and move the
+    /// outlines that follow them. One undo step.
+    SetVariables {
+        values: std::collections::BTreeMap<String, String>,
+    },
     /// Line panels up on the board with a reference panel's edges or centre.
     AlignPanels {
         panels: Vec<String>,
@@ -895,6 +906,8 @@ impl Command {
             Self::StyleLine { .. } => "Style line",
             Self::FitPieces { .. } => "Auto fit",
             Self::RunScript { .. } => "Python script",
+            Self::SetConstruction { .. } => "Construction",
+            Self::SetVariables { .. } => "Change variables",
             Self::MovePointGroups { .. } => "Move point groups",
             Self::Nudge { .. } => "Nudge",
             Self::SplitBoundary { .. } => "Add point",
@@ -2183,6 +2196,7 @@ pub fn only_appearance_changed(a: &GarmentTemplate, b: &GarmentTemplate) -> bool
         && a.graphics == b.graphics
         && a.trims == b.trims
         && a.grading == b.grading
+        && a.construction == b.construction
         && markings(a) == markings(b)
         && a.locked_panels == b.locked_panels
         && a.internal_lines_locked == b.internal_lines_locked
@@ -2522,6 +2536,22 @@ fn freeze_layouts(template: &mut GarmentTemplate) {
         .collect();
     for (p, origin) in template.panels.iter_mut().zip(origins) {
         p.layout_2d = Some(origin);
+    }
+}
+
+/// Fix the board origins before a changed construction resizes pieces, so a wider piece does
+/// not push the ones laid out after it along. Notes and names alone leave the board alone.
+fn freeze_layouts_if_moving(
+    template: &mut GarmentTemplate,
+    old: Option<&crate::garment::construction::Construction>,
+    new: &crate::garment::construction::Construction,
+) {
+    let moves = old.is_some_and(|o| {
+        (o.steps != new.steps || o.bindings != new.bindings)
+            || (o.variables.iter().map(|v| &v.value)).ne(new.variables.iter().map(|v| &v.value))
+    });
+    if moves {
+        freeze_layouts(template);
     }
 }
 
@@ -3058,6 +3088,8 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
             | Command::MergeAlongSeam { .. }
             | Command::ReplaceOutline { .. }
             | Command::SlashSpread { .. }
+            | Command::SetConstruction { .. }
+            | Command::SetVariables { .. }
     );
     let unsupported_graphic_mirror = match &command {
         Command::Mirror { panel, .. } | Command::LinkedMirror { panel, .. } => {
@@ -3631,6 +3663,23 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 }
             }
             selected = scales.first().map(|(p, _)| p.clone());
+        }
+        Command::SetConstruction { construction } => {
+            let old = template.construction.clone();
+            match construction {
+                Some(new) => {
+                    freeze_layouts_if_moving(&mut template, old.as_ref(), &new);
+                    crate::garment::construction::apply::rebuild(&mut template, *new)?;
+                }
+                None => template.construction = None,
+            }
+        }
+        Command::SetVariables { values } => {
+            let old = (template.construction.clone())
+                .ok_or("This garment has no construction with variables")?;
+            let new = old.with_values(&values)?;
+            freeze_layouts_if_moving(&mut template, Some(&old), &new);
+            crate::garment::construction::apply::rebuild(&mut template, new)?;
         }
         Command::AlignPanels {
             panels,
@@ -7082,6 +7131,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
         }
     }
     linked::synchronize(source, &mut template)?;
+    crate::garment::construction::apply::prune(&mut template);
     // Placement coordinates refer to the existing material frame. Topology edits remap
     // them themselves; other edits that change that frame are refused rather than shifting
     // artwork silently. Meshing density and length specifications do not change it.

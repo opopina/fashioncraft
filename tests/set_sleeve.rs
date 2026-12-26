@@ -240,3 +240,265 @@ fn both_sleeves_sit_on_their_arms_symmetrically() {
         );
     }
 }
+
+/// A wrapped piece scaled (as a fitted sleeve is scaled back after `set_sleeve` placed it
+/// widened) keeps its wrap round the same line: its arrangement, which is where a reopened
+/// project without a drape starts it, stays on the cylinder it was on. The wrap axis is a
+/// material coordinate, so it has to follow both the scale and `normalize`'s new origin.
+#[test]
+fn a_scaled_wrapped_sleeve_stays_round_the_same_axis() {
+    use fashioncraft::garment::template::PanelWrap;
+    use glam::DVec2;
+    let body = SurfaceMesh::load_obj(&mannequin()).unwrap();
+    let shirt = shirt_around(
+        &ShirtMeasurements {
+            arms: arms(),
+            ..Default::default()
+        },
+        1,
+        Some(&body.vertices),
+    )
+    .unwrap();
+    let id = "sleeve-left";
+    let panel = shirt.panels.iter().find(|p| p.id == id).unwrap();
+    let width = panel.pattern.width;
+    // Off the piece's centre, so scaling about the centre moves it; no taper, so every point
+    // of the piece lies on one cylinder of this radius.
+    let wrap = PanelWrap {
+        axis_x_m: width * 0.6,
+        radius_m: 0.11,
+        max_angle_degrees: 180.,
+        half_width_m: None,
+        taper_per_m: None,
+    };
+    let wrapped = authoring::apply(
+        &shirt,
+        Command::Arrange {
+            panel: id.into(),
+            placement: panel.placement.clone(),
+            wrap: Some(wrap),
+        },
+    )
+    .unwrap()
+    .template;
+    // The cylinder's axis in the world: the wrap axis, a radius in from the piece.
+    let axis_line = |t: &fashioncraft::garment::template::GarmentTemplate| {
+        let p = t.panels.iter().find(|p| p.id == id).unwrap();
+        let w = t.panel_wraps[id];
+        let s = w.radius_m.signum();
+        [
+            p.placement
+                .transform(DVec3::new(w.axis_x_m, 0., -s * w.radius_m.abs())),
+            p.placement
+                .transform(DVec3::new(w.axis_x_m, -1., -s * w.radius_m.abs())),
+        ]
+    };
+    let [a, b] = axis_line(&wrapped);
+    let u = (b - a).normalize();
+    // Fault census: every scale's faults, then one assertion.
+    let mut faults: Vec<String> = Vec::new();
+    for scale in [
+        DVec2::new(0.8, 1.0),
+        DVec2::new(1.25, 1.0),
+        DVec2::new(0.9, 0.95),
+    ] {
+        let edit = authoring::apply(
+            &wrapped,
+            Command::ScalePanel {
+                panel: id.into(),
+                scale,
+            },
+        )
+        .unwrap();
+        let [a2, b2] = axis_line(&edit.template);
+        let off_line = |q: DVec3| ((q - a) - u * (q - a).dot(u)).length();
+        if off_line(a2) >= 1e-9 || off_line(b2) >= 1e-9 {
+            faults.push(format!(
+                "scale {scale}: the wrap axis left its line ({:.4} m, {:.4} m off)",
+                off_line(a2),
+                off_line(b2)
+            ));
+        }
+        let range = edit.garment.panels.iter().find(|p| p.id == id).unwrap();
+        let worst = range
+            .vertices
+            .clone()
+            .map(|v| (off_line(edit.garment.initial_state.x[v]) - 0.11).abs())
+            .fold(0.0, f64::max);
+        if worst >= 1e-6 {
+            faults.push(format!(
+                "scale {scale}: the scaled sleeve starts {worst:.4} m off its cylinder"
+            ));
+        }
+    }
+    assert!(
+        faults.is_empty(),
+        "{} faults:\n{}",
+        faults.len(),
+        faults.join("\n")
+    );
+}
+
+/// A linked mirror pair of wrapped sleeves, one on each side of the body: scaling (or reshaping)
+/// either one leaves both on their own cylinders, and still mirror images of each other. The
+/// partner's outline is rewritten from the edited piece, so its material origin moves too.
+#[test]
+fn a_linked_mirror_pair_scaled_on_one_side_keeps_both_wraps_on_their_axes() {
+    use fashioncraft::garment::{
+        shapes::MirrorAxis,
+        template::{GarmentTemplate, PanelWrap, Placement},
+    };
+    use glam::DVec2;
+    let body = SurfaceMesh::load_obj(&mannequin()).unwrap();
+    let shirt = shirt_around(
+        &ShirtMeasurements {
+            arms: arms(),
+            ..Default::default()
+        },
+        1,
+        Some(&body.vertices),
+    )
+    .unwrap();
+    let id = "sleeve-left";
+    let panel = shirt.panels.iter().find(|p| p.id == id).unwrap();
+    let (width, height) = (panel.pattern.width, panel.pattern.height);
+    let wrap = PanelWrap {
+        axis_x_m: width * 0.6,
+        radius_m: 0.11,
+        max_angle_degrees: 180.,
+        half_width_m: None,
+        taper_per_m: None,
+    };
+    let at = |t: &GarmentTemplate, id: &str, p: DVec2| {
+        let panel = t.panels.iter().find(|p| p.id == id).unwrap();
+        panel
+            .placement
+            .transform(t.panel_wraps[id].bend(DVec3::new(p.x, -p.y, 0.)))
+    };
+    let axis_line = |t: &GarmentTemplate, id: &str| {
+        let p = &t.panels.iter().find(|p| p.id == id).unwrap().placement;
+        let w = t.panel_wraps[id];
+        [0., -1.].map(|y| p.transform(DVec3::new(w.axis_x_m, y, -w.radius_m)))
+    };
+    let mut faults: Vec<String> = Vec::new();
+    for axis in [MirrorAxis::X, MirrorAxis::Y] {
+        // The world reflection that takes the piece to its partner, and the partner's placement
+        // and wrap under it.
+        let (flip, turn, far, partner_axis) = match axis {
+            MirrorAxis::X => (
+                DVec3::new(-1., 1., 1.),
+                DVec3::new(1., -1., -1.),
+                DVec3::new(width, 0., 0.),
+                width - wrap.axis_x_m,
+            ),
+            MirrorAxis::Y => (
+                DVec3::new(1., -1., 1.),
+                DVec3::new(-1., 1., -1.),
+                DVec3::new(0., -height, 0.),
+                wrap.axis_x_m,
+            ),
+        };
+        let arrange = |t: &GarmentTemplate, id: &str, placement: Placement, wrap: PanelWrap| {
+            authoring::apply(
+                t,
+                Command::Arrange {
+                    panel: id.into(),
+                    placement,
+                    wrap: Some(wrap),
+                },
+            )
+            .unwrap()
+            .template
+        };
+        let t = arrange(&shirt, id, panel.placement.clone(), wrap);
+        let linked = authoring::apply(
+            &t,
+            Command::LinkedMirror {
+                panel: id.into(),
+                axis,
+            },
+        )
+        .unwrap();
+        let partner = linked.selected.clone().unwrap();
+        let pair = arrange(
+            &linked.template,
+            &partner,
+            Placement {
+                translation: panel.placement.transform(far) * flip,
+                rotation_degrees: panel.placement.rotation_degrees * turn,
+            },
+            PanelWrap {
+                axis_x_m: partner_axis,
+                ..wrap
+            },
+        );
+        // Farthest the two pieces are from being each other's reflection.
+        let asymmetry = |t: &GarmentTemplate| {
+            let p = t.panels.iter().find(|p| p.id == id).unwrap();
+            let size = DVec2::new(p.pattern.width, p.pattern.height);
+            p.polygon
+                .as_ref()
+                .unwrap()
+                .points
+                .iter()
+                .map(|&q| {
+                    let r = match axis {
+                        MirrorAxis::X => DVec2::new(size.x - q.x, q.y),
+                        MirrorAxis::Y => DVec2::new(q.x, size.y - q.y),
+                    };
+                    (at(t, id, q) * flip).distance(at(t, &partner, r))
+                })
+                .fold(0., f64::max)
+        };
+        assert!(
+            asymmetry(&pair) < 1e-9,
+            "the fixture's pair is not mirrored"
+        );
+        for edited in [id, partner.as_str()] {
+            let scale = |x, y| Command::ScalePanel {
+                panel: edited.into(),
+                scale: DVec2::new(x, y),
+            };
+            for (what, command) in [
+                ("scaled 0.8 x 1", scale(0.8, 1.)),
+                ("scaled 1.25 x 1", scale(1.25, 1.)),
+                ("scaled 0.9 x 0.95", scale(0.9, 0.95)),
+            ] {
+                let what = format!("{axis:?} pair, {edited} {what}");
+                let edit = authoring::apply(&pair, command).unwrap();
+                for piece in [id, partner.as_str()] {
+                    let [a, b] = axis_line(&pair, piece);
+                    let u = (b - a).normalize();
+                    let off = |q: DVec3| ((q - a) - u * (q - a).dot(u)).length();
+                    let axis_off = axis_line(&edit.template, piece)
+                        .map(off)
+                        .into_iter()
+                        .fold(0., f64::max);
+                    let range = edit.garment.panels.iter().find(|p| p.id == piece).unwrap();
+                    let cloth_off = range
+                        .vertices
+                        .clone()
+                        .map(|v| (off(edit.garment.initial_state.x[v]) - 0.11).abs())
+                        .fold(0., f64::max);
+                    if axis_off >= 1e-9 || cloth_off >= 1e-6 {
+                        faults.push(format!(
+                            "{what}: {piece} axis {axis_off:.4} m, cloth {cloth_off:.4} m off"
+                        ));
+                    }
+                }
+                let apart = asymmetry(&edit.template);
+                if apart >= 1e-9 {
+                    faults.push(format!(
+                        "{what}: the pieces are {apart:.4} m from mirroring each other"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        faults.is_empty(),
+        "{} faults:\n{}",
+        faults.len(),
+        faults.join("\n")
+    );
+}

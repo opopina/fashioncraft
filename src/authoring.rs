@@ -2279,6 +2279,50 @@ pub fn rotate_2d(p: DVec2, degrees: f64) -> DVec2 {
     let (s, c) = degrees.to_radians().sin_cos();
     DVec2::new(c * p.x - s * p.y, s * p.x + c * p.y)
 }
+/// A wrapped piece's bend axis (`PanelWrap::axis_x_m`) is a material x coordinate. When an
+/// edit changes a piece's outline and `normalize` moves its material origin, the placement is
+/// shifted in the piece's own plane so the flat piece stays where it was; the wrap axis has
+/// to move by the same amount, or the piece starts bent round another line than before (a
+/// sleeve placed by `set_sleeve` and then scaled reopened beside the arm instead of round it).
+/// Applies to pieces whose wrap and placement rotation the edit kept and whose outline it
+/// changed; a pure move (outline unchanged) or a new wrap (`Arrange`) is left alone. The wrap
+/// is a cylinder (or cone) in the world: a scaled piece stays on the same one, its material
+/// gathered toward or spread from the scale's pivot along it.
+fn wraps_follow_material_origin(source: &GarmentTemplate, template: &mut GarmentTemplate) {
+    for panel in &template.panels {
+        let Some(old) = source.panels.iter().find(|p| p.id == panel.id) else {
+            continue;
+        };
+        let (Some(old_wrap), Some(wrap)) = (
+            source.panel_wraps.get(&panel.id),
+            template.panel_wraps.get(&panel.id),
+        ) else {
+            continue;
+        };
+        if old.placement.rotation_degrees != panel.placement.rotation_degrees
+            || serde_json::to_value(&old.polygon).ok() == serde_json::to_value(&panel.polygon).ok()
+        {
+            continue;
+        }
+        // A wrap the edit itself changed is the edit's to place.
+        if old_wrap != wrap {
+            continue;
+        }
+        let local = panel.placement.rotation().inverse()
+            * (panel.placement.translation - old.placement.translation);
+        if local.length() < 1e-12 || local.z.abs() > 1e-9 {
+            continue;
+        }
+        // Only x is carried: a taper narrows from local y = 0, so a cone whose piece moved its
+        // origin down (local.y != 0) narrows from another height than before; nothing in the
+        // wrap can say where its top was.
+        let shift = local.x;
+        if let Some(w) = template.panel_wraps.get_mut(&panel.id) {
+            w.axis_x_m -= shift;
+        }
+    }
+}
+
 fn normalize(panel: &mut Panel) {
     let _ = normalize_with_shift(panel);
 }
@@ -7142,6 +7186,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
     template
         .panel_wraps
         .retain(|id, _| template.panels.iter().any(|p| &p.id == id));
+    wraps_follow_material_origin(source, &mut template);
     template
         .locked_panels
         .retain(|id| template.panels.iter().any(|p| &p.id == id));

@@ -31,6 +31,8 @@ curves, internal lines, material pins and grain propagate on commit/mouse releas
 from either piece. Both updates are one history transaction. The existing partner
 keeps its identity, fabric, board position and 3D placement. There is no live
 partner preview during the drag and no symmetry within a single panel yet.
+A wrapped partner (a sleeve) stays on its own cylinder: its material origin follows the
+edit, mirrored, so it covers the same arc as the edited piece.
 
 **Unlink mirror** removes only the relation, leaving geometry and drape intact.
 Independent mirror/copy commands remain available. Each panel has at most one

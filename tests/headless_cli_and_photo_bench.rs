@@ -975,3 +975,85 @@ fn assistant_cases_read_with_and_without_attachments() {
             .is_none()
     );
 }
+
+/// A drape in contact with the body, where a fresh start check fails, still takes a trim and a
+/// colour: they are the look, not the cloth, so no point moves. Tools that build on the cloth,
+/// and the export, still wait.
+#[test]
+fn a_drape_resting_in_contact_takes_a_trim_and_a_colour_and_does_not_move() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut session =
+        HeadlessSession::empty(mannequin(), options(dir.path(), 0.05)).expect("a session");
+    let drafted = call(&mut session, 1, "draft_garment", json!({"kind": "skirt"}));
+    assert!(!drafted.is_error, "{}", drafted.joined_text());
+    let ran = call(&mut session, 2, "simulate", json!({"seconds": 0.05}));
+    assert!(!ran.is_error, "{}", ran.joined_text());
+    let saved = call(&mut session, 3, "save_project", json!({"name": "contact"}));
+    assert!(!saved.is_error, "{}", saved.joined_text());
+
+    // A drape long enough to rest in contact is slow on the CPU and need not end in one, so the
+    // saved drape's point nearest the body is pressed 2 mm into it.
+    let path = dir.path().join("documents/contact.json");
+    let mut project = fashioncraft::fitting::FittingProject::load(&path).unwrap();
+    let body = fashioncraft::avatar::SurfaceMesh::load_obj(&mannequin()).unwrap();
+    let state = project.state.as_mut().expect("the copy keeps its drape");
+    let (v, skin) = state
+        .x
+        .iter()
+        .enumerate()
+        .flat_map(|(v, x)| body.vertices.iter().map(move |b| (v, *b, x.distance(*b))))
+        .min_by(|a, b| a.2.total_cmp(&b.2))
+        .map(|(v, b, _)| (v, b))
+        .unwrap();
+    state.x[v] = skin + (skin - state.x[v]).normalize() * 0.002;
+    project.save(&path).unwrap();
+    let mut session = HeadlessSession::open(&path, options(dir.path(), 0.05)).unwrap();
+    assert!(
+        session.start_problem().is_some(),
+        "the drape must fail a fresh start check"
+    );
+    let before = session.live().x.to_vec();
+    assert!(session.live().simulated, "a drape, not the arrangement");
+
+    let panel = &session.project.template.panels[0];
+    let (piece, fabric) = (panel.id.clone(), panel.fabric.clone());
+    let trimmed = call(
+        &mut session,
+        4,
+        "add_trim",
+        json!({"piece": piece, "kind": "topstitch", "segment": "hem"}),
+    );
+    assert!(!trimmed.is_error, "{}", trimmed.joined_text());
+    assert_eq!(session.project.template.trims.len(), 1);
+    assert_eq!(session.live().x, before, "the trim moved the cloth");
+    let coloured = call(
+        &mut session,
+        5,
+        "set_color",
+        json!({"rgb": [120, 30, 40], "pieces": [piece]}),
+    );
+    assert!(!coloured.is_error, "{}", coloured.joined_text());
+    assert_eq!(
+        session.project.template.fabric_appearance[&fabric].color_srgb,
+        [120, 30, 40]
+    );
+    assert_eq!(session.live().x, before, "the colour moved the cloth");
+
+    for (tool, arguments) in [
+        (
+            "move_points",
+            json!({"pieces": [piece], "points": [0], "dy_cm": 1}),
+        ),
+        (
+            "export_garment",
+            json!({"format": "obj", "name": "contact"}),
+        ),
+    ] {
+        let refused = call(&mut session, 6, tool, arguments);
+        assert!(
+            refused.is_error && refused.joined_text().contains("Not now"),
+            "{tool}: {}",
+            refused.joined_text()
+        );
+    }
+}

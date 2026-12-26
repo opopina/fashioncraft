@@ -27,6 +27,7 @@ against the material surface before committing. No repeat control is exposed
 in the native inspector yet.
 
 Trim-only edits are classified as nonphysical and excluded from fitting mesh
-signatures. Native creation tools, visual previews, curved paths, attachment
+signatures. The agent tools take a trim, a graphic or a colour at any point in a
+drape, also when it rests in contact and a fresh start check would fail. Native creation tools, visual previews, curved paths, attachment
 to named edges, manufacturing output and physically simulated closures are
 future work. No imported artwork or third-party assets are included.

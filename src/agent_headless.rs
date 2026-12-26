@@ -827,7 +827,14 @@ impl HeadlessSession {
         });
         let clear_before = self.start_problem().is_none();
         let sigs = self.panel_signatures();
+        let template_before = self.project.template.clone();
         self.edit_sequence(build.commands, &build.names, build.history_name)?;
+        // A trim, a colour or other look leaves the cloth where it was: nothing to check.
+        if build.lay.is_none()
+            && authoring::only_appearance_changed(&template_before, &self.project.template)
+        {
+            return Ok(ToolResult::text(build.done));
+        }
         if let (Some(lay), Some(before)) = (&build.lay, before)
             && let Err(e) = self.lay_new_piece(lay, before)
         {
@@ -1539,6 +1546,8 @@ impl HeadlessSession {
 
     /// Tools that build on the garment wait while cloth starts inside cloth.
     fn refuse_while_blocked(&self, name: &str) -> Option<String> {
+        // Looks only (a trim, a graphic, a colour) are left out: they leave the cloth where it is, so
+        // they cannot make the start worse, and a drape resting in contact would refuse them for good.
         const BUILD: &[&str] = &[
             "create_piece",
             "move_points",
@@ -1549,13 +1558,11 @@ impl HeadlessSession {
             "sew",
             "add_detail",
             "add_buttons",
-            "add_trim",
             "add_internal_line",
             "bend_segment",
             "pin",
             "set_fabric",
             "set_fabric_parameters",
-            "set_color",
             "measure_fabric",
             "grading",
             "points_of_measure",

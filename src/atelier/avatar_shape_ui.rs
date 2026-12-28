@@ -25,6 +25,12 @@ struct Measured {
     now: BodyMeasurements,
 }
 
+/// The avatar file's height, girths, arm and inside leg, as the grading window's bodies
+/// take them.
+pub(super) fn measure_body(path: &std::path::Path) -> Result<BodyMeasurements, String> {
+    Ok(measure(path)?.now)
+}
+
 fn measure(path: &std::path::Path) -> Result<Measured, String> {
     let body = SurfaceMesh::load_obj(path)?;
     let sidecar = arrangement::load_sidecar(path)?

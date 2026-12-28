@@ -72,6 +72,8 @@ mod commands;
 mod cutting_ui;
 #[path = "atelier/demo.rs"]
 mod demo;
+#[path = "atelier/demo_auto_grading.rs"]
+mod demo_auto_grading;
 #[path = "atelier/demo_cargo.rs"]
 mod demo_cargo;
 #[path = "atelier/demo_effects.rs"]

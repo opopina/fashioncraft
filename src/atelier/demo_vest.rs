@@ -46,6 +46,7 @@ pub(super) fn script(name: &str) -> Option<Vec<Step>> {
         "effects" => Some(super::demo_effects::effects()),
         "looks" => Some(super::demo_looks::looks()),
         "grading" => Some(super::demo_grading::grading()),
+        "auto-grading" => Some(super::demo_auto_grading::auto_grading()),
         "layered" => Some(super::demo_layered::layered()),
         _ => None,
     }

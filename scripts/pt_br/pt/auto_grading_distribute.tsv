@@ -1,0 +1,43 @@
+# Brazilian Portuguese interface texts of the grading window's rule engine, grading from the bodies (feature/auto-grading; drafted by the maintainers, to be checked by the translator).
+key	Grade from the bodies	Graduar a partir dos corpos
+key	Writes a rule for every point of the group's pieces from each size's body over the base's: the side seams take each level's growth by the shares below, lengths follow the height, the armscye and waist-to-hip depths, the arm and the inside leg. The pieces' point rules are replaced; the ease table below checks the result.	Escreve uma regra para cada ponto das peças do grupo a partir do corpo de cada tamanho sobre o da base: as laterais tomam o crescimento de cada nível pelas partes abaixo; os comprimentos seguem a altura, as profundidades de cava e de cintura a quadril, o braço e a entreperna. As regras de ponto das peças são substituídas; a tabela de folga abaixo confere o resultado.
+key	Distribution	Distribuição
+key	Share	Parte
+key	* a guess from the piece's name and cutting; pick to confirm	* suposto pelo nome e pelo corte da peça; escolha para confirmar
+key	Back to the distribution's share	Voltar à parte da distribuição
+key	Shares are normalised among the pieces of a family (tops, skirts, trousers) and count every copy of a piece; the anchor is the line the width grows away from.	As partes são normalizadas entre as peças de uma família (corpos, saias, calças) e contam cada cópia da peça; a âncora é a linha a partir da qual a largura cresce.
+key	Grade automatically	Graduar automaticamente
+key	Write the rules; one step to undo	Escreve as regras; um passo para desfazer
+key	{} rules for {} pieces.	{} regras para {} peças.
+key	Not graded: {}. {}	Sem graduar: {}. {}
+key	Sizes without a body, left as they are: {}.	Tamanhos sem corpo, deixados como estão: {}.
+key	Bodice back	Costas do corpo
+key	Bodice front	Frente do corpo
+key	Side body	Lateral do corpo
+key	Skirt back	Saia traseira
+key	Skirt front	Saia dianteira
+key	Trouser back	Calça traseira
+key	Trouser front	Calça dianteira
+key	Other (not graded)	Outra (sem graduar)
+key	Even: front and back alike	Uniforme: frente e costas iguais
+key	Flat cutting: every piece of a front/back pair takes half the growth at every level.	Corte plano: cada peça de um par frente/costas toma metade do crescimento em cada nível.
+key	Form bodice: 2/5 back, 3/5 front	Corpo ajustado: 2/5 costas, 3/5 frente
+key	Darted form blocks: the front side seam takes more of the bust growth than the back's; skirts and trousers stay even.	Bases ajustadas com pences: a lateral da frente toma mais do crescimento de busto que a das costas; saias e calças seguem uniformes.
+key	Tailored jacket: back, side body, forepart	Paletó alfaiataria: costas, lateral, frente
+key	Three-piece jackets: the back takes a quarter of the growth, the side body a third and the forepart the rest.	Paletós de três peças: as costas tomam um quarto do crescimento, a lateral um terço e a frente o resto.
+key	No board placement	Sem posição na mesa
+key	Not graded: give the piece a kind	Sem graduar: dê um tipo à peça
+key	No body level crosses the piece on the board: lay it beside the silhouette	Nenhum nível do corpo cruza a peça na mesa: coloque-a ao lado da silhueta
+key	Fit to a body	Ajustar a um corpo
+key	Redraws the pattern from the body it was drafted for to the body below, by the rules of grading from the bodies, in one step: the pieces keep their names, seams and notches, and any grading keeps its rules.	Redesenha o molde do corpo para o qual foi traçado para o corpo abaixo, pelas regras da graduação a partir dos corpos, em um passo: as peças mantêm nomes, costuras e piques, e qualquer graduação mantém suas regras.
+key	Give the base size its body, or read the draft's size from the chart above, to know what the pattern was drafted for.	Dê ao tamanho base o seu corpo, ou leia o tamanho do traçado na tabela acima, para saber para que corpo o molde foi traçado.
+key	Drafted for: height {}, bust {}, waist {}, hip {}, arm {}, inside leg {} mm.	Traçado para: altura {}, busto {}, cintura {}, quadril {}, braço {}, entreperna {} mm.
+key	Target body	Corpo alvo
+key	From the mannequin	Do manequim
+key	Measure the avatar into the target body	Medir o avatar como corpo alvo
+key	Chart size	Tamanho da tabela
+key	Change: height {:+.0}, bust {:+.0}, waist {:+.0}, hip {:+.0}, arm {:+.0}, inside leg {:+.0} mm.	Mudança: altura {:+.0}, busto {:+.0}, cintura {:+.0}, quadril {:+.0}, braço {:+.0}, entreperna {:+.0} mm.
+key	Refit the pattern	Reajustar o molde
+key	Redraw every piece for the target body; one step to undo	Redesenha cada peça para o corpo alvo; um passo para desfazer
+key	Type a target body that differs from the drafted one	Digite um corpo alvo diferente do traçado
+key	Left as drawn: {}.	Deixadas como estão: {}.

@@ -2002,6 +2002,19 @@ fn capture_panel_targets(
         .collect())
 }
 
+/// Where every piece sits on the 2D board as the document stores it (its layout origin and
+/// rotation), indexed like `template.panels`, for measurements made along board lines.
+pub fn board_placements(
+    template: &GarmentTemplate,
+) -> Vec<crate::garment::grading::ease::Placement2d> {
+    (0..template.panels.len())
+        .map(|i| crate::garment::grading::ease::Placement2d {
+            origin: layout(template, i),
+            angle_degrees: template.panels[i].layout_rotation_degrees,
+        })
+        .collect()
+}
+
 pub fn layout(template: &GarmentTemplate, index: usize) -> DVec2 {
     template.panels[index].layout_2d.unwrap_or_else(|| {
         DVec2::new(

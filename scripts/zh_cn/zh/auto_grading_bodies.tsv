@@ -1,0 +1,21 @@
+# Chinese interface texts of the grading window's bodies and ease table (feature/auto-grading; drafted by the maintainers, to be checked by the translator).
+key	Bodies and ease	体型与松量
+key	The body each size is graded for, in millimetres. The ease table measures the pattern along the mannequin's bust, waist and hip lines on the board and takes the body's girth away.	每个尺码所对应的体型，单位为毫米。松量表沿着板面上人台的胸围、腰围和臀围线测量纸样，再减去体型的围度。
+key	Arm	臂长
+key	Inside leg	下裆长
+key	Add body	添加体型
+key	From the base size's body and the steps below, or a medium figure to edit	由基础码的体型和下方的步进推算，或从一个中等体型开始编辑
+key	Base body from the mannequin	从人台取基础码体型
+key	Measure the avatar's height, bust, waist, hip, arm and inside leg into the base size	测量人台的身高、胸围、腰围、臀围、臂长和下裆长，填入基础码
+key	Open an avatar with its joints first	请先打开带关节的人台
+key	Clear all bodies	清除全部体型
+key	Step per size	每码步进
+key	Fill from the base	从基础码填充
+key	Every size gets the base size's body plus these steps for each size above it, minus them below; the arm and the inside leg follow the height	每个尺码取基础码的体型，每大一码加上这些步进，每小一码减去；臂长和下裆长随身高变化
+key	Give the base size its body first	请先给基础码设定体型
+key	Open an avatar with its joints: the board then draws its bust, waist and hip lines, and the ease table measures the pieces along them.	打开带关节的人台：板面随即画出其胸围、腰围和臀围线，松量表沿这些线测量各裁片。
+key	Level	部位
+key	The ease at this level differs from the base size's: the grade and the body do not grow alike here	此部位的松量与基础码不同：这里的放码与体型增长不一致
+key	Give this size a body to see its ease	给此尺码设定体型以查看松量
+key	Garment − body = ease, millimetres, and in brackets the change from the base size's ease. Pieces count as many times as they are cut, twice on the fold; dart intake is not taken away.	服装 − 体型 ＝ 松量，单位毫米，括号内为相对基础码松量的变化。裁片按裁剪份数计算，对折裁剪计两次；不扣除省量。
+key	The {} line does not cross: {}. Place the piece on the body so the line runs through it, or lay it beside the silhouette on the board.	{}线未穿过：{}。请把裁片放到人体上让该线穿过它，或放在板面上的人形轮廓旁。

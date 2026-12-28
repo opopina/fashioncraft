@@ -1,5 +1,103 @@
 # Repository handoff
 
+## Bodies per size and the ease table (`feature/auto-grading` from `92852a2`) — 27 December 2026
+
+First slice of automatic multi-size grading: the data every later step needs, with no rule
+generation yet. No physics, solver, mesh or export change; files without bodies save and load
+byte-identically. Design and sources in [grading.md](grading.md#bodies-and-ease).
+
+- **Bodies (`src/garment/grading/body.rs`, `SizeGroup::bodies`):** each size of a group can
+  carry the body it is graded for (height, bust, waist, hip, arm, inside leg, metres),
+  validated to a human range; `Grading::{set_body, clear_bodies, fill_bodies_by_steps}`;
+  an inserted size takes the body halfway between its neighbours (carried on at the ends),
+  a removed size takes its body away.
+- **Ease (`src/garment/grading/ease.rs`):** the pattern measured along a board line (the
+  mannequin's bust, waist and hip levels the board already draws) in the base, the crossing
+  points mapped through the size's grading field for other sizes, pieces counted by
+  `CutInfo` (cut as drawn + mirrored, twice on a valid fold edge), garment − body = ease and
+  its drift from the base per level and size; pieces a line misses are listed. Placements
+  come from the document's layout (`authoring::board_placements`). Dart intake is not
+  subtracted (documented).
+- **Window (`src/atelier/grading_ui.rs`):** "Bodies and ease" in the grading window: the body
+  table (Add body from the base and the steps or a medium figure; Clear), "Base body from the
+  mannequin" (`avatar_shape_ui::measure_body` on the open avatar), "Step per size" with "Fill
+  from the base" (arm 31 % and inside leg 50 % of the height step), and the ease table with
+  drift over 5 mm coloured as a warning. `Atelier::body_level_heights` is now `pub(super)`.
+- **Translations:** Spanish in `grading_ui::spanish`; Chinese and Portuguese in
+  `scripts/*/auto_grading_bodies.tsv` (drafted by the maintainers, to be checked), tables
+  regenerated; the strict completeness test passes.
+- **Tests (observed 27 December, CPU):** `tests/body_ease.rs` 4 passed; `tests/grading.rs`
+  26 passed; full suite `RAYON_NUM_THREADS=2 cargo test --locked --no-default-features -j 2
+  --no-fail-fast -- --test-threads=2`: 225 binaries, 1,745 passed, 0 failed, 6 ignored;
+  `cargo build --locked -j 2` passes; `cargo fmt --check` clean. The window itself was not
+  exercised in a native run.
+- **Size charts and the size of a draft (second commit; `src/garment/grading/chart.rs`,
+  `grading_ui::size_chart_block`, [grading.md](grading.md#size-charts-and-the-size-of-a-draft)):**
+  five shipped charts (women 4/5/6 cm, men 4/5 cm: a medium figure stepped by the public
+  standard's intervals, one height class, retail letters as labels, each with a note saying
+  so; no published table reproduced); `match_size` picks the nearest size on one key
+  (bust for tops, hip for skirts and trousers, the smaller of two equally near) and reports
+  chart − draft residuals; `implied_body` takes a kind's typical wearing ease (a guide, shown
+  beside the answer) off the garment measured along the board's levels, now also for an
+  ungraded garment (`ease::base_girths`, `girth_at` taking `Option` group and size);
+  `Grading::from_chart` creates the sizes with their bodies (`Change::CreateFromChart`),
+  `bodies_from_chart` fills a group by size name. In the window: a chart and garment-kind
+  picker, "Closest size: …", a checkbox to read the size from the base body instead, "Create
+  the chart's sizes with … as the base" (no sizes yet) or "Base body: the chart's …" and
+  "Bodies from this chart" (a group). Agent tools do not expose the charts yet.
+- **Tests (observed 27 December, CPU):** `tests/size_chart.rs` 5 passed; `tests/body_ease.rs`
+  4 passed; `tests/grading.rs` 26 passed; the strict translation test passes; full suite for
+  the second commit: 226 binaries, 1,750 passed, 0 failed, 6 ignored; `cargo build --locked
+  -j 2` and `cargo fmt --check` clean.
+- **Grading from the bodies (third commit; `src/garment/grading/distribute.rs`,
+  `grading_ui::auto_grade_block`, [grading.md](grading.md#grading-from-the-bodies)):** the rule
+  engine writes a point rule for every outline point of the group's pieces from each size's
+  body over the base's, as one undoable edit ("Grade automatically"). Across: each level's
+  girth increment is split by **shares** among the pieces of a family (tops; skirts;
+  trousers), counted over every copy and divided by the cut multiplicity, and spread linearly
+  from an **anchor** (fold or centre edge, else the piece's middle) by each point's distance
+  as a fraction of the piece's width at its level, clamped to the outline; a corner outside
+  the levels at the end of a straight edge through the nearest level is graded as the
+  crossing, so the ease holds exactly at the levels (the T-shirt's underarm above the bust
+  line). Along: height scaling about the bust (tops) or hip (bottoms) line plus the manuals'
+  girth-linked depths (`SCYE_PER_BUST` 0.10, `WAIST_HIP_PER_HIP` 0.06); sleeves follow the
+  arm and grow with the bust (0.32 top arm, 0.10 wrist); trouser legs follow the inside leg.
+  **Frames** per piece (`Grading::frames`: kind, anchor, optional share; guessed from the
+  name and fold edge, saved once picked, dropped with the piece) and three **distributions**
+  (even; form bodice 0.4/0.6; tailored 0.25/0.35/0.40) with shares normalised over the
+  pieces present. Skipped pieces (kind "other", no level crossing) and sizes without a body
+  are listed. The engine reads the board's vertical as the body's.
+- **Fit to a body (same commit; `distribute::refit`, `grading_ui::fit_block`,
+  `Change::Replace`, [grading.md](grading.md#fit-to-a-body)):** the one-body refit the owner
+  asked for beside multi-sizing: from the drafted-for body (the base's body or the chart
+  block's reading) to a target body (typed, measured from the mannequin, or a chart size),
+  the engine's one-size grade is baked into the pieces through `apply::template_in_size`
+  (names, curves, notches, holes, lines and seams kept; an existing grading keeps its rules
+  with its base body updated), one history step. Deterministic, no drape in the loop.
+- **Pieces read on the body (`ease::placements_on_body`, `grading_ui::level_placements`):**
+  found by the scripted check on the bundled T-shirt, whose pieces lie at the board's top
+  while the silhouette's level lines run through the body: the ease table, the chart reading,
+  the engine and the refit now read each upright piece at the height its 3D placement hangs
+  it (silhouette frame, head top at v = 0), and only a piece turned over or laid flat in 3D
+  at its board layout. The refit also keeps the board layout where it was (baking moves the
+  material origin to zero; the 3D placement was already moved back).
+- **Scripted check (`FASHIONCRAFT_DEMO=auto-grading fashioncraft`, `demo_auto_grading.rs`):**
+  on the bundled T-shirt: the chart reads the draft's size, creates the sizes with bodies,
+  "Grade automatically", the largest size shown and draped, every size over the base, a
+  refit 4 cm fuller, undo. Click targets `grading.chart.create`, `grading.bodies`,
+  `grading.auto`, `grading.fit`. Its review is written to `demo-auto-grading/review.md` in
+  the session folder; the result of the owner's run is recorded in the commit message.
+- **Tests (observed 28 December, CPU):** `tests/distribute.rs` 7 passed (see grading.md);
+  the strict translation test passes; full suite for the third commit: 226 binaries,
+  1,757 passed, 0 failed, 6 ignored; clippy, `cargo build --locked -j 2` and
+  `cargo fmt --check` clean.
+- **Next on the branch:** a "split at the levels" helper so curved side seams hold the ease
+  exactly; dart rules; the drape verification gate (grain geometry, wrinkle taxonomy) as a
+  check, never in the loop; agent tools for charts, frames, the engine and the refit;
+  per-piece level overrides and a trouser side/fork ratio. The branch must stay independent
+  of `feature/corset`; the parametric engine from the made-to-measure drafters waits for
+  reconciliation.
+
 ## v0.2.9 community fixes (`t3/v029-comunidad` from `89979c7`) — 18 December 2026
 
 No physics, solver or file-format change.

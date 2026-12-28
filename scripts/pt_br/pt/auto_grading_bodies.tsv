@@ -1,0 +1,21 @@
+# Brazilian Portuguese interface texts of the grading window's bodies and ease table (feature/auto-grading; drafted by the maintainers, to be checked by the translator).
+key	Bodies and ease	Corpos e folga
+key	The body each size is graded for, in millimetres. The ease table measures the pattern along the mannequin's bust, waist and hip lines on the board and takes the body's girth away.	O corpo para o qual cada tamanho é graduado, em milímetros. A tabela de folga mede o molde ao longo das linhas de busto, cintura e quadril do manequim na prancha e subtrai o contorno do corpo.
+key	Arm	Braço
+key	Inside leg	Entrepernas
+key	Add body	Adicionar corpo
+key	From the base size's body and the steps below, or a medium figure to edit	A partir do corpo do tamanho base e dos passos abaixo, ou de uma figura média para editar
+key	Base body from the mannequin	Corpo base a partir do manequim
+key	Measure the avatar's height, bust, waist, hip, arm and inside leg into the base size	Medir a altura, o busto, a cintura, o quadril, o braço e as entrepernas do avatar no tamanho base
+key	Open an avatar with its joints first	Abra antes um avatar com suas articulações
+key	Clear all bodies	Limpar todos os corpos
+key	Step per size	Passo por tamanho
+key	Fill from the base	Preencher a partir da base
+key	Every size gets the base size's body plus these steps for each size above it, minus them below; the arm and the inside leg follow the height	Cada tamanho recebe o corpo do tamanho base mais estes passos para cada tamanho acima, menos para cada um abaixo; o braço e as entrepernas acompanham a altura
+key	Give the base size its body first	Dê antes um corpo ao tamanho base
+key	Open an avatar with its joints: the board then draws its bust, waist and hip lines, and the ease table measures the pieces along them.	Abra um avatar com suas articulações: a prancha então desenha suas linhas de busto, cintura e quadril, e a tabela de folga mede as peças ao longo delas.
+key	Level	Nível
+key	The ease at this level differs from the base size's: the grade and the body do not grow alike here	A folga neste nível difere da do tamanho base: a graduação e o corpo não crescem igual aqui
+key	Give this size a body to see its ease	Dê um corpo a este tamanho para ver sua folga
+key	Garment − body = ease, millimetres, and in brackets the change from the base size's ease. Pieces count as many times as they are cut, twice on the fold; dart intake is not taken away.	Peça − corpo = folga, em milímetros, e entre parênteses a mudança em relação à folga do tamanho base. As peças contam tantas vezes quantas são cortadas, duas na dobra; a pence não é descontada.
+key	The {} line does not cross: {}. Place the piece on the body so the line runs through it, or lay it beside the silhouette on the board.	A linha de {} não cruza: {}. Coloque a peça sobre o corpo de modo que a linha a atravesse, ou deixe-a ao lado da silhueta na prancha.

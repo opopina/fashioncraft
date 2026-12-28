@@ -1683,7 +1683,7 @@ impl Atelier {
     /// The avatar's bust, waist and hip heights, metres, measured from its surface at the
     /// heights its girths are taken at, once per avatar. None without the avatar's joints,
     /// for a posed avatar or when props share the surface.
-    fn body_level_heights(&mut self) -> Option<[f64; 3]> {
+    pub(super) fn body_level_heights(&mut self) -> Option<[f64; 3]> {
         let surface = &self.scene.collider.surface;
         if self.project.avatar_removed
             || surface.vertices.is_empty()

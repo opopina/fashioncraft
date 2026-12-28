@@ -8,6 +8,151 @@
 /// Brazilian Portuguese for the interface; `None` for text that is not its own.
 pub(super) fn portuguese(text: &str) -> Option<&'static str> {
     Some(match text {
+        "Bodies and ease" => "Corpos e folga",
+        "The body each size is graded for, in millimetres. The ease table measures the pattern along the mannequin's bust, waist and hip lines on the board and takes the body's girth away." => {
+            "O corpo para o qual cada tamanho é graduado, em milímetros. A tabela de folga mede o molde ao longo das linhas de busto, cintura e quadril do manequim na prancha e subtrai o contorno do corpo."
+        }
+        "Arm" => "Braço",
+        "Inside leg" => "Entrepernas",
+        "Add body" => "Adicionar corpo",
+        "From the base size's body and the steps below, or a medium figure to edit" => {
+            "A partir do corpo do tamanho base e dos passos abaixo, ou de uma figura média para editar"
+        }
+        "Base body from the mannequin" => "Corpo base a partir do manequim",
+        "Measure the avatar's height, bust, waist, hip, arm and inside leg into the base size" => {
+            "Medir a altura, o busto, a cintura, o quadril, o braço e as entrepernas do avatar no tamanho base"
+        }
+        "Open an avatar with its joints first" => "Abra antes um avatar com suas articulações",
+        "Clear all bodies" => "Limpar todos os corpos",
+        "Step per size" => "Passo por tamanho",
+        "Fill from the base" => "Preencher a partir da base",
+        "Every size gets the base size's body plus these steps for each size above it, minus them below; the arm and the inside leg follow the height" => {
+            "Cada tamanho recebe o corpo do tamanho base mais estes passos para cada tamanho acima, menos para cada um abaixo; o braço e as entrepernas acompanham a altura"
+        }
+        "Give the base size its body first" => "Dê antes um corpo ao tamanho base",
+        "Open an avatar with its joints: the board then draws its bust, waist and hip lines, and the ease table measures the pieces along them." => {
+            "Abra um avatar com suas articulações: a prancha então desenha suas linhas de busto, cintura e quadril, e a tabela de folga mede as peças ao longo delas."
+        }
+        "Level" => "Nível",
+        "The ease at this level differs from the base size's: the grade and the body do not grow alike here" => {
+            "A folga neste nível difere da do tamanho base: a graduação e o corpo não crescem igual aqui"
+        }
+        "Give this size a body to see its ease" => "Dê um corpo a este tamanho para ver sua folga",
+        "Garment − body = ease, millimetres, and in brackets the change from the base size's ease. Pieces count as many times as they are cut, twice on the fold; dart intake is not taken away." => {
+            "Peça − corpo = folga, em milímetros, e entre parênteses a mudança em relação à folga do tamanho base. As peças contam tantas vezes quantas são cortadas, duas na dobra; a pence não é descontada."
+        }
+        "The {} line does not cross: {}. Place the piece on the body so the line runs through it, or lay it beside the silhouette on the board." => {
+            "A linha de {} não cruza: {}. Coloque a peça sobre o corpo de modo que a linha a atravesse, ou deixe-a ao lado da silhueta na prancha."
+        }
+        "Size chart" => "Tabela de tamanhos",
+        "Blouse, bodice or dress" => "Blusa, corpo ou vestido",
+        "Shirt or tee" => "Camisa ou camiseta",
+        "Jacket" => "Jaqueta",
+        "Coat" => "Casaco",
+        "Bust or chest" => "Busto ou tórax",
+        "The pieces were drafted for the base size's body: read the size from it" => {
+            "As peças foram traçadas para o corpo do tamanho base: ler o tamanho a partir dele"
+        }
+        "Closest size: {} (by the {}). Chart − draft: bust {:+.0}, waist {:+.0}, hip {:+.0} mm." => {
+            "Tamanho mais próximo: {} (pelo {}). Tabela − molde: busto {:+.0}, cintura {:+.0}, quadril {:+.0} mm."
+        }
+        "Read from the base size's body." => "Lido do corpo do tamanho base.",
+        "Assuming the typical wearing ease of this kind of garment: bust {:.0}, waist {:.0}, hip {:.0} mm. A looser draft reads as a larger size." => {
+            "Supondo a folga de uso habitual deste tipo de peça: busto {:.0}, cintura {:.0}, quadril {:.0} mm. Um molde mais folgado é lido como um tamanho maior."
+        }
+        "Not measured on the board, taken from the chart's medium figure: {}." => {
+            "Não medido na prancha, tomado da figura média da tabela: {}."
+        }
+        "Create the chart's sizes with {} as the base" => {
+            "Criar os tamanhos da tabela com {} como base"
+        }
+        "Every size of the chart with its body; the pieces stay as drawn in the base size" => {
+            "Todos os tamanhos da tabela com seus corpos; as peças ficam como desenhadas no tamanho base"
+        }
+        "Base body: the chart's {}" => "Corpo base: o {} da tabela",
+        "Give the base size this chart size's body" => {
+            "Dar ao tamanho base o corpo deste tamanho da tabela"
+        }
+        "To read the draft's size, open an avatar with its joints and lay the pieces beside the silhouette on the board, or give the base size its body." => {
+            "Para ler o tamanho do molde, abra um avatar com suas articulações e coloque as peças ao lado da silhueta na prancha, ou dê um corpo ao tamanho base."
+        }
+        "Bodies from this chart" => "Corpos desta tabela",
+        "Each size whose name the chart has takes the chart's body; the others keep theirs" => {
+            "Cada tamanho cujo nome está na tabela recebe o corpo da tabela; os outros mantêm o seu"
+        }
+        "Not in this chart: {}." => "Não estão nesta tabela: {}.",
+        "Grade from the bodies" => "Graduar a partir dos corpos",
+        "Writes a rule for every point of the group's pieces from each size's body over the base's: the side seams take each level's growth by the shares below, lengths follow the height, the armscye and waist-to-hip depths, the arm and the inside leg. The pieces' point rules are replaced; the ease table below checks the result." => {
+            "Escreve uma regra para cada ponto das peças do grupo a partir do corpo de cada tamanho sobre o da base: as laterais tomam o crescimento de cada nível pelas partes abaixo; os comprimentos seguem a altura, as profundidades de cava e de cintura a quadril, o braço e a entreperna. As regras de ponto das peças são substituídas; a tabela de folga abaixo confere o resultado."
+        }
+        "Distribution" => "Distribuição",
+        "Share" => "Parte",
+        "* a guess from the piece's name and cutting; pick to confirm" => {
+            "* suposto pelo nome e pelo corte da peça; escolha para confirmar"
+        }
+        "Back to the distribution's share" => "Voltar à parte da distribuição",
+        "Shares are normalised among the pieces of a family (tops, skirts, trousers) and count every copy of a piece; the anchor is the line the width grows away from." => {
+            "As partes são normalizadas entre as peças de uma família (corpos, saias, calças) e contam cada cópia da peça; a âncora é a linha a partir da qual a largura cresce."
+        }
+        "Grade automatically" => "Graduar automaticamente",
+        "Write the rules; one step to undo" => "Escreve as regras; um passo para desfazer",
+        "{} rules for {} pieces." => "{} regras para {} peças.",
+        "Not graded: {}. {}" => "Sem graduar: {}. {}",
+        "Sizes without a body, left as they are: {}." => {
+            "Tamanhos sem corpo, deixados como estão: {}."
+        }
+        "Bodice back" => "Costas do corpo",
+        "Bodice front" => "Frente do corpo",
+        "Side body" => "Lateral do corpo",
+        "Skirt back" => "Saia traseira",
+        "Skirt front" => "Saia dianteira",
+        "Trouser back" => "Calça traseira",
+        "Trouser front" => "Calça dianteira",
+        "Other (not graded)" => "Outra (sem graduar)",
+        "Even: front and back alike" => "Uniforme: frente e costas iguais",
+        "Flat cutting: every piece of a front/back pair takes half the growth at every level." => {
+            "Corte plano: cada peça de um par frente/costas toma metade do crescimento em cada nível."
+        }
+        "Form bodice: 2/5 back, 3/5 front" => "Corpo ajustado: 2/5 costas, 3/5 frente",
+        "Darted form blocks: the front side seam takes more of the bust growth than the back's; skirts and trousers stay even." => {
+            "Bases ajustadas com pences: a lateral da frente toma mais do crescimento de busto que a das costas; saias e calças seguem uniformes."
+        }
+        "Tailored jacket: back, side body, forepart" => {
+            "Paletó alfaiataria: costas, lateral, frente"
+        }
+        "Three-piece jackets: the back takes a quarter of the growth, the side body a third and the forepart the rest." => {
+            "Paletós de três peças: as costas tomam um quarto do crescimento, a lateral um terço e a frente o resto."
+        }
+        "No board placement" => "Sem posição na mesa",
+        "Not graded: give the piece a kind" => "Sem graduar: dê um tipo à peça",
+        "No body level crosses the piece on the board: lay it beside the silhouette" => {
+            "Nenhum nível do corpo cruza a peça na mesa: coloque-a ao lado da silhueta"
+        }
+        "Fit to a body" => "Ajustar a um corpo",
+        "Redraws the pattern from the body it was drafted for to the body below, by the rules of grading from the bodies, in one step: the pieces keep their names, seams and notches, and any grading keeps its rules." => {
+            "Redesenha o molde do corpo para o qual foi traçado para o corpo abaixo, pelas regras da graduação a partir dos corpos, em um passo: as peças mantêm nomes, costuras e piques, e qualquer graduação mantém suas regras."
+        }
+        "Give the base size its body, or read the draft's size from the chart above, to know what the pattern was drafted for." => {
+            "Dê ao tamanho base o seu corpo, ou leia o tamanho do traçado na tabela acima, para saber para que corpo o molde foi traçado."
+        }
+        "Drafted for: height {}, bust {}, waist {}, hip {}, arm {}, inside leg {} mm." => {
+            "Traçado para: altura {}, busto {}, cintura {}, quadril {}, braço {}, entreperna {} mm."
+        }
+        "Target body" => "Corpo alvo",
+        "From the mannequin" => "Do manequim",
+        "Measure the avatar into the target body" => "Medir o avatar como corpo alvo",
+        "Chart size" => "Tamanho da tabela",
+        "Change: height {:+.0}, bust {:+.0}, waist {:+.0}, hip {:+.0}, arm {:+.0}, inside leg {:+.0} mm." => {
+            "Mudança: altura {:+.0}, busto {:+.0}, cintura {:+.0}, quadril {:+.0}, braço {:+.0}, entreperna {:+.0} mm."
+        }
+        "Refit the pattern" => "Reajustar o molde",
+        "Redraw every piece for the target body; one step to undo" => {
+            "Redesenha cada peça para o corpo alvo; um passo para desfazer"
+        }
+        "Type a target body that differs from the drafted one" => {
+            "Digite um corpo alvo diferente do traçado"
+        }
+        "Left as drawn: {}." => "Deixadas como estão: {}.",
         "2D only" => "Somente 2D",
         "2D patterns at 1:1…" => "Moldes 2D em 1:1…",
         "2D snapping" => "Ajuste 2D",

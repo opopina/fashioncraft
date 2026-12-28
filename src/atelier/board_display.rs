@@ -720,7 +720,7 @@ pub(super) fn silhouette_uv(surface: &SurfaceMesh) -> Vec<DVec2> {
 }
 
 /// Highest `y` of `surface` (metres), mapped to `v = 0` on the 2D board.
-fn silhouette_top(surface: &SurfaceMesh) -> f64 {
+pub(super) fn silhouette_top(surface: &SurfaceMesh) -> f64 {
     surface
         .vertices
         .iter()

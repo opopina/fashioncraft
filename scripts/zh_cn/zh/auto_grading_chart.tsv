@@ -1,0 +1,20 @@
+# Chinese interface texts of the grading window's size charts and the size of a draft (feature/auto-grading; drafted by the maintainers, to be checked by the translator).
+key	Size chart	尺码表
+key	Blouse, bodice or dress	衬衫、上身或连衣裙
+key	Shirt or tee	衬衣或T恤
+key	Jacket	夹克
+key	Coat	大衣
+key	Bust or chest	胸围
+key	The pieces were drafted for the base size's body: read the size from it	裁片是按基础码的体型绘制的：据此读取尺码
+key	Closest size: {} (by the {}). Chart − draft: bust {:+.0}, waist {:+.0}, hip {:+.0} mm.	最接近的尺码：{}（按{}）。尺码表 − 纸样：胸围 {}、腰围 {}、臀围 {} 毫米。
+key	Read from the base size's body.	由基础码的体型读取。
+key	Assuming the typical wearing ease of this kind of garment: bust {:.0}, waist {:.0}, hip {:.0} mm. A looser draft reads as a larger size.	假定此类服装的常规穿着松量：胸围 {}、腰围 {}、臀围 {} 毫米。更宽松的纸样会被读作更大的尺码。
+key	Not measured on the board, taken from the chart's medium figure: {}.	板面上未测量，取自尺码表的中等体型：{}。
+key	Create the chart's sizes with {} as the base	以 {} 为基础码创建尺码表中的各尺码
+key	Every size of the chart with its body; the pieces stay as drawn in the base size	尺码表中的每个尺码及其体型；裁片保持基础码的绘制状态
+key	Base body: the chart's {}	基础码体型：尺码表中的 {}
+key	Give the base size this chart size's body	把此尺码表尺码的体型赋给基础码
+key	To read the draft's size, open an avatar with its joints and lay the pieces beside the silhouette on the board, or give the base size its body.	要读取纸样的尺码，请打开带关节的人台并将裁片放在板面上的人形轮廓旁，或给基础码设定体型。
+key	Bodies from this chart	从此尺码表取体型
+key	Each size whose name the chart has takes the chart's body; the others keep theirs	名称在尺码表中的每个尺码采用尺码表的体型；其余尺码保持不变
+key	Not in this chart: {}.	不在此尺码表中：{}。

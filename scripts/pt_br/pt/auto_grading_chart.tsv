@@ -1,0 +1,20 @@
+# Brazilian Portuguese interface texts of the grading window's size charts and the size of a draft (feature/auto-grading; drafted by the maintainers, to be checked by the translator).
+key	Size chart	Tabela de tamanhos
+key	Blouse, bodice or dress	Blusa, corpo ou vestido
+key	Shirt or tee	Camisa ou camiseta
+key	Jacket	Jaqueta
+key	Coat	Casaco
+key	Bust or chest	Busto ou tórax
+key	The pieces were drafted for the base size's body: read the size from it	As peças foram traçadas para o corpo do tamanho base: ler o tamanho a partir dele
+key	Closest size: {} (by the {}). Chart − draft: bust {:+.0}, waist {:+.0}, hip {:+.0} mm.	Tamanho mais próximo: {} (pelo {}). Tabela − molde: busto {:+.0}, cintura {:+.0}, quadril {:+.0} mm.
+key	Read from the base size's body.	Lido do corpo do tamanho base.
+key	Assuming the typical wearing ease of this kind of garment: bust {:.0}, waist {:.0}, hip {:.0} mm. A looser draft reads as a larger size.	Supondo a folga de uso habitual deste tipo de peça: busto {:.0}, cintura {:.0}, quadril {:.0} mm. Um molde mais folgado é lido como um tamanho maior.
+key	Not measured on the board, taken from the chart's medium figure: {}.	Não medido na prancha, tomado da figura média da tabela: {}.
+key	Create the chart's sizes with {} as the base	Criar os tamanhos da tabela com {} como base
+key	Every size of the chart with its body; the pieces stay as drawn in the base size	Todos os tamanhos da tabela com seus corpos; as peças ficam como desenhadas no tamanho base
+key	Base body: the chart's {}	Corpo base: o {} da tabela
+key	Give the base size this chart size's body	Dar ao tamanho base o corpo deste tamanho da tabela
+key	To read the draft's size, open an avatar with its joints and lay the pieces beside the silhouette on the board, or give the base size its body.	Para ler o tamanho do molde, abra um avatar com suas articulações e coloque as peças ao lado da silhueta na prancha, ou dê um corpo ao tamanho base.
+key	Bodies from this chart	Corpos desta tabela
+key	Each size whose name the chart has takes the chart's body; the others keep theirs	Cada tamanho cujo nome está na tabela recebe o corpo da tabela; os outros mantêm o seu
+key	Not in this chart: {}.	Não estão nesta tabela: {}.

@@ -217,6 +217,7 @@ fn final2_b1_seam_fold_geometric_flat_wing_and_internal_line_repair_sweep() {
                 let u = DVec2::from_angle(rot) * 0.06;
                 let v = DVec2::from_angle(rot + a) * 0.06;
                 let mk_line = |id: &str, d: DVec2| InternalLine {
+                    in_tangents: Vec::new(),
                     id: id.into(),
                     points: vec![c - d, c + d],
                     tangents: vec![DVec2::ZERO; 2],
@@ -259,6 +260,7 @@ fn final2_b1_seam_fold_geometric_flat_wing_and_internal_line_repair_sweep() {
         let u = DVec2::from_angle(rot) * 0.06;
         let v = DVec2::from_angle(rot + a) * 0.06;
         let mk_line = |id: &str, d: DVec2| InternalLine {
+            in_tangents: Vec::new(),
             id: id.into(),
             points: vec![c - d, c + d],
             tangents: vec![DVec2::ZERO; 2],
@@ -438,6 +440,7 @@ fn final2_b2_symmetric_aabb_pair_filter_disjoint_zigzags_herringbone_and_wide_or
                 })
                 .collect();
             p.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: format!("l{i}"),
                 tangents: vec![DVec2::ZERO; points.len()],
                 points,
@@ -487,6 +490,7 @@ fn final2_b2_symmetric_aabb_pair_filter_disjoint_zigzags_herringbone_and_wide_or
         for i in 0..220 {
             let y = 41.5 + 0.165 * i as f64;
             p_long_first.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: format!("long_{i:03}"),
                 points: vec![DVec2::new(2.0, y), DVec2::new(58.0, y)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -500,6 +504,7 @@ fn final2_b2_symmetric_aabb_pair_filter_disjoint_zigzags_herringbone_and_wide_or
                 .map(|k| DVec2::new(2.0 + 0.15 * k as f64, y))
                 .collect();
             p_long_first.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: format!("short_{i:02}"),
                 tangents: vec![DVec2::ZERO; pts.len()],
                 points: pts,
@@ -587,6 +592,7 @@ fn final2_b2_symmetric_aabb_pair_filter_disjoint_zigzags_herringbone_and_wide_or
                 })
                 .collect();
             hb.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: format!("hb_{i:03}"),
                 tangents: vec![DVec2::ZERO; pts.len()],
                 points: pts,
@@ -680,6 +686,7 @@ fn final2_l1_new_unquoted_validate_errors_do_not_blame_clean_touched_lines() {
         ]);
         let poly = t.panels[0].polygon.as_mut().unwrap();
         poly.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "T_right".into(),
             points: vec![DVec2::new(0.25, 0.25), DVec2::new(0.40, 0.25)],
             tangents: vec![DVec2::ZERO; 2],
@@ -725,6 +732,7 @@ fn final2_l1_new_unquoted_validate_errors_do_not_blame_clean_touched_lines() {
         ]);
         let poly = t.panels[0].polygon.as_mut().unwrap();
         poly.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "T_hyp".into(),
             points: vec![DVec2::new(0.05, 0.05), DVec2::new(0.20, 0.15)],
             tangents: vec![DVec2::ZERO; 2],
@@ -763,6 +771,7 @@ fn final2_l1_new_unquoted_validate_errors_do_not_blame_clean_touched_lines() {
         let right_edge = t.panels[0].polygon.as_ref().unwrap().edges[1].clone();
         let poly = t.panels[0].polygon.as_mut().unwrap();
         poly.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "T_right".into(),
             points: vec![DVec2::new(0.25, 0.15), DVec2::new(0.40, 0.15)],
             tangents: vec![DVec2::ZERO; 2],
@@ -804,6 +813,7 @@ fn final2_l1_new_unquoted_validate_errors_do_not_blame_clean_touched_lines() {
         ]);
         let poly = t.panels[0].polygon.as_mut().unwrap();
         poly.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "l1".into(),
             points: vec![DVec2::new(0.25, 0.15), DVec2::new(0.40, 0.15)],
             tangents: vec![DVec2::ZERO; 2],
@@ -811,6 +821,7 @@ fn final2_l1_new_unquoted_validate_errors_do_not_blame_clean_touched_lines() {
             group: None,
         });
         poly.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "l10".into(),
             points: vec![DVec2::new(0.10, 1e-6), DVec2::new(0.30, 1e-6)],
             tangents: vec![DVec2::ZERO; 2],

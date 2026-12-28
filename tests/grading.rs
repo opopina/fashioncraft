@@ -1273,6 +1273,7 @@ fn exported_grade_rule_numbers_sit_on_their_point_layer_not_layer_5() {
     {
         let front = t.panels[0].polygon.as_mut().unwrap();
         front.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "dart_guide".into(),
             points: vec![DVec2::new(0.45, 0.25), DVec2::new(0.55, 0.35)],
             tangents: vec![DVec2::ZERO; 2],
@@ -1303,6 +1304,7 @@ fn exported_grade_rule_numbers_sit_on_their_point_layer_not_layer_5() {
         let back = t.panels[1].polygon.as_mut().unwrap();
         back.seam_allowances.clear();
         back.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "back_guide".into(),
             points: vec![DVec2::new(0.45, 0.25), DVec2::new(0.55, 0.35)],
             tangents: vec![DVec2::ZERO; 2],

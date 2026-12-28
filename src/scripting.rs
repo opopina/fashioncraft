@@ -96,6 +96,10 @@ def scale_piece(garment, name_or_id, sx, sy=None):
     for line in polygon.get("lines", []):
         line["points"] = [scaled(p) for p in line["points"]]
         line["tangents"] = [[t[0] * sx, t[1] * sy] for t in line.get("tangents", [])]
+        if "in_tangents" in line:
+            line["in_tangents"] = [
+                None if t is None else [t[0] * sx, t[1] * sy] for t in line["in_tangents"]
+            ]
     for seam in seams(garment):
         sides = [seam.get("a", {}), seam.get("b", {})]
         sides += seam.get("a_tail", []) + seam.get("b_tail", [])

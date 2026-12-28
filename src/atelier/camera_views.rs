@@ -293,6 +293,7 @@ pub(super) fn apply_bulk_panel_selection(authoring: &mut AuthoringUi, next: BTre
     authoring.board.selection_panel = None;
     authoring.board.point_groups.clear();
     authoring.anchor = None;
+    authoring.line_anchor = None;
     authoring.edge = None;
     authoring.selection.seam = None;
     authoring.selection.seam_card = None;

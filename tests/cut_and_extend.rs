@@ -27,6 +27,7 @@ fn a_line_prolonged_to_the_outline_leaves_a_point_there() {
     let id = t.panels[0].id.clone();
     let polygon = t.panels[0].polygon.as_mut().unwrap();
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "line_1".into(),
         points: vec![DVec2::new(0.15, 0.05), DVec2::new(0.15, 0.25)],
         tangents: vec![DVec2::ZERO; 2],

@@ -64,7 +64,8 @@ files, which load and save exactly as before) holds:
   segment so zero-gap endpoints stay at `0.0 m` on curved outlines; non-zero internal-line curve
   tangents transform consistently via boundary derivative frames on boundary anchors and the
   local grading-field Jacobian in the interior (straight interior lines keep `DVec2::ZERO` and
-  remain bit-identical).
+  remain bit-identical); a corner anchor's own incoming tangent goes through the same map as
+  its outgoing one, so corners stay corners in every size.
 - **Graphics** follow their piece and may add an offset and a size (percent of the base,
   proportions locked) per size.
 - **Seams** refer to boundary names, so they follow every size. A seam sewn at equal length

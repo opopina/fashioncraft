@@ -35,6 +35,7 @@ fn piece() -> GarmentTemplate {
     let lo = polygon.points.iter().fold(DVec2::MAX, |m, p| m.min(*p));
     let at = |x: f64, y: f64| lo + DVec2::new(x, y);
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "zig".into(),
         points: vec![at(0.05, 0.1), at(0.15, 0.15), at(0.25, 0.1), at(0.35, 0.15)],
         tangents: vec![DVec2::ZERO; 4],
@@ -42,6 +43,7 @@ fn piece() -> GarmentTemplate {
         group: None,
     });
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "box".into(),
         points: vec![at(0.1, 0.3), at(0.3, 0.3), at(0.3, 0.5), at(0.1, 0.5)],
         tangents: vec![DVec2::ZERO; 4],

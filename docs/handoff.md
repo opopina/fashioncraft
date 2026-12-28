@@ -1,5 +1,53 @@
 # Repository handoff
 
+## One handle per point on cutouts (`feature/cutout-handles` from `92852a2`) — 28 December 2026
+
+Feedback item: internal lines and cutouts had one symmetric tangent per anchor and the board
+drew only the outgoing handle, while outer contour edges already have independent handles at
+each end. No physics, solver or mesh change; the document format gains one optional key.
+
+- **Model (`src/garment/domain.rs`):** `InternalLine.in_tangents: Vec<Option<DVec2>>`, empty
+  or one entry per anchor; `Some(v)` makes the anchor a **corner** whose arriving span ends at
+  `points[i] - v`, `None` mirrors `tangents[i]` as before. Serialised with `skip_serializing_if`
+  while every anchor mirrors, so documents without corners (every document from before this
+  branch) load and save byte-for-byte unchanged and sample the same cubics. Helpers keep the two
+  lists aligned everywhere a line is edited: `in_tangent`, `is_corner`, `set_in_tangent`,
+  `move_handle` (the pen rule: a smooth anchor's handles move together, a corner's alone, `split`
+  breaks a smooth anchor first), `span_controls`, `check`, `map_tangents`, `remove_point`,
+  `truncate`, `drain_front`, `reorder`, `tidy`, `is_straight`. Threaded through the arrangement
+  sampler, `Dimensions` and arrange scaling, `shapes::mirror`, joins and merges, `SplitLine`
+  (the split anchor is smooth), `TrimLine` (reordering an opened shape), `CleanUpPoints`,
+  `curvefit::optimize_line` (corners are never removal candidates and keep each side's own
+  fitted length), `shapes2d::shape_to_piece` (a cloned piece gets the corner's two control
+  points) and `grading::apply` (a corner's incoming tangent goes through the same per-anchor map
+  as its outgoing one). The Python helper in `scripting.rs` scales `in_tangents` too.
+- **Board (`src/atelier/board.rs`):** every anchor of a selected line shows both handles (an
+  open line's ends one each; the last anchor's handle now sits on the curve side, where it acts);
+  new `Part::LineHandleIn`; **Alt-drag** of either handle breaks the anchor into a corner (drawn
+  square) and the other handle stays; corners' handles move alone. The piece inspector shows
+  **Make this a corner** / **Make this smooth** for the line anchor pressed last
+  (`AuthoringUi::line_anchor`, `Board::line_corner_tools`); smoothing keeps the outgoing handle.
+  **Smooth tangents** also makes every anchor smooth. Spanish, Simplified Chinese and Brazilian
+  Portuguese texts (`scripts/*/cutout_handles.tsv`, translator check pending).
+- **Not changed:** `Command::InternalLine` / `InternalPolygon` still take symmetric tangents
+  (agents and scripts set corners through the polygon JSON of `Command::Shape`, or on the board).
+  `lines2d::line_from_polyline` still makes smooth lines only.
+- **Clone outline as shape** (`shapes2d::outline_to_shape`) now copies an outline of up to 64
+  points exactly: an outline corner whose two handles do not mirror each other becomes a corner
+  anchor with its own incoming handle, instead of the whole outline being flattened, thinned and
+  smoothed. Longer outlines still go through `shape_from_ring` (now public; the crossing-lines
+  grading test calls it directly for its thinned ring).
+- **Tests (observed 28 December, CPU):** new `tests/line_corners.rs` (10 passed): old lines keep
+  their bytes and spans, a `null`-spelled list is tidied away, a corner is saved and read back,
+  bad corner lists are refused by `check` and by `Command::Shape`; the pen rule; remove, reorder,
+  drain, truncate and map keep corners with their anchors; `shapes::mirror` and `Dimensions`
+  carry both handles through the same map; `SplitLine` and `TrimLine` keep corners with their
+  anchors; `OptimizeCurvePoints` keeps a corner with both directions; `CloneShapeAsPanel`
+  reproduces the corner's two control points; a graded size keeps a corner whose incoming
+  tangent is twice its outgoing one at exactly twice. Suite figures after both commits: 225 binaries,
+  1,751 passed, 0 failed, 6 ignored; the desktop binary's own tests (`cargo test --locked -j 2
+  --bin fashioncraft`, board, drafting, i18n and sewing modules) 495 passed, 0 failed, 2 ignored.
+
 ## v0.2.9 community fixes (`t3/v029-comunidad` from `89979c7`) — 18 December 2026
 
 No physics, solver or file-format change.

@@ -2371,9 +2371,7 @@ fn resize_rectangle(panel: &mut Panel, width: f64, height: f64) -> Result<(), St
         for point in &mut line.points {
             *point = (*point - lo) * scale;
         }
-        for tangent in &mut line.tangents {
-            *tangent *= scale;
-        }
+        line.map_tangents(|t| t * scale);
     }
     for point in &mut panel.pin_points {
         *point = (*point - lo) * scale;
@@ -3253,6 +3251,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 .ok_or("Internal lines require a v2 polygonal panel")?;
             let id = unused_id("line", poly.paths()?.into_iter().map(|(name, _)| name));
             poly.lines.push(crate::garment::domain::InternalLine {
+                in_tangents: Vec::new(),
                 id,
                 points,
                 tangents,
@@ -3287,6 +3286,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 .ok_or("Internal shapes require a drafted panel")?;
             let id = unused_id("shape", poly.paths()?.into_iter().map(|(name, _)| name));
             poly.lines.push(crate::garment::domain::InternalLine {
+                in_tangents: Vec::new(),
                 id,
                 points,
                 tangents,
@@ -3915,6 +3915,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
             )?;
             let id = unused_id("line", polygon.paths()?.into_iter().map(|(n, _)| n));
             polygon.lines.push(crate::garment::domain::InternalLine {
+                in_tangents: Vec::new(),
                 id,
                 points: vec![a, b],
                 tangents: vec![DVec2::ZERO; 2],
@@ -3957,6 +3958,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 let id = unused_id("pleat", names.iter().cloned());
                 names.push(id.clone());
                 polygon.lines.push(crate::garment::domain::InternalLine {
+                    in_tangents: Vec::new(),
                     id: id.clone(),
                     points: vec![a, b],
                     tangents: vec![DVec2::ZERO; 2],
@@ -4260,8 +4262,7 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                     if !removed_line_pts.is_empty() {
                         changed_edges.push(line.id.clone());
                         for k in removed_line_pts {
-                            line.points.remove(k);
-                            line.tangents.remove(k);
+                            line.remove_point(k);
                             changed += 1;
                         }
                     }

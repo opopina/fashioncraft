@@ -276,9 +276,7 @@ pub(super) fn scale_panel_material(
         for p in &mut line.points {
             *p = map(*p);
         }
-        for t in &mut line.tangents {
-            *t *= scale;
-        }
+        line.map_tangents(|t| t * scale);
     }
     for p in &mut panel.pin_points {
         *p = map(*p);

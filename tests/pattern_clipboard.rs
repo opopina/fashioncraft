@@ -243,6 +243,7 @@ fn clipboard_round_trip_preserves_domain_and_target_metadata() {
         ],
     });
     poly.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "gather".into(),
         points: vec![DVec2::new(0.1, 0.2), DVec2::new(0.2, 0.2)],
         tangents: vec![DVec2::new(0.02, 0.01); 2],

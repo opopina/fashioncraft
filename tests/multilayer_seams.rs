@@ -717,6 +717,7 @@ fn existing_garment_contact_exclusions_unchanged() {
             ..Default::default()
         };
         let line = InternalLine {
+            in_tangents: Vec::new(),
             id: "unsewn_near_corner".into(),
             points: vec![DVec2::new(0.195, 0.005), DVec2::new(0.10, 0.10)],
             tangents: vec![DVec2::ZERO; 2],
@@ -5969,6 +5970,7 @@ fn hostile_13_two_layer_abutting_short_refined_edge_zero_false_scope_ii() {
         let len_x = 300.0;
         let micro = 2.0e-6;
         let line = InternalLine {
+            in_tangents: Vec::new(),
             id: "micro_line".into(),
             points: vec![
                 DVec2::new(1.0, 0.25),
@@ -9662,6 +9664,7 @@ fn l1_full_3503_case_overlap_slack_sweep_matches_71da698() {
         let line_len = len_x - 2.0;
         let x_mid = 0.5 * len_x;
         let line = InternalLine {
+            in_tangents: Vec::new(),
             id: "micro_line".into(),
             points: vec![
                 DVec2::new(1.0, 0.25),

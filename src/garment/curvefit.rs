@@ -343,13 +343,18 @@ pub fn suggest_ratio(
     Ok((candidates.len() - removed) as f64 / candidates.len() as f64)
 }
 
-/// Keep `ratio` of the curve anchors (those with tangents) of an internal line. Merged spans
-/// are refitted to the old line; a kept anchor takes the mean of the handle lengths its two
-/// spans want, since internal line tangents are symmetric. Sharp anchors stay sharp.
+/// Keep `ratio` of the smooth curve anchors (those with mirrored tangents) of an internal
+/// line. Merged spans are refitted to the old line; a kept smooth anchor takes the mean of the
+/// handle lengths its two spans want, a kept corner takes each side's own. Sharp anchors and
+/// corners stay.
 pub fn optimize_line(line: &mut InternalLine, ratio: f64) -> Result<(), String> {
     let n = line.points.len();
     let candidates: Vec<usize> = (0..n)
-        .filter(|&i| line.tangents[i] != DVec2::ZERO && (line.closed || (i > 0 && i < n - 1)))
+        .filter(|&i| {
+            line.tangents[i] != DVec2::ZERO
+                && !line.is_corner(i)
+                && (line.closed || (i > 0 && i < n - 1))
+        })
         .collect();
     let remove = candidates.len() - (candidates.len() as f64 * ratio).round() as usize;
     if remove == 0 {
@@ -359,13 +364,11 @@ pub fn optimize_line(line: &mut InternalLine, ratio: f64) -> Result<(), String> 
     let spans: Vec<Span> = (0..spans_count)
         .map(|i| {
             let j = (i + 1) % n;
-            let (a, b) = (line.points[i], line.points[j]);
-            let control = [a, a + line.tangents[i], b - line.tangents[j], b];
             Ok(Span {
                 edges: vec![i],
-                samples: super::curves::flatten(control, super::curves::FLATNESS_M)?,
+                samples: super::curves::flatten(line.span_controls(i), super::curves::FLATNESS_M)?,
                 start_dir: line.tangents[i],
-                end_dir: line.tangents[j],
+                end_dir: line.in_tangent(j),
             })
         })
         .collect::<Result<_, String>>()?;
@@ -390,7 +393,7 @@ pub fn optimize_line(line: &mut InternalLine, ratio: f64) -> Result<(), String> 
             if t == DVec2::ZERO {
                 return DVec2::ZERO;
             }
-            let lengths = if !line.closed && k == 0 {
+            let lengths = if (!line.closed && k == 0) || line.is_corner(i) {
                 out_len[k]
             } else {
                 (out_len[k] + in_len[k]) * 0.5
@@ -398,11 +401,28 @@ pub fn optimize_line(line: &mut InternalLine, ratio: f64) -> Result<(), String> 
             t.normalize() * lengths
         })
         .collect();
+    let mut in_tangents: Vec<Option<DVec2>> = starts
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| {
+            if !line.is_corner(i) {
+                return None;
+            }
+            let v = line.in_tangent(i);
+            if v == DVec2::ZERO || (!line.closed && k == 0) {
+                return Some(v);
+            }
+            Some(v.normalize() * in_len[k])
+        })
+        .collect();
     if !line.closed {
         points.push(line.points[n - 1]);
         tangents.push(line.tangents[n - 1]);
+        in_tangents.push(line.in_tangents.get(n - 1).copied().flatten());
     }
     line.points = points;
     line.tangents = tangents;
+    line.in_tangents = in_tangents;
+    line.tidy();
     Ok(())
 }

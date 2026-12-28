@@ -513,6 +513,7 @@ fn pieces_sewn_to_internal_lines_neither_flip_nor_jump() {
     for pw in [0.12, 0.20] {
         let target_w = pw + 0.10;
         let line = InternalLine {
+            in_tangents: Vec::new(),
             id: "pl".into(),
             points: vec![DVec2::new(0.05, line_v), DVec2::new(0.05 + pw, line_v)],
             tangents: vec![DVec2::ZERO; 2],
@@ -611,6 +612,7 @@ fn a_pocket_sewn_to_a_u_line_lands_over_it() {
     let (r, y_top) = (0.20, 1.30);
     let centre = DVec3::new(0., 1., 0.);
     let u_line = InternalLine {
+        in_tangents: Vec::new(),
         id: "pocket_u".into(),
         points: vec![
             DVec2::new(0.05, 0.12),
@@ -680,6 +682,7 @@ fn a_pocket_sewn_to_a_u_line_lands_over_it() {
 #[test]
 fn a_piece_already_on_its_seam_does_not_move() {
     let line = InternalLine {
+        in_tangents: Vec::new(),
         id: "pl".into(),
         points: vec![DVec2::new(0.05, 0.10), DVec2::new(0.17, 0.10)],
         tangents: vec![DVec2::ZERO; 2],
@@ -1081,6 +1084,7 @@ fn a_bring_that_would_open_a_closed_seam_on_another_partner_is_skipped() {
 #[test]
 fn a_bring_that_would_open_one_of_two_sewn_regions_on_one_partner_is_skipped() {
     let line = |id: &str, u: f64| InternalLine {
+        in_tangents: Vec::new(),
         id: id.into(),
         points: vec![DVec2::new(u, 0.10), DVec2::new(u, 0.14)],
         tangents: vec![DVec2::ZERO; 2],

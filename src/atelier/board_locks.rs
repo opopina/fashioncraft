@@ -128,6 +128,7 @@ impl Atelier {
             .is_some_and(|(id, _)| locked.contains(id))
         {
             self.authoring.anchor = None;
+            self.authoring.line_anchor = None;
         }
         let edge_locked = self.authoring.edge.as_ref().is_some_and(|edge| {
             locked.contains(&edge.panel)

@@ -307,6 +307,7 @@ fn build_quilted(line_count: usize, hole_count: usize, edge_m: f64) -> GarmentTe
     for i in 0..line_count {
         let y = y_start + i as f64 * dy;
         lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: format!("quilt_{i:03}"),
             points: vec![
                 DVec2::new(0.04, y),

@@ -117,6 +117,7 @@ fn sample() -> GarmentTemplate {
         curves: BTreeMap::new(),
         holes: vec![],
         lines: vec![InternalLine {
+            in_tangents: Vec::new(),
             id: "placement".into(),
             points: vec![DVec2::new(0.02, 0.04), DVec2::new(0.12, 0.04)],
             tangents: vec![DVec2::ZERO; 2],
@@ -1895,6 +1896,7 @@ fn non_imported_pattern_with_internal_line_at_0_05mm_still_compiles() {
         curves: BTreeMap::new(),
         holes: vec![],
         lines: vec![InternalLine {
+            in_tangents: Vec::new(),
             id: "near_outline_0_05mm".into(),
             // 0.05 mm inside the y = 0 edge, perpendicular, neither touching nor crossing.
             points: vec![DVec2::new(0.10, 0.00005), DVec2::new(0.10, 0.15)],

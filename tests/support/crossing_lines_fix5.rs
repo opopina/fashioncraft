@@ -117,6 +117,7 @@ fn fix5_b1_outer_contour_constraint_never_panics_and_names_edges() {
     poly_with_line
         .lines
         .push(fashioncraft::garment::domain::InternalLine {
+            in_tangents: Vec::new(),
             id: "L_inner".into(),
             points: vec![DVec2::new(0.05, 0.14), DVec2::new(0.09, 0.18)],
             tangents: vec![DVec2::ZERO; 2],
@@ -200,6 +201,7 @@ mod b2_helpers {
     pub fn sline(id: &str, pts: Vec<DVec2>) -> InternalLine {
         let n = pts.len();
         InternalLine {
+            in_tangents: Vec::new(),
             id: id.into(),
             points: pts,
             tangents: vec![DVec2::ZERO; n],
@@ -211,6 +213,7 @@ mod b2_helpers {
     pub fn closed_line(id: &str, pts: Vec<DVec2>) -> InternalLine {
         let n = pts.len();
         InternalLine {
+            in_tangents: Vec::new(),
             id: id.into(),
             points: pts,
             tangents: vec![DVec2::ZERO; n],
@@ -225,6 +228,7 @@ mod b2_helpers {
             let points = (0..n).map(|k| l.points[(n - k) % n]).collect();
             let tangents = (0..n).map(|k| -l.tangents[(n - k) % n]).collect();
             InternalLine {
+                in_tangents: Vec::new(),
                 id: l.id.clone(),
                 points,
                 tangents,
@@ -236,6 +240,7 @@ mod b2_helpers {
             points.reverse();
             let tangents: Vec<DVec2> = l.tangents.iter().rev().map(|t| -*t).collect();
             InternalLine {
+                in_tangents: Vec::new(),
                 id: l.id.clone(),
                 points,
                 tangents,
@@ -711,6 +716,7 @@ fn fix5_b2_review_reproducers_and_hostile_h01_to_h15() {
     // H09: curved-line is_interior_curve_sample vs equidistant straight rail.
     {
         let l_curve = InternalLine {
+            in_tangents: Vec::new(),
             id: "L_curve".into(),
             points: vec![DVec2::new(0.0, 0.15), DVec2::new(0.40, 0.15)],
             tangents: vec![DVec2::new(0.12, 0.025), DVec2::new(0.12, -0.025)],
@@ -928,6 +934,7 @@ fn fix5_m1_and_l3_shared_reattachment_and_hostile_commands() {
             .fold(f64::MAX, f64::min)
     };
     let sline = |id: &str, pts: Vec<DVec2>, closed: bool| InternalLine {
+        in_tangents: Vec::new(),
         id: id.into(),
         tangents: vec![DVec2::ZERO; pts.len()],
         points: pts,
@@ -1389,6 +1396,7 @@ fn fix5_m1_and_l3_shared_reattachment_and_hostile_commands() {
         let touch_top = curves::arclength_point(&top_a_pts, 0.55);
         poly20.lines = vec![
             InternalLine {
+                in_tangents: Vec::new(),
                 id: "L_smooth4".into(),
                 points: vec![
                     DVec2::new(0.15, 0.05),
@@ -1959,6 +1967,7 @@ fn fix5_m1_and_l3_shared_reattachment_and_hostile_commands() {
             curves: BTreeMap::new(),
             holes: vec![],
             lines: vec![InternalLine {
+                in_tangents: Vec::new(),
                 id: "L_arch_touch".into(),
                 points: vec![DVec2::new(0.12, 0.12), DVec2::new(0.28, 0.12)],
                 tangents: vec![DVec2::new(0.04, -0.08), DVec2::new(0.04, 0.08)],
@@ -2481,6 +2490,7 @@ fn fix5_m2_split_boundary_and_cut_and_extend_keep_line_springs() {
             .unwrap()
             .lines
             .push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_1".into(),
                 points: vec![DVec2::new(0.20, 0.05), DVec2::new(0.20, 0.25)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -2712,6 +2722,7 @@ fn fix5_m3_2_encroached_split_refinement_error_names_lines() {
         holes: vec![],
         lines: vec![
             InternalLine {
+                in_tangents: Vec::new(),
                 id: "L0".into(),
                 points: vec![
                     DVec2::new(0.19541338086473584, 0.1599486455287307),
@@ -2722,6 +2733,7 @@ fn fix5_m3_2_encroached_split_refinement_error_names_lines() {
                 group: None,
             },
             InternalLine {
+                in_tangents: Vec::new(),
                 id: "L1".into(),
                 points: vec![
                     DVec2::new(0.20118832796656794, 0.194095678464925),
@@ -2732,6 +2744,7 @@ fn fix5_m3_2_encroached_split_refinement_error_names_lines() {
                 group: None,
             },
             InternalLine {
+                in_tangents: Vec::new(),
                 id: "L2".into(),
                 points: vec![
                     DVec2::new(0.2739312128318967, 0.20965717741063108),

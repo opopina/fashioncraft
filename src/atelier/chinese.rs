@@ -3534,6 +3534,14 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         }
         "New project · draw a piece or pick a template" => "新项目 · 绘制裁片或选择一个模板",
         "Nothing to export yet: the project has no pieces" => "还没有可导出的内容：项目没有裁片",
+        "Make this a corner" => "设为角点",
+        "Make this smooth" => "设为平滑点",
+        "Let the two handles move on their own; Alt-drag a handle does the same" => {
+            "让两个控制柄各自移动；按住 Alt 拖动控制柄效果相同"
+        }
+        "Mirror the incoming handle on the outgoing one, so the two move together again" => {
+            "将入向控制柄镜像到出向控制柄上，使两者重新一起移动"
+        }
         "VIEWPORT DISPLAY" => "视口显示",
         "Anti-aliasing" => "抗锯齿",
         "Off" => "关",

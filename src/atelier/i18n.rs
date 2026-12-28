@@ -2447,6 +2447,8 @@ fn spanish(text: &str) -> Option<&'static str> {
             "Hacer que las dos piezas se encuentren en ángulo en esta costura, como un cuello planchado o una vista vuelta"
         }
         "Make this corner sharp" => "Hacer esta esquina viva",
+        "Make this a corner" => "Hacer un vértice aquí",
+        "Make this smooth" => "Suavizar este punto",
         "Match length to the" => "Igualar el largo al",
         "Match up at" => "Casar en",
         "Merge the two pieces here" => "Fusionar aquí las dos piezas",
@@ -3132,6 +3134,9 @@ fn spanish(text: &str) -> Option<&'static str> {
             "Coordenadas del material en milímetros; el origen de reposo se recoloca sin mover los demás puntos"
         }
         "Mesh axis" => "Eje de la malla",
+        "Mirror the incoming handle on the outgoing one, so the two move together again" => {
+            "Refleja el manejador de entrada sobre el de salida para que los dos vuelvan a moverse juntos"
+        }
         "Mirror the piece across this straight segment into the whole piece; the segment ends up inside it" => {
             "Refleja la pieza sobre este segmento recto para obtener la pieza entera; el segmento queda dentro"
         }
@@ -4609,6 +4614,9 @@ fn spanish(text: &str) -> Option<&'static str> {
         "Release" => "Soltar",
         "Let the selected points move again" => {
             "Deja que los puntos seleccionados vuelvan a moverse"
+        }
+        "Let the two handles move on their own; Alt-drag a handle does the same" => {
+            "Deja que los dos manejadores se muevan por separado; arrastrar uno con Alt hace lo mismo"
         }
         "Select frozen" => "Seleccionar lo congelado",
         "Trace the selected closed internal shape as a new piece" => {

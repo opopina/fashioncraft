@@ -1224,6 +1224,7 @@ pub fn convert_with_rules(piece: &Piece, rules: Option<&RuleTable>) -> Result<Co
         // An internal line holds at most 64 anchor points.
         let deviation = simplify(&mut points, 64);
         let candidate = InternalLine {
+            in_tangents: Vec::new(),
             id: format!("line_{}", k + 1),
             tangents: vec![DVec2::ZERO; points.len()],
             points,

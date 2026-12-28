@@ -66,6 +66,7 @@ fn rect_poly_std(w: f64, h: f64, meshing: MeshingSettings) -> PolygonPattern {
 
 fn iline(id: &str, pts: &[(f64, f64)], closed: bool) -> InternalLine {
     InternalLine {
+        in_tangents: Vec::new(),
         id: id.into(),
         points: pts.iter().map(|&(x, y)| DVec2::new(x, y)).collect(),
         tangents: vec![DVec2::ZERO; pts.len()],
@@ -3580,6 +3581,7 @@ fn hostile_b3_14_collinear_curved_armhole_and_hole_rim_distinct_vs_same_and_self
             let sub_c1 = sub[1] + 2e-6 * n_in;
             let sub_c2 = sub[2] + 2e-6 * n_in;
             poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "L_arm".into(),
                 points: vec![sub[0], sub[3]],
                 tangents: vec![sub_c1 - sub[0], sub[3] - sub_c2],
@@ -4745,6 +4747,7 @@ fn hostile_b3_18_seam_quadrature_arclength_fd_gradient_hessian_and_force_torque_
             false,
         ));
         p.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "c_curve".into(),
             points: vec![DVec2::new(0.24, 0.04), DVec2::new(0.24, 0.20)],
             tangents: vec![DVec2::new(0.015, 0.03), DVec2::new(-0.015, 0.03)],
@@ -7479,6 +7482,7 @@ fn b3d_blocking1_probe_c_360_angle_sweep_splits_encroached_boundary() {
             holes: vec![],
             lines: vec![
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "stub".into(),
                     points: vec![p_pt, q_top],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7486,6 +7490,7 @@ fn b3d_blocking1_probe_c_360_angle_sweep_splits_encroached_boundary() {
                     group: None,
                 },
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "tie".into(),
                     points: vec![l_hit, q_top],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7559,6 +7564,7 @@ fn b3d_medium2_probe_a1_underflow_and_probe_b_1e15_dent_sweep() {
             holes: vec![],
             lines: vec![
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "stem".into(),
                     points: vec![
                         DVec2::new(-2.5e-30, 0.05),
@@ -7569,6 +7575,7 @@ fn b3d_medium2_probe_a1_underflow_and_probe_b_1e15_dent_sweep() {
                     group: None,
                 },
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "base".into(),
                     points: vec![DVec2::new(-0.10, 0.05), DVec2::new(-2.5e-30, 0.05)],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7576,6 +7583,7 @@ fn b3d_medium2_probe_a1_underflow_and_probe_b_1e15_dent_sweep() {
                     group: None,
                 },
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "stub".into(),
                     points: vec![DVec2::new(0.002, 0.0625), DVec2::new(0.10, 0.0625)],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7630,6 +7638,7 @@ fn b3d_medium2_probe_a1_underflow_and_probe_b_1e15_dent_sweep() {
             holes: vec![],
             lines: vec![
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "stem".into(),
                     points: vec![DVec2::new(-2.5e-44, 0.05), DVec2::new(2.5e-44, 0.075)],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7637,6 +7646,7 @@ fn b3d_medium2_probe_a1_underflow_and_probe_b_1e15_dent_sweep() {
                     group: None,
                 },
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "base".into(),
                     points: vec![DVec2::new(-0.10, 0.05), DVec2::new(-2.5e-44, 0.05)],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7688,6 +7698,7 @@ fn b3d_medium2_probe_a1_underflow_and_probe_b_1e15_dent_sweep() {
             holes: vec![],
             lines: vec![
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "horiz".into(),
                     points: vec![mid_l, mid_r],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7695,6 +7706,7 @@ fn b3d_medium2_probe_a1_underflow_and_probe_b_1e15_dent_sweep() {
                     group: None,
                 },
                 InternalLine {
+                    in_tangents: Vec::new(),
                     id: "encroach".into(),
                     points: vec![encroacher_a, encroacher_b],
                     tangents: vec![DVec2::ZERO; 2],

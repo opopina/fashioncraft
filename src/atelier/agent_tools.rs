@@ -1320,6 +1320,7 @@ pub(super) fn apply_agent_select(
         a.selection.board_menu = None;
         a.edge = None;
         a.anchor = None;
+        a.line_anchor = None;
         a.board.selection.clear();
         a.board.selection_panel = None;
         a.board.point_groups.clear();

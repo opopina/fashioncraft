@@ -715,6 +715,7 @@ pub(super) fn collar(
         d.lines.push((
             "collar".into(),
             InternalLine {
+                in_tangents: Vec::new(),
                 id: "roll-line".into(),
                 points: vec![
                     DVec2::new(inset, y),

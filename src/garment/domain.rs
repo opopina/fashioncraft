@@ -33,8 +33,15 @@ pub struct Hole {
 pub struct InternalLine {
     pub id: String,
     pub points: Vec<DVec2>,
-    /// Symmetric pen tangents at each anchor, in material metres.
+    /// Pen tangents at each anchor, in material metres: the outgoing control point of the
+    /// span leaving anchor `i` is `points[i] + tangents[i]`, and unless the anchor is a corner
+    /// the incoming control point of the span arriving there is `points[i] - tangents[i]`.
     pub tangents: Vec<DVec2>,
+    /// Corner anchors: `Some(v)` makes anchor `i` a corner whose incoming control point is
+    /// `points[i] - v`, independent of the outgoing handle; `None` mirrors `tangents[i]`.
+    /// Empty (or absent, as in older documents) means every anchor mirrors.
+    #[serde(default, skip_serializing_if = "all_mirrored")]
+    pub in_tangents: Vec<Option<DVec2>>,
     /// A closed internal shape (rectangle, ellipse): the last anchor joins back to the first.
     /// Absent in older documents, which only have open lines.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -43,10 +50,127 @@ pub struct InternalLine {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
 }
+/// Whether every anchor mirrors its tangent (the serialised form then omits `in_tangents`).
+fn all_mirrored(in_tangents: &[Option<DVec2>]) -> bool {
+    in_tangents.iter().all(Option::is_none)
+}
 impl InternalLine {
-    /// Flattened path. A closed shape returns its loop with the first point repeated at the
-    /// end, so consecutive pairs cover every segment including the closing one.
-    pub fn samples(&self) -> Result<Vec<DVec2>, String> {
+    /// The tangent on the incoming side of anchor `i`: its own for a corner, else the mirrored
+    /// `tangents[i]`. The incoming control point is `points[i] - in_tangent(i)`.
+    pub fn in_tangent(&self, i: usize) -> DVec2 {
+        self.in_tangents
+            .get(i)
+            .copied()
+            .flatten()
+            .unwrap_or(self.tangents[i])
+    }
+    /// Whether anchor `i` has an independent incoming handle.
+    pub fn is_corner(&self, i: usize) -> bool {
+        self.in_tangents.get(i).is_some_and(Option::is_some)
+    }
+    /// Make anchor `i` a corner with incoming tangent `v`, or (`None`) a smooth anchor again.
+    /// Out-of-range anchors are ignored. Keeps `in_tangents` empty while every anchor mirrors.
+    pub fn set_in_tangent(&mut self, i: usize, v: Option<DVec2>) {
+        if i >= self.points.len() {
+            return;
+        }
+        if v.is_none() && self.in_tangents.len() <= i {
+            return;
+        }
+        if self.in_tangents.len() < self.points.len() {
+            self.in_tangents.resize(self.points.len(), None);
+        }
+        self.in_tangents[i] = v;
+        self.tidy();
+    }
+    /// Move one handle of anchor `i` as the pen does. `v` is the new tangent on the moved side
+    /// (outgoing, or incoming when `incoming`), oriented along the line. A smooth anchor keeps
+    /// both handles mirrored, a corner moves one side alone, and `split` first makes a smooth
+    /// anchor a corner so the other side stays where it was.
+    pub fn move_handle(&mut self, i: usize, v: DVec2, incoming: bool, split: bool) {
+        if i >= self.points.len() {
+            return;
+        }
+        if split && !self.is_corner(i) {
+            self.set_in_tangent(i, Some(self.tangents[i]));
+        }
+        if incoming && self.is_corner(i) {
+            self.set_in_tangent(i, Some(v));
+        } else {
+            self.tangents[i] = v;
+        }
+    }
+    /// Drop the corner list when no anchor is a corner, so a document whose corners were all
+    /// smoothed again serialises as before they were made.
+    pub fn tidy(&mut self) {
+        if all_mirrored(&self.in_tangents) {
+            self.in_tangents.clear();
+        }
+    }
+    /// Whether the line is straight segments only: no handle on either side of any anchor.
+    pub fn is_straight(&self) -> bool {
+        (0..self.points.len()).all(|i| {
+            self.tangents.get(i).is_some_and(|t| t.length() <= 1e-12)
+                && self.in_tangent(i).length() <= 1e-12
+        })
+    }
+    /// The cubic's control points for the span leaving anchor `i` (wrapping on a closed shape).
+    pub fn span_controls(&self, i: usize) -> [DVec2; 4] {
+        let j = (i + 1) % self.points.len();
+        [
+            self.points[i],
+            self.points[i] + self.tangents[i],
+            self.points[j] - self.in_tangent(j),
+            self.points[j],
+        ]
+    }
+    /// Apply the same linear map to every handle, outgoing and incoming (rotation, reflection
+    /// or scaling of the line). Translation leaves handles alone and does not come here.
+    pub fn map_tangents(&mut self, f: impl Fn(DVec2) -> DVec2) {
+        for t in &mut self.tangents {
+            *t = f(*t);
+        }
+        for t in self.in_tangents.iter_mut().flatten() {
+            *t = f(*t);
+        }
+    }
+    /// Remove anchor `k` with both of its handles.
+    pub fn remove_point(&mut self, k: usize) {
+        self.points.remove(k);
+        self.tangents.remove(k);
+        if k < self.in_tangents.len() {
+            self.in_tangents.remove(k);
+        }
+        self.tidy();
+    }
+    /// Keep the first `n` anchors.
+    pub fn truncate(&mut self, n: usize) {
+        self.points.truncate(n);
+        self.tangents.truncate(n);
+        self.in_tangents.truncate(n);
+        self.tidy();
+    }
+    /// Drop the first `k` anchors.
+    pub fn drain_front(&mut self, k: usize) {
+        self.points.drain(..k);
+        self.tangents.drain(..k);
+        self.in_tangents.drain(..k.min(self.in_tangents.len()));
+        self.tidy();
+    }
+    /// Reorder the anchors: the new anchor `m` is the old anchor `order[m]`.
+    pub fn reorder(&mut self, order: &[usize]) {
+        self.points = order.iter().map(|&k| self.points[k]).collect();
+        self.tangents = order.iter().map(|&k| self.tangents[k]).collect();
+        if !self.in_tangents.is_empty() {
+            self.in_tangents = order
+                .iter()
+                .map(|&k| self.in_tangents.get(k).copied().flatten())
+                .collect();
+        }
+        self.tidy();
+    }
+    /// Validate the anchor count and the handle lists without sampling.
+    pub fn check(&self) -> Result<(), String> {
         if self.closed && self.points.len() < 3 {
             return Err("A closed internal shape needs at least 3 points".into());
         }
@@ -62,20 +186,24 @@ impl InternalLine {
                 "Internal line requires 2..{MAX_INTERNAL_LINE_POINTS} finite points and matching finite tangents"
             ));
         }
+        if !(self.in_tangents.is_empty() || self.in_tangents.len() == self.points.len())
+            || self.in_tangents.iter().flatten().any(|p| !p.is_finite())
+        {
+            return Err(
+                "Internal line corners need one finite incoming tangent (or none) per point".into(),
+            );
+        }
+        Ok(())
+    }
+    /// Flattened path. A closed shape returns its loop with the first point repeated at the
+    /// end, so consecutive pairs cover every segment including the closing one.
+    pub fn samples(&self) -> Result<Vec<DVec2>, String> {
+        self.check()?;
         let mut out = vec![self.points[0]];
         let n = self.points.len();
         let spans = if self.closed { n } else { n - 1 };
         for i in 0..spans {
-            let j = (i + 1) % n;
-            let samples = curves::flatten(
-                [
-                    self.points[i],
-                    self.points[i] + self.tangents[i],
-                    self.points[j] - self.tangents[j],
-                    self.points[j],
-                ],
-                curves::FLATNESS_M,
-            )?;
+            let samples = curves::flatten(self.span_controls(i), curves::FLATNESS_M)?;
             out.extend_from_slice(&samples[1..]);
             if out.len() > MAX_LINE_SAMPLES {
                 return Err("Internal line exceeds the sampling budget".into());

@@ -2526,6 +2526,7 @@ fn tailor_fronts(
                 d.lines.push((
                     host.into(),
                     InternalLine {
+                        in_tangents: Vec::new(),
                         id: bar_id.clone(),
                         points: vec![bar_a, bar_b],
                         tangents: vec![DVec2::ZERO; 2],
@@ -3011,6 +3012,7 @@ fn lapel_collar_double(
     d.lines.push((
         upper_id.into(),
         InternalLine {
+            in_tangents: Vec::new(),
             id: "roll-line".into(),
             points: roll_pts.into_iter().map(|p| p + shift).collect(),
             tangents: vec![DVec2::ZERO; 7],
@@ -3263,6 +3265,7 @@ fn lapel_collar(
     d.lines.push((
         upper_id.into(),
         InternalLine {
+            in_tangents: Vec::new(),
             id: "roll-line".into(),
             points: roll_pts.into_iter().map(|p| p + shift).collect(),
             tangents: vec![DVec2::ZERO; 7],
@@ -3385,6 +3388,7 @@ fn welt_pockets(d: &mut Draft, body: &Body, t: Option<&Tailoring>) {
         d.lines.push((
             host.into(),
             InternalLine {
+                in_tangents: Vec::new(),
                 id: line.clone(),
                 points: vec![
                     DVec2::new(x1, y0),
@@ -3733,6 +3737,7 @@ fn belt(
                 d.lines.push((
                     pid.into(),
                     InternalLine {
+                        in_tangents: Vec::new(),
                         id: bar_id.clone(),
                         points: vec![p, p + bar_delta],
                         tangents: vec![DVec2::ZERO; 2],

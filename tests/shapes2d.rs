@@ -334,6 +334,7 @@ fn rectangular_holes_keep_their_corners_when_filled() {
 #[test]
 fn closed_flag_is_omitted_for_open_lines() {
     let open = InternalLine {
+        in_tangents: Vec::new(),
         id: "l".into(),
         points: vec![DVec2::ZERO, DVec2::X],
         tangents: vec![DVec2::ZERO; 2],

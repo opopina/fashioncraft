@@ -53,6 +53,7 @@ fn polygon_curves_holes_and_internal_lines_are_exported_in_material_mm() {
         edges: (0..4).map(|i| format!("hole_{i}")).collect(),
     });
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "detail".into(),
         points: vec![DVec2::new(0.2, 0.05), DVec2::new(0.2, 0.35)],
         tangents: vec![DVec2::ZERO; 2],

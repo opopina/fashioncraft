@@ -106,6 +106,7 @@ fn mk_seam(id: &str, a: BoundaryRef, b: BoundaryRef, allow_ease: bool) -> SeamSp
 
 fn mk_straight_line(id: &str, a: DVec2, b: DVec2) -> InternalLine {
     InternalLine {
+        in_tangents: Vec::new(),
         id: id.into(),
         points: vec![a, b],
         tangents: vec![DVec2::ZERO; 2],
@@ -1467,6 +1468,7 @@ fn jh10_dual_budget_overflow_segment_pairs_4m_and_corefinement_cuts_4096_in_one_
                 })
                 .collect();
             poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: format!("sp_{i:03}"),
                 tangents: vec![DVec2::ZERO; pts.len()],
                 points: pts,
@@ -1788,6 +1790,7 @@ fn jh13_split_torn_seam_on_crossing_line_weld_invariance_and_split_line_archive_
     let i0_pts = vec![v2(0.04, 0.10), v2(0.10, 0.10), v2(0.16, 0.10)];
     t.panels[0].polygon.as_mut().unwrap().lines = vec![
         InternalLine {
+            in_tangents: Vec::new(),
             id: "i0".into(),
             points: i0_pts,
             tangents: vec![DVec2::ZERO; 3],

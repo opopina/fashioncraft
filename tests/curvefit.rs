@@ -210,6 +210,7 @@ fn curved_internal_lines_lose_anchors_but_not_their_shape() {
     assert!(worst < 2e-3, "{worst}");
     // A straight polyline has no curve anchors and is left alone.
     let mut straight = InternalLine {
+        in_tangents: Vec::new(),
         id: "s".into(),
         points: vec![DVec2::ZERO, DVec2::X * 0.1, DVec2::new(0.1, 0.1)],
         tangents: vec![DVec2::ZERO; 3],

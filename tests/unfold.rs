@@ -45,6 +45,7 @@ fn half() -> GarmentTemplate {
         .unwrap();
     polygon.points[far].x -= 0.08;
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "dart_line".into(),
         points: vec![lo + DVec2::new(0.05, 0.1), lo + DVec2::new(0.12, 0.2)],
         tangents: vec![DVec2::ZERO; 2],

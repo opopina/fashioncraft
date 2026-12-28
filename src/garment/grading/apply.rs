@@ -615,15 +615,7 @@ fn grade_internal_lines(
                                         if (u_b - u_a).abs() <= 1e-12 {
                                             continue;
                                         }
-                                        let mid = curves::cubic(
-                                            [
-                                                base_line.points[a],
-                                                base_line.points[a] + base_line.tangents[a],
-                                                base_line.points[b] - base_line.tangents[b],
-                                                base_line.points[b],
-                                            ],
-                                            0.5,
-                                        );
+                                        let mid = curves::cubic(base_line.span_controls(a), 0.5);
                                         if dist_to_base_edge(mid, edge) <= EPS_SNAP_M {
                                             let tb0 =
                                                 closest_cubic_param(bc, base_line.points[a], u_a);
@@ -667,31 +659,22 @@ fn grade_internal_lines(
                 (t_k.dot(tau_base_hat) * s_t) * tau_graded_hat + (t_k.dot(n_base) * s_n) * n_graded
             };
 
-            for (k, &pin) in pins.iter().enumerate() {
-                let t_k = base_line.tangents[k];
+            // One anchor's tangent `t_k` (outgoing, or a corner's incoming) in the graded size.
+            let graded = |k: usize, pin: AnchorPin, t_k: DVec2| -> DVec2 {
                 if t_k == DVec2::ZERO {
-                    out_line.tangents[k] = DVec2::ZERO;
-                    continue;
+                    return DVec2::ZERO;
                 }
                 let p_k = base_line.points[k];
                 let out_p = out_line.points[k];
-                out_line.tangents[k] = match pin {
+                match pin {
                     AnchorPin::OuterCorner(corner) => {
                         let t_unit = safe_unit_vec(t_k).unwrap_or(DVec2::ZERO);
                         let i_prev = (corner + n - 1) % n;
                         let i_next = corner;
                         let spans = incident_spans(k, m, base_line.closed);
                         let shares_edge = |edge: usize| -> bool {
-                            spans.iter().any(|&(a, b)| {
-                                let mid = curves::cubic(
-                                    [
-                                        base_line.points[a],
-                                        base_line.points[a] + base_line.tangents[a],
-                                        base_line.points[b] - base_line.tangents[b],
-                                        base_line.points[b],
-                                    ],
-                                    0.5,
-                                );
+                            spans.iter().any(|&(a, _)| {
+                                let mid = curves::cubic(base_line.span_controls(a), 0.5);
                                 dist_to_base_edge(mid, edge) <= EPS_SNAP_M
                             })
                         };
@@ -759,8 +742,24 @@ fn grade_internal_lines(
                         }
                     }
                     AnchorPin::Interior => field_jacobian(field, p_k, &base_outer) * t_k,
-                };
-            }
+                }
+            };
+            let tangents: Vec<DVec2> = (0..m)
+                .map(|k| graded(k, pins[k], base_line.tangents[k]))
+                .collect();
+            let in_tangents: Vec<Option<DVec2>> = (0..m)
+                .map(|k| {
+                    base_line
+                        .in_tangents
+                        .get(k)
+                        .copied()
+                        .flatten()
+                        .map(|v| graded(k, pins[k], v))
+                })
+                .collect();
+            out_line.tangents = tangents;
+            out_line.in_tangents = in_tangents;
+            out_line.tidy();
         };
 
     let mut all_pins: Vec<Vec<AnchorPin>> = Vec::with_capacity(out.lines.len());
@@ -967,17 +966,9 @@ fn line_incident_rays_at_anchor(out_line: &domain::InternalLine, k: usize) -> Ve
     let mut rays = Vec::with_capacity(2);
     for (a, b) in incident_spans(k, m, out_line.closed) {
         let next_pt = if has_tangents
-            && (out_line.tangents[a] != DVec2::ZERO || out_line.tangents[b] != DVec2::ZERO)
+            && (out_line.tangents[a] != DVec2::ZERO || out_line.in_tangent(b) != DVec2::ZERO)
         {
-            match curves::flatten(
-                [
-                    out_line.points[a],
-                    out_line.points[a] + out_line.tangents[a],
-                    out_line.points[b] - out_line.tangents[b],
-                    out_line.points[b],
-                ],
-                curves::FLATNESS_M,
-            ) {
+            match curves::flatten(out_line.span_controls(a), curves::FLATNESS_M) {
                 Ok(samples) if samples.len() >= 2 => {
                     if a == k {
                         samples[1]

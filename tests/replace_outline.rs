@@ -37,6 +37,7 @@ fn piece() -> GarmentTemplate {
     let polygon = t.panels[0].polygon.as_mut().unwrap();
     let lo = polygon.points.iter().fold(DVec2::MAX, |m, p| m.min(*p));
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "window".into(),
         points: [(0.1, 0.1), (0.3, 0.1), (0.3, 0.4), (0.1, 0.4)]
             .map(|(x, y)| lo + DVec2::new(x, y))
@@ -86,6 +87,7 @@ fn the_shape_becomes_the_outline_and_what_is_inside_keeps_its_place() {
     let lo = lo(&t);
     let polygon = t.panels[0].polygon.as_mut().unwrap();
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "dart".into(),
         points: vec![lo + DVec2::new(0.15, 0.15), lo + DVec2::new(0.2, 0.25)],
         tangents: vec![DVec2::ZERO; 2],
@@ -177,6 +179,7 @@ fn what_would_end_up_outside_is_refused() {
         .unwrap()
         .lines
         .push(InternalLine {
+            in_tangents: Vec::new(),
             id: "hem_line".into(),
             points: vec![lo + DVec2::new(0.05, 0.45), lo + DVec2::new(0.35, 0.45)],
             tangents: vec![DVec2::ZERO; 2],
@@ -218,6 +221,7 @@ fn a_sewn_outline_is_refused() {
     let hi = polygon.points.iter().fold(DVec2::MIN, |m, p| m.max(*p));
     let c = (lo + hi) / 2.;
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "window".into(),
         points: [(-0.05, -0.05), (0.05, -0.05), (0.05, 0.05), (-0.05, 0.05)]
             .map(|(x, y)| c + DVec2::new(x, y))

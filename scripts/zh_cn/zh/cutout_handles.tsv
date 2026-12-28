@@ -1,0 +1,5 @@
+# One handle per point on cutouts: corner tools for internal-line anchors (drafted by the maintainers; to be checked by the translator).
+key	Make this a corner	设为角点
+key	Make this smooth	设为平滑点
+key	Let the two handles move on their own; Alt-drag a handle does the same	让两个控制柄各自移动；按住 Alt 拖动控制柄效果相同
+key	Mirror the incoming handle on the outgoing one, so the two move together again	将入向控制柄镜像到出向控制柄上，使两者重新一起移动

@@ -62,6 +62,7 @@ pub fn internal_shape(
         ),
     };
     Ok(InternalLine {
+        in_tangents: Vec::new(),
         id,
         points,
         tangents,
@@ -109,8 +110,9 @@ pub fn hole_to_shape(id: String, hole: &Hole) -> Result<InternalLine, String> {
 }
 
 /// A closed internal shape through a dense closed polyline: thinned to at most 64 corners,
-/// smooth where the ring turns gently and sharp where it turns hard.
-pub(crate) fn shape_from_ring(id: String, ring: &[DVec2]) -> Result<InternalLine, String> {
+/// smooth where the ring turns gently and sharp where it turns hard. Filled holes and outlines
+/// of more than 64 points become shapes this way.
+pub fn shape_from_ring(id: String, ring: &[DVec2]) -> Result<InternalLine, String> {
     let points = thin_closed(ring, 64);
     if points.len() < 3 {
         return Err("The outline is too small to become an internal shape".into());
@@ -128,6 +130,7 @@ pub(crate) fn shape_from_ring(id: String, ring: &[DVec2]) -> Result<InternalLine
         })
         .collect();
     Ok(InternalLine {
+        in_tangents: Vec::new(),
         id,
         points,
         tangents,
@@ -163,7 +166,7 @@ pub fn shape_outline_polygon(
     let mut curves: Vec<Option<[DVec2; 2]>> = (0..n)
         .map(|i| {
             let j = (i + 1) % n;
-            let (out, into) = (line.tangents[i], line.tangents[j]);
+            let (out, into) = (line.tangents[i], line.in_tangent(j));
             (out != DVec2::ZERO || into != DVec2::ZERO).then(|| [points[i] + out, points[j] - into])
         })
         .collect();
@@ -192,8 +195,10 @@ pub fn shape_outline_polygon(
 }
 
 /// A closed internal shape that follows a piece outline. It is exact when the outline has at
-/// most 64 corners and each corner's two Bézier handles mirror each other (or are both
-/// absent); otherwise the flattened outline is thinned and smoothed like a filled hole.
+/// most 64 corners: each outline point becomes an anchor whose outgoing handle is the leaving
+/// edge's first control point, and a corner whose two handles do not mirror each other keeps
+/// its own incoming handle (an [`InternalLine`] corner). Longer outlines are flattened, thinned
+/// and smoothed like a filled hole.
 pub fn outline_to_shape(id: String, outline: &PolygonPattern) -> Result<InternalLine, String> {
     let n = outline.points.len();
     let handles = |k: usize| {
@@ -208,19 +213,22 @@ pub fn outline_to_shape(id: String, outline: &PolygonPattern) -> Result<Internal
             .map_or(DVec2::ZERO, |c| c[0] - outline.points[k]);
         (incoming, outgoing)
     };
-    if n <= 64
-        && (0..n).all(|k| {
-            let (incoming, outgoing) = handles(k);
-            (incoming - outgoing).length() <= 1e-9
-        })
-    {
-        return Ok(InternalLine {
+    if (3..=64).contains(&n) {
+        let mut line = InternalLine {
+            in_tangents: (0..n)
+                .map(|k| {
+                    let (incoming, outgoing) = handles(k);
+                    ((incoming - outgoing).length() > 1e-9).then_some(incoming)
+                })
+                .collect(),
             id,
             points: outline.points.clone(),
             tangents: (0..n).map(|k| handles(k).1).collect(),
             closed: true,
             group: None,
-        });
+        };
+        line.tidy();
+        return Ok(line);
     }
     let mut ring = Vec::new();
     for k in 0..n {

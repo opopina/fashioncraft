@@ -140,6 +140,9 @@ pub(super) struct AuthoringUi {
     pub pin_tool: super::pin_tool::PinTool,
     /// Contour point selected for numeric entry: (panel id, point index).
     pub anchor: Option<(String, usize)>,
+    /// Internal-line anchor pressed on the board, for the corner tools: (panel id, line id,
+    /// anchor index). Shown only while that line is the selected boundary.
+    pub line_anchor: Option<(String, String, usize)>,
     /// Panel the numeric size draft belongs to; `None` reloads from geometry.
     pub numeric_panel: Option<String>,
     pub width_mm: f64,
@@ -222,6 +225,7 @@ impl AuthoringUi {
         self.selected = Some(edge.panel.clone());
         self.edge = Some(edge);
         self.anchor = None;
+        self.line_anchor = None;
         self.board.selection.clear();
         self.board.selection_panel = None;
         self.board.point_groups.clear();
@@ -243,6 +247,7 @@ impl AuthoringUi {
 
     pub(super) fn focus_body_drag(&mut self) {
         self.anchor = None;
+        self.line_anchor = None;
         self.board.selection.clear();
         self.board.selection_panel = None;
         self.board.point_groups.clear();
@@ -267,6 +272,7 @@ impl AuthoringUi {
         }
         self.edge = edge;
         self.anchor = None;
+        self.line_anchor = None;
         self.board.selection.clear();
         self.board.selection_panel = None;
         self.board.point_groups.clear();
@@ -285,6 +291,7 @@ impl AuthoringUi {
         self.ends_t.clear();
         self.edge = None;
         self.anchor = None;
+        self.line_anchor = None;
         self.selection.seam = None;
         self.hover = Default::default();
         self.error = None;
@@ -2773,6 +2780,7 @@ impl EditorTransition<'_> {
             .is_some_and(|(id, _)| !point_order_unchanged(id))
         {
             self.authoring.anchor = None;
+            self.authoring.line_anchor = None;
         }
         self.project.template = edit.template;
         self.authoring

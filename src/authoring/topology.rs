@@ -498,10 +498,7 @@ fn split_along(
         .iter()
         .find(|l| l.id == line)
         .ok_or("Internal line not found")?;
-    if cut_line.closed
-        || cut_line.points.len() != 2
-        || cut_line.tangents.iter().any(|t| t.length() > 1e-12)
-    {
+    if cut_line.closed || cut_line.points.len() != 2 || !cut_line.is_straight() {
         return Err("Cut and sew needs a straight internal line with two points".into());
     }
     line_unsewn(template, panel, line)?;
@@ -1031,11 +1028,7 @@ pub(super) fn slash_spread(
         for l in &part.lines {
             let mut l = l.clone();
             l.points = l.points.iter().map(|x| turned(*x, angle)).collect();
-            l.tangents = l
-                .tangents
-                .iter()
-                .map(|v| rotation(angle).rotate(*v))
-                .collect();
+            l.map_tangents(|v| rotation(angle).rotate(v));
             poly.lines.push(l);
         }
         for h in &part.holes {
@@ -1311,7 +1304,7 @@ pub(super) fn merge_along_seam(
         let mut l = l.clone();
         l.id = rename[&l.id].clone();
         l.points = l.points.iter().map(|p| place(*p)).collect();
-        l.tangents = l.tangents.iter().map(|t| rot.rotate(*t)).collect();
+        l.map_tangents(|t| rot.rotate(t));
         merged.lines.push(l);
     }
     for hole in &pb.holes {
@@ -1564,7 +1557,7 @@ pub(super) fn unfold(
         let mut m = l.clone();
         m.id = mirror_name[&l.id].clone();
         m.points = l.points.iter().map(|p| reflect(*p)).collect();
-        m.tangents = l.tangents.iter().map(|t| reflect_v(*t)).collect();
+        m.map_tangents(reflect_v);
         if let Some(group) = &l.group {
             m.group = Some(format!("{group}_mirror"));
         }
@@ -1733,16 +1726,16 @@ pub(super) fn split_line(
         return Err("The segments beside the split point are too short".into());
     }
     let mut first = l.clone();
-    first.points.truncate(point + 1);
-    first.tangents.truncate(point + 1);
+    first.truncate(point + 1);
     first.points[point] = at;
     first.tangents[point] = DVec2::ZERO;
+    first.set_in_tangent(point, None);
     let mut second = l.clone();
     second.id = fresh.clone();
-    second.points.drain(..point);
-    second.tangents.drain(..point);
+    second.drain_front(point);
     second.points[0] = at;
     second.tangents[0] = DVec2::ZERO;
+    second.set_in_tangent(0, None);
     first.samples()?;
     second.samples()?;
     polygon.lines[index] = first;
@@ -1813,8 +1806,7 @@ pub(super) fn trim_line(
         let order: Vec<usize> = (0..n).map(|k| (segment + 1 + k) % n).collect();
         let mut open = l.clone();
         open.closed = false;
-        open.points = order.iter().map(|&k| l.points[k]).collect();
-        open.tangents = order.iter().map(|&k| l.tangents[k]).collect();
+        open.reorder(&order);
         open.samples()?;
         polygon.lines[index] = open;
         super::prune_archived_boundaries(template, panel, &[line.to_string()]);
@@ -1827,11 +1819,9 @@ pub(super) fn trim_line(
         return Err("Pick one of the line's segments".into());
     }
     let mut first = l.clone();
-    first.points.truncate(segment + 1);
-    first.tangents.truncate(segment + 1);
+    first.truncate(segment + 1);
     let mut second = l.clone();
-    second.points.drain(..=segment);
-    second.tangents.drain(..=segment);
+    second.drain_front(segment + 1);
     // An end segment leaves one part, which keeps the line's name.
     let parts: Vec<crate::garment::domain::InternalLine> = [first, second]
         .into_iter()

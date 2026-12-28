@@ -564,12 +564,10 @@ pub fn mirror(poly: &mut PolygonPattern, axis: MirrorAxis, size: DVec2) {
         for p in &mut line.points {
             reflect(p);
         }
-        for t in &mut line.tangents {
-            match axis {
-                MirrorAxis::X => t.x = -t.x,
-                MirrorAxis::Y => t.y = -t.y,
-            }
-        }
+        line.map_tangents(|t| match axis {
+            MirrorAxis::X => DVec2::new(-t.x, t.y),
+            MirrorAxis::Y => DVec2::new(t.x, -t.y),
+        });
     }
     // Re-attach internal-line points that touched an outer edge before mirroring whenever
     // re-flattening a reflected Bézier or `size - p` 1-ULP rounding on a slanted edge moved the

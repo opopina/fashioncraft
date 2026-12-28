@@ -34,6 +34,7 @@ fn sheet() -> GarmentTemplate {
     let polygon = t.panels[0].polygon.as_mut().unwrap();
     let lo = polygon.points.iter().fold(DVec2::MAX, |m, p| m.min(*p));
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "waist".into(),
         points: vec![lo + DVec2::new(0.1, 0.25), lo + DVec2::new(0.2, 0.25)],
         tangents: vec![DVec2::ZERO; 2],
@@ -41,6 +42,7 @@ fn sheet() -> GarmentTemplate {
         group: None,
     });
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "zigzag".into(),
         points: vec![
             lo + DVec2::new(0.05, 0.05),

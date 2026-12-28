@@ -99,6 +99,7 @@ fn crossing_fold_template(deg: f64) -> GarmentTemplate {
     let dir_b = DVec2::new(a.cos(), a.sin());
     let poly = t.panels[0].polygon.as_mut().unwrap();
     poly.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "l_a".into(),
         points: vec![center - dir_a * len, center + dir_a * len],
         tangents: vec![DVec2::ZERO; 2],
@@ -106,6 +107,7 @@ fn crossing_fold_template(deg: f64) -> GarmentTemplate {
         group: None,
     });
     poly.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "l_b".into(),
         points: vec![center - dir_b * len, center + dir_b * len],
         tangents: vec![DVec2::ZERO; 2],
@@ -337,6 +339,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
                 pts.push(DVec2::new(x, y));
             }
             dense.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: format!("bundle_{i:03}"),
                 tangents: vec![DVec2::ZERO; pts.len()],
                 points: pts,
@@ -370,6 +373,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
     for i in 1..=60 {
         let c = i as f64 / 61.0;
         g60.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: format!("h_{i:02}"),
             points: vec![DVec2::new(0.0, c), DVec2::new(1.0, c)],
             tangents: vec![DVec2::ZERO; 2],
@@ -377,6 +381,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
             group: None,
         });
         g60.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: format!("v_{i:02}"),
             points: vec![DVec2::new(c, 0.0), DVec2::new(c, 1.0)],
             tangents: vec![DVec2::ZERO; 2],
@@ -400,6 +405,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
             v_pts.push(DVec2::new(base + amp, t));
         }
         gzz.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: format!("zh_{i:02}"),
             tangents: vec![DVec2::ZERO; h_pts.len()],
             points: h_pts,
@@ -407,6 +413,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
             group: None,
         });
         gzz.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: format!("zv_{i:02}"),
             tangents: vec![DVec2::ZERO; v_pts.len()],
             points: v_pts,
@@ -421,6 +428,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
 
     // 4. Realistic 60x60 curved grid (clean crossings) stays below the cap and builds cleanly.
     let base_arch = InternalLine {
+        in_tangents: Vec::new(),
         id: "ch_00".into(),
         points: vec![DVec2::new(0.03, 0.04), DVec2::new(0.53, 0.04)],
         tangents: vec![DVec2::new(0.16, 0.020), DVec2::new(0.16, -0.020)],
@@ -432,6 +440,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
     for i in 0..60 {
         let dy = (i as f64) * 0.008;
         gcurv.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: format!("ch_{i:02}"),
             points: base_arch
                 .points
@@ -450,6 +459,7 @@ fn final_item3_candidate_pair_cap_refuses_dense_bundle_and_keeps_grids_ok() {
         for frac in [0.15, 0.38, 0.62, 0.85] {
             let xv = x0 + (x1 - x0) * frac;
             gcurv.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: format!("cv_{vj:02}"),
                 points: vec![DVec2::new(xv, 0.02), DVec2::new(xv, 0.54)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -490,6 +500,7 @@ fn final_item4_l2_reattach_error_names_real_offending_line_not_clean_touched_lin
     let poly = t.panels[0].polygon.as_mut().unwrap();
     // T_right touches the right edge cleanly (will be re-attached when corner 1 moves).
     poly.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "T_right".into(),
         points: vec![DVec2::new(0.25, 0.15), DVec2::new(0.40, 0.15)],
         tangents: vec![DVec2::ZERO; 2],
@@ -499,6 +510,7 @@ fn final_item4_l2_reattach_error_names_real_offending_line_not_clean_touched_lin
     // G_2nm_bottom and G_gap_bottom sit just above the bottom edge without touching it;
     // lifting corner 1 from y=0.00 to y=0.01 leaves them outside the fabric.
     poly.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "G_2nm_bottom".into(),
         points: vec![DVec2::new(0.10, 2e-9), DVec2::new(0.30, 2e-9)],
         tangents: vec![DVec2::ZERO; 2],
@@ -506,6 +518,7 @@ fn final_item4_l2_reattach_error_names_real_offending_line_not_clean_touched_lin
         group: None,
     });
     poly.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "G_gap_bottom".into(),
         points: vec![DVec2::new(0.10, 1e-6), DVec2::new(0.30, 1e-6)],
         tangents: vec![DVec2::ZERO; 2],
@@ -553,6 +566,7 @@ fn final_item4_l3_self_intersecting_line_and_offset_swallowtail_name_offending_l
         curves: BTreeMap::new(),
         holes: vec![],
         lines: vec![InternalLine {
+            in_tangents: Vec::new(),
             id: "bad_bowtie".into(),
             points: vec![
                 DVec2::new(0.08, 0.08),
@@ -627,6 +641,7 @@ fn final_item4_l3_self_intersecting_line_and_offset_swallowtail_name_offending_l
         .unwrap()
         .lines
         .push(InternalLine {
+            in_tangents: Vec::new(),
             id: "tight_curve".into(),
             points: vec![
                 DVec2::new(0.08, 0.22),

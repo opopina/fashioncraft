@@ -452,6 +452,7 @@ pub fn line_from_polyline(id: String, points: &[DVec2]) -> Result<InternalLine, 
         })
         .collect();
     Ok(InternalLine {
+        in_tangents: Vec::new(),
         id,
         points,
         tangents,

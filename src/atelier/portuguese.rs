@@ -410,6 +410,14 @@ pub(super) fn portuguese(text: &str) -> Option<&'static str> {
         "Relaxed" => "Relaxado",
         "Rest" => "Repouso",
         "Step" => "Passo",
+        "Make this a corner" => "Tornar este ponto um vértice",
+        "Make this smooth" => "Suavizar este ponto",
+        "Let the two handles move on their own; Alt-drag a handle does the same" => {
+            "Deixar as duas alças se moverem separadamente; arrastar uma alça com Alt faz o mesmo"
+        }
+        "Mirror the incoming handle on the outgoing one, so the two move together again" => {
+            "Espelhar a alça de entrada na de saída, para que as duas voltem a se mover juntas"
+        }
         "To the start" => "Início",
         "Play" => "Reproduzir",
         "Pause" => "Pausar",

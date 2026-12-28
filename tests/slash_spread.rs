@@ -36,6 +36,7 @@ fn piece() -> GarmentTemplate {
     let polygon = t.panels[0].polygon.as_mut().unwrap();
     let lo = polygon.points.iter().fold(DVec2::MAX, |m, p| m.min(*p));
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "slash".into(),
         points: vec![lo + DVec2::new(0.2, 0.2), lo + DVec2::new(0.2, 0.4)],
         tangents: vec![DVec2::ZERO; 2],
@@ -171,6 +172,7 @@ fn seams_on_the_slashed_boundaries_follow_their_parts() {
     let x = (lo.x + hi.x) / 2. + 0.05;
     // From near the hem towards the chest: the wedge opens at the hem.
     polygon.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "slash".into(),
         points: vec![DVec2::new(x, hi.y - 0.05), DVec2::new(x, hi.y - 0.25)],
         tangents: vec![DVec2::ZERO; 2],

@@ -24,8 +24,8 @@
 use super::{
     curves,
     domain::{
-        self, Hole, InternalLine, MAX_HOLES_PER_PANEL, MAX_INTERNAL_LINE_POINTS,
-        MAX_INTERNAL_LINES_PER_PANEL, MAX_LINE_SAMPLES, MAX_PANEL_SAMPLES,
+        self, Hole, InternalLine, MAX_HOLES_PER_PANEL, MAX_INTERNAL_LINES_PER_PANEL,
+        MAX_LINE_SAMPLES, MAX_PANEL_SAMPLES,
     },
     meshing::MeshingSettings,
 };
@@ -1344,21 +1344,7 @@ fn canonicalize_line_samples(
 }
 
 fn flatten_internal_line_with_roles(line: &InternalLine) -> Result<Vec<FlattenedSample>, String> {
-    if line.closed && line.points.len() < 3 {
-        return Err("A closed internal shape needs at least 3 points".into());
-    }
-    if !(2..=MAX_INTERNAL_LINE_POINTS).contains(&line.points.len())
-        || line.tangents.len() != line.points.len()
-        || line
-            .points
-            .iter()
-            .chain(&line.tangents)
-            .any(|p| !p.is_finite())
-    {
-        return Err(format!(
-            "Internal line requires 2..{MAX_INTERNAL_LINE_POINTS} finite points and matching finite tangents"
-        ));
-    }
+    line.check()?;
 
     let n = line.points.len();
     let spans = if line.closed { n } else { n - 1 };
@@ -1371,16 +1357,7 @@ fn flatten_internal_line_with_roles(line: &InternalLine) -> Result<Vec<Flattened
     });
 
     for i in 0..spans {
-        let j = (i + 1) % n;
-        let pts = curves::flatten(
-            [
-                line.points[i],
-                line.points[i] + line.tangents[i],
-                line.points[j] - line.tangents[j],
-                line.points[j],
-            ],
-            curves::FLATNESS_M,
-        )?;
+        let pts = curves::flatten(line.span_controls(i), curves::FLATNESS_M)?;
         // Intermediate flattened curve samples.
         for &p in &pts[1..pts.len() - 1] {
             out.push(FlattenedSample {
@@ -3596,6 +3573,7 @@ mod tests {
     fn straight_line(id: &str, pts: Vec<DVec2>, closed: bool) -> InternalLine {
         let tangents = vec![DVec2::ZERO; pts.len()];
         InternalLine {
+            in_tangents: Vec::new(),
             id: id.into(),
             points: pts,
             tangents,
@@ -3810,6 +3788,7 @@ mod tests {
         // Build two curved lines crossing near (0.5, 0.5) at ~15°.
         // Gently curved cubics that produce multiple interior curve samples via curves::flatten.
         let line1 = InternalLine {
+            in_tangents: Vec::new(),
             id: "curve1".into(),
             points: vec![DVec2::new(0.15, 0.50), DVec2::new(0.85, 0.50)],
             tangents: vec![DVec2::new(0.20, 0.04), DVec2::new(0.20, -0.04)],
@@ -3839,6 +3818,7 @@ mod tests {
         let shift = target_apex - rot(DVec2::new(0.5, 0.5));
 
         let line2 = InternalLine {
+            in_tangents: Vec::new(),
             id: "curve2".into(),
             points: vec![
                 rot(DVec2::new(0.15, 0.50)) + shift,
@@ -3933,6 +3913,7 @@ mod tests {
         // Internal line with the SAME curved hem shifted outward by 3 µm (< EPS_SNAP_M):
         // its interior curve samples bow 3 µm outside the outer contour and must project once onto Outer.
         let shifted_hem = InternalLine {
+            in_tangents: Vec::new(),
             id: "hem_line".into(),
             points: vec![DVec2::new(0.0, -3e-6), DVec2::new(1.0, -3e-6)],
             tangents: vec![DVec2::new(0.33, -0.02), DVec2::new(0.33, 0.02)],
@@ -3977,6 +3958,7 @@ mod tests {
         );
         let ty = (-0.1 + 5e-6) / 0.75;
         let c2 = InternalLine {
+            in_tangents: Vec::new(),
             id: "c2".into(),
             points: vec![DVec2::new(0.2, 0.6), DVec2::new(0.8, 0.6)],
             tangents: vec![DVec2::new(0.2, ty), DVec2::new(0.2, -ty)],
@@ -5072,6 +5054,7 @@ mod tests {
         // zero-length edge.
         let settings = MeshingSettings::default();
         let curved_line = InternalLine {
+            in_tangents: Vec::new(),
             id: "arc_touch".into(),
             points: vec![DVec2::new(0.2, 0.4), DVec2::new(0.8, 0.4)],
             tangents: vec![DVec2::new(0.2, 0.3), DVec2::new(0.2, -0.3)],
@@ -5131,6 +5114,7 @@ mod tests {
 
         // Two opposite-curving arcs whose apices are 80 nm apart while endpoints are 20 cm apart.
         let c_top = InternalLine {
+            in_tangents: Vec::new(),
             id: "c_top".into(),
             points: vec![DVec2::new(0.2, 0.6), DVec2::new(0.8, 0.6)],
             tangents: vec![DVec2::new(0.2, -0.1 / 0.75), DVec2::new(0.2, 0.1 / 0.75)],
@@ -5144,6 +5128,7 @@ mod tests {
             .fold(f64::INFINITY, f64::min);
 
         let c_bot = InternalLine {
+            in_tangents: Vec::new(),
             id: "c_bot".into(),
             points: vec![DVec2::new(0.2, 0.4), DVec2::new(0.8, 0.4)],
             tangents: vec![
@@ -5236,6 +5221,7 @@ mod tests {
         // never drags the immovable curve sample toward pre-snap L2. Every other point of the
         // arch lies strictly below y = q_tip2.y, so pre-snap L2 misses it completely in Pass 0.
         let l_cap2 = InternalLine {
+            in_tangents: Vec::new(),
             id: "l_cap2".into(),
             points: vec![
                 DVec2::new(q_tip2.x - 0.0005, q_tip2.y - 0.02),
@@ -5325,6 +5311,7 @@ mod tests {
         let t_c = 80e-6 / (ang2.cos() + ang2.sin());
 
         let curved_l1 = InternalLine {
+            in_tangents: Vec::new(),
             id: "curved_l1".into(),
             points: vec![DVec2::new(0.2, 0.5), DVec2::new(0.8, 0.5)],
             tangents: vec![DVec2::new(0.2, 0.02), DVec2::new(0.2, -0.02)],
@@ -5780,6 +5767,7 @@ mod tests {
         // (c) Interior curve sample 5e-13 m above straight L1 (steep enough so chords at the apex
         //     meet horizontal L1 at > 2.0°).
         let curved = InternalLine {
+            in_tangents: Vec::new(),
             id: "curved_touch".into(),
             points: vec![DVec2::new(0.35, 0.65), DVec2::new(0.65, 0.65)],
             tangents: vec![DVec2::new(0.1, -0.15 / 0.75), DVec2::new(0.1, 0.15 / 0.75)],
@@ -5844,6 +5832,7 @@ mod tests {
         let dx = 0.6 / 3.0;
         let y_chord_top = 0.5 + a / 1024.0;
         let c_top = InternalLine {
+            in_tangents: Vec::new(),
             id: "c_top".into(),
             points: vec![
                 DVec2::new(0.2, 0.5 + a * (15.0_f64 / 32.0).powi(2)),
@@ -5858,6 +5847,7 @@ mod tests {
         };
         let y_peak_bot = y_chord_top - 5e-10 + a / 1024.0;
         let c_bot = InternalLine {
+            in_tangents: Vec::new(),
             id: "c_bot".into(),
             points: vec![
                 DVec2::new(0.2, y_peak_bot - a * (15.0_f64 / 32.0).powi(2)),
@@ -5922,6 +5912,7 @@ mod tests {
         let x_shift = 1e-3;
         let y_chord_top = 0.5 + a / 1024.0;
         let c_top = InternalLine {
+            in_tangents: Vec::new(),
             id: "c_top".into(),
             points: vec![
                 DVec2::new(0.2 + x_shift, 0.5 + a * (15.0_f64 / 32.0).powi(2)),
@@ -5936,6 +5927,7 @@ mod tests {
         };
         let y_peak_bot = y_chord_top - 5e-10 + a / 1024.0;
         let c_bot = InternalLine {
+            in_tangents: Vec::new(),
             id: "c_bot".into(),
             points: vec![
                 DVec2::new(0.2, y_peak_bot - a * (15.0_f64 / 32.0).powi(2)),

@@ -533,9 +533,7 @@ impl Atelier {
             }
             return;
         }
-        let straight = !line.closed
-            && line.points.len() == 2
-            && line.tangents.iter().all(|t| t.length() < 1e-12);
+        let straight = !line.closed && line.points.len() == 2 && line.is_straight();
         if straight
             && ui
                 .button(i18n::tr(ui_lang, "Cut and sew along this line"))
@@ -672,6 +670,7 @@ impl Atelier {
                     - l.points[k.saturating_sub(1)])
                     / 6.;
             }
+            l.in_tangents.clear();
             self.edit(Command::Shape {
                 panel: edge.panel.clone(),
                 polygon: poly,
@@ -906,6 +905,7 @@ mod tests {
             .unwrap()
             .lines
             .push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "L_asym".into(),
                 points: vec![DVec2::new(0.20, 0.03), DVec2::new(0.20, 0.22)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -944,6 +944,7 @@ mod tests {
             let poly = t_box.panels[0].polygon.as_mut().unwrap();
             poly.curves.clear();
             poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "bar_top".into(),
                 points: vec![DVec2::new(0.05, 0.04), DVec2::new(0.35, 0.04)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -951,6 +952,7 @@ mod tests {
                 group: None,
             });
             poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "bar_bot".into(),
                 points: vec![DVec2::new(0.05, 0.26), DVec2::new(0.35, 0.26)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -958,6 +960,7 @@ mod tests {
                 group: None,
             });
             poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "L_boxed".into(),
                 points: vec![DVec2::new(0.20, 0.08), DVec2::new(0.20, 0.22)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -1001,6 +1004,7 @@ mod tests {
                 edges: vec!["h_l".into(), "h_b".into(), "h_r".into(), "h_t".into()],
             });
             poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "L_hole_hit".into(),
                 points: vec![DVec2::new(0.20, 0.14), DVec2::new(0.20, 0.24)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -1038,6 +1042,7 @@ mod tests {
             let poly = t.panels[0].polygon.as_mut().unwrap();
             let c0 = poly.points[0];
             poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "L_corner".into(),
                 points: vec![c0 + DVec2::new(0.04, 0.04), c0 + DVec2::new(0.14, 0.14)],
                 tangents: vec![DVec2::ZERO; 2],

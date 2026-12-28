@@ -260,6 +260,7 @@ fn synthetic_quilted(
             })
             .collect();
         lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: format!("quilt_{i:03}"),
             tangents: vec![DVec2::ZERO; pts.len()],
             points: pts,
@@ -651,6 +652,7 @@ fn hostile_overlong_curved_panels_are_rejected_quickly() {
     let mut p = split_square_panel("p0".into(), 0.2, 1, 0.05, Placement::default(), false);
     p.polygon.as_mut().unwrap().lines = (0..=MAX_INTERNAL_LINES_PER_PANEL)
         .map(|i| InternalLine {
+            in_tangents: Vec::new(),
             id: format!("l_{i}"),
             points: vec![DVec2::new(0.02, 0.02), DVec2::new(0.18, 0.02)],
             tangents: vec![DVec2::ZERO, DVec2::ZERO],
@@ -664,6 +666,7 @@ fn hostile_overlong_curved_panels_are_rejected_quickly() {
     let mut invalid_line = empty_template("invalid-line");
     let mut p = split_square_panel("p0".into(), 0.2, 1, 0.05, Placement::default(), false);
     p.polygon.as_mut().unwrap().lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "bad".into(),
         points: vec![DVec2::new(0.05, 0.05)],
         tangents: vec![DVec2::ZERO],
@@ -993,6 +996,7 @@ fn domain_validate_does_not_panic_on_empty_outer() {
 
     let mut with_line = base;
     with_line.lines.push(InternalLine {
+        in_tangents: Vec::new(),
         id: "l0".into(),
         points: vec![DVec2::new(0.05, 0.05), DVec2::new(0.15, 0.05)],
         tangents: vec![DVec2::ZERO, DVec2::ZERO],

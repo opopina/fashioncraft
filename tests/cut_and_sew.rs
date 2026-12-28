@@ -58,6 +58,7 @@ fn with_cut_line_at(mut t: GarmentTemplate, fractions: &[f64]) -> (GarmentTempla
         if xs.len() == 2 {
             let cx = (xs[0] + xs[1]) / 2.;
             polygon.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "cut_here".into(),
                 points: vec![DVec2::new(cx - 0.02, y), DVec2::new(cx + 0.02, y)],
                 tangents: vec![DVec2::ZERO; 2],

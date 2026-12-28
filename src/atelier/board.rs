@@ -8,6 +8,7 @@ use super::{
 use fashioncraft::{
     authoring::{self, Command},
     garment::{
+        domain::InternalLine,
         polygon::PolygonPattern,
         seam::{BoundaryRef, Side},
         template::Panel,
@@ -331,7 +332,7 @@ impl Board {
         matches!(
             &self.drag,
             Some(Drag::Shape {
-                part: Part::Handle(..) | Part::LineHandle(..),
+                part: Part::Handle(..) | Part::LineHandle(..) | Part::LineHandleIn(..),
                 ..
             })
         )
@@ -806,9 +807,26 @@ pub(super) enum Part {
     Edge(usize),
     Path(String),
     LineAnchor(usize, usize),
+    /// The outgoing Bézier handle of an internal line's anchor.
     LineHandle(usize, usize),
+    /// The incoming handle: its own on a corner, the mirror of the outgoing one otherwise.
+    LineHandleIn(usize, usize),
     Handle(usize, usize),
     Rotation,
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LineSide {
+    Out,
+    In,
+}
+/// Whether anchor `k` of `line` shows a handle on `side`: an open line's first anchor has no
+/// incoming handle and its last no outgoing one; a closed shape has both everywhere.
+fn line_has_handle(line: &InternalLine, k: usize, side: LineSide) -> bool {
+    line.closed
+        || match side {
+            LineSide::Out => k + 1 < line.points.len(),
+            LineSide::In => k > 0,
+        }
 }
 /// The id of the numeric pill's field `k`.
 fn hud_field_id(k: usize) -> egui::Id {
@@ -2322,11 +2340,25 @@ impl Atelier {
                         .is_some_and(|e| e.panel == p.id && e.edge.as_ref() == Some(&line.id))
                     {
                         for (k, uv) in line.points.iter().enumerate() {
-                            for (at, part) in [
-                                (*uv, Part::LineAnchor(l, k)),
-                                (*uv + line.tangents[k], Part::LineHandle(l, k)),
+                            if point(*uv).distance(pos) < 8. {
+                                return Some(Hit {
+                                    index: i,
+                                    part: Part::LineAnchor(l, k),
+                                });
+                            }
+                            for (side, at, part) in [
+                                (
+                                    LineSide::Out,
+                                    *uv + line.tangents[k],
+                                    Part::LineHandle(l, k),
+                                ),
+                                (
+                                    LineSide::In,
+                                    *uv - line.in_tangent(k),
+                                    Part::LineHandleIn(l, k),
+                                ),
                             ] {
-                                if point(at).distance(pos) < 8. {
+                                if line_has_handle(line, k, side) && point(at).distance(pos) < 8. {
                                     return Some(Hit { index: i, part });
                                 }
                             }
@@ -2899,9 +2931,69 @@ impl Atelier {
         show_numeric_hud(&mut self.authoring, self.prefs.language, ctx, rect);
     }
 
+    /// Corner tools for the internal-line anchor pressed on the board: a smooth anchor's two
+    /// handles mirror each other, a corner's move alone. Shown while that line is selected.
+    fn line_corner_tools(&mut self, ui: &mut egui::Ui) {
+        let ui_lang = self.prefs.language;
+        let Some((panel, line_id, k)) = self.authoring.line_anchor.clone() else {
+            return;
+        };
+        if !self
+            .authoring
+            .edge
+            .as_ref()
+            .is_some_and(|e| e.panel == panel && e.edge.as_deref() == Some(line_id.as_str()))
+        {
+            return;
+        }
+        let Some(mut poly) = self
+            .project
+            .template
+            .panels
+            .iter()
+            .find(|p| p.id == panel)
+            .and_then(|p| p.polygon.clone())
+        else {
+            return;
+        };
+        let Some(line) = poly.lines.iter().find(|l| l.id == line_id) else {
+            return;
+        };
+        // An open line's ends carry one handle each: nothing to break or join there.
+        if k >= line.points.len() || (!line.closed && (k == 0 || k + 1 == line.points.len())) {
+            return;
+        }
+        let corner = line.is_corner(k);
+        let clicked = if corner {
+            ui.button(i18n::tr(ui_lang, "Make this smooth"))
+                .on_hover_text(i18n::tr(
+                    ui_lang,
+                    "Mirror the incoming handle on the outgoing one, so the two move together again",
+                ))
+                .clicked()
+        } else {
+            ui.button(i18n::tr(ui_lang, "Make this a corner"))
+                .on_hover_text(i18n::tr(
+                    ui_lang,
+                    "Let the two handles move on their own; Alt-drag a handle does the same",
+                ))
+                .clicked()
+        };
+        if clicked {
+            let l = poly.lines.iter_mut().find(|l| l.id == line_id).unwrap();
+            let v = (!corner).then_some(l.tangents[k]);
+            l.set_in_tangent(k, v);
+            self.edit(Command::Shape {
+                panel,
+                polygon: poly,
+            });
+        }
+    }
+
     /// Corner tools for the point picked on the board. A boundary's target length is edited
     /// once, in the property editor's dimensions (`target_length_properties`), not here too.
     pub(super) fn drafting_tools(&mut self, ui: &mut egui::Ui) {
+        self.line_corner_tools(ui);
         let ui_lang = self.prefs.language;
         let anchor = self
             .authoring
@@ -3267,16 +3359,17 @@ impl Atelier {
                                 angle: self.board_angle(hit.index),
                             })
                         }
-                        Part::Handle(_, _) | Part::LineAnchor(_, _) | Part::LineHandle(_, _) => {
-                            polygon.map(|polygon| Drag::Shape {
-                                panel: id,
-                                polygon,
-                                part: hit.part,
-                                origin: self.board_origin(hit.index),
-                                pointer: p,
-                                angle: self.board_angle(hit.index),
-                            })
-                        }
+                        Part::Handle(_, _)
+                        | Part::LineAnchor(_, _)
+                        | Part::LineHandle(_, _)
+                        | Part::LineHandleIn(_, _) => polygon.map(|polygon| Drag::Shape {
+                            panel: id,
+                            polygon,
+                            part: hit.part,
+                            origin: self.board_origin(hit.index),
+                            pointer: p,
+                            angle: self.board_angle(hit.index),
+                        }),
                         _ => None,
                     };
                 }
@@ -3716,9 +3809,19 @@ impl Atelier {
                         Part::LineAnchor(l, k) => {
                             poly.lines[l].points[k] += authoring::rotate_2d(p - *pointer, -*angle)
                         }
+                        // Alt (Option) while dragging a handle breaks a smooth anchor into a
+                        // corner, so the other handle stays where it was.
                         Part::LineHandle(l, k) => {
-                            poly.lines[l].tangents[k] =
-                                authoring::rotate_2d(p - *origin, -*angle) - poly.lines[l].points[k]
+                            let split = response.ctx.input(|i| i.modifiers.alt);
+                            let at = authoring::rotate_2d(p - *origin, -*angle);
+                            let out = at - poly.lines[l].points[k];
+                            poly.lines[l].move_handle(k, out, false, split);
+                        }
+                        Part::LineHandleIn(l, k) => {
+                            let split = response.ctx.input(|i| i.modifiers.alt);
+                            let at = authoring::rotate_2d(p - *origin, -*angle);
+                            let inward = poly.lines[l].points[k] - at;
+                            poly.lines[l].move_handle(k, inward, true, split);
                         }
                         _ => {}
                     }
@@ -3884,13 +3987,23 @@ impl Atelier {
                         .as_ref()
                         .map(|polygon| polygon.edges[*k].clone()),
                     Part::Path(name) => Some(name.clone()),
-                    Part::LineAnchor(line, _) | Part::LineHandle(line, _) => {
+                    Part::LineAnchor(line, _)
+                    | Part::LineHandle(line, _)
+                    | Part::LineHandleIn(line, _) => {
                         panel.polygon.as_ref().map(|p| p.lines[*line].id.clone())
                     }
                     _ => None,
                 };
                 let anchor = match &hit.part {
                     Part::Anchor(k) => Some((id.clone(), *k)),
+                    _ => None,
+                };
+                // The corner tools follow the line anchor pressed last.
+                self.authoring.line_anchor = match (&hit.part, &edge) {
+                    (
+                        Part::LineAnchor(_, k) | Part::LineHandle(_, k) | Part::LineHandleIn(_, k),
+                        Some(name),
+                    ) => Some((id.clone(), name.clone(), *k)),
                     _ => None,
                 };
                 if let Some(name) = edge {
@@ -3935,6 +4048,7 @@ impl Atelier {
                 self.authoring.selection.seam = None;
                 self.authoring.selection.seam_card = None;
                 self.authoring.anchor = None;
+                self.authoring.line_anchor = None;
                 self.authoring.edge = None;
                 self.authoring.board.selection.clear();
                 self.authoring.board.selection_panel = None;
@@ -4648,14 +4762,34 @@ impl Atelier {
                         if self.authoring.edge.as_ref().is_some_and(|e| {
                             e.panel == panel.id && e.edge.as_ref() == Some(&line.id)
                         }) {
-                            for (uv, tangent) in line.points.iter().zip(&line.tangents) {
-                                painter.circle_filled(point(*uv), 4., colors.anchor);
-                                let h = *uv + *tangent;
-                                painter.line_segment(
-                                    [point(*uv), point(h)],
-                                    Stroke::new(1., colors.handle),
-                                );
-                                painter.circle_stroke(point(h), 6., Stroke::new(1., colors.handle));
+                            for (k, uv) in line.points.iter().enumerate() {
+                                // A corner is drawn square, a smooth anchor round.
+                                if line.is_corner(k) {
+                                    painter.rect_filled(
+                                        egui::Rect::from_center_size(point(*uv), Vec2::splat(7.)),
+                                        0.,
+                                        colors.anchor,
+                                    );
+                                } else {
+                                    painter.circle_filled(point(*uv), 4., colors.anchor);
+                                }
+                                for (side, h) in [
+                                    (LineSide::Out, *uv + line.tangents[k]),
+                                    (LineSide::In, *uv - line.in_tangent(k)),
+                                ] {
+                                    if !line_has_handle(line, k, side) {
+                                        continue;
+                                    }
+                                    painter.line_segment(
+                                        [point(*uv), point(h)],
+                                        Stroke::new(1., colors.handle),
+                                    );
+                                    painter.circle_stroke(
+                                        point(h),
+                                        6.,
+                                        Stroke::new(1., colors.handle),
+                                    );
+                                }
                             }
                         }
                     }
@@ -5765,6 +5899,7 @@ pub(super) fn select_boundary_in(authoring: &mut AuthoringUi, edge: BoundaryRef)
     authoring.selected = Some(edge.panel.clone());
     authoring.edge = Some(edge.clone());
     authoring.anchor = None;
+    authoring.line_anchor = None;
     authoring.board.selection.clear();
     authoring.board.selection_panel = None;
     authoring.board.point_groups.clear();
@@ -5914,12 +6049,14 @@ pub(super) fn board_context_menu_boundary_ref(
         {
             Some(name.clone())
         }
-        Part::LineAnchor(line, _) | Part::LineHandle(line, _) => panel
-            .polygon
-            .as_ref()?
-            .lines
-            .get(*line)
-            .map(|l| l.id.clone()),
+        Part::LineAnchor(line, _) | Part::LineHandle(line, _) | Part::LineHandleIn(line, _) => {
+            panel
+                .polygon
+                .as_ref()?
+                .lines
+                .get(*line)
+                .map(|l| l.id.clone())
+        }
         _ => None,
     }?;
     Some(BoundaryRef {
@@ -5965,11 +6102,13 @@ pub(super) fn apply_board_context_menu_hit(
         {
             Some(name.clone())
         }
-        Part::LineAnchor(line, _) | Part::LineHandle(line, _) => panel
-            .polygon
-            .as_ref()
-            .and_then(|p| p.lines.get(*line))
-            .map(|l| l.id.clone()),
+        Part::LineAnchor(line, _) | Part::LineHandle(line, _) | Part::LineHandleIn(line, _) => {
+            panel
+                .polygon
+                .as_ref()
+                .and_then(|p| p.lines.get(*line))
+                .map(|l| l.id.clone())
+        }
         _ => None,
     };
     if let Some(name) = internal_name {
@@ -6047,7 +6186,10 @@ pub(super) fn focus_edit_drag_for_part(
     let panel = &template.panels[panel_index];
     match part {
         Part::Rotation => authoring.focus_edit_drag(),
-        Part::Handle(_, _) | Part::LineAnchor(_, _) | Part::LineHandle(_, _) => {
+        Part::Handle(_, _)
+        | Part::LineAnchor(_, _)
+        | Part::LineHandle(_, _)
+        | Part::LineHandleIn(_, _) => {
             authoring.selection.seam_card = None;
             authoring.selection.board_menu = None;
         }
@@ -7749,7 +7891,7 @@ mod tests {
                     "board_hit only returns Part::Handle({k}, {j}) when edge {edge_name} is curved"
                 );
             }
-            Part::LineAnchor(l, k) | Part::LineHandle(l, k) => {
+            Part::LineAnchor(l, k) | Part::LineHandle(l, k) | Part::LineHandleIn(l, k) => {
                 assert!(
                     !template.internal_lines_locked,
                     "internal lines must not be locked"
@@ -7773,6 +7915,12 @@ mod tests {
                     assert!(
                         line.tangents[*k].length_squared() > 1e-6,
                         "LineHandle must be offset from LineAnchor to be hittable"
+                    );
+                }
+                if matches!(part, Part::LineHandleIn(_, _)) {
+                    assert!(
+                        line.in_tangent(*k).length_squared() > 1e-6,
+                        "LineHandleIn must be offset from LineAnchor to be hittable"
                     );
                 }
             }
@@ -8085,6 +8233,7 @@ mod tests {
         for (label, part, at) in [
             ("LineAnchor", Part::LineAnchor(0, 0), None),
             ("LineHandle", Part::LineHandle(0, 0), None),
+            ("LineHandleIn", Part::LineHandleIn(0, 1), None),
             (
                 "Path (already selected)",
                 Part::Path(line_id.clone()),
@@ -8118,7 +8267,10 @@ mod tests {
                 "{label} drag must keep internal line {line_id} selected"
             );
             assert!(authoring.selection.seam.is_none());
-            if matches!(part, Part::LineAnchor(_, _) | Part::LineHandle(_, _)) {
+            if matches!(
+                part,
+                Part::LineAnchor(_, _) | Part::LineHandle(_, _) | Part::LineHandleIn(_, _)
+            ) {
                 assert!(authoring.selection.seam_card.is_none());
                 assert!(authoring.selection.board_menu.is_none());
             }
@@ -9157,6 +9309,7 @@ mod tests {
             (Part::Path("line_0".into()), &host_line_0),
             (Part::LineAnchor(0, 0), &host_line_0),
             (Part::LineHandle(0, 0), &host_line_0),
+            (Part::LineHandleIn(0, 1), &host_line_0),
         ] {
             let mut authoring = AuthoringUi::default();
             assert!(apply_board_context_menu_hit(
@@ -9375,6 +9528,7 @@ mod tests {
             Part::Path("line_stacked".into()),
             Part::LineAnchor(1, 0),
             Part::LineHandle(1, 0),
+            Part::LineHandleIn(1, 1),
         ] {
             let mut a = AuthoringUi {
                 tool: Tool::Edit,

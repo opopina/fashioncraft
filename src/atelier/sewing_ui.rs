@@ -1916,6 +1916,7 @@ mod tests {
             curves: Default::default(),
             holes: vec![],
             lines: vec![InternalLine {
+                in_tangents: Vec::new(),
                 id: "pentagon".into(),
                 points: pentagon.clone(),
                 tangents: vec![DVec2::ZERO; 5],

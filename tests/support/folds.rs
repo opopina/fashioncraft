@@ -37,6 +37,7 @@ pub fn creased() -> GarmentTemplate {
         .unwrap()
         .lines
         .push(InternalLine {
+            in_tangents: Vec::new(),
             id: "crease".into(),
             points: vec![DVec2::new(0.2, 0.002), DVec2::new(0.2, 0.298)],
             tangents: vec![DVec2::ZERO; 2],

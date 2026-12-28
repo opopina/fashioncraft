@@ -179,6 +179,7 @@ fn line_of<'a>(t: &'a GarmentTemplate, panel: &str, line: &str) -> &'a InternalL
 
 fn iline(id: &str, pts: &[(f64, f64)], closed: bool) -> InternalLine {
     InternalLine {
+        in_tangents: Vec::new(),
         id: id.into(),
         points: pts.iter().map(|&(x, y)| DVec2::new(x, y)).collect(),
         tangents: vec![DVec2::ZERO; pts.len()],
@@ -1407,6 +1408,7 @@ fn hostile_b4_04_split_line_zero_gap_10um_floor_fold_spring_and_vbd_closure() {
             false,
         ));
         p.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "L_curv".into(),
             points: vec![
                 DVec2::new(0.04, 0.18),
@@ -3932,6 +3934,7 @@ fn hostile_b4_14_split_along_and_replace_outline_hostile_region_guards() {
         p.lines
             .push(iline("L_cut", &[(0.20, 0.04), (0.20, 0.26)], false));
         p.lines.push(InternalLine {
+            in_tangents: Vec::new(),
             id: "L_arc".into(),
             points: vec![DVec2::new(0.12, 0.08), DVec2::new(0.12, 0.22)],
             tangents: vec![DVec2::new(0.20, 0.04), DVec2::new(-0.20, 0.04)],

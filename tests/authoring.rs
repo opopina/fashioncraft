@@ -6311,6 +6311,7 @@ mod join_fix1_b2 {
                         .unwrap()
                         .lines
                         .push(InternalLine {
+                            in_tangents: Vec::new(),
                             id: "line_1".into(),
                             points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                             tangents: vec![DVec2::ZERO; 2],
@@ -6381,6 +6382,7 @@ mod join_fix1_b2 {
             .unwrap()
             .lines
             .push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_free".into(),
                 points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -6430,6 +6432,7 @@ mod join_fix1_b2 {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "line_1".into(),
                         points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                         tangents: vec![DVec2::ZERO; 2],
@@ -6458,6 +6461,7 @@ mod join_fix1_b2 {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "shape_1".into(),
                         points: vec![
                             DVec2::new(0.06, 0.06),
@@ -6516,6 +6520,7 @@ mod join_fix1_b2 {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "line_1".into(),
                         points: vec![
                             DVec2::new(0.04, 0.10),
@@ -6663,6 +6668,7 @@ mod join_fix1_b2 {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "curve_line".into(),
                         points: vec![
                             DVec2::new(0.03, 0.10),
@@ -6700,6 +6706,7 @@ mod join_fix1_b2 {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "shape_1".into(),
                         points: vec![
                             DVec2::new(0.04, 0.04),
@@ -7011,6 +7018,7 @@ mod join_fix2_b2_rem {
                 .unwrap()
                 .lines
                 .push(InternalLine {
+                    in_tangents: Vec::new(),
                     id: "line_1".into(),
                     points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7047,6 +7055,7 @@ mod join_fix2_b2_rem {
             let mut t = base_two_panel();
             let b_poly = t.panels[1].polygon.as_mut().unwrap();
             b_poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_cut".into(),
                 points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -7054,6 +7063,7 @@ mod join_fix2_b2_rem {
                 group: None,
             });
             b_poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_sewn".into(),
                 points: vec![DVec2::new(0.04, 0.16), DVec2::new(0.16, 0.16)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -7153,6 +7163,7 @@ mod join_fix2_b2_rem {
             let mut t = base_two_panel();
             let b_poly = t.panels[1].polygon.as_mut().unwrap();
             b_poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_cut".into(),
                 points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -7160,6 +7171,7 @@ mod join_fix2_b2_rem {
                 group: None,
             });
             b_poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_sewn".into(),
                 points: vec![DVec2::new(0.04, 0.16), DVec2::new(0.16, 0.16)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -7214,6 +7226,7 @@ mod join_fix2_b2_rem {
             let mut t = base_two_panel();
             let b_poly = t.panels[1].polygon.as_mut().unwrap();
             b_poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_cut".into(),
                 points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -7221,6 +7234,7 @@ mod join_fix2_b2_rem {
                 group: None,
             });
             b_poly.lines.push(InternalLine {
+                in_tangents: Vec::new(),
                 id: "line_cross".into(),
                 points: vec![DVec2::new(0.10, 0.04), DVec2::new(0.10, 0.16)],
                 tangents: vec![DVec2::ZERO; 2],
@@ -7287,6 +7301,7 @@ mod join_fix2_b2_rem {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "line_1".into(),
                         points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                         tangents: vec![DVec2::ZERO; 2],
@@ -7316,6 +7331,7 @@ mod join_fix2_b2_rem {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "line_1".into(),
                         points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                         tangents: vec![DVec2::ZERO; 2],
@@ -7343,6 +7359,7 @@ mod join_fix2_b2_rem {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "shape_1".into(),
                         points: vec![
                             DVec2::new(0.06, 0.06),
@@ -7399,6 +7416,7 @@ mod join_fix2_b2_rem {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "line_1".into(),
                         points: vec![
                             DVec2::new(0.04, 0.10),
@@ -7451,6 +7469,7 @@ mod join_fix2_b2_rem {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "line_1".into(),
                         points: vec![DVec2::new(0.10, 0.04), DVec2::new(0.10, 0.16)],
                         tangents: vec![DVec2::ZERO; 2],
@@ -7531,6 +7550,7 @@ mod join_fix2_b2_rem {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "curve_line".into(),
                         points: vec![
                             DVec2::new(0.03, 0.10),
@@ -7611,6 +7631,7 @@ mod join_fix2_b2_rem {
                     .unwrap()
                     .lines
                     .push(InternalLine {
+                        in_tangents: Vec::new(),
                         id: "shape_1".into(),
                         points: vec![
                             DVec2::new(0.04, 0.04),
@@ -7704,6 +7725,7 @@ mod join_fix2_b2_rem {
                 let fabric = t.fabrics[0].id.clone();
                 let mut c = v2_rect("C", DVec2::new(0.70, 0.0), 0.20, 0.20, &fabric);
                 c.polygon.as_mut().unwrap().lines.push(InternalLine {
+                    in_tangents: Vec::new(),
                     id: "c_line".into(),
                     points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7782,6 +7804,7 @@ mod join_fix2_b2_rem {
                 let mut t = base_two_panel();
                 let b_poly = t.panels[1].polygon.as_mut().unwrap();
                 b_poly.lines.push(InternalLine {
+                    in_tangents: Vec::new(),
                     id: "line_cut".into(),
                     points: vec![DVec2::new(0.04, 0.10), DVec2::new(0.16, 0.10)],
                     tangents: vec![DVec2::ZERO; 2],
@@ -7789,6 +7812,7 @@ mod join_fix2_b2_rem {
                     group: None,
                 });
                 b_poly.lines.push(InternalLine {
+                    in_tangents: Vec::new(),
                     id: "line_sewn".into(),
                     points: vec![DVec2::new(0.04, 0.16), DVec2::new(0.16, 0.16)],
                     tangents: vec![DVec2::ZERO; 2],

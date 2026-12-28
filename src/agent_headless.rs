@@ -29,8 +29,11 @@ use crate::agent_ops::{self, Live};
 use crate::authoring::{self, Command, Edit, History};
 use crate::fitting::{AvatarPose, FittingProject, FittingScene};
 use crate::garment::GarmentTemplate;
-use crate::garment::presets::{self, GarmentKind};
 use crate::garment::template::FabricProvenance;
+use crate::garment::{
+    construction,
+    presets::{self, GarmentKind},
+};
 use crate::vbd::{VbdSettings, VbdSolver};
 use crate::{agent_base, agent_check, agent_edit, garment_spec};
 use glam::{DVec2, DVec3};
@@ -2047,7 +2050,7 @@ impl HeadlessSession {
                 }
                 let v = with_overrides(base, &SHIRT_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let t = presets::tshirt(
+                let t = construction::blocks::tshirt(
                     &presets::TshirtMeasurements {
                         bust_m: m[0],
                         hip_m: m[1],
@@ -2087,7 +2090,7 @@ impl HeadlessSession {
                 }
                 let v = with_overrides(base, &SKIRT_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let t = presets::skirt(
+                let t = construction::blocks::skirt(
                     &presets::SkirtMeasurements {
                         waist_m: m[0],
                         hip_m: m[1],
@@ -2130,7 +2133,7 @@ impl HeadlessSession {
                 }
                 let v = with_overrides(base, &TROUSERS_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let t = presets::trousers(
+                let t = construction::blocks::trousers(
                     &presets::TrousersMeasurements {
                         waist_m: m[0],
                         hip_m: m[1],
@@ -2179,7 +2182,7 @@ impl HeadlessSession {
                 };
                 let v = with_overrides(base, &DRESS_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let t = presets::dress(
+                let t = construction::blocks::dress(
                     &presets::DressMeasurements {
                         bust_m: m[0],
                         hip_m: m[1],
@@ -2241,7 +2244,7 @@ impl HeadlessSession {
                 let v = with_overrides(base, &BLOUSE_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
                 let body = self.scene.collider.surface.vertices.clone();
-                let t = presets::shirt_around(
+                let t = construction::blocks::shirt_around(
                     &presets::ShirtMeasurements {
                         bust_m: m[0],
                         hip_m: m[1],

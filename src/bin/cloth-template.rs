@@ -1,7 +1,8 @@
 //! A CPU-only frontend; never imports eframe/wgpu or opens a window.
 use clap::{Parser, Subcommand};
 use fashioncraft::{
-    garment::{GarmentTemplate, dxf_aama, export, grading, production_metrics},
+    authoring,
+    garment::{GarmentTemplate, construction, dxf_aama, export, grading, production_metrics},
     solver::{ReferenceSolver, SolverSettings},
 };
 use std::{
@@ -77,6 +78,22 @@ enum Command {
         /// The size group's name; the first group when absent.
         #[arg(long)]
         group: Option<String>,
+    },
+    /// Write a skirt with its construction: variables that can be changed after editing.
+    ParametricSkirt {
+        output: PathBuf,
+    },
+    /// The construction's variables and what they come to, as JSON (metres, radians).
+    Variables {
+        template: PathBuf,
+    },
+    /// Give variables new expressions and move the outlines that follow them.
+    SetVariables {
+        template: PathBuf,
+        output: PathBuf,
+        /// `name=expression`, for example `waist=80cm` or `ease=waist*0.05`.
+        #[arg(required = true)]
+        values: Vec<String>,
     },
     /// The points of measure in every size, as JSON (millimetres), or CSV with --csv.
     Pom {
@@ -283,6 +300,45 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }),
                 }))?
             );
+        }
+        Command::ParametricSkirt { output } => {
+            let t = construction::blocks::skirt(&Default::default(), 4)?;
+            t.save(&output)?;
+            println!("wrote {}", output.display());
+        }
+        Command::Variables { template } => {
+            let t = GarmentTemplate::load(&template)?;
+            let c = (t.construction.as_ref()).ok_or("The garment has no construction")?;
+            let solved = c.solve()?;
+            let rows: Vec<_> = (c.variables.iter())
+                .map(|v| {
+                    serde_json::json!({
+                        "name": v.name,
+                        "expression": v.value,
+                        "role": v.role,
+                        "kind": v.kind,
+                        "value": solved.number(&v.name),
+                    })
+                })
+                .collect();
+            println!("{}", serde_json::to_string_pretty(&rows)?);
+        }
+        Command::SetVariables {
+            template,
+            output,
+            values,
+        } => {
+            let t = GarmentTemplate::load(&template)?;
+            let values = (values.iter())
+                .map(|v| {
+                    v.split_once('=')
+                        .map(|(n, e)| (n.trim().to_owned(), e.trim().to_owned()))
+                        .ok_or_else(|| format!("{v:?} is not name=expression"))
+                })
+                .collect::<Result<_, _>>()?;
+            let edit = authoring::apply(&t, authoring::Command::SetVariables { values })?;
+            edit.template.save(&output)?;
+            println!("wrote {}", output.display());
         }
         Command::GradeSize {
             template,

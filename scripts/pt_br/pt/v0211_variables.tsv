@@ -1,0 +1,12 @@
+# Brazilian Portuguese interface texts of the Variables panel (to be checked by the translator).
+# One line per text: kind<TAB>English<TAB>Portuguese.
+key	Garment variables	Variáveis da roupa
+key	Wearing ease	Folga de uso
+key	Style values	Valores de estilo
+key	Calculated	Calculados
+key	Type a value or a formula, such as waist*1.3 or 74 cm.	Digite um valor ou uma fórmula, como waist*1.3 ou 74 cm.
+key	Dashed on the board: the outline after the change.	Tracejado na prancha: o contorno após a alteração.
+key	Seams that would no longer match:	Costuras que deixariam de coincidir:
+key	This garment keeps no variables. T-shirts, skirts and trousers drafted from measurements keep theirs.	Esta peça não guarda variáveis. Camisetas, saias e calças traçadas a partir de medidas conservam as suas.
+key	Change variables	Alterar variáveis
+key	Construction	Construção

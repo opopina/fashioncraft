@@ -5221,6 +5221,7 @@ impl Atelier {
                 self.paint_grading_2d(&painter, rect);
             }
             self.paint_steam(&painter, rect, response.hover_pos());
+            self.paint_variables_2d(&painter, rect);
         }
         for [a, b] in &self.authoring.board.smart_lines {
             painter.extend(egui::Shape::dashed_line(

@@ -1,5 +1,14 @@
 # Repository handoff
 
+## Variables and drafting steps in the garment (`#91`, `#99`) — 28 December 2026
+
+An optional `construction` in `GarmentTemplate`: variables, drafting steps and the contour points that follow them. Read [construction.md](construction.md). The panels stay the garment; a changed variable moves bound points by the difference between the old and the new construction, so edits by hand stay on top.
+
+- **Drafts:** `construction::blocks` keeps the construction of the skirt, T-shirt, dress, shirt and trousers. A change of measurements gives the outline of the fresh draft to 1e-9 m for all five (`every_draft_changes_into_the_fresh_draft`), and an added point, a pulled corner and a notch survive the change and a trip through JSON (`every_draft_keeps_edits_through_a_file_and_a_change`).
+- **Window:** `atelier/variables_ui.rs`, a dock panel (Window > Garment variables) with a preview on the board. Tested with the CPU widget harness, and by eye with a skirt (type a formula, preview, Apply, Undo) and trousers (open the panel) on a software renderer under Linux; not on a GPU, macOS or Windows.
+- **Compatibility:** files without the field are unchanged; versions before this one refuse a file that has it. Garments drafted from measurements now have it.
+- **Limits:** listed in [construction.md](construction.md).
+
 ## v0.2.9 community fixes (`t3/v029-comunidad` from `89979c7`) — 18 December 2026
 
 No physics, solver or file-format change.

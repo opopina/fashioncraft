@@ -346,3 +346,36 @@ fn an_added_garment_is_cut_from_its_own_fitting_fabric() {
     assert_eq!(shirt_cloth.name, format!("{shirt_fabric}, shirt"));
     assert_eq!(skirt_cloth.name, skirt_fabric);
 }
+
+#[test]
+fn a_garment_worn_over_another_brings_its_variables() {
+    use fashioncraft::{
+        authoring::{self, Command},
+        garment::construction::blocks,
+    };
+    let skirt = blocks::skirt(&SkirtMeasurements::default(), 1).unwrap();
+    let shirt = blocks::tshirt(&TshirtMeasurements::default(), 1).unwrap();
+    let (build, _) =
+        agent_build::wear_over(&skirt, &shirt, "t-shirt", DVec3::ZERO, true, &mut |_, _| {
+            true
+        })
+        .unwrap();
+    let both = agent_build::applied(&skirt, &build).unwrap();
+    let width = |t: &fashioncraft::garment::GarmentTemplate, k: usize| {
+        let points = &t.panels[k].polygon.as_ref().unwrap().points;
+        let x = points.iter().map(|p| p.x);
+        x.clone().fold(f64::MIN, f64::max) - x.fold(f64::MAX, f64::min)
+    };
+    let set = |name: &str, value: &str| {
+        let values = [(name.to_string(), value.to_string())].into();
+        authoring::apply(&both, Command::SetVariables { values })
+            .unwrap()
+            .template
+    };
+    let changed = set("t_shirt_sleeve", "40");
+    assert!(width(&changed, 2) > width(&both, 2) + 0.05);
+    assert!((width(&changed, 0) - width(&both, 0)).abs() < 1e-12);
+    let changed = set("flare", "60");
+    assert!(width(&changed, 0) > width(&both, 0) + 0.05);
+    assert!((width(&changed, 2) - width(&both, 2)).abs() < 1e-12);
+}

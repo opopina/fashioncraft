@@ -31,17 +31,19 @@ pub(super) enum PanelId {
     Assistant,
     AvatarPose,
     Library,
+    Variables,
     History,
 }
 
 impl PanelId {
-    pub(super) const ALL: [PanelId; 7] = [
+    pub(super) const ALL: [PanelId; 8] = [
         PanelId::ObjectBrowser,
         PanelId::PropertyEditor,
         PanelId::BodyComfort,
         PanelId::Assistant,
         PanelId::AvatarPose,
         PanelId::Library,
+        PanelId::Variables,
         PanelId::History,
     ];
 
@@ -54,6 +56,7 @@ impl PanelId {
             PanelId::Assistant => "Assistant",
             PanelId::AvatarPose => "Avatar",
             PanelId::Library => "Library",
+            PanelId::Variables => "Garment variables",
             PanelId::History => "History",
         }
     }
@@ -66,6 +69,7 @@ impl PanelId {
             PanelId::Assistant => icons::Icon::Wave,
             PanelId::AvatarPose => icons::Icon::Avatar,
             PanelId::Library => icons::Icon::Sheet,
+            PanelId::Variables => icons::Icon::Sliders,
             PanelId::History => icons::Icon::Undo,
         }
     }
@@ -355,6 +359,7 @@ impl Atelier {
             PanelId::Assistant => self.assistant.open,
             PanelId::AvatarPose => self.authoring.pose.open || self.authoring.avatar_shape.open,
             PanelId::Library => self.authoring.library.open,
+            PanelId::Variables => self.authoring.variables.open,
             PanelId::History => self.authoring.history_ui.open,
         }
     }
@@ -376,6 +381,7 @@ impl Atelier {
                 }
             }
             PanelId::Library => self.authoring.library.open = open,
+            PanelId::Variables => self.authoring.variables.open = open,
             PanelId::History => self.authoring.history_ui.open = open,
         }
     }
@@ -458,6 +464,12 @@ impl Atelier {
                     .id_salt("dock.library")
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.library_panel(ui));
+            }
+            PanelId::Variables => {
+                egui::ScrollArea::vertical()
+                    .id_salt("dock.variables")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| self.variables_panel(ui));
             }
             PanelId::History => self.history_panel(ui),
         }

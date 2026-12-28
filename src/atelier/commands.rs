@@ -126,6 +126,7 @@ pub enum CommandId {
     OpenAvatarLibrary,
     DraftTshirt,
     ToggleHistory,
+    ToggleVariables,
     ToggleAssistant,
     ToggleObjectBrowser,
     DraftSkirt,
@@ -1369,6 +1370,15 @@ pub const REGISTRY: &[CommandDescriptor] = &[
         NativeWorkspace
     ),
     entry!(
+        ToggleVariables,
+        "window.variables",
+        "Garment variables",
+        Workspace,
+        None,
+        Preference,
+        NativeWorkspace
+    ),
+    entry!(
         ToggleAssistant,
         "window.assistant",
         "Assistant",
@@ -2529,6 +2539,7 @@ pub fn agent_use(id: CommandId) -> AgentUse {
         | DraftSkirt
         | DraftTrousers
         | ToggleHistory
+        | ToggleVariables
         | ToggleAssistant
         | ShowHome
         | ToggleObjectBrowser
@@ -2738,6 +2749,9 @@ pub fn agent_reason(id: CommandId) -> Option<&'static str> {
     Some(match id {
         OpenPreferences => "the person's own settings, which agents never change",
         ToggleHistory => "shows the history panel to the person; edit.undo and edit.redo run",
+        ToggleVariables => {
+            "shows the garment's variables to the person; edit with set_variables changes them"
+        }
         ToggleAssistant => "opens the Assistant panel itself",
         ShowHome => "the start screen is for the person; agents start a garment with draft_garment",
         KeyboardShortcuts => {

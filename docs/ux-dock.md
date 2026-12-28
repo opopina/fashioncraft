@@ -8,7 +8,7 @@ side-by-side UX preview bundle).
 
 The right-hand column is a dock: a drawer of stacked panels and, at the window's right edge, a
 36 px icon rail (`RAIL_WIDTH`). Panels (`PanelId`): Object browser, Property editor, Body comfort,
-Assistant, Avatar (Pose | Measurements tabs), Library, History. Each lives in one place
+Assistant, Avatar (Pose | Measurements tabs), Library, Garment variables, History. Each lives in one place
 (`DockMode`):
 
 - `Pinned`: in the drawer, in `DockLayout::order`. The object browser keeps its own height; the

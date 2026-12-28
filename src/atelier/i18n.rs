@@ -1997,6 +1997,22 @@ fn spanish(text: &str) -> Option<&'static str> {
         "Properties inspector" => "Inspector de propiedades",
         "Library" => "Biblioteca",
         "Object browser" => "Navegador de objetos",
+        "Garment variables" => "Variables de la prenda",
+        "Wearing ease" => "Holgura de uso",
+        "Style values" => "Valores de estilo",
+        "Calculated" => "Calculados",
+        "Type a value or a formula, such as waist*1.3 or 74 cm." => {
+            "Escribe un valor o una fórmula, como waist*1.3 o 74 cm."
+        }
+        "Dashed on the board: the outline after the change." => {
+            "Línea discontinua en el tablero: el contorno tras el cambio."
+        }
+        "Seams that would no longer match:" => "Costuras que dejarían de coincidir:",
+        "This garment keeps no variables. T-shirts, skirts and trousers drafted from measurements keep theirs." => {
+            "Esta prenda no guarda variables. Las camisetas, faldas y pantalones trazados a partir de medidas conservan las suyas."
+        }
+        "Change variables" => "Cambiar variables",
+        "Construction" => "Construcción",
         "History" => "Historial",
         "Reset layout" => "Restablecer la distribución",
         "User manual" => "Manual de usuario",
@@ -7076,6 +7092,11 @@ mod tests {
             "Assistant",
             "Avatar",
             "Library",
+            "Garment variables",
+            "Wearing ease",
+            "Style values",
+            "Calculated",
+            "Seams that would no longer match:",
             "History",
             "Pose",
             "Measurements",

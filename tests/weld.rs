@@ -330,6 +330,7 @@ mod step3_multilayer_weld {
             internal_lines_locked: false,
             pins_attached: false,
             grading: None,
+            construction: None,
         }
     }
 

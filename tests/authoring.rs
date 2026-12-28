@@ -4799,6 +4799,8 @@ mod track_a_fix3 {
             | Command::AlignPointGroups { .. }
             | Command::ScalePanel { .. }
             | Command::FitPieces { .. }
+            | Command::SetConstruction { .. }
+            | Command::SetVariables { .. }
             | Command::SetLength { .. } => (
                 ArchivedSeamPolicy::KeptRevalidatedOnRestore,
                 "keeps boundary identities stable; archived seams reattach if compatible or are dropped by RestoreArchived trial compile",

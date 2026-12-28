@@ -5509,6 +5509,22 @@ pub(super) fn portuguese(text: &str) -> Option<&'static str> {
         "frame" => "quadro",
         "seams" => "costuras",
         "seam" => "costura",
+        "Garment variables" => "Variáveis da roupa",
+        "Wearing ease" => "Folga de uso",
+        "Style values" => "Valores de estilo",
+        "Calculated" => "Calculados",
+        "Type a value or a formula, such as waist*1.3 or 74 cm." => {
+            "Digite um valor ou uma fórmula, como waist*1.3 ou 74 cm."
+        }
+        "Dashed on the board: the outline after the change." => {
+            "Tracejado na prancha: o contorno após a alteração."
+        }
+        "Seams that would no longer match:" => "Costuras que deixariam de coincidir:",
+        "This garment keeps no variables. T-shirts, skirts and trousers drafted from measurements keep theirs." => {
+            "Esta peça não guarda variáveis. Camisetas, saias e calças traçadas a partir de medidas conservam as suas."
+        }
+        "Change variables" => "Alterar variáveis",
+        "Construction" => "Construção",
         "Add a decorative 8 mm zipper 6 mm inside this single edge. For a working zipper, sew the two edges, select the seam, and enable Zipper in its properties." => {
             "Adicionar um zíper decorativo de 8 mm a 6 mm dentro desta borda. Para um zíper funcional, costure as duas bordas, selecione a costura e ative Zíper em suas propriedades."
         }

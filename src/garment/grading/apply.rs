@@ -1158,6 +1158,8 @@ pub fn template_in_sizes(
     sizes: &BTreeMap<String, String>,
 ) -> Result<GarmentTemplate, String> {
     let mut out = template.clone();
+    // What drives the base size's outline does not describe a derived size.
+    out.construction = None;
     let Some(grading) = out.grading.take() else {
         return Ok(out);
     };
@@ -1366,6 +1368,7 @@ pub fn effective(template: &GarmentTemplate) -> GarmentTemplate {
         Ok(None) => {
             let mut t = template.clone();
             t.grading = None;
+            t.construction = None;
             t
         }
         Err(_) => template.clone(),

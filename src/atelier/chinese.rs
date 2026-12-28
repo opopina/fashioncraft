@@ -5082,6 +5082,20 @@ pub(super) fn chinese(text: &str) -> Option<&'static str> {
         "boundary:dart" => "省道",
         "boundary:pocket" => "口袋边",
         "boundary:button-bar" => "扣位线",
+        "Garment variables" => "服装变量",
+        "Wearing ease" => "穿着松量",
+        "Style values" => "款式数值",
+        "Calculated" => "计算值",
+        "Type a value or a formula, such as waist*1.3 or 74 cm." => {
+            "输入数值或公式，例如 waist*1.3 或 74 cm。"
+        }
+        "Dashed on the board: the outline after the change." => "板面上的虚线：更改后的轮廓。",
+        "Seams that would no longer match:" => "将不再匹配的缝线：",
+        "This garment keeps no variables. T-shirts, skirts and trousers drafted from measurements keep theirs." => {
+            "这件服装没有变量。按尺寸打版的 T 恤、裙子和裤子会保留变量。"
+        }
+        "Change variables" => "更改变量",
+        "Construction" => "结构制图",
         "Selected pieces only" => "仅所选裁片",
         "Clone this fabric for the selected piece so other pieces keep their current look. Uncheck to update every piece sharing this fabric." => {
             "为所选裁片复制此面料，使其他裁片保持当前外观。取消勾选可更新共享此面料的所有裁片。"

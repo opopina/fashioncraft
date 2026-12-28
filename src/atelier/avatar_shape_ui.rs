@@ -328,7 +328,7 @@ impl Atelier {
                 cuff_m: v[6],
                 top_m: v[7],
             };
-            match fashioncraft::garment::presets::tshirt(&m, 2) {
+            match fashioncraft::garment::construction::blocks::tshirt(&m, 2) {
                 Ok(template) => {
                     self.authoring.shirt_draft.error = self
                         .place_draft(
@@ -482,7 +482,7 @@ impl Atelier {
                 flare_m: v[5],
                 waist_height_m: v[6],
             };
-            match fashioncraft::garment::presets::skirt(&m, 2) {
+            match fashioncraft::garment::construction::blocks::skirt(&m, 2) {
                 Ok(template) => {
                     self.authoring.skirt_draft.error = self
                         .place_draft(
@@ -645,7 +645,7 @@ impl Atelier {
                 hem_m: v[6],
                 waist_height_m: v[7],
             };
-            match fashioncraft::garment::presets::trousers(&m, 2) {
+            match fashioncraft::garment::construction::blocks::trousers(&m, 2) {
                 Ok(template) => {
                     self.authoring.trousers_draft.error = self
                         .place_draft(
@@ -862,7 +862,7 @@ impl Atelier {
         overrides: &BTreeMap<String, f64>,
         add: bool,
     ) -> Result<String, String> {
-        use fashioncraft::garment::presets;
+        use fashioncraft::garment::{construction, presets};
         let (template, used) = match kind {
             "tshirt" => {
                 let base = if from_avatar {
@@ -872,7 +872,7 @@ impl Atelier {
                 };
                 let v = with_overrides(base, &SHIRT_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let template = presets::tshirt(
+                let template = construction::blocks::tshirt(
                     &presets::TshirtMeasurements {
                         bust_m: m[0],
                         hip_m: m[1],
@@ -898,7 +898,7 @@ impl Atelier {
                 };
                 let v = with_overrides(base, &SKIRT_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let template = presets::skirt(
+                let template = construction::blocks::skirt(
                     &presets::SkirtMeasurements {
                         waist_m: m[0],
                         hip_m: m[1],
@@ -923,7 +923,7 @@ impl Atelier {
                 };
                 let v = with_overrides(base, &TROUSERS_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let template = presets::trousers(
+                let template = construction::blocks::trousers(
                     &presets::TrousersMeasurements {
                         waist_m: m[0],
                         hip_m: m[1],
@@ -960,7 +960,7 @@ impl Atelier {
                 };
                 let v = with_overrides(base, &DRESS_FIELDS, overrides)?;
                 let m = v.map(|x| x / 100.);
-                let template = presets::dress(
+                let template = construction::blocks::dress(
                     &presets::DressMeasurements {
                         bust_m: m[0],
                         hip_m: m[1],
@@ -1002,7 +1002,7 @@ impl Atelier {
                 let m = v.map(|x| x / 100.);
                 // Each sleeve starts clear of the avatar's arm, as it stands now.
                 let body = &self.scene.collider.surface.vertices;
-                let template = presets::shirt_around(
+                let template = construction::blocks::shirt_around(
                     &presets::ShirtMeasurements {
                         bust_m: m[0],
                         hip_m: m[1],

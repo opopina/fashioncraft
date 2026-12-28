@@ -74,6 +74,8 @@ pub(super) struct AuthoringUi {
     pub skirt_draft: super::avatar_shape_ui::SkirtDraftUi,
     pub trousers_draft: super::avatar_shape_ui::TrousersDraftUi,
     pub history_ui: super::history_ui::HistoryUi,
+    /// The Variables panel and the values typed in it.
+    pub variables: super::variables_ui::VariablesUi,
     pub camera_props: super::camera_props_ui::CameraPropsUi,
     pub pleats: super::pleats_ui::PleatsUi,
     pub mesh_select: super::mesh_select::MeshSelect,

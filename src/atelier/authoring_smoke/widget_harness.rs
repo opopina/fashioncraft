@@ -155,6 +155,11 @@ impl Harness {
         );
     }
 
+    /// Where a named widget was drawn in the last frame.
+    pub fn rect(&self, name: &str) -> Result<Rect, String> {
+        self.target(name).map(|t| t.rect)
+    }
+
     pub fn click<S>(
         &mut self,
         name: &str,

@@ -409,6 +409,22 @@ pub fn wear_over(
         .collect();
     let layer = current.panel_layers.values().max().map_or(1, |l| l + 1);
     let word = garment.to_lowercase();
+    // The garment keeps its measurements beside those of the one there, on its new pieces.
+    let construction = match &incoming.construction {
+        Some(own) => {
+            let mut own = own.clone();
+            for binding in &mut own.bindings {
+                if let Some(k) = ids.iter().position(|id| *id == binding.panel) {
+                    binding.panel.clone_from(&new[k]);
+                }
+            }
+            Some(match &pasted.construction {
+                Some(here) => here.joined(&own, &word)?,
+                None => own,
+            })
+        }
+        None => None,
+    };
     let names: Vec<(String, String)> = new
         .iter()
         .zip(&incoming.panels)
@@ -459,6 +475,11 @@ pub fn wear_over(
             panels: new.clone(),
             layer,
         });
+        if let Some(construction) = &construction {
+            commands.push(Command::SetConstruction {
+                construction: Some(Box::new(construction.clone())),
+            });
+        }
         let edit = compose(current, &commands)?;
         if starts_clear(&edit, &new) {
             let list: Vec<&str> = names.iter().map(|(_, n)| n.as_str()).collect();

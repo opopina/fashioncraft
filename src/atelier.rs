@@ -213,6 +213,8 @@ mod ui_preview;
 mod update_ui;
 #[path = "atelier/uv_editor_ui.rs"]
 mod uv_editor_ui;
+#[path = "atelier/variables_ui.rs"]
+mod variables_ui;
 #[path = "atelier/vicu.rs"]
 mod vicu;
 #[path = "atelier/view_controls.rs"]
@@ -1223,6 +1225,7 @@ impl Atelier {
             Id::ExportFbx => self.open_fbx_export(),
             Id::ExportAlembic => self.export_alembic()?,
             Id::DraftTshirt => self.authoring.shirt_draft.open = !self.authoring.shirt_draft.open,
+            Id::ToggleVariables => self.authoring.variables.open = !self.authoring.variables.open,
             Id::ToggleHistory => self.authoring.history_ui.open = !self.authoring.history_ui.open,
             Id::ToggleAssistant => self.assistant.open = !self.assistant.open,
             Id::DraftSkirt => self.authoring.skirt_draft.open = !self.authoring.skirt_draft.open,
@@ -2549,6 +2552,7 @@ impl eframe::App for Atelier {
         if !palette_blocked {
             self.dock_tick(&ctx);
         }
+        self.variables_tick();
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(ui.visuals().panel_fill))
             .show(ui, |ui| {

@@ -2,7 +2,7 @@
 //! and again from Window › Home. It starts an empty project or one from a template, opens a
 //! project, or reopens a recent one. Choosing anything closes it.
 use super::*;
-use fashioncraft::garment::presets;
+use fashioncraft::garment::construction;
 use std::path::{Path, PathBuf};
 
 /// Most recent projects the preferences keep.
@@ -119,9 +119,9 @@ pub(super) fn project(start: Start, current: &FittingProject) -> Result<FittingP
         Start::Dress => basic(GarmentKind::Dress),
         Start::Skirt | Start::Trousers => {
             let template = if start == Start::Skirt {
-                presets::skirt(&Default::default(), 2)?
+                construction::blocks::skirt(&Default::default(), 2)?
             } else {
-                presets::trousers(&Default::default(), 2)?
+                construction::blocks::trousers(&Default::default(), 2)?
             };
             FittingProject {
                 template,
@@ -548,6 +548,7 @@ pub(super) fn spanish(text: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use fashioncraft::garment::presets;
 
     fn mannequin() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/makehuman/mannequin.obj")

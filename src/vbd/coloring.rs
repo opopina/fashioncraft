@@ -1,26 +1,38 @@
 //! Deterministic greedy coloring. Reuse contact incidence instead of expanding
 //! every contact into another heap-allocated per-vertex adjacency graph.
-use super::{ContactSet, Grab};
+use super::{ContactSet, Grab, weld::Welds};
 
+/// Greedy colours over `graph` (the mesh's adjacency, or with welded groups merged onto their
+/// representatives), contacts and the grab. A welded member is not coloured on its own: it
+/// stands for its representative, takes its colour for the neighbours' sake and is left out
+/// of the lists (the sweep solves representatives only), and the representative's contacts
+/// are the whole group's.
 pub(super) fn colors(
     graph: &[Vec<usize>],
     contact: &ContactSet,
     grab: Option<&Grab>,
+    welds: &Welds,
 ) -> Vec<Vec<usize>> {
     // Most cloth graphs need far fewer than 64 colors. A register mask avoids
     // repeatedly marking a heap array; retain exactly the same greedy order.
     let mut assigned = vec![0; graph.len()];
     let mut result: Vec<Vec<usize>> = Vec::new();
+    let welded = welds.any();
     for v in 0..graph.len() {
+        if welded && welds.is_member(v) {
+            // The representative is the lowest vertex of its group: coloured already.
+            assigned[v] = assigned[welds.rep[v]];
+            continue;
+        }
         let mut blocked = 0u64;
-        neighbors(v, graph, contact, grab, |i| {
+        neighbors(v, graph, contact, grab, welds, |i| {
             if i < v {
                 blocked |= 1 << assigned[i];
             }
         });
         let color = blocked.trailing_ones() as usize;
         if color == 64 {
-            return colors_unrestricted(graph, contact, grab);
+            return colors_unrestricted(graph, contact, grab, welds);
         }
         if color == result.len() {
             result.push(Vec::new());
@@ -37,20 +49,28 @@ pub(super) fn neighbors(
     graph: &[Vec<usize>],
     contact: &ContactSet,
     grab: Option<&Grab>,
+    welds: &Welds,
     mut visit: impl FnMut(usize),
 ) {
     for &i in &graph[v] {
         visit(i);
     }
-    for &index in &contact.incident[v] {
-        let c = &contact.contacts[index];
-        for &i in &c.vertices[..c.count] {
-            visit(i);
+    let welded = welds.any();
+    for u in std::iter::once(v).chain(welds.others(v).iter().copied()) {
+        for &index in &contact.incident[u] {
+            let c = &contact.contacts[index];
+            for &i in &c.vertices[..c.count] {
+                visit(if welded && i < welds.rep.len() {
+                    welds.rep[i]
+                } else {
+                    i
+                });
+            }
         }
-    }
-    if let Some(g) = grab.filter(|g| g.vertices.contains(&v)) {
-        for i in g.vertices {
-            visit(i);
+        if let Some(g) = grab.filter(|g| g.vertices.contains(&u)) {
+            for i in g.vertices {
+                visit(if welded { welds.rep[i] } else { i });
+            }
         }
     }
 }
@@ -59,32 +79,25 @@ fn colors_unrestricted(
     graph: &[Vec<usize>],
     contact: &ContactSet,
     grab: Option<&Grab>,
+    welds: &Welds,
 ) -> Vec<Vec<usize>> {
     let n = graph.len();
     let mut assigned = vec![usize::MAX; n];
     let mut colors: Vec<Vec<usize>> = Vec::new();
     let mut seen = vec![usize::MAX; n];
+    let welded = welds.any();
     for v in 0..n {
+        if welded && welds.is_member(v) {
+            assigned[v] = assigned[welds.rep[v]];
+            continue;
+        }
         let mut mark = |i: usize| {
             // Fixed avatar vertices never run a local update.
             if i < n && assigned[i] != usize::MAX {
                 seen[assigned[i]] = v;
             }
         };
-        for i in &graph[v] {
-            mark(*i);
-        }
-        for index in &contact.incident[v] {
-            let c = &contact.contacts[*index];
-            for i in &c.vertices[..c.count] {
-                mark(*i);
-            }
-        }
-        if let Some(g) = grab.filter(|g| g.vertices.contains(&v)) {
-            for i in g.vertices {
-                mark(i);
-            }
-        }
+        neighbors(v, graph, contact, grab, welds, &mut mark);
         let c = (0..).find(|c| seen[*c] != v).unwrap();
         if c == colors.len() {
             colors.push(Vec::new());
@@ -103,13 +116,14 @@ pub(super) fn ordered_groups(
     graph: &[Vec<usize>],
     contact: &ContactSet,
     grab: Option<&Grab>,
+    welds: &Welds,
     vertices: &[usize],
 ) -> Vec<Vec<usize>> {
     let mut level = vec![usize::MAX; graph.len()];
     let mut groups: Vec<Vec<usize>> = Vec::new();
     for &v in vertices {
         let mut current = 0;
-        neighbors(v, graph, contact, grab, |i| {
+        neighbors(v, graph, contact, grab, welds, |i| {
             if i < level.len() && level[i] != usize::MAX {
                 current = current.max(level[i] + 1);
             }
@@ -168,7 +182,7 @@ mod tests {
             stiffness: 100.,
         };
         for g in [None, Some(&grab)] {
-            let result = colors(&graph, &contact, g);
+            let result = colors(&graph, &contact, g, &Welds::default());
             // Independent reference: explicitly build all cliques, then color.
             let mut full = graph.clone();
             let mut connect = |vertices: &[usize]| {
@@ -201,7 +215,7 @@ mod tests {
             assert_eq!(result, expected, "Same colors AND vertex order");
             #[cfg(feature = "desktop")]
             for vertices in [vec![8, 0, 5, 3, 2, 4], (0..9).collect()] {
-                let groups = ordered_groups(&graph, &contact, g, &vertices);
+                let groups = ordered_groups(&graph, &contact, g, &Welds::default(), &vertices);
                 let mut levels = [usize::MAX; 9];
                 for (level, group) in groups.iter().enumerate() {
                     for &v in group {
@@ -232,7 +246,7 @@ mod tests {
             ..contact
         };
         assert_eq!(
-            colors(&vec![vec![]; 9], &empty, None),
+            colors(&vec![vec![]; 9], &empty, None, &Welds::default()),
             vec![(0..9).collect::<Vec<_>>()]
         );
         // A dense graph must fall back, never shift by >=64 or merge conflicts.
@@ -244,8 +258,8 @@ mod tests {
             ..empty
         };
         assert_eq!(
-            colors(&dense, &empty, None),
-            colors_unrestricted(&dense, &empty, None)
+            colors(&dense, &empty, None, &Welds::default()),
+            colors_unrestricted(&dense, &empty, None, &Welds::default())
         );
     }
 }

@@ -522,8 +522,15 @@ impl ReferenceSolver {
                                 })
                                 .collect();
                             let objective = Self::objective(&problem, state, &trial, s, sphere);
+                            // Near the minimum the decrease a step promises falls under the
+                            // objective's floating-point resolution, and the Armijo test would
+                            // pass or fail on roundoff: a step is accepted within that
+                            // resolution, so Newton still takes its full step there (a seam
+                            // whose pull is capped left the solver crawling at a residual of
+                            // 2e-10 N on 0.13 J, its steps random fractions of Newton's).
+                            let roundoff = 16. * f64::EPSILON * system.energy.abs();
                             if objective.is_finite()
-                                && objective <= system.energy + 1e-4 * alpha * slope
+                                && objective <= system.energy + 1e-4 * alpha * slope + roundoff
                             {
                                 accepted = Some(trial);
                                 break;

@@ -19,6 +19,7 @@ pub mod grab;
 mod local_step;
 mod prediction;
 mod seam_blocks;
+pub mod weld;
 pub use seam_blocks::SeamBlockMetrics;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -382,14 +383,20 @@ pub struct VbdMetrics {
     pub truncated_vertices: usize,
     pub minimum_distance_m: f64,
     pub max_seam_gap_m: f64,
+    /// Seams welded so far, and the vertices standing aside for a welded partner.
+    pub welded_seams: usize,
+    pub welded_vertices: usize,
     pub extension_p95_percent: f64,
     pub extension_max_percent: f64,
     pub residual_rms_n: Option<f64>,
 }
 #[derive(Clone)]
-struct Stitch {
+pub(crate) struct Stitch {
     terms: Vec<(usize, f64)>,
     stiffness: f64,
+    /// The gap past which the pull stops growing (infinite unless the garment is capped,
+    /// `CompiledGarment::with_seam_cap`).
+    cap_gap: f64,
 }
 #[derive(Clone)]
 pub struct VbdSolver {
@@ -410,6 +417,10 @@ pub struct VbdSolver {
     hinges: Vec<Vec<usize>>,
     stitches: Vec<Stitch>,
     vertex_stitches: Vec<Vec<usize>>,
+    /// Welded seams: which vertex stands for which ([`weld::Welds`]).
+    pub(crate) welds: weld::Welds,
+    /// `graph` with every welded group merged onto its representative; empty without welds.
+    graph_welded: Vec<Vec<usize>>,
     /// Elastic and tape springs touching each vertex (indices into `garment.lines`).
     pub(crate) vertex_lines: Vec<Vec<usize>>,
     graph: Vec<Vec<usize>>,
@@ -540,8 +551,17 @@ impl VbdSolver {
         for seam in sb {
             for sample in &seam.samples {
                 self.stitches[idx].stiffness = seam.stiffness * sample.weight_m;
+                self.stitches[idx].cap_gap = seam.cap_gap_m;
                 idx += 1;
             }
+        }
+        // A welded seam whose stiffness or cap changes (a ramp running on it) is a spring
+        // again until it has shut once more.
+        if self
+            .welds
+            .unweld_changed(&self.garment, &garment, &self.stitches)
+        {
+            self.apply_welds()?;
         }
         self.garment = garment;
         Ok(())
@@ -580,6 +600,7 @@ impl VbdSolver {
                 stitches.push(Stitch {
                     terms: sample.point.terms.clone(),
                     stiffness: seam.stiffness * sample.weight_m,
+                    cap_gap: seam.cap_gap_m,
                 });
             }
         }
@@ -627,6 +648,7 @@ impl VbdSolver {
             }
             connect(&line.vertices);
         }
+        let welds = weld::Welds::new(&garment, &stitches);
         let mut solver = Self {
             contact_refresh_audit: None,
             contact_refresh_capture: None,
@@ -641,6 +663,8 @@ impl VbdSolver {
             hinges,
             stitches,
             vertex_stitches,
+            welds,
+            graph_welded: Vec::new(),
             vertex_lines,
             graph: graph
                 .into_iter()
@@ -861,7 +885,60 @@ impl VbdSolver {
         self.damping_shift = shift;
     }
     pub(crate) fn colors(&self, contact: &ContactSet, grab: Option<&Grab>) -> Vec<Vec<usize>> {
-        coloring::colors(&self.graph, contact, grab)
+        coloring::colors(self.active_graph(), contact, grab, &self.welds)
+    }
+    /// The adjacency the colouring runs on: the mesh's, or with welded groups merged.
+    pub(crate) fn active_graph(&self) -> &[Vec<usize>] {
+        if self.welds.any() {
+            &self.graph_welded
+        } else {
+            &self.graph
+        }
+    }
+    /// After the welds changed: the merged adjacency, and the OGC world's exclusions for
+    /// the groups (vertices at one point, their faces meeting there).
+    fn apply_welds(&mut self) -> Result<(), String> {
+        let n = self.graph.len();
+        if !self.welds.any() {
+            self.graph_welded = Vec::new();
+            return self.world.set_welds(&[]);
+        }
+        let mut merged: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); n];
+        for v in 0..n {
+            let r = self.welds.rep[v];
+            for &w in &self.graph[v] {
+                let rw = self.welds.rep[w];
+                if rw != r {
+                    merged[r].insert(rw);
+                }
+            }
+        }
+        self.graph_welded = merged
+            .into_iter()
+            .map(|set| set.into_iter().collect())
+            .collect();
+        self.world.set_welds(&self.welds.groups())
+    }
+    /// The inertia target and inertia of `v`, or of its whole welded group: the members'
+    /// targets weighted by their inertias, the inertias summed.
+    pub(crate) fn group_inertia_target(
+        &self,
+        settings: &VbdSettings,
+        state: &State,
+        v: usize,
+    ) -> (DVec3, f64) {
+        let (mut target, mut inertia) = self.inertia_target(settings, state, v);
+        let others = self.welds.others(v);
+        if others.is_empty() {
+            return (target, inertia);
+        }
+        target *= inertia;
+        for &m in others {
+            let (t, i) = self.inertia_target(settings, state, m);
+            target += t * i;
+            inertia += i;
+        }
+        (target / inertia, inertia)
     }
     pub(crate) fn local<S: Scalar>(
         &self,
@@ -872,50 +949,77 @@ impl VbdSolver {
         settings: &VbdSettings,
         grab: Option<&Grab>,
     ) -> S {
-        let get = |i: usize| if i == v { p } else { x[i].to_array().map(S::c) };
+        // A welded group moves as one: every member of `v`'s group is at `p`, and the group's
+        // terms are the union of its members' (no element holds two of them).
+        let welded = self.welds.any();
+        // Contacts also name the avatar's vertices, beyond the garment's: never welded.
+        let get = |i: usize| {
+            if i == v || (welded && i < self.welds.rep.len() && self.welds.rep[i] == v) {
+                p
+            } else {
+                x[i].to_array().map(S::c)
+            }
+        };
         let mut value = S::c(0.0);
-        for i in &self.triangles[v] {
-            let t = &self.garment.mesh.triangles[*i];
-            let m = &self.garment.materials[t.material];
-            value = value + energy::membrane(t.vertices.map(get), t, m) * S::c(damped(m, settings));
-        }
-        for i in &self.hinges[v] {
-            let h = &self.garment.mesh.hinges[*i];
-            let m = &self.garment.materials[h.material];
-            value = value + energy::bending(h.vertices.map(get), h, m) * S::c(damped(m, settings));
-        }
-        for i in &self.vertex_lines[v] {
-            value = value + line_energy(&self.garment.lines[*i], get);
-        }
-        for i in &self.vertex_stitches[v] {
-            let s = &self.stitches[*i];
-            let mut d = [S::c(0.0); 3];
-            for (j, w) in &s.terms {
-                let q = get(*j);
-                for k in 0..3 {
-                    d[k] = d[k] + S::c(*w) * q[k];
+        let members = std::iter::once(v).chain(self.welds.others(v).iter().copied());
+        for u in members {
+            for i in &self.triangles[u] {
+                let t = &self.garment.mesh.triangles[*i];
+                let m = &self.garment.materials[t.material];
+                value =
+                    value + energy::membrane(t.vertices.map(get), t, m) * S::c(damped(m, settings));
+            }
+            for i in &self.hinges[u] {
+                let h = &self.garment.mesh.hinges[*i];
+                let m = &self.garment.materials[h.material];
+                value =
+                    value + energy::bending(h.vertices.map(get), h, m) * S::c(damped(m, settings));
+            }
+            for i in &self.vertex_lines[u] {
+                value = value + line_energy(&self.garment.lines[*i], get);
+            }
+            for i in &self.vertex_stitches[u] {
+                if welded && self.welds.skipped[*i] {
+                    continue;
                 }
+                let s = &self.stitches[*i];
+                // A stitch joining two members of one group counts once, under the first.
+                if welded
+                    && u != v
+                    && s.terms
+                        .iter()
+                        .any(|(j, _)| *j < u && self.welds.rep[*j] == v)
+                {
+                    continue;
+                }
+                let mut d = [S::c(0.0); 3];
+                for (j, w) in &s.terms {
+                    let q = get(*j);
+                    for k in 0..3 {
+                        d[k] = d[k] + S::c(*w) * q[k];
+                    }
+                }
+                value = value + crate::garment::seam::stitch_energy(d, s.stiffness, s.cap_gap);
             }
-            value = value + S::c(0.5 * s.stiffness) * crate::math::dot(d, d);
-        }
-        for i in &contact.incident[v] {
-            let c = &contact.contacts[*i];
-            if self.yields(c, v) {
-                continue;
-            }
-            value = value
-                + c.energy(
-                    c.vertices.map(get),
-                    contact.radius(*i, settings.contact.radius),
-                    settings.contact.stiffness,
-                );
-            if let Some(f) = self
-                .friction
-                .get(*i)
-                .and_then(Option::as_ref)
-                .filter(|f| f.kind == c.kind && f.vertices == c.vertices)
-            {
-                value = value + f.energy(get);
+            for i in &contact.incident[u] {
+                let c = &contact.contacts[*i];
+                if self.yields(c, u) {
+                    continue;
+                }
+                value = value
+                    + c.energy(
+                        c.vertices.map(get),
+                        contact.radius(*i, settings.contact.radius),
+                        settings.contact.stiffness,
+                    );
+                if let Some(f) = self
+                    .friction
+                    .get(*i)
+                    .and_then(Option::as_ref)
+                    .filter(|f| f.kind == c.kind && f.vertices == c.vertices)
+                {
+                    value = value + f.energy(get);
+                }
             }
         }
         if let Some(g) = grab.filter(|g| g.vertices.contains(&v)) {
@@ -968,6 +1072,36 @@ impl VbdSolver {
     /// Runs before any mutation of `state` (`x`, `v`, `time`): verifies `new_x`, derived
     /// velocities `(new_x - state.x) / dt`, and `state.time + dt` are finite, and verifies every
     /// triangle satisfies `|(x1 - x0) × (x2 - x0)|² > 1e-24`.
+    /// After a committed step: seams shut for [`weld::WELD_STEPS`] steps are welded, and the
+    /// new groups' members take their representative's position and velocity (they were under
+    /// [`weld::WELD_GAP_M`] of it).
+    pub(crate) fn weld_shut_seams(&mut self, state: &mut State) -> Result<(), String> {
+        if !self.welds.observe(&self.garment, &state.x, &self.stitches) {
+            return Ok(());
+        }
+        self.apply_welds()?;
+        // Each new group meets at its centre of mass, with its mass-weighted velocity: every
+        // member moves under half the weld gap, as little strain as the merge can put in.
+        let masses = &self.garment.mesh.masses;
+        for v in 0..self.graph.len() {
+            let others = self.welds.others(v);
+            if others.is_empty() {
+                continue;
+            }
+            let group = std::iter::once(v).chain(others.iter().copied());
+            let (mut x, mut vel, mut mass) = (DVec3::ZERO, DVec3::ZERO, 0.);
+            for m in group.clone() {
+                x += state.x[m] * masses[m];
+                vel += state.v[m] * masses[m];
+                mass += masses[m];
+            }
+            for m in group {
+                state.x[m] = x / mass;
+                state.v[m] = vel / mass;
+            }
+        }
+        Ok(())
+    }
     pub(crate) fn validate_pre_commit(
         &self,
         state: &State,
@@ -1050,7 +1184,25 @@ impl VbdSolver {
         if result.is_err() {
             rollback.restore(self, state);
         }
-        result
+        let mut metrics = result?;
+        // Welds are decided once per step, on the committed state.
+        self.weld_shut_seams(state)?;
+        metrics.welded_seams = self.welds.welded_seams();
+        metrics.welded_vertices = self.welds.welded_vertices();
+        Ok(metrics)
+    }
+
+    /// Whether shut seams are welded ([`weld::Welds`]).
+    pub fn welding(&self) -> bool {
+        self.welds.enabled()
+    }
+    /// Whether shut seams are welded ([`weld::Welds`]; off unless asked, every seam a spring as
+    /// it always was). Turning welding off unwelds every seam at once.
+    pub fn set_welding(&mut self, enabled: bool) -> Result<(), String> {
+        if self.welds.set_enabled(enabled, &self.stitches) {
+            self.apply_welds()?;
+        }
+        Ok(())
     }
 
     /// How many parts a step of `settings` is split into: enough that no free vertex's
@@ -1109,7 +1261,7 @@ impl VbdSolver {
         self.prepare_external(settings, state);
         let guess = self.prediction.guess(state, settings, &self.external);
         let (target, inertia): (Vec<_>, Vec<_>) = (0..n)
-            .map(|i| self.inertia_target(settings, state, i))
+            .map(|i| self.group_inertia_target(settings, state, i))
             .unzip();
         let predicted_motion = target
             .iter()
@@ -1138,9 +1290,18 @@ impl VbdSolver {
         // Conservative warm start; no unbounded inertial prediction crosses a face.
         let mut clipped = 0;
         for i in 0..n {
-            if self.garment.mesh.pins[i].is_none() {
-                let (p, b) = contacts.truncate(i, guess[i]);
+            if self.garment.mesh.pins[i].is_none() && !self.welds.is_member(i) {
+                let (mut p, mut b) = contacts.truncate(i, guess[i]);
+                // A welded group starts where every member's ball allows.
+                for &m in self.welds.others(i) {
+                    let (q, c) = contacts.truncate_step(m, x[m], p);
+                    p = q;
+                    b |= c;
+                }
                 x[i] = p;
+                for &m in self.welds.others(i) {
+                    x[m] = p;
+                }
                 clipped += usize::from(b);
             }
         }
@@ -1206,6 +1367,9 @@ impl VbdSolver {
                     .collect::<Result<Vec<_>, _>>()?;
                 for (v, p, c, r) in updates {
                     x[v] = p;
+                    for &m in self.welds.others(v) {
+                        x[m] = p;
+                    }
                     clipped += usize::from(c);
                     residual += r;
                 }
@@ -1516,15 +1680,34 @@ mod tests {
             if !solver_sewn.vertex_stitches[v].is_empty() {
                 let c0 = dh.col(0)[0];
                 assert!(c0 > 0.0, "sewn vertex {v}: diagonal Hessian must be > 0");
+                // Under the cap gap every stitch is the quadratic: an isotropic block. Past it
+                // the block is semi-definite and symmetric, softer along the gap.
+                let under_cap = solver_sewn.vertex_stitches[v].iter().all(|i| {
+                    let s = &solver_sewn.stitches[*i];
+                    let gap: DVec3 = s.terms.iter().map(|(j, w)| x[*j] * *w).sum();
+                    gap.length() <= s.cap_gap
+                });
                 let iso_tol = 1e-12 * c0.max(1.0);
                 for r in 0..3 {
                     for c in 0..3 {
-                        let expected = if r == c { c0 } else { 0.0 };
                         assert!(
-                            (dh.col(c)[r] - expected).abs() <= iso_tol,
-                            "sewn vertex {v}: non-isotropic seam Hessian block {dh:?}"
+                            (dh.col(c)[r] - dh.col(r)[c]).abs() <= iso_tol,
+                            "sewn vertex {v}: asymmetric seam Hessian block {dh:?}"
                         );
+                        if under_cap {
+                            let expected = if r == c { c0 } else { 0.0 };
+                            assert!(
+                                (dh.col(c)[r] - expected).abs() <= iso_tol,
+                                "sewn vertex {v}: non-isotropic seam Hessian block {dh:?}"
+                            );
+                        }
                     }
+                }
+                for dir in [DVec3::X, DVec3::Y, DVec3::Z, DVec3::new(0.3, -0.5, 0.8)] {
+                    assert!(
+                        dir.dot(dh * dir) >= -iso_tol,
+                        "sewn vertex {v}: indefinite seam Hessian block {dh:?}"
+                    );
                 }
                 if v < compiled_sewn.panels[0].vertices.end
                     && compiled_sewn.mesh.uv[v].y.abs() < 1e-9

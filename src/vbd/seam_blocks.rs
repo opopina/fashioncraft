@@ -126,7 +126,7 @@ impl Problem<'_> {
                     gap[k] = gap[k] + S::c(w) * q[k];
                 }
             }
-            e = e + S::c(0.5 * s.stiffness) * crate::math::dot(gap, gap);
+            e = e + crate::garment::seam::stitch_energy(gap, s.stiffness, s.cap_gap);
         }
         for &i in contact_ids {
             let c = &self.contacts.contacts[i];
@@ -489,7 +489,7 @@ impl VbdSolver {
         for (index, block) in self.seam_components.iter().enumerate() {
             let mut current = 0;
             for &v in &block.vertices {
-                super::coloring::neighbors(v, &self.graph, contacts, grab, |i| {
+                super::coloring::neighbors(v, &self.graph, contacts, grab, &self.welds, |i| {
                     if i < level.len() && level[i] != usize::MAX {
                         current = current.max(level[i] + 1);
                     }

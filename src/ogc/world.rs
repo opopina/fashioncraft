@@ -235,6 +235,8 @@ pub struct OgcWorld {
     points: Bvh,
     rest_edge_length2: Vec<f64>,
     excluded: BTreeSet<[usize; 2]>,
+    /// The compiler's exclusions alone, which [`Self::set_welds`] builds on.
+    base_excluded: BTreeSet<[usize; 2]>,
     moving_faces: Vec<usize>,
     candidates: Option<Arc<Candidates>>,
     excluded_neighbors: Vec<Vec<usize>>,
@@ -405,6 +407,7 @@ impl OgcWorld {
             edges,
             points,
             rest_edge_length2,
+            base_excluded: excluded.clone(),
             excluded,
             moving_faces,
             candidates: None,
@@ -412,6 +415,52 @@ impl OgcWorld {
             cloth_radius: vec![],
             fixed_moved: false,
         })
+    }
+    /// Welded vertex groups (each at one position, `src/vbd/weld.rs`): every vertex of a group
+    /// is kept out of contact with the other members' neighbourhoods as with its own, since the
+    /// faces round a welded pair now meet at a point. The groups replace any earlier ones; an
+    /// empty list restores the compiler's exclusions. Candidates are rebuilt at the next
+    /// detection.
+    pub fn set_welds(&mut self, groups: &[Vec<usize>]) -> Result<(), String> {
+        let n = self.topology.neighbors.len();
+        let mut base_neighbors: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for [a, b] in &self.base_excluded {
+            base_neighbors[*a].push(*b);
+            base_neighbors[*b].push(*a);
+        }
+        let mut excluded = self.base_excluded.clone();
+        for group in groups {
+            if group.iter().any(|v| *v >= self.moving) {
+                return Err("OGC weld of a vertex that is not moving cloth".into());
+            }
+            let mut around: BTreeSet<usize> = BTreeSet::new();
+            for &v in group {
+                around.insert(v);
+                around.extend(self.topology.neighbors[v].iter().copied());
+                around.extend(base_neighbors[v].iter().copied());
+            }
+            for &v in group {
+                for &w in &around {
+                    if v != w {
+                        excluded.insert([v.min(w), v.max(w)]);
+                    }
+                }
+            }
+        }
+        let mut neighbors = vec![Vec::new(); n];
+        for [a, b] in &excluded {
+            neighbors[*a].push(*b);
+            neighbors[*b].push(*a);
+        }
+        for adjacent in &mut neighbors {
+            adjacent.sort_unstable();
+            adjacent.dedup();
+        }
+        self.excluded = excluded;
+        self.excluded_neighbors = neighbors;
+        self.candidates = None;
+        self.spatial_id = next_spatial_id();
+        Ok(())
     }
     /// Give each moving vertex its own contact radius; fixed vertices keep the settings'
     /// radius. A contact's radius is the mean of its two sides', each side taking the largest

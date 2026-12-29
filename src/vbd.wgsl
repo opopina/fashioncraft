@@ -83,11 +83,26 @@ fn evaluate(t:Term,v:u32,p:vec3f)->Result {
         }
         r=damped(r,t);
     } else if t.info.x==2u {
-        // c.w is the exact weight sum: zero for seams, one for a mouse grab.
+        // c.w is the exact weight sum: zero for seams, one for a mouse grab. b.y is a stitch's
+        // cap gap (seam.rs capped_pull): the pull k·r up to it, k·cap·(1+s−s²/2) up to twice it,
+        // 1.5·k·cap beyond; the Hessian φ′ along the gap and φ/r across it. 0 keeps the quadratic.
         var d=t.c.w*x[0]-t.c.xyz;var first_weight=t.c.w;
         for(var j=1u;j<t.info.y;j++){d+=t.a[j]*(x[j]-x[0]);first_weight-=t.a[j];}
-        let weight=select(t.a[local],first_weight,local==0u);
-        r.e=0.5*t.b.x*dot(d,d);r.g=t.b.x*weight*d;r.h=I*(t.b.x*weight*weight);
+        // Every slot that is this vertex counts: a welded group's two sides of one stitch.
+        var weight=0.0;
+        for(var j=0u;j<t.info.y;j++){if t.ids[j]==v {weight+=select(t.a[j],first_weight,j==0u);}}
+        let cap=t.b.y;let r2=dot(d,d);let k=t.b.x;
+        if cap>0.0 && r2>cap*cap {
+            let len=sqrt(r2);let u=d/len;
+            var e=k*cap*cap*(11.0/6.0)+1.5*k*cap*(len-2.0*cap);var phi=1.5*k*cap;var dphi=0.0;
+            if len<2.0*cap {
+                let s=(len-cap)/cap;
+                e=k*cap*cap*(0.5+s+0.5*s*s-s*s*s/6.0);phi=k*cap*(1.0+s-0.5*s*s);dphi=k*(1.0-s);
+            }
+            r.e=e;r.g=(phi/len)*weight*d;r.h=(weight*weight)*(dphi*outer(u,u)+(phi/len)*(I-outer(u,u)));
+        } else {
+            r.e=0.5*k*r2;r.g=k*weight*d;r.h=I*(k*weight*weight);
+        }
     } else if t.info.x==4u {
         // Elastic or tape: tension-only spring, a = (rest length, stiffness).
         let d=x[0]-x[1];let l=length(d);let rest=t.a.x;let k=t.a.y;
@@ -167,7 +182,13 @@ fn energy_value(t:Term,v:u32,p:vec3f)->f32 {
     if t.info.x==2u {
         var d=t.c.w*x[0]-t.c.xyz;
         for(var j=1u;j<t.info.y;j++){d+=t.a[j]*(x[j]-x[0]);}
-        return 0.5*t.b.x*dot(d,d);
+        let cap=t.b.y;let r2=dot(d,d);let k=t.b.x;
+        if cap>0.0 && r2>cap*cap {
+            let len=sqrt(r2);
+            if len<2.0*cap {let s=(len-cap)/cap;return k*cap*cap*(0.5+s+0.5*s*s-s*s*s/6.0);}
+            return k*cap*cap*(11.0/6.0)+1.5*k*cap*(len-2.0*cap);
+        }
+        return 0.5*k*r2;
     }
     if t.info.x==4u {
         let l=length(x[0]-x[1]);let stretch=max(l-t.a.x,0.0);

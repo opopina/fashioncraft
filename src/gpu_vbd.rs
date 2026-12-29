@@ -323,6 +323,10 @@ impl GpuVbd {
                 return Err(err);
             }
         };
+        // Welds are decided once per step, on the committed state, as on the CPU.
+        solver.weld_shut_seams(state)?;
+        metrics.welded_seams = solver.welds.welded_seams();
+        metrics.welded_vertices = solver.welds.welded_vertices();
         metrics.dt_s = settings.dt;
         let elapsed = start.elapsed().as_secs_f64() * 1000.;
         if let Some(profile) = &mut metrics.gpu_profile {
@@ -388,11 +392,11 @@ impl GpuVbd {
         let g = solver.garment.clone();
         let rest_changed = {
             let mut prepared = self.prepared.borrow_mut();
-            let changed = prepared
-                .as_ref()
-                .is_none_or(|p| !Arc::ptr_eq(&p.garment, &g));
+            let changed = prepared.as_ref().is_none_or(|p| {
+                !Arc::ptr_eq(&p.garment, &g) || p.generation != solver.welds.generation
+            });
             if changed {
-                *prepared = Some(Prepared::new(g.clone()));
+                *prepared = Some(Prepared::new(g.clone(), &solver.welds));
             }
             changed
         };
@@ -427,17 +431,38 @@ impl GpuVbd {
             // Keep tiny isotropic balls and sparse separating-plane constraints
             // exact in f64. Other vertices retain the original GPU path. A larger
             // directional radius is valid only together with all its half-spaces.
+            let welds = &solver.welds;
+            // Contacts also name the avatar's vertices, beyond the garment's: never welded.
+            let rep = |v: usize| {
+                if welds.any() && v < welds.rep.len() {
+                    welds.rep[v]
+                } else {
+                    v
+                }
+            };
+            let tiny = |i: usize| {
+                contacts.radii[i] < 4. * roundoff_margin(contacts.centers[i] - origin)
+                    || !contacts.directional.at(i).is_empty()
+            };
+            // A welded group is refined on the CPU when any member needs it; members are
+            // never solved on the GPU (they follow their representative).
             let precision: Vec<_> = (0..n)
                 .filter(|&i| {
                     g.mesh.pins[i].is_none()
-                        && (contacts.radii[i] < 4. * roundoff_margin(contacts.centers[i] - origin)
-                            || !contacts.directional.at(i).is_empty())
+                        && !welds.is_member(i)
+                        && (tiny(i) || welds.others(i).iter().any(|&m| tiny(m)))
                 })
                 .collect();
             precision_vertices = precision_vertices.max(precision.len());
             let mut on_cpu = vec![false; n];
             for &i in &precision {
                 on_cpu[i] = true;
+            }
+            for i in 0..n {
+                if welds.is_member(i) {
+                    on_cpu[i] = true;
+                    current[i] = current[rep(i)];
+                }
             }
             let mut packing = self.packing.borrow_mut();
             let Packing {
@@ -470,7 +495,8 @@ impl GpuVbd {
                         return Err("Experimental contact laws are CPU-only".into());
                     }
                 };
-                let mut t = Term::new(&c.vertices[..c.count], kind);
+                let ids: Vec<usize> = c.vertices[..c.count].iter().map(|v| rep(*v)).collect();
+                let mut t = Term::new(&ids, kind);
                 t.a = [
                     contacts.radius(i, settings.contact.radius) as f32,
                     settings.contact.stiffness as f32,
@@ -480,7 +506,7 @@ impl GpuVbd {
                 terms.push(t);
             }
             if let Some(grab) = grab {
-                let mut t = Term::new(&grab.vertices, 2);
+                let mut t = Term::new(&grab.vertices.map(rep), 2);
                 for i in 0..3 {
                     t.a[i] = grab.weights[i] as f32;
                 }
@@ -493,7 +519,7 @@ impl GpuVbd {
             // Single-vertex terms add no coloring dependencies.
             if let Some(grab) = grab {
                 for a in &grab.patch {
-                    let mut t = Term::new(&[a.vertex], 2);
+                    let mut t = Term::new(&[rep(a.vertex)], 2);
                     t.a[0] = 1.;
                     t.b[0] = (grab.patch_stiffness() * a.weight) as f32;
                     let target = grab.target + a.offset - origin;
@@ -509,7 +535,8 @@ impl GpuVbd {
                 let Some(f) = f else {
                     continue;
                 };
-                let mut t = Term::new(&f.vertices[..f.count], 3);
+                let ids: Vec<usize> = f.vertices[..f.count].iter().map(|v| rep(*v)).collect();
+                let mut t = Term::new(&ids, 3);
                 let weight_sum: f64 = f.weights[..f.count].iter().sum();
                 let anchor = f.anchor - origin * weight_sum;
                 for k in 0..f.count {
@@ -534,31 +561,44 @@ impl GpuVbd {
             incident.reserve(contacts.contacts.len() * 4 + 12);
             // Detection already built this incidence in canonical contact order.
             // Reuse it instead of allocating and filling another vector per vertex.
-            for (v, contacts_at_vertex) in contacts.incident.iter().enumerate() {
+            for v in 0..n {
                 let start = (prepared.incident.len() + incident.len()) as u32;
-                // The lower-layer side of a layered contact keeps none of its terms.
-                let kept = |c: &usize| !solver.yields(&contacts.contacts[*c], v);
-                incident.extend(
-                    contacts_at_vertex
-                        .iter()
-                        .filter(|c| kept(c))
-                        .map(|i| (prepared.terms.len() + i) as u32),
-                );
-                if let Some(grab) = grab {
-                    for &vertex in &grab.vertices {
-                        if vertex == v {
-                            incident.push((prepared.terms.len() + contacts.contacts.len()) as u32);
+                // A representative takes its whole group's contacts; a member, not solved on
+                // the GPU, takes none.
+                let group: Vec<usize> = if welds.is_member(v) {
+                    Vec::new()
+                } else {
+                    std::iter::once(v)
+                        .chain(welds.others(v).iter().copied())
+                        .collect()
+                };
+                for &u in &group {
+                    let contacts_at_vertex = &contacts.incident[u];
+                    // The lower-layer side of a layered contact keeps none of its terms.
+                    let kept = |c: &usize| !solver.yields(&contacts.contacts[*c], u);
+                    incident.extend(
+                        contacts_at_vertex
+                            .iter()
+                            .filter(|c| kept(c))
+                            .map(|i| (prepared.terms.len() + i) as u32),
+                    );
+                    if let Some(grab) = grab {
+                        for &vertex in &grab.vertices {
+                            if vertex == u {
+                                incident
+                                    .push((prepared.terms.len() + contacts.contacts.len()) as u32);
+                            }
+                        }
+                        if let Ok(index) = grab.patch.binary_search_by_key(&u, |a| a.vertex) {
+                            incident.push(
+                                (prepared.terms.len() + contacts.contacts.len() + 1 + index) as u32,
+                            );
                         }
                     }
-                    if let Ok(index) = grab.patch.binary_search_by_key(&v, |a| a.vertex) {
-                        incident.push(
-                            (prepared.terms.len() + contacts.contacts.len() + 1 + index) as u32,
-                        );
-                    }
-                }
-                for &c in contacts_at_vertex.iter().filter(|c| kept(c)) {
-                    if let Some(&k) = friction_index.get(c).filter(|k| **k != u32::MAX) {
-                        incident.push((prepared.terms.len() + friction_base) as u32 + k);
+                    for &c in contacts_at_vertex.iter().filter(|c| kept(c)) {
+                        if let Some(&k) = friction_index.get(c).filter(|k| **k != u32::MAX) {
+                            incident.push((prepared.terms.len() + friction_base) as u32 + k);
+                        }
                     }
                 }
                 ranges.push([
@@ -582,7 +622,7 @@ impl GpuVbd {
                 ]
             }));
             targets.extend((0..n).map(|i| {
-                let (t, inertia) = solver.inertia_target(settings, state, i);
+                let (t, inertia) = solver.group_inertia_target(settings, state, i);
                 let t = t - origin;
                 [t.x as f32, t.y as f32, t.z as f32, inertia as f32]
             }));
@@ -590,11 +630,16 @@ impl GpuVbd {
                 let p = contacts.centers[i] - origin;
                 let roundoff = roundoff_margin(p);
                 let guess = guess[i] - origin;
+                // A welded group, at one point, moves inside its tightest member's ball.
+                let radius = welds
+                    .others(i)
+                    .iter()
+                    .fold(contacts.radii[i], |r, &m| r.min(contacts.radii[m]));
                 [
                     p.x as f32,
                     p.y as f32,
                     p.z as f32,
-                    (contacts.radii[i] - roundoff).max(0.) as f32,
+                    (radius - roundoff).max(0.) as f32,
                     guess.x as f32,
                     guess.y as f32,
                     guess.z as f32,
@@ -719,6 +764,11 @@ impl GpuVbd {
                     }
                 })
                 .collect();
+            for i in 0..n {
+                if welds.is_member(i) {
+                    new[i] = new[rep(i)];
+                }
+            }
             for (i, p) in new.iter().enumerate() {
                 if !contacts.contains(i, *p, 0.) {
                     return Err("GPU OGC trust-region check failed; state unchanged".into());
@@ -751,6 +801,9 @@ impl GpuVbd {
                         return Err("f64 OGC trust-region check failed; state unchanged".into());
                     }
                     new[i] = p;
+                    for &m in welds.others(i) {
+                        new[m] = p;
+                    }
                 }
             }
             precision_ms += precision_start.elapsed().as_secs_f64() * 1000.;
@@ -1080,20 +1133,26 @@ fn check_gpu_positions_w(values: &[[f32; 4]]) -> Result<(), String> {
 /// garment automatically invalidates the cache.
 struct Prepared {
     garment: Arc<CompiledGarment>,
+    /// The welds the terms were packed with (`VbdSolver::welds`): a weld rewrites them.
+    generation: u64,
     terms: Vec<Term>,
     ranges: Vec<[usize; 2]>,
     incident: Vec<u32>,
 }
 impl Prepared {
-    fn new(garment: Arc<CompiledGarment>) -> Self {
+    /// The rest terms, with every vertex id mapped to its welded representative (a welded
+    /// group is one degree of freedom on the GPU as on the CPU) and the stitches the welds
+    /// cancel left out; members' incidence rows are empty, since they are not solved.
+    fn new(garment: Arc<CompiledGarment>, welds: &crate::vbd::weld::Welds) -> Self {
         let g = &garment;
+        let rep = |v: usize| if welds.any() { welds.rep[v] } else { v };
         let mut terms = Vec::new();
         for tri in &g.mesh.triangles {
             let m = &g.materials[tri.material];
             let (s, c) = m.grain_degrees.to_radians().sin_cos();
             let u = tri.inv_dm.x_axis * c + tri.inv_dm.y_axis * s;
             let v = -tri.inv_dm.x_axis * s + tri.inv_dm.y_axis * c;
-            let mut t = Term::new(&tri.vertices, 0);
+            let mut t = Term::new(&tri.vertices.map(rep), 0);
             t.info[2] = (m.internal_damping as f32).to_bits();
             t.a = [(-u.x - u.y) as f32, u.x as f32, u.y as f32, tri.area as f32];
             t.b = [(-v.x - v.y) as f32, v.x as f32, v.y as f32, m.warp as f32];
@@ -1110,7 +1169,7 @@ impl Prepared {
             let (s, c) = m.grain_degrees.to_radians().sin_cos();
             let aw = h.across.x * c + h.across.y * s;
             let af = -h.across.x * s + h.across.y * c;
-            let mut t = Term::new(&h.vertices, 1);
+            let mut t = Term::new(&h.vertices.map(rep), 1);
             t.info[2] = (m.internal_damping as f32).to_bits();
             t.a[0] = (h.weight * (m.bend_warp * aw * aw + m.bend_weft * af * af)) as f32;
             t.a[1] = h.rest_angle as f32;
@@ -1118,27 +1177,44 @@ impl Prepared {
         }
         // Elastic and tape: kind 4, a = (rest, stiffness).
         for line in &g.lines {
-            let mut t = Term::new(&line.vertices, 4);
+            let mut t = Term::new(&line.vertices.map(rep), 4);
             t.a[0] = line.rest as f32;
             t.a[1] = line.stiffness as f32;
             terms.push(t);
         }
+        let mut stitch_index = 0usize;
         for seam in &g.seams {
             for s in &seam.samples {
+                let index = stitch_index;
+                stitch_index += 1;
+                if welds.any() && welds.skipped.get(index).copied().unwrap_or(false) {
+                    continue;
+                }
                 let stitch = four_terms(&s.point.terms);
-                let mut t = Term::new(&stitch.iter().map(|(i, _)| *i).collect::<Vec<_>>(), 2);
+                let mut t = Term::new(&stitch.iter().map(|(i, _)| rep(*i)).collect::<Vec<_>>(), 2);
                 for (i, (_, w)) in stitch.iter().enumerate() {
                     t.a[i] = *w as f32;
                 }
                 t.b[0] = (s.weight_m * seam.stiffness) as f32;
+                // The cap gap of the Huber stitch energy; 0 (a tack's infinite cap, a grab)
+                // keeps the quadratic throughout.
+                t.b[1] = if seam.cap_gap_m.is_finite() {
+                    seam.cap_gap_m as f32
+                } else {
+                    0.
+                };
                 terms.push(t);
             }
         }
 
         let mut adjacency = vec![Vec::new(); g.mesh.uv.len()];
         for (i, t) in terms.iter().enumerate() {
-            for v in &t.ids[..t.info[1] as usize] {
-                adjacency[*v as usize].push(i as u32);
+            // Two slots of a partly welded stitch can be one vertex: counted once.
+            let mut ids: Vec<u32> = t.ids[..t.info[1] as usize].to_vec();
+            ids.sort_unstable();
+            ids.dedup();
+            for v in ids {
+                adjacency[v as usize].push(i as u32);
             }
         }
         let mut incident = Vec::new();
@@ -1150,6 +1226,7 @@ impl Prepared {
         }
         Self {
             garment,
+            generation: welds.generation,
             terms,
             ranges,
             incident,

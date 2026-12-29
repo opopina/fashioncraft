@@ -4,7 +4,7 @@ pub mod audit;
 pub(crate) mod exclusions;
 pub(crate) mod ownership;
 pub mod rewrite;
-use crate::{energy::Element, model::Mesh};
+use crate::{energy::Element, math::Scalar, model::Mesh};
 use glam::DVec3;
 pub(crate) use ownership::{
     BoundaryKey, OwnershipSeam, boundary_key, format_redundant_cycle_warning, validate_ownership,
@@ -66,6 +66,66 @@ pub struct SeamSpec {
 /// back and forth between their local solves, so the garment takes longer to come to rest:
 /// four times stiffer leaves under 1 mm but settles more than a second later.
 pub const DEFAULT_SEAM_STIFFNESS: f64 = 50_000.;
+
+/// The cap gap (metres) for a seam whose pull is to be bounded: a stitch sample is the
+/// quadratic penalty `½ k w |gap|²` up to it; past it the pull rises smoothly from `k w g₀` to
+/// `1.5 k w g₀` by twice this gap and stays there, so a sample never pulls with more than
+/// `1.5 k w g₀`, about `1.5 k g₀` per metre of seam (2.25 kN per metre at this value and the
+/// default stiffness) against the kilonewtons of the quadratic a few decimetres out. Under the
+/// cap nothing changes. **Every seam compiles unbounded** ([`CompiledSeam::cap_gap_m`] infinite,
+/// the law every document has had); a garment is capped on purpose with
+/// `CompiledGarment::with_seam_cap`, as a dressing caps its start. Measured on the drape
+/// suites (29 December 2026, `docs/stitch-energy.md`): at 1 cm a leather bomber's shoulder
+/// seam stayed 14 mm open against the body's friction and a polo's cuffs strained 12.9 %; at
+/// this value both drapes were as before, while a trench's lapel notch still settled
+/// differently. See [`stitch_energy`].
+pub const SEAM_CAP_GAP_M: f64 = 0.03;
+
+/// The pull of a stitch sample with gap length `r`, coefficient `k` (N/m, the seam's stiffness
+/// times the sample's weight) and cap gap `cap`: its energy, the pull's magnitude φ and the
+/// pull's derivative φ′ along the gap. Three stretches, continuous with both derivatives:
+/// `φ = k r` up to the cap; `φ = k cap (1 + s − s² / 2)` with `s = (r − cap) / cap` up to twice
+/// the cap, where it reaches `1.5 k cap` with a level slope; and that bound beyond. The energy
+/// is the integral: `½ k r²`, then `k cap² (½ + s + s² / 2 − s³ / 6)`, then
+/// `k cap² · 11 / 6 + 1.5 k cap (r − 2 cap)`. A Hessian built from φ′ along the gap and φ / r
+/// across it is positive semi-definite everywhere, and the energy being C² the Newton
+/// reference keeps its quadratic convergence through the cap (a Huber energy's kink there
+/// left it converging linearly).
+pub fn capped_pull(r: f64, k: f64, cap: f64) -> (f64, f64, f64) {
+    if r.is_nan() || r <= cap {
+        return (0.5 * k * r * r, k * r, k);
+    }
+    if r < 2. * cap {
+        let s = (r - cap) / cap;
+        return (
+            k * cap * cap * (0.5 + s + 0.5 * s * s - s * s * s / 6.),
+            k * cap * (1. + s - 0.5 * s * s),
+            k * (1. - s),
+        );
+    }
+    (
+        k * cap * cap * (11. / 6.) + 1.5 * k * cap * (r - 2. * cap),
+        1.5 * k * cap,
+        0.,
+    )
+}
+
+/// A stitch sample's energy with gap `d` (metres), coefficient `k` (N/m) and cap gap `cap`
+/// (metres, [`SEAM_CAP_GAP_M`]; infinite: the quadratic throughout), as [`capped_pull`] gives it, for the solvers' scalar
+/// and automatic-differentiation types alike.
+pub fn stitch_energy<S: Scalar>(d: [S; 3], k: f64, cap: f64) -> S {
+    let r2 = crate::math::dot(d, d);
+    if r2.value().is_nan() || r2.value() <= cap * cap {
+        return S::c(0.5 * k) * r2;
+    }
+    let r = r2.sqrt();
+    if r.value() < 2. * cap {
+        let s = (r - S::c(cap)) * S::c(1. / cap);
+        let s2 = s * s;
+        return S::c(k * cap * cap) * (S::c(0.5) + s + S::c(0.5) * s2 - s2 * s * S::c(1. / 6.));
+    }
+    S::c(k * cap * cap * (11. / 6.)) + S::c(1.5 * k * cap) * (r - S::c(2. * cap))
+}
 
 /// Maximum distinct cloth layers that may be transitively sewn together at any 1D seam point.
 pub const MAX_LAYERS_PER_POINT: usize = 8;
@@ -299,18 +359,34 @@ impl StitchPoint {
     pub fn gap(&self, x: &[DVec3]) -> DVec3 {
         self.terms.iter().map(|(v, w)| x[*v] * (*w)).sum()
     }
-    fn element(&self, x: &[DVec3], coefficient: f64) -> Element {
+    /// The sample's energy, gradient and Hessian as [`capped_pull`] gives them: the pull φ
+    /// along the gap, the Hessian `φ′ ĝ ĝᵀ + φ / |gap| (I − ĝ ĝᵀ)`, semi-definite.
+    fn element(&self, x: &[DVec3], coefficient: f64, cap: f64) -> Element {
         let gap = self.gap(x);
+        let r = gap.length();
+        let (energy, phi, dphi) = capped_pull(r, coefficient, cap);
+        let (first, block) = if r > 1e-300 {
+            let unit = gap / r;
+            let outer = glam::DMat3::from_cols(unit * unit.x, unit * unit.y, unit * unit.z);
+            (
+                phi / r,
+                outer * dphi + (glam::DMat3::IDENTITY - outer) * (phi / r),
+            )
+        } else {
+            (coefficient, glam::DMat3::IDENTITY * coefficient)
+        };
         let n = 3 * self.terms.len();
         let mut gradient = vec![0.0; n];
         let mut hessian = vec![0.0; n * n];
         for (i, (_, a)) in self.terms.iter().enumerate() {
             for k in 0..3 {
-                gradient[3 * i + k] = coefficient * a * gap[k];
+                gradient[3 * i + k] = first * a * gap[k];
             }
             for (j, (_, b)) in self.terms.iter().enumerate() {
                 for k in 0..3 {
-                    hessian[(3 * i + k) * n + 3 * j + k] = coefficient * a * b;
+                    for l in 0..3 {
+                        hessian[(3 * i + k) * n + 3 * j + l] = a * b * block.col(l)[k];
+                    }
                 }
             }
         }
@@ -320,7 +396,7 @@ impl StitchPoint {
                 .iter()
                 .flat_map(|(v, _)| (0..3).map(move |k| 3 * v + k))
                 .collect(),
-            energy: 0.5 * coefficient * gap.length_squared(),
+            energy,
             gradient,
             hessian,
         }
@@ -354,6 +430,10 @@ pub struct CompiledSeam {
     /// multi-piece corner-edge exceptions).
     pub weld_pairs: Option<Vec<StitchGuide>>,
     pub stiffness: f64,
+    /// The gap past which a sample's pull stops growing (metres): infinite as compiled, the
+    /// quadratic penalty throughout; [`SEAM_CAP_GAP_M`] where a garment is capped on purpose
+    /// (`CompiledGarment::with_seam_cap`). Tacks stay infinite.
+    pub cap_gap_m: f64,
     pub lengths: [f64; 2],
     pub notches: Vec<[f64; 2]>,
     /// The points a torn stretch would sew: not sewn, but the solvers keep their two sides out
@@ -383,6 +463,8 @@ impl CompiledSeam {
         };
         if !self.stiffness.is_finite()
             || self.stiffness <= 0.0
+            || self.cap_gap_m.is_nan()
+            || self.cap_gap_m <= 0.0
             || self.lengths.iter().any(|l| !l.is_finite() || *l <= 0.0)
             || self.samples.is_empty()
             || self.probes.is_empty()
@@ -575,6 +657,7 @@ impl CompiledSeam {
             pairs,
             weld_pairs: None,
             stiffness: spec.stiffness,
+            cap_gap_m: f64::INFINITY,
             lengths: [a.length, b.length],
             notches: spec.notches.clone(),
             torn,
@@ -606,13 +689,22 @@ impl CompiledSeam {
     pub fn energy(&self, x: &[DVec3]) -> f64 {
         self.samples
             .iter()
-            .map(|s| 0.5 * self.stiffness * s.weight_m * s.point.gap(x).length_squared())
+            .map(|s| {
+                stitch_energy(
+                    s.point.gap(x).to_array(),
+                    self.stiffness * s.weight_m,
+                    self.cap_gap_m,
+                )
+            })
             .sum()
     }
     pub fn elements(&self, x: &[DVec3]) -> Vec<Element> {
         self.samples
             .iter()
-            .map(|s| s.point.element(x, self.stiffness * s.weight_m))
+            .map(|s| {
+                s.point
+                    .element(x, self.stiffness * s.weight_m, self.cap_gap_m)
+            })
             .collect()
     }
     pub fn max_gap(&self, x: &[DVec3]) -> f64 {

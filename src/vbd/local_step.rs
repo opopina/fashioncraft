@@ -149,7 +149,13 @@ impl VbdSolver {
         let mut truncated = false;
         for attempt in 0..self.local_probe.backtracks {
             let candidate = x[v] + delta * 0.5_f64.powi(attempt as i32);
-            let (candidate, bound) = contacts.truncate_step(v, x[v], candidate);
+            let (mut candidate, mut bound) = contacts.truncate_step(v, x[v], candidate);
+            // A welded group stays inside every member's ball.
+            for &m in self.welds.others(v) {
+                let (q, b) = contacts.truncate_step(m, x[m], candidate);
+                candidate = q;
+                bound |= b;
+            }
             truncated |= bound;
             let e = self.local(v, candidate.to_array(), x, contacts, settings, grab)
                 + 0.5 * inertia * (candidate - target).length_squared();
@@ -173,7 +179,13 @@ impl VbdSolver {
         grab: Option<&Grab>,
         vertices: &[usize],
     ) -> Result<(), String> {
-        let groups = super::coloring::ordered_groups(&self.graph, contacts, grab, vertices);
+        let groups = super::coloring::ordered_groups(
+            self.active_graph(),
+            contacts,
+            grab,
+            &self.welds,
+            vertices,
+        );
         // Two sparse sweeps; detection is refreshed normally at the next step.
         for _ in 0..2 {
             for group in &groups {
@@ -188,11 +200,17 @@ impl VbdSolver {
                 if group.len() == 1 {
                     let (v, p) = solve(&group[0])?;
                     x[v] = p;
+                    for &m in self.welds.others(v) {
+                        x[m] = p;
+                    }
                 } else {
                     let updates: Vec<_> =
                         group.par_iter().map(solve).collect::<Result<Vec<_>, _>>()?;
                     for (v, p) in updates {
                         x[v] = p;
+                        for &m in self.welds.others(v) {
+                            x[m] = p;
+                        }
                     }
                 }
             }

@@ -2348,6 +2348,7 @@ impl GarmentTemplate {
                 pairs: vec![],
                 weld_pairs: None,
                 stiffness: TACK_STIFFNESS,
+                cap_gap_m: f64::INFINITY,
                 lengths: [0.01, 0.01],
                 notches: vec![],
                 torn: vec![],
@@ -2823,6 +2824,19 @@ impl CompiledGarment {
         pairs.into_iter()
     }
 
+    /// This garment with every seam's pull bounded past `cap_gap_m` metres of gap
+    /// (`seam::SEAM_CAP_GAP_M` for the measured value; see `docs/stitch-energy.md`): the rest
+    /// geometry, topology and stitches are the same, so a solver takes it with `set_garment`.
+    /// Tacks (buttons) keep their unbounded pull.
+    pub fn with_seam_cap(&self, cap_gap_m: f64) -> CompiledGarment {
+        let mut out = self.clone();
+        for seam in &mut out.seams {
+            if !seam.id.starts_with("tack:") {
+                seam.cap_gap_m = cap_gap_m;
+            }
+        }
+        out
+    }
     pub fn max_seam_gap(&self, x: &[DVec3]) -> f64 {
         self.seams.iter().map(|s| s.max_gap(x)).fold(0.0, f64::max)
     }

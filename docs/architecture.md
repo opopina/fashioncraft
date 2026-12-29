@@ -65,7 +65,7 @@ restart/release protocols. See [its evidence and limitations](settling-zoo.md).
 | `model.rs` | Rectangular rest geometry and FEM mesh | `Pattern` → `Mesh`, mass, hinges |
 | `garment/template.rs` | Editing model, validation and compilation | `GarmentTemplate` → `CompiledGarment` |
 | `garment/polygon.rs`, `garment/meshing.rs` | Validated contours, constrained Delaunay and meshing metric | Points/boundaries → UVs and triangles, quality checks |
-| `garment/seam.rs`, `garment/seam/ownership.rs`, `garment/seam/exclusions.rs` | Boundary correspondence, structural multi-layer ownership validation, sewing energy, and compiler-owned local OGC contact exclusions | Rest lengths & curves → quadrature, elements, `validate_ownership`, and `CompiledGarment::contact_exclusions()` |
+| `garment/seam.rs`, `garment/seam/ownership.rs`, `garment/seam/exclusions.rs` | Boundary correspondence, structural multi-layer ownership validation, the capped stitch energy (`stitch_energy`, `capped_pull`; [stitch-energy.md](stitch-energy.md)), and compiler-owned local OGC contact exclusions | Rest lengths & curves → quadrature, elements, `validate_ownership`, and `CompiledGarment::contact_exclusions()` |
 | `garment/embedding.rs` | Geometric attachments in pattern coordinates | `MaterialPath` → transient barycentric coordinates |
 | `garment/export.rs` | CPU artifacts independent of UI state | Per-panel OBJ, SVG, fiber directions |
 | `math.rs`, `energy.rs` | Second-order AD, membrane and bending | Current + rest geometry → energy/derivatives |

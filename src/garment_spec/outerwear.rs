@@ -873,8 +873,18 @@ pub(super) fn shell(
     opening: FrontOpening,
 ) -> Result<Option<Raglan>, String> {
     let mut rag = [(0., 0.); 2];
+    // A raglan replaces the shoulder and the armhole: its shell is drawn with the straight
+    // armhole and the block's underarm, not a set-in sleeve's scye.
+    let top = if sh.raglan {
+        GarmentSpec {
+            straps: Straps::Sleeveless,
+            ..sh.top.clone()
+        }
+    } else {
+        sh.top.clone()
+    };
     for front in [true, false] {
-        let (mut right, under) = top_right(sh.top, b, front)?;
+        let (mut right, under) = top_right(&top, b, front)?;
         if sh.cape {
             // The shoulder runs on to the hem: no armhole.
             right.retain(|s| s.name != "armhole-right");
@@ -1009,6 +1019,7 @@ pub(super) fn block(body: &Body, ease: f64, sleeves: bool) -> (Block, f64) {
             shoulder_length: 0.06 * s,
             strap_side: 0.,
             strap_root: 0.,
+            underarm_least: (body.shoulder_y - body.underarm_y + 0.01).min(0.04 + armhole),
         },
         sleeve_width,
     )
@@ -1032,6 +1043,7 @@ pub(super) fn shell_top(d: &mut Draft, spec: &GarmentSpec, straps: Straps) -> Ga
         neckline,
         neckline_depth_cm: spec.neckline_depth_cm,
         straps,
+        armhole: spec.armhole,
         ..GarmentSpec::default()
     }
 }

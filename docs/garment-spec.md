@@ -23,6 +23,7 @@ Every field is optional; a spec says only what it knows.
 | `neckline` | `round`, `scoop`, `v`, `square`, `sweetheart`, `cowl`, `boat`, `straight` | `round` |
 | `neckline_depth_cm` | how far it drops below its ends; a cowl: how far its folds fall | by neckline and straps |
 | `straps` | `sleeveless`, `wide_straps`, `spaghetti`, `halter`, `strapless`, `short_sleeves`, `long_sleeves` | `sleeveless` |
+| `armhole` | sleeved tops with set-in sleeves: `slant`, `scye` (curved in under the shoulder to a front and a back pitch, as long as the slant) | `slant` |
 | `bodice` | `plain`, `darts`, `ruched`, `crossed`, `gathered` | `darts` (`plain` for a shift) |
 | `ruching` | a ruched or crossed front's length over the back's, gathered into the side seams, 1 to 2.5 | 1.5 ruched; crossed fronts are not gathered unless it is given |
 | `skirt` | `plain`, `gathered`, `high_low`, `tiers`, `ruffle_hem` | `plain` |
@@ -182,8 +183,31 @@ length; a skirt is the skirt alone, its waist a little under the body's so it st
   and the straps leave the front 6 cm over it, plus the side dart's lift (a sleeveless armhole's
   depth put the side seam 4 cm under the bust of the 161 cm avatar: it stood out in fins under the
   arms and the bust's side showed). The straps are as much shorter, so the waist stays put. `sleeveless` keeps the block's shoulders, and
-  `wide_straps` narrows them to 6.5 cm. Sleeves are set in as `draft_garment`'s shirt sets them:
-  a cap eased into the armhole and wrapped round the arm to start. Long sleeves run to the
+  `wide_straps` narrows them to 6.5 cm. A sleeved top asked for `armhole: scye` gets a **scye**
+  (28 December 2026, `garment_spec::scye`, on the block every sleeved garment with set-in
+  sleeves shares: dresses and tops with sleeves, polos, jackets, coats, jumpsuits; raglans and
+  sleeveless tops keep the straight slant, and so does every top that does not ask, see the
+  drape account in the handoff): one cubic from the shoulder tip to the underarm through a pitch, leaving the
+  tip square to the shoulder line and meeting the side seam level. The front pitch lies a
+  twelfth of the chest (the bust with its ease) forward of the side seam, 30 % of the armhole's
+  depth above the underarm; the back pitch a twenty-fourth behind the side seam, 45 % up: a
+  tailor's scye is about an eighth of the chest wide with the side seam nearer its back than
+  its front, the back pitch about halfway up and the front pitch lower (Aldrich's and
+  Jungclaus's jacket blocks, Poulin's coat; nothing copied). Each pitch is kept at least a
+  centimetre inside the shoulder tip, clear of the bust point and 2 cm from the side; of the
+  cubics through it with two positive handles, the shortest is drawn. **The curve is as long
+  as the slant it replaces:** the underarm rises from the block's (2 mm steps, never above a
+  centimetre under the avatar's armpit) until the front's curve is no longer than the slant, so
+  the set-in cap, still cut to the slant plus 1 cm, eases onto it as before and the sleeve is
+  the same piece starting in the same place. On the mannequin the underarm rises 5 to 6 cm (a
+  blazer's from 22.4 to 16.8 cm under the shoulder tip, a dress's from 20.7 to 14.9) and the
+  back, hollowed less, is about 3 cm shorter than the front and takes that much more ease.
+  Where the armpit stops the rise short, the front stays longer than the slant and the cap's
+  edge is bowed out into a sleeve head by the difference (`cap_head`). Where a block leaves no
+  room for a pitch, or no cubic through it, the armhole stays the straight slant. Sleeves are
+  set in as `draft_garment`'s shirt sets them: a cap eased into the armhole and wrapped round
+  the arm to start, its start keeping the whole sampled outline clear of the avatar and the
+  shell. Long sleeves run to the
   wrist: every MakeHuman body rests in the straight-arm draping A-pose (the forearm continues the
   upper arm with 4° of elbow flexion; see [avatar_maker](#the-straight-arm-draping-a-pose)), so a
   tube along the shoulder → wrist line reaches the wrist. A long sleeve and its cuff are, at
@@ -409,7 +433,9 @@ pieces in a `GarmentTemplate` v2, as the other kinds do; no document format chan
   avatar's vertices. Bands sewn to a wrapped piece share its wrap. Started flat in front of and
   behind the body, the shell's underarm corners lay over the slanting upper arms and front and
   back closed through them.
-- **Set-in sleeves** are the dress's: a cap eased into each armhole, wrapped round the arm, long
+- **Set-in sleeves** are the dress's: a cap eased into each armhole (the sleeved top block's
+  scye, curved through its front and back pitches with the underarm raised so it is as long as
+  the slant it replaces, see the bodice block above), wrapped round the arm, long
   ones running to 2 cm above the wrist with their cuff and narrowing to it. A jacket's or jumpsuit's sleeve is 0.34 × the
   height scale + 6 cm across (40 cm on the 1.75 m mannequin): at 36 cm the tube wrapped over the
   slanting upper arm closed under it on one side only. With rib cuffs the sleeve is shortened by

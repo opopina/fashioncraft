@@ -150,6 +150,18 @@ pub enum SleeveStyle {
     Kimono,
 }
 
+/// A sleeved top's armhole.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Armhole {
+    /// The straight slant from the shoulder tip to the underarm, as every armhole was.
+    #[default]
+    Slant,
+    /// A scye curved in under the shoulder through a front and a back pitch, as long as the
+    /// slant it replaces (see [`scye`]).
+    Scye,
+}
+
 /// What finishes the neckline.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -546,6 +558,10 @@ pub struct GarmentSpec {
     /// How deep the neckline drops below its ends (a cowl: how far its folds fall), cm.
     pub neckline_depth_cm: Option<f64>,
     pub straps: Straps,
+    /// A sleeved top's armhole: the straight slant (default) or a scye curved through a front
+    /// and a back pitch (nothing on a sleeveless top or a raglan).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub armhole: Option<Armhole>,
     /// Darts unless the silhouette is a shift (plain).
     pub bodice: Option<Bodice>,
     /// How much longer a ruched or crossed front is than the back, gathered into the sides:
@@ -861,6 +877,7 @@ pub fn schema_properties() -> Value {
             }
         },
         "sleeve_style": {"type": "string", "enum": ["set_in", "raglan"], "description": "A jacket's or jumpsuit's sleeves: set_in (default) or raglan"},
+        "armhole": {"type": "string", "enum": ["slant", "scye"], "description": "A sleeved top's armhole: slant (default) or scye, curved in under the shoulder to a front and a back pitch, as long as the slant"},
         "collar": {"type": "string", "enum": ["none", "band_rib", "hood", "stand", "polo_rib", "shirt_collar", "lapel"], "description": "Jackets (coats too), jumpsuits, capes: band_rib (a bomber's ribbed neck band), hood, stand (a stand-up collar). Polos, and jackets, coats and jumpsuits with set_in sleeves (not raglan): polo_rib (a one-piece ribbed collar, stand and fall folded at a roll line) or shirt_collar (a stand and a fall sewn at the roll seam). Jackets and coats with set_in sleeves and a single_breasted or double_breasted front: lapel (lapels cut on the fronts and rolled back from the top button, an upper collar sewn to the back neckline and the gorges)"},
         "lapel": {"type": "string", "enum": ["notched", "peaked"], "description": "collar lapel: notched (default) or peaked lapels"},
         "belt": {"type": "boolean", "description": "Jackets and coats: a belt round the waist over the coat, closed at the front (a trench's)"},
@@ -1652,6 +1669,9 @@ struct Block {
     /// bust, and where the front's straps leave its edge, below the shoulder line.
     strap_side: f64,
     strap_root: f64,
+    /// How high the underarm may rise when a sleeved top's scye is curved (a centimetre under
+    /// the avatar's armpit at the most, and never above the block's own underarm).
+    underarm_least: f64,
 }
 
 /// Builds `spec` for `body`. `vertices`, the avatar's as posed, start sleeves clear of its
@@ -1988,6 +2008,7 @@ pub fn compile(
         // waist stays where it falls.
         strap_side: (body.shoulder_y - body.bust_y - 0.02 * s).min(0.04 + armhole),
         strap_root: (body.shoulder_y - body.bust_y - 0.06 * s).min(armhole - 0.005),
+        underarm_least: (armpit_depth + 0.01).min(underarm),
     };
     if block.waist_y < block.underarm + 0.06 {
         return Err("This avatar's waist is too close to its underarm for a bodice".into());
@@ -2391,12 +2412,153 @@ fn preset_named(name: &str) -> Result<&'static crate::fabrics::FabricPreset, Str
 
 /// The right half of the bodice's top, from the centre of the neckline to the underarm (the
 /// last segment's end), for the front or the back.
+/// Where a sleeved top's armhole hollows in. The front pitch lies forward of the side seam by
+/// this share of the chest (the bust with its ease), the back pitch behind the side seam by
+/// this share, and each sits this far up the armhole's depth from the underarm: a tailor's
+/// scye (Aldrich's and Jungclaus's jacket blocks, Poulin's coat) is about an eighth of the
+/// chest wide, the side seam nearer its back than its front, the back pitch about halfway up
+/// and the front pitch lower, where the sleeve's fore seam is matched.
+const SCYE_FRONT_FORWARD: f64 = 1. / 12.;
+const SCYE_BACK_BEHIND: f64 = 1. / 24.;
+const SCYE_FRONT_UP: f64 = 0.30;
+const SCYE_BACK_UP: f64 = 0.45;
+
+/// A sleeved top's scye on the pattern's right half: one cubic from the shoulder tip to the
+/// underarm through the pitch, leaving the tip square to the shoulder line (down and a little
+/// inward) and meeting the side seam level, the underarm raised so the curve is as long as
+/// the straight slant it replaces (see [`scye`]).
+///
+/// The shoulder tip, the underarm, the pitch and its parameter are kept for the seams that
+/// meet the scye there (the suit's side body, cut at the pitches).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[allow(dead_code)]
+struct Scye {
+    tip: DVec2,
+    under: DVec2,
+    /// The pitch the curve passes through, at parameter `t` of the cubic (the underarm and 1
+    /// where this side is drawn straight).
+    pitch: DVec2,
+    t: f64,
+    /// The cubic's two control points; `None` draws this side straight to `under`.
+    bend: Option<[DVec2; 2]>,
+}
+
+/// The scye of a sleeved top's front or back on block `b`, or `None` where the block leaves
+/// no room for one (the straight slant from the shoulder tip to the underarm stays, as it
+/// was).
+///
+/// The curve is kept as long as the slant it replaces, so the sleeve's cap, cut to the slant
+/// plus 1 cm, still eases onto it and the sleeve is the same piece starting in the same
+/// place: the underarm rises from the block's by 2 mm steps, not above
+/// [`Block::underarm_least`], until the front's curve through its pitch is no longer than
+/// the slant; the back, hollowed less, is shorter and takes the rest as ease. Where the
+/// armpit stops the rise short, the front stays longer and `add_sleeves` bows the cap by the
+/// difference. Each pitch is kept at least a centimetre inside the shoulder tip, clear of the
+/// bust point and 2 cm from the side; of the cubics through it whose two handle lengths come
+/// out positive (the parameter scanned), the shortest is drawn. A side whose pitch has no
+/// such cubic is drawn straight to the raised underarm, so the side seams still meet.
+fn scye(b: &Block, front: bool) -> Option<Scye> {
+    let tip = DVec2::new(b.shoulder, b.drop);
+    let slant = tip.distance(DVec2::new(b.chest, b.underarm));
+    let along = DVec2::new(b.shoulder - b.neck, b.drop);
+    let d_tip = DVec2::new(-along.y, along.x).normalize_or(DVec2::Y);
+    let d_under = -DVec2::X;
+    let chest = 4. * b.chest;
+    // One side's curve with the underarm at `y`: its pitch, parameter, handles and length.
+    let curve = |front: bool, y: f64| -> Option<(DVec2, f64, [DVec2; 2], f64)> {
+        let under = DVec2::new(b.chest, y);
+        let depth = under.y - tip.y;
+        if depth <= 0.06 {
+            return None;
+        }
+        let (share, up) = if front {
+            (SCYE_FRONT_FORWARD, SCYE_FRONT_UP)
+        } else {
+            (SCYE_BACK_BEHIND, SCYE_BACK_UP)
+        };
+        let x = (b.chest - share * chest).min(tip.x - 0.01);
+        if x < b.bust_x + 0.02 || x > b.chest - 0.02 {
+            return None;
+        }
+        let pitch = DVec2::new(x, under.y - up * depth);
+        // B(t) = Q(t) + 3m²t·a·d_tip + 3mt²·c·d_under = pitch: two equations in the handle
+        // lengths a and c for each parameter t.
+        let mut best: Option<(f64, [DVec2; 2], f64)> = None;
+        for k in 0..=48 {
+            let t = 0.2 + 0.6 * k as f64 / 48.;
+            let m = 1. - t;
+            let q = tip * (m * m * m + 3. * m * m * t) + under * (3. * m * t * t + t * t * t);
+            let (ka, kc) = (3. * m * m * t, 3. * m * t * t);
+            let rhs = pitch - q;
+            let det = ka * d_tip.x * kc * d_under.y - kc * d_under.x * ka * d_tip.y;
+            if det.abs() < 1e-12 {
+                continue;
+            }
+            let a = (rhs.x * kc * d_under.y - kc * d_under.x * rhs.y) / det;
+            let c = (ka * d_tip.x * rhs.y - ka * d_tip.y * rhs.x) / det;
+            if a <= 0. || c <= 0. || under.x - c < 0. {
+                continue;
+            }
+            let bend = [tip + d_tip * a, under + d_under * c];
+            let n = 48;
+            let length: f64 = (0..n)
+                .map(|k| {
+                    let (u, v) = (k as f64 / n as f64, (k + 1) as f64 / n as f64);
+                    style::cubic(tip, bend[0], bend[1], under, u)
+                        .distance(style::cubic(tip, bend[0], bend[1], under, v))
+                })
+                .sum();
+            if best.is_none_or(|(_, _, l)| length < l) {
+                best = Some((t, bend, length));
+            }
+        }
+        best.map(|(t, bend, length)| (pitch, t, bend, length))
+    };
+    // The underarm: the first height, rising from the block's, at which the front's curve is
+    // no longer than the slant; the highest with a curve at all when none is.
+    let least = b.underarm_least.min(b.underarm);
+    let steps = ((b.underarm - least) / 0.002).floor().max(0.) as usize;
+    let mut y = None;
+    let mut highest = None;
+    for k in 0..=steps {
+        let at = b.underarm - 0.002 * k as f64;
+        match curve(true, at) {
+            Some((_, _, _, length)) => {
+                highest = Some(at);
+                if length <= slant {
+                    y = Some(at);
+                    break;
+                }
+            }
+            None if k == 0 => return None,
+            None => break,
+        }
+    }
+    let y = y.or(highest)?;
+    let under = DVec2::new(b.chest, y);
+    let (pitch, t, bend) = match curve(front, y) {
+        Some((pitch, t, bend, _)) => (pitch, t, Some(bend)),
+        None => (under, 1., None),
+    };
+    Some(Scye {
+        tip,
+        under,
+        pitch,
+        t,
+        bend,
+    })
+}
+
+/// The right half of a top's upper edge on block `b`: the neckline from the centre line, the
+/// shoulder (or the straps) and the armhole, ending where the side seam starts (also returned).
+/// A sleeved top asked for `armhole: scye` gets its [`scye`], curved through the pitch; every
+/// other top keeps the straight slant from the shoulder tip to the underarm.
 fn top_right(spec: &GarmentSpec, b: &Block, front: bool) -> Result<(Vec<Seg>, DVec2), String> {
     let depth = spec.neckline_depth_cm.map(|cm| cm / 100.);
     if depth.is_some_and(|d| !(0.0..=0.45).contains(&d)) {
         return Err("neckline_depth_cm is 0 to 45".into());
     }
-    let underarm = DVec2::new(b.chest, b.underarm);
+    let mut underarm = DVec2::new(b.chest, b.underarm);
     // The neckline's right half from the centre to `end`, and its depth by default for this
     // kind of top (shoulders, straps, strapless).
     let neckline = |end: DVec2, defaults: [f64; 3], style: usize, kind: Neckline| -> Vec<Seg> {
@@ -2506,7 +2668,19 @@ fn top_right(spec: &GarmentSpec, b: &Block, front: bool) -> Result<(Vec<Seg>, DV
                 name: "shoulder-right".into(),
                 bend: None,
             });
-            path.push(seg(outer, slope(outer), "armhole-right"));
+            let tip = DVec2::new(outer, slope(outer));
+            let sleeved = matches!(spec.straps, Straps::ShortSleeves | Straps::LongSleeves)
+                && spec.armhole == Some(Armhole::Scye);
+            match sleeved.then(|| scye(b, front)).flatten() {
+                Some(sc) => {
+                    underarm = sc.under;
+                    path.push(match sc.bend {
+                        Some([c1, c2]) => curved(tip, "armhole-right", c1, c2),
+                        None => seg(tip.x, tip.y, "armhole-right"),
+                    });
+                }
+                None => path.push(seg(tip.x, tip.y, "armhole-right")),
+            }
         }
         Straps::Spaghetti | Straps::Halter => {
             let halter = spec.straps == Straps::Halter;
@@ -2995,6 +3169,50 @@ fn crossed_fronts(
     Ok(())
 }
 
+/// The right half of a sleeve's head: the control points that bow the cap's edge, from the
+/// apex `(width / 2, 0)` to the underarm corner `(width, cap)`, out to `wanted` metres long,
+/// level at the apex and arriving at the corner from above; `None` where the straight edge is
+/// already that long. One parameter moves both handles out together (from the straight edge
+/// at 0 to the corner above the underarm at 1), found by bisection on the sampled length; a
+/// length past the fullest bow gets the fullest bow, and the sewing eases the rest.
+fn cap_head(width: f64, cap: f64, wanted: f64) -> Option<[DVec2; 2]> {
+    let apex = DVec2::new(width / 2., 0.);
+    let corner = DVec2::new(width, cap);
+    if !wanted.is_finite() || wanted <= apex.distance(corner) + 1e-6 {
+        return None;
+    }
+    let handles = |a: f64| {
+        [
+            DVec2::new(width / 2. + a * width / 2., 0.),
+            DVec2::new(width, cap - a * cap),
+        ]
+    };
+    let length = |a: f64| -> f64 {
+        let [c1, c2] = handles(a);
+        let n = 96;
+        (0..n)
+            .map(|k| {
+                let (u, v) = (k as f64 / n as f64, (k + 1) as f64 / n as f64);
+                style::cubic(apex, c1, c2, corner, u)
+                    .distance(style::cubic(apex, c1, c2, corner, v))
+            })
+            .sum()
+    };
+    if length(1.) <= wanted {
+        return Some(handles(1.));
+    }
+    let (mut lo, mut hi) = (0., 1.);
+    for _ in 0..48 {
+        let mid = 0.5 * (lo + hi);
+        if length(mid) < wanted {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    Some(handles(0.5 * (lo + hi)))
+}
+
 /// Set-in sleeves, as draft_garment's shirt: a cap eased into each armhole, the underarm
 /// closed, wrapped round the arm to start. With `cuff` (a depth, metres) the sleeve is that
 /// much shorter, and a ribbed cuff fills the rest of its length (see `outerwear::cuff_on`),
@@ -3022,10 +3240,33 @@ fn add_sleeves(
     let long = spec.straps == Straps::LongSleeves;
     let reach = (b.chest - b.shoulder).abs();
     let armhole = b.underarm - b.drop;
+    // The cap's height comes from the block's straight slant from the shoulder tip to the
+    // underarm, plus 1 cm of ease, as it always did: the sleeve's corners, and so where it
+    // starts in 3D, do not move with the scye.
     let cap_edge = (reach * reach + armhole * armhole).sqrt() + 0.01;
     let cap = (cap_edge * cap_edge - width * width / 4.)
         .max(0.0001)
         .sqrt();
+    // The cap's edge is cut to the armhole as drafted (the longer of the front's and the
+    // back's, each curved through its pitch on a sleeved top) plus 1 cm of ease, so the cap
+    // still eases onto it: the head is bowed out from the straight edge, level at the apex and
+    // arriving at the underarm corner from above, by as much as makes up the length. A
+    // straight armhole measures the slant and the cap is cut straight, as before.
+    let drafted = |part: &str| -> f64 {
+        d.pieces
+            .iter()
+            .filter(|p| p.id.starts_with(&format!("bodice-{part}")))
+            .flat_map(|p| {
+                p.outline
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| s.name == "armhole-right")
+                    .map(move |(i, _)| style::seg_length(&p.outline, i))
+            })
+            .sum()
+    };
+    let measured = drafted("front").max(drafted("back"));
+    let head = cap_head(width, cap, measured + 0.01);
     let short = (0.2 * body.scale()).max(cap + 0.05);
     // A long sleeve runs down the arm's straight line, shoulder to wrist (the forearm continues
     // the upper arm in the straight-arm draping A-pose), and with its cuff ends WRIST_GAP above
@@ -3065,15 +3306,27 @@ fn add_sleeves(
     };
     let cuff_depth = cuff;
     let outline = vec![
-        seg(width / 2., 0., "cap-right"),
+        Seg {
+            at: DVec2::new(width / 2., 0.),
+            name: "cap-right".into(),
+            bend: head,
+        },
         seg(width, cap, "underarm-right"),
         seg(width / 2. + hem / 2., length, "hem"),
         seg(width / 2. - hem / 2., length, "underarm-left"),
-        seg(0., cap, "cap-left"),
+        Seg {
+            at: DVec2::new(0., cap),
+            name: "cap-left".into(),
+            bend: head.map(|[c1, c2]| {
+                let m = |p: DVec2| DVec2::new(width - p.x, p.y);
+                [m(c2), m(c1)]
+            }),
+        },
     ];
     // Each sleeve starts at its shoulder joint, its tube widened and lifted off the arm until
-    // the cloth (and the cuff under it) clears the body; its length is not touched.
-    let points: Vec<DVec2> = outline.iter().map(|s| s.at).collect();
+    // the cloth (and the cuff under it) clears the body; its length is not touched. The
+    // outline is sampled, so a bowed head is kept clear too.
+    let points: Vec<DVec2> = style::ring(&outline);
     let strip = (cuff_depth > 0.).then_some((
         width / 2. - hem / 2.,
         width / 2. + hem / 2.,

@@ -1,5 +1,72 @@
 # Repository handoff
 
+## A scye with front and back pitches on the sleeved top block (`#106`; `feature/scye-pitches` from `92852a2`) — 28 December 2026
+
+No physics, solver or file-format change; every existing spec drafts the same pieces (the
+scye is asked for with `armhole: scye`). From the menswear made-to-measure work on
+`feature/corset`: the suit jacket's side body, centre back seam and front dart wait on a scye
+the side body can be cut between, so the scye comes first, on the block every sleeved garment
+shares, in its own PR.
+
+- **Before:** `top_right` (`src/garment_spec.rs`) drew every armhole as one straight segment
+  from the shoulder tip to the underarm point on the side seam, and `add_sleeves` cut the
+  set-in cap's edge to that slant plus 1 cm.
+- **Now:** a sleeved top with `armhole: scye` (`GarmentSpec::armhole`, `Armhole::{Slant,
+  Scye}`, in the schema; `slant` is the default and the only behaviour for sleeveless tops and
+  raglans, whose jacket shell is drawn with the straight armhole) gets its armhole from
+  `garment_spec::scye`: one cubic (`armhole-right`, still a single segment, so the raglan cut,
+  the tailored front, the style cuts, the cape and the sleeve sewing see the same edge names)
+  from the shoulder tip to the underarm through a pitch: front pitch a twelfth of the chest
+  (bust + ease) forward of the side seam and 30 % of the armhole depth up, back pitch a
+  twenty-fourth behind and 45 % up; the curve leaves the tip square to the shoulder line and
+  meets the side seam level; for each cubic parameter the two handle lengths follow from the
+  pitch (two linear equations), and the shortest cubic with positive handles is drawn. Guards:
+  the pitch at least 1 cm inside the shoulder tip, 2 cm clear of the bust point and of the
+  side; no room → the straight slant stays; a side with no cubic is drawn straight to the
+  shared underarm. `Scye` keeps the tip, underarm, pitch and parameter for the seams that
+  will meet the scye there (the side body's cut on `feature/corset`).
+- **The armhole keeps its length; the sleeve is untouched.** The issue asked for the measured
+  length kept so the existing caps still ease on. The underarm rises from the block's in 2 mm
+  steps (never above `Block::underarm_least`, a centimetre under the avatar's armpit, set by
+  both block builders) until the front's curve is no longer than the slant it replaces; the
+  cap is still cut to the slant plus 1 cm, so the sleeve piece is the same as before. On the
+  mannequin the underarm rises 5 to 6 cm (blazer 22.4 → 16.8 cm under the tip, dress with
+  sleeves 20.7 → 14.9, polo 21.1 → 15.7); the back, hollowed less, is about 3 cm shorter than
+  the front and its cap half takes that much more ease (a real back scye is the longer one;
+  this block's front and back are the same width, so the hollow alone sets the length). Where
+  the armpit stops the rise, `add_sleeves` measures the drafted armholes (`style::seg_length`,
+  summed over chained pieces) and bows the cap's edge out into a sleeve head (`cap_head`,
+  bisection on the sampled length) by the difference; the sleeve's start samples the whole
+  outline (`style::ring`), not only its corners, so a bowed head is kept clear too.
+- **Why it is opt-in (observed, CPU, 28 December).** Drawn on every sleeved garment, the scye
+  changed three tailored drapes for the worse while the polo, v2, v3 and multilayer suites
+  passed: the blazer's left sleeve reached 41.0 of 47.7 cm to the wrist (both sleeves within
+  6 cm on `main`), the blazer on Man · medium left its lapel roll seam 5.1 mm open (limit 4),
+  and the trench on Man · medium no longer turned its collar down (collar drop 2.5 mm, one
+  wing standing 18.9 mm, against 36.3 mm and both wings down on `main`). The pieces of the
+  trench start exactly where they did on `main` (placements and wraps compared), so that is
+  the shell's new shoulder geometry draping differently, not a different start; the blazer's
+  back wrap grew 1 cm in radius and its sleeves took the next rung of the start ladder (4 mm
+  down the arm). Two earlier designs were worse: a taller straight cap cut to the longer
+  armhole moved every sleeve's start (a blazer sleeve 14 cm up the arm, a polo side seam, a
+  bomber collar seam and a trench notch open), and a cap bowed out by the full extra length
+  (7 cm of bow for 5 cm of armhole) started inside the avatar and the shell, and once kept
+  clear took a later rung (polo cuff strain 10.6 % against 7.3 %, the trench's underarm seam
+  10.7 mm open against a 3.1 mm widest gap). So the default stays the slant, the suit jacket
+  on `feature/corset` asks for the scye, and making it the default for a kind is a drape
+  decision per garment, by eye, not a block decision.
+- **Docs:** `docs/garment-spec.md` (spec table, bodice block, set-in sleeves). **Tests:** new
+  `tests/garment_spec_scye.rs` (3 tests: with `armhole: scye` on the blazer, a dress with long
+  sleeves, the polo and a jumpsuit with long sleeves both armholes are curved, the front
+  hollow deeper than the back's, the curve between tip and underarm and never past the side,
+  and each curve passes within 2 mm of its pitch as read off the piece; the cap is the straight
+  triangle of the slant + 1 cm, the front armhole within 4 mm under that slant, the back
+  shorter, one shared raised underarm; without the field, with `slant`, sleeveless or raglan,
+  the armhole is the plain blazer's). Observed figures: 225 binaries, 1,744 passed, 0 failed, 6 ignored; the desktop binary's own tests 495 passed, 0 failed, 2 ignored.
+- **Not done here:** the side body between the pitches, the centre back seam and the front
+  dart belong to the suit jacket on `feature/corset`, which can now set `armhole: scye` and
+  cut at `Scye::pitch`. The pitch fractions are a first grounding, not a fitted calibration.
+
 ## v0.2.9 community fixes (`t3/v029-comunidad` from `89979c7`) — 18 December 2026
 
 No physics, solver or file-format change.

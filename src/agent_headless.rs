@@ -32,7 +32,7 @@ use crate::garment::GarmentTemplate;
 use crate::garment::presets::{self, GarmentKind};
 use crate::garment::template::FabricProvenance;
 use crate::vbd::{VbdSettings, VbdSolver};
-use crate::{agent_base, agent_check, agent_edit, garment_spec};
+use crate::{agent_base, agent_check, agent_edit, garment_spec, sewing::Sewing};
 use glam::{DVec2, DVec3};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -1173,47 +1173,37 @@ impl HeadlessSession {
     // --- Simulation ----------------------------------------------------------------------
 
     /// Simulates on the CPU for at most `seconds` simulated seconds (and the wall-clock cap),
-    /// stopping once the cloth rests when `settle`. With seams open wider than 5 cm it ramps
-    /// their stiffness 0.25 → 0.60 → 1.00 first; the rest check waits for 1.00, and the
-    /// scene's compiled garment keeps 1.00 throughout. Returns the run's figures.
+    /// stopping once the cloth rests when `settle`. Seams open wider than 5 cm are sewn
+    /// quietly first (`crate::sewing`: their stiffness rising from a hundred-thousandth over
+    /// 0.6 s, the cloth keeping no speed until they are shut); the rest check waits for that,
+    /// and the scene's compiled garment keeps full stiffness throughout. Returns the run's
+    /// figures.
     pub fn run_simulation(&mut self, seconds: f64, settle: bool) -> Value {
-        use crate::garment::sdf_arrange::{
-            SEAM_RAMP_STAGES, open_seam_mask, scale_masked_garment_seams, seam_ramp_stage,
-        };
         let started = Instant::now();
         self.simulation_error = None;
         let full = self.scene.garment.clone();
         if self.scene.state.x.is_empty() {
             return json!({"simulated_s": 0., "wall_s": 0., "stopped": "nothing to simulate"});
         }
-        let base: Vec<f64> = full.seams.iter().map(|s| s.stiffness).collect();
-        let mask = open_seam_mask(&full, &self.scene.state.x);
-        let ramp = mask.iter().any(|&b| b);
-        let final_stage = SEAM_RAMP_STAGES.len() - 1;
-        let (mut stage, scale) = if ramp {
-            seam_ramp_stage(0., seconds)
-        } else {
-            (final_stage, 1.)
+        let mut sewing = Sewing::start(full.clone(), &self.scene.state.x, self.scene.state.time);
+        let sewn_quietly = sewing.as_ref().map(|s| s.open_count()).unwrap_or(0);
+        let mut solver = match VbdSolver::new(
+            full.clone(),
+            Some(&self.scene.collider.surface),
+            &self.scene.state,
+        ) {
+            Ok(s) => s,
+            Err(e) => {
+                self.simulation_error = Some(e);
+                return json!({"simulated_s": 0., "wall_s": 0., "stopped": "did not start"});
+            }
         };
-        let mut stages = vec![scale];
-        let first = if ramp {
-            Arc::new(scale_masked_garment_seams(&full, &base, &mask, scale))
-        } else {
-            full.clone()
-        };
-        let mut solver =
-            match VbdSolver::new(first, Some(&self.scene.collider.surface), &self.scene.state) {
-                Ok(s) => s,
-                Err(e) => {
-                    self.simulation_error = Some(e);
-                    return json!({"simulated_s": 0., "wall_s": 0., "stopped": "did not start"});
-                }
-            };
         let start_time = self.scene.state.time;
         let wall_cap = Duration::from_secs_f64(self.options.wall_seconds_cap.max(0.1));
         let mut steps = 0usize;
         let mut stopped = "after the seconds given";
         let mut state = self.scene.state.clone();
+        let mut sewn_until = None;
         loop {
             let elapsed = state.time - start_time;
             if elapsed >= seconds - 1e-9 {
@@ -1223,32 +1213,24 @@ impl HeadlessSession {
                 stopped = "at the wall-clock cap";
                 break;
             }
-            if let Err(e) = solver.step(&mut state, &self.settings, None) {
+            let stepped = match sewing.as_mut() {
+                Some(s) if !s.done(state.time, &state.x) => {
+                    s.step(&mut solver, &mut state, &self.settings)
+                }
+                _ => solver.step(&mut state, &self.settings, None),
+            };
+            if let Err(e) = stepped {
                 self.simulation_error = Some(e);
                 stopped = "on an error";
                 break;
             }
             steps += 1;
-            if stage < final_stage {
-                // A hair over, so a stage due at the last step's time is not lost to rounding.
-                let (next, scale) = seam_ramp_stage(state.time - start_time + 1e-9, seconds);
-                if next > stage {
-                    stage = next;
-                    stages.push(scale);
-                    let garment = if next >= final_stage {
-                        full.clone()
-                    } else {
-                        Arc::new(scale_masked_garment_seams(&full, &base, &mask, scale))
-                    };
-                    if let Err(e) = solver.set_garment(garment) {
-                        self.simulation_error = Some(e);
-                        stopped = "on an error";
-                        break;
-                    }
-                }
+            let sewn = sewing.as_ref().is_none_or(|s| s.done(state.time, &state.x));
+            if sewn && sewn_until.is_none() {
+                sewn_until = Some(state.time - start_time);
             }
             if settle
-                && stage >= final_stage
+                && sewn
                 && state.time - start_time >= self.options.settle_min_seconds.min(seconds)
                 && steps.is_multiple_of(10)
                 && at_rest(&state.v)
@@ -1258,7 +1240,7 @@ impl HeadlessSession {
             }
         }
         // `VbdSolver::step` commits a state only after a finite step, so after an error `state`
-        // is the last good one and is kept. A run cut short mid-ramp still leaves the full
+        // is the last good one and is kept. A run cut short while sewing still leaves the full
         // stiffness for the next one: the scene's garment was never scaled.
         self.scene.state = state;
         self.scene.garment = full;
@@ -1268,7 +1250,11 @@ impl HeadlessSession {
             "wall_s": (started.elapsed().as_secs_f64() * 10.).round() / 10.,
             "steps": steps,
             "stopped": stopped,
-            "seam_ramp": if ramp { json!(stages) } else { Value::Null },
+            "quiet_sewing": if sewn_quietly > 0 {
+                json!({"open_seams": sewn_quietly, "sewn_by_s": sewn_until.map(|t| (t * 100.).round() / 100.)})
+            } else {
+                Value::Null
+            },
             "seam_stiffness_at_end": 1.0,
             "backend": "CPU VBD + OGC",
         });
@@ -1295,7 +1281,7 @@ impl HeadlessSession {
             "simulated_seconds": run["simulated_s"],
             "wall_seconds": run["wall_s"],
             "stopped": run["stopped"],
-            "seam_ramp": run["seam_ramp"],
+            "quiet_sewing": run["quiet_sewing"],
             "problem": problem,
             "garment": summary["garment"],
             "seams": {"total": seams.len(), "closed": seams.len() - open.len(), "open": open},

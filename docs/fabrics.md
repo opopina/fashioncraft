@@ -34,6 +34,36 @@ The control specifies engineering extension under **5 N on a 50 mm strip**, equi
 
 Advanced controls expose shear in N/m and bending in µN·m. Density is stored in kg/m² (`FabricProperties.density`), thickness in metres. Material thickness does **not** automatically modify the OGC contact radius; these are different parameters. Presets preserve the current compression law. They do not add yarn physics, hysteresis, friction or a knit-specific constitutive model. Stiff materials can require more iterations for accurate deformation; eight iterations is not a convergence guarantee.
 
+## Friction against the skin (26 December 2026)
+
+The solver's friction is lagged, smoothed Coulomb friction (`src/vbd/friction.rs`: the IPC potential, a
+contact's normal force frozen over the step, sticking under 1 mm/s of slip); the editor and the tests
+use one scene coefficient, 0.3 (`vbd::EDITOR_FRICTION`), and a fabric may carry its own
+(`FabricProperties.friction`; none of the presets does). Three measurements of fabric on skin were read
+when a strapless bra slid down the mannequin (see [garment-spec.md](garment-spec.md#lingerie-the-underwired-bra-26-december-2026)):
+
+- Inoue, *Surface Friction Properties of Fabrics and Human Skin* (in *New Tribological Ways*, InTech
+  2011, CC BY-NC-SA): on the KES-SE tester (a 1 cm² wire contactor under 0.5 N) fabrics measure MIU
+  0.10–0.27 (nylon filament 0.10, cotton 0.16, wool 0.17, acrylic 0.21; a cotton rib knit 0.16, a plain
+  cotton knit 0.27, a cotton/PET plain weave 0.13, a cotton twill 0.23) and the skin of 26 subjects
+  0.42 ± 0.19; skin-on-fabric friction followed the skin's moisture more than the fabric's own MIU.
+- Tyurin, Getmantseva, Tashpulatov and Andreeva, *Study of friction in the "textile-human" system for
+  the ergonomic design of sustainable functional clothing* (E3S Web of Conferences 420, 09014, 2023,
+  CC BY 4.0): a cotton tricot knit (146 g/m², 0.75 mm) stretched 22 % round skin-like silicone
+  prototypes of a thigh (Shore A 15), dry, gives dynamic coefficients of 0.13–0.46 on a cylinder and
+  0.22–0.63 on a hyperboloid, rising with speed and falling with the wrap angle; at the slowest speed
+  and a half turn, 0.37 and 0.57.
+- Ezazshahabi, Latifi and Amani Tehran, *Analysis of Frictional Behavior of Woven Fabrics by a
+  Multi-directional Tactile Sensing Mechanism* (Journal of Engineered Fibers and Fabrics 10(3), 2015):
+  polyester/cotton wovens rubbed on sheep skin under 5 g/cm², reported as a frictional energy by
+  direction rather than a coefficient; friction rises with weft density, a 3/1 twill is lowest.
+
+Read together: a knit on dry skin lies around 0.3–0.6, the scene's 0.3 at the low end; the number is
+not a property of the fabric alone (skin moisture, pressure, speed and the surface's curvature all move
+it), so no preset was given a coefficient of its own on this evidence. What the measurements changed
+is understanding, not code: friction in the solver is real, but it can only hold what the contact
+pressure allows, and on a rigid avatar that pressure comes from the garment's own tension alone.
+
 ## Research read for this pass
 
 - [Wang et al., 2011](https://wanghmin.github.io/publication/wang-2011-dde/): inspected the paper, its measured specimen table and nonlinear/anisotropic modeling discussion. A future calibrated library should fit multi-direction force–extension curves to our law or add a compatible data-driven law. Its complete parameter model is not implemented here.

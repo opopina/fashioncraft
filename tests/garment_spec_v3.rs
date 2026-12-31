@@ -239,9 +239,10 @@ fn reserved_and_misplaced_values_say_why() {
             json!({"kind": "jacket", "collar": "shirt_collar", "sleeve_style": "raglan"}),
             "raglan",
         ),
+        // A two-piece sleeve is a suit jacket's: lapels and a buttoned front.
         (
             json!({"kind": "jacket", "sleeve_style": "two_piece"}),
-            "reserved",
+            "lapel",
         ),
         (
             json!({"kind": "jacket", "sleeve_style": "kimono"}),

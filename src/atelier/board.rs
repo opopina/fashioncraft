@@ -4983,6 +4983,7 @@ impl Atelier {
             );
         }
         self.paint_seam_links(&painter, rect, false);
+        self.paint_lacing_2d(&painter);
         let point = |uv| board.screen(rect, uv);
         for k in 0..self.authoring.draft.len().saturating_sub(1) {
             let p = [

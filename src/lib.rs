@@ -1,4 +1,7 @@
 //! SI units throughout: metres, kilograms, seconds, Newtons.
+// The garment spec's JSON schema is one `json!` literal with many fields: the macro recurses
+// once per field.
+#![recursion_limit = "256"]
 pub mod abc_export;
 pub mod abc_import;
 pub mod agent;
@@ -27,6 +30,7 @@ pub mod body_comfort;
 pub mod bvh_import;
 pub mod contact;
 pub mod document;
+pub mod dressing;
 pub mod energy;
 pub mod fabric_kit;
 pub mod fabrics;
@@ -59,6 +63,8 @@ pub mod render;
 pub mod retopology;
 pub mod scripting;
 pub mod session_protocol;
+pub mod sewing;
+pub mod shrunk_start;
 pub mod solver;
 pub mod solver_lab;
 pub mod template_catalog;

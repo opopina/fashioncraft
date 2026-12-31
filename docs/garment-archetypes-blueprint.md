@@ -7,8 +7,11 @@
 sleeves; `band_rib`, `hood` and `stand` collars; rib cuffs; rib and waistband hems; `closed`,
 `zip` (sewn shut, zipper drawn) and `open` fronts; patch and cargo pockets. Each passes the
 sewing audit and `check_vbd_initialization` on the 1.75 m mannequin and the 161 cm reshaped
-avatar, and a few CPU VBD steps (`tests/garment_spec_v3.rs`). Reserved, refused with an
-explanation: `corset`, `two_piece` and `kimono` sleeves, `shirt_collar`, `lapel`,
+avatar, and a few CPU VBD steps (`tests/garment_spec_v3.rs`). The `corset` kind has had its own block,
+the 1860 closed-front corset, since 25 December 2026 (`src/garment_spec/corset.rs`, built from
+Mandy Barrington's *Stays and Corsets* method rather than the `cathrin` sketch below; see
+[garment-spec.md](garment-spec.md#corsets-25-december-2026)). Reserved, refused with an
+explanation: `two_piece` and `kimono` sleeves, `shirt_collar`, `lapel`,
 `shirt_cuff`, `single_breasted` and `double_breasted` fronts, `welt` pockets. Where the code
 departs from the text below it says so in garment-spec.md: a cropped jacket ends at the waist,
 the hood is 30 cm high, the trousers use draft_garment's crotch extensions (H/16 and H/10) with

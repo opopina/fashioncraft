@@ -471,7 +471,9 @@ pub struct PanelWrap {
     pub half_width_m: Option<f64>,
     /// A cone rather than a cylinder: the fraction of its radius (and half width) the section
     /// loses per metre down the panel (local −y), about the same axis, so a sleeve narrows from
-    /// its cap toward the wrist round the arm; absent for none. Clamped to keep a tenth of it.
+    /// its cap toward the wrist round the arm; negative, the section grows down the panel (a
+    /// corset's outer start rings widen toward the hips, clear of the arms above); absent for
+    /// none. Clamped to keep between a tenth and ten times it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub taper_per_m: Option<f64>,
 }
@@ -492,9 +494,9 @@ impl PanelWrap {
         }
         if self
             .taper_per_m
-            .is_some_and(|k| !k.is_finite() || !(0.0..=10.0).contains(&k))
+            .is_some_and(|k| !k.is_finite() || !(-10.0..=10.0).contains(&k))
         {
-            return Err("A panel wrap's taper must be between 0 and 10 per metre".into());
+            return Err("A panel wrap's taper must be between -10 and 10 per metre".into());
         }
         Ok(())
     }
@@ -502,7 +504,7 @@ impl PanelWrap {
     /// How much of its radius the section keeps at local `y` (down the panel is −y).
     fn taper_scale(&self, y: f64) -> f64 {
         self.taper_per_m
-            .map_or(1., |k| (1. + k * y.min(0.)).clamp(0.1, 1.))
+            .map_or(1., |k| (1. + k * y.min(0.)).clamp(0.1, 10.))
     }
 
     /// Bend a local point `(u, −v, 0)` around the wrap axis.
@@ -721,6 +723,10 @@ pub struct GarmentTemplate {
     /// buttonhole).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tacks: Vec<Tack>,
+    /// Laces: a cord through eyelets of the cloth, tied with a length of cord between each
+    /// pair (a corset's back, a bodice's front). See `super::lacing`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lacings: Vec<super::lacing::Lacing>,
     /// Folds along internal lines: a rest angle and a stiffening of the crease.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub line_folds: Vec<LineFold>,
@@ -903,6 +909,40 @@ pub struct TackPoint {
 
 /// Stiffness of a tack, N/m.
 pub const TACK_STIFFNESS: f64 = 500.;
+
+/// The stitch joining material points `a` and `b` of `out`: their vertices' barycentric
+/// weights, `a`'s positive and `b`'s negative, summing exactly to zero as a seam's
+/// correspondence requires. None when the two points share every vertex with equal weight
+/// (nothing to hold); an error names `what` when a point's piece is missing.
+fn stitch_between(
+    out: &CompiledGarment,
+    a: &TackPoint,
+    b: &TackPoint,
+    what: &str,
+) -> Result<Option<super::seam::StitchPoint>, String> {
+    let locate = |p: &TackPoint| {
+        out.material_point(&p.panel, p.uv)
+            .ok_or_else(|| format!("{what} is on a missing panel"))
+    };
+    let mut terms: BTreeMap<usize, f64> = BTreeMap::new();
+    for (v, w) in locate(a)? {
+        *terms.entry(v).or_default() += w;
+    }
+    for (v, w) in locate(b)? {
+        *terms.entry(v).or_default() -= w;
+    }
+    terms.retain(|_, w| w.abs() > 1e-12);
+    if terms.is_empty() {
+        return Ok(None);
+    }
+    let excess: f64 = terms.values().sum();
+    if let Some(w) = terms.values_mut().next() {
+        *w -= excess;
+    }
+    Ok(Some(super::seam::StitchPoint {
+        terms: terms.into_iter().collect(),
+    }))
+}
 /// Prefix of the tacks that fasten a button to its buttonhole.
 pub const FASTEN_PREFIX: &str = "fasten:";
 
@@ -1676,6 +1716,13 @@ impl GarmentTemplate {
                 }
             }
         }
+        let mut lacing_ids = BTreeSet::new();
+        for lacing in &self.lacings {
+            if !lacing_ids.insert(&lacing.id) {
+                return Err(format!("Two lacings are called {}", lacing.id));
+            }
+            lacing.validate(|panel| self.panels.iter().any(|q| q.id == panel))?;
+        }
         let mut folds = BTreeSet::new();
         for fold in &self.line_folds {
             if !self.panels.iter().any(|p| p.id == fold.panel) {
@@ -2311,28 +2358,9 @@ impl GarmentTemplate {
         }
         out.mesh.hinges.extend(seam_hinges);
         for tack in &self.tacks {
-            let locate = |p: &TackPoint| {
-                out.material_point(&p.panel, p.uv)
-                    .ok_or_else(|| format!("Tack {} is on a missing panel", tack.id))
-            };
-            let mut terms: BTreeMap<usize, f64> = BTreeMap::new();
-            for (v, w) in locate(&tack.a)? {
-                *terms.entry(v).or_default() += w;
-            }
-            for (v, w) in locate(&tack.b)? {
-                *terms.entry(v).or_default() -= w;
-            }
-            terms.retain(|_, w| w.abs() > 1e-12);
-            if terms.is_empty() {
+            let Some(point) = stitch_between(&out, &tack.a, &tack.b, &format!("Tack {}", tack.id))?
+            else {
                 continue;
-            }
-            // Exactly zero sum, as a seam's correspondence requires.
-            let excess: f64 = terms.values().sum();
-            if let Some(w) = terms.values_mut().next() {
-                *w -= excess;
-            }
-            let point = super::seam::StitchPoint {
-                terms: terms.into_iter().collect(),
             };
             // A tack is a one-sample seam: the solvers, the GPU and the contact exclusions
             // treat it as one, with a stiffness in N/m.
@@ -2342,6 +2370,7 @@ impl GarmentTemplate {
                     point: point.clone(),
                     weight_m: 1.,
                     span: [0., 1.],
+                    rest_m: 0.,
                 }],
                 probes: vec![point],
                 guides: vec![],
@@ -2349,6 +2378,44 @@ impl GarmentTemplate {
                 weld_pairs: None,
                 stiffness: TACK_STIFFNESS,
                 lengths: [0.01, 0.01],
+                notches: vec![],
+                torn: vec![],
+            });
+        }
+        for lacing in self.lacings.iter().filter(|l| l.tied) {
+            // A lace is a seam with one stitch per stretch of cord, each with its rest
+            // length: the solvers, the GPU and the contact exclusions treat it as one, with
+            // the cord's stiffness in N/m. Its probes are its stretches, so `max_gap` is the
+            // widest stretch, eyelet to eyelet.
+            let what = format!("Lacing {}", lacing.id);
+            let n = lacing.stretches().max(1) as f64;
+            let mut samples = vec![];
+            let mut probes = vec![];
+            for (k, pair) in lacing.eyelets.windows(2).enumerate() {
+                let Some(point) = stitch_between(&out, &pair[0], &pair[1], &what)? else {
+                    continue;
+                };
+                samples.push(super::seam::StitchSample {
+                    point: point.clone(),
+                    weight_m: 1.,
+                    span: [k as f64 / n, (k + 1) as f64 / n],
+                    rest_m: lacing.rest(k),
+                });
+                probes.push(point);
+            }
+            if samples.is_empty() {
+                continue;
+            }
+            let cord = lacing.total_rest_m().max(0.01);
+            out.seams.push(CompiledSeam {
+                id: format!("{}{}", super::lacing::LACE_PREFIX, lacing.id),
+                samples,
+                probes,
+                guides: vec![],
+                pairs: vec![],
+                weld_pairs: None,
+                stiffness: lacing.stiffness,
+                lengths: [cord, cord],
                 notches: vec![],
                 torn: vec![],
             });
@@ -2656,6 +2723,7 @@ impl GarmentTemplate {
             uv_layout: Default::default(),
             steam: vec![],
             tacks: vec![],
+            lacings: vec![],
             line_folds: vec![],
             line_springs: vec![],
             panel_shrink: Default::default(),

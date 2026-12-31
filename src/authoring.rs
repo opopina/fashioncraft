@@ -696,6 +696,26 @@ pub enum Command {
     RemoveTacks {
         ids: Vec<String>,
     },
+    /// Lace a cord through eyelets of the cloth, in order, tied with the cord lengths given
+    /// (none: pulled tight). One undo step.
+    AddLacing {
+        lacing: crate::garment::lacing::Lacing,
+    },
+    /// Replace the lacing of that id: its eyelets, cord lengths, stiffness, tied or not.
+    /// One undo step.
+    SetLacing {
+        lacing: crate::garment::lacing::Lacing,
+    },
+    /// Remove lacings by id. One undo step.
+    RemoveLacings {
+        ids: Vec<String>,
+    },
+    /// Lace two edges together: rows of eyelets set in from each at the pitch, the cord
+    /// threaded criss-cross, spiral or ladder, tied with the edges held `gap_m` apart. A
+    /// criss-cross adds two lacings (`<id>-1`, `<id>-2`), the others one. One undo step.
+    LaceEdges {
+        edges: crate::garment::lacing::EdgeLacing,
+    },
     /// Fold an internal line (angle and strength), replacing the fold there, or unfold it
     /// (`fold: None`). One undo step.
     SetLineFold {
@@ -976,6 +996,10 @@ impl Command {
             Self::SetSeamZipper { .. } => "Zipper",
             Self::AddTack { .. } => "Tack",
             Self::RemoveTacks { .. } => "Remove tacks",
+            Self::AddLacing { .. } => "Lace",
+            Self::SetLacing { .. } => "Lacing",
+            Self::RemoveLacings { .. } => "Remove lacings",
+            Self::LaceEdges { .. } => "Lace edges",
             Self::SetLineFold { .. } => "Line fold",
             Self::SetLineSpring { .. } => "Line elastic",
             Self::SetShrink { .. } => "Shrink",
@@ -1812,6 +1836,39 @@ pub fn prepare_solidify_edit(
     Ok((edit, next))
 }
 
+/// Tie lacing `id` where the cloth hangs now: every stretch's cord set to the distance between
+/// its eyelets in `state`, less `take_up_m` (pulling the lace that much tighter all along),
+/// and the lace tied. One undo step.
+pub fn prepare_lacing_tie_edit(
+    source: &GarmentTemplate,
+    compiled: &CompiledGarment,
+    state: &State,
+    id: &str,
+    take_up_m: f64,
+) -> Result<Edit, String> {
+    let mut template = source.clone();
+    let Some(lacing) = template.lacings.iter_mut().find(|l| l.id == id) else {
+        return Err(format!("There is no lacing {id}"));
+    };
+    let Some(lengths) = crate::garment::lacing::current_lengths(lacing, compiled, &state.x) else {
+        return Err(format!("Lacing {id} is on a piece that is not simulated"));
+    };
+    lacing.rest_m = lengths.iter().map(|l| (l - take_up_m).max(0.)).collect();
+    if lacing.rest_m.iter().all(|r| *r == 0.) {
+        lacing.rest_m.clear();
+    }
+    lacing.tied = true;
+    let garment = template.compile()?;
+    Ok(Edit {
+        reset_simulation: !same_physics(source, &template),
+        template,
+        garment,
+        selected: None,
+        new_point: None,
+        dropped_archived_seams: 0,
+    })
+}
+
 /// Fasten every button to the nearest buttonhole on another piece (by where they are now in
 /// 3D), as tacks, or unfasten them all (`fasten: false`). One undo step.
 pub fn prepare_fasten_edit(
@@ -2049,6 +2106,9 @@ pub fn prune_simulation_settings(template: &mut GarmentTemplate) {
     template
         .tacks
         .retain(|t| panels.contains(&t.a.panel) && panels.contains(&t.b.panel));
+    template
+        .lacings
+        .retain(|l| l.eyelets.iter().all(|e| panels.contains(&e.panel)));
     let springs: Vec<_> = template
         .line_springs
         .iter()
@@ -4517,6 +4577,46 @@ pub fn apply(source: &GarmentTemplate, command: Command) -> Result<Edit, String>
                 }
             }
             template.tacks.retain(|t| !ids.contains(&t.id));
+        }
+        Command::AddLacing { lacing } => {
+            lacing.validate(|panel| template.panels.iter().any(|q| q.id == panel))?;
+            if template.lacings.iter().any(|l| l.id == lacing.id) {
+                return Err(format!("A lacing called {} exists already", lacing.id));
+            }
+            selected = Some(lacing.eyelets[0].panel.clone());
+            template.lacings.push(lacing);
+        }
+        Command::SetLacing { lacing } => {
+            lacing.validate(|panel| template.panels.iter().any(|q| q.id == panel))?;
+            let Some(slot) = template.lacings.iter_mut().find(|l| l.id == lacing.id) else {
+                return Err(format!("There is no lacing {}", lacing.id));
+            };
+            if *slot == lacing {
+                return Err("The lacing is set that way already".into());
+            }
+            selected = Some(lacing.eyelets[0].panel.clone());
+            *slot = lacing;
+        }
+        Command::RemoveLacings { ids } => {
+            if ids.is_empty() {
+                return Err("No lacings to remove".into());
+            }
+            for id in &ids {
+                if !template.lacings.iter().any(|l| &l.id == id) {
+                    return Err(format!("There is no lacing {id}"));
+                }
+            }
+            template.lacings.retain(|l| !ids.contains(&l.id));
+        }
+        Command::LaceEdges { edges } => {
+            let lacings = crate::garment::lacing::lace_edges(&template, &edges)?;
+            for lacing in &lacings {
+                if template.lacings.iter().any(|l| l.id == lacing.id) {
+                    return Err(format!("A lacing called {} exists already", lacing.id));
+                }
+            }
+            selected = Some(edges.a.panel.clone());
+            template.lacings.extend(lacings);
         }
         Command::SetLineFold { panel, line, fold } => {
             if !line_exists(&template, &panel, &line) {

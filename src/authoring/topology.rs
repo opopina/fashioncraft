@@ -57,6 +57,8 @@ enum Carried {
     Trim(usize),
     TackA(usize),
     TackB(usize),
+    /// Eyelet `.1` of lacing `.0`.
+    Eyelet(usize, usize),
 }
 
 /// What lies on `panel`, each with the material points it covers.
@@ -96,6 +98,13 @@ fn carried(template: &GarmentTemplate, panel: &str) -> Vec<(Carried, Vec<DVec2>)
             out.push((Carried::TackB(k), vec![t.b.uv]));
         }
     }
+    for (k, l) in template.lacings.iter().enumerate() {
+        for (e, eyelet) in l.eyelets.iter().enumerate() {
+            if eyelet.panel == panel {
+                out.push((Carried::Eyelet(k, e), vec![eyelet.uv]));
+            }
+        }
+    }
     out
 }
 
@@ -105,6 +114,7 @@ fn carried_name(template: &GarmentTemplate, item: Carried) -> String {
         Carried::Graphic(k) => format!("Graphic {}", template.graphics[k].id),
         Carried::Trim(k) => format!("Trim {}", template.trims[k].id),
         Carried::TackA(k) | Carried::TackB(k) => format!("Tack {}", template.tacks[k].id),
+        Carried::Eyelet(k, _) => format!("Lacing {}", template.lacings[k].id),
     }
 }
 
@@ -156,6 +166,11 @@ fn carry(
             let b = &mut template.tacks[k].b;
             b.panel = to.to_string();
             b.uv = map(b.uv);
+        }
+        Carried::Eyelet(k, e) => {
+            let eyelet = &mut template.lacings[k].eyelets[e];
+            eyelet.panel = to.to_string();
+            eyelet.uv = map(eyelet.uv);
         }
     }
 }

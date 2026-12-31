@@ -19,13 +19,13 @@ pub(super) struct AvatarShapeUi {
     error: Option<String>,
 }
 
-struct Measured {
-    body: SurfaceMesh,
-    joints: BTreeMap<String, glam::DVec3>,
+pub(super) struct Measured {
+    pub(super) body: SurfaceMesh,
+    pub(super) joints: BTreeMap<String, glam::DVec3>,
     now: BodyMeasurements,
 }
 
-fn measure(path: &std::path::Path) -> Result<Measured, String> {
+pub(super) fn measure(path: &std::path::Path) -> Result<Measured, String> {
     let body = SurfaceMesh::load_obj(path)?;
     let sidecar = arrangement::load_sidecar(path)?
         .ok_or("This avatar's joints are unknown and cannot be estimated from its shape")?;
@@ -1092,6 +1092,8 @@ impl Atelier {
                 garment_spec::Kind::Cape => "cape",
                 garment_spec::Kind::Underwear => "underwear",
                 garment_spec::Kind::Polo => "polo",
+                garment_spec::Kind::Corset => "corset",
+                garment_spec::Kind::Waistcoat => "waistcoat",
             };
             let done = self.wear_over(built.template, word)?;
             return Ok(format!("{text}. {done}"));

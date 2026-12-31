@@ -778,9 +778,7 @@ impl Recorder {
             Some(mesh) => mesh.vertices,
             None => Vec::new(),
         };
-        let props_first = props.as_ref().map_or(Vec::new(), |p| p.vertices_at(0.));
         let start = rig.posed(&rest, &avatar.pose).vertices;
-        let first = rig.posed(&rest, &animation.pose_at(0.)).vertices;
         // Pins held on to the avatar keep to the spot of the skin they are nearest now.
         let mut holds = Vec::new();
         if project.template.pins_attached && !project.template.pin_targets.is_empty() {
@@ -793,6 +791,64 @@ impl Recorder {
                 }
             }
         }
+        let fabric = (!animation.fabric_keys.is_empty())
+            .then(|| (project.template.clone(), BTreeMap::new()));
+        Self::assemble(
+            rig,
+            rest,
+            props,
+            props_still,
+            holds,
+            &avatar.pose,
+            animation,
+            fabric,
+        )
+    }
+
+    /// A recorder for `animation` on an avatar given as its rig and its surface at rest,
+    /// standing in `from` now, with no scene objects and no pins: the dressing start's and
+    /// headless drapes'. The body moves into the animation's first pose first when it differs.
+    pub fn on_rig(
+        rig: Rig,
+        rest: SurfaceMesh,
+        from: &Pose,
+        animation: &AvatarAnimation,
+    ) -> Result<Self, String> {
+        animation.validate()?;
+        for key in &animation.keys {
+            if let Some(name) = key.pose.0.keys().find(|b| rig.bone(b).is_none()) {
+                return Err(format!("Unknown bone {name}"));
+            }
+        }
+        Self::assemble(
+            rig,
+            rest,
+            None,
+            Vec::new(),
+            Vec::new(),
+            from,
+            animation,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn assemble(
+        rig: Rig,
+        rest: SurfaceMesh,
+        props: Option<crate::fitting::MovingProps>,
+        props_still: Vec<DVec3>,
+        holds: Vec<PinHold>,
+        from: &Pose,
+        animation: &AvatarAnimation,
+        fabric: Option<(
+            GarmentTemplate,
+            BTreeMap<String, crate::garment::FabricValues>,
+        )>,
+    ) -> Result<Self, String> {
+        let props_first = props.as_ref().map_or(Vec::new(), |p| p.vertices_at(0.));
+        let start = rig.posed(&rest, from).vertices;
+        let first = rig.posed(&rest, &animation.pose_at(0.)).vertices;
         let farthest = start
             .iter()
             .zip(&first)
@@ -800,7 +856,7 @@ impl Recorder {
             .map(|(a, b)| a.distance(*b))
             .fold(0., f64::max);
         let lead_in = (farthest > 1e-9).then(|| LeadIn {
-            from: avatar.pose.clone(),
+            from: from.clone(),
             step: 0,
             steps: ((farthest / BODY_STEP_M).ceil() as usize).max(1),
         });
@@ -822,8 +878,7 @@ impl Recorder {
                 fps: animation.fps,
                 frames: Vec::new(),
             },
-            fabric: (!animation.fabric_keys.is_empty())
-                .then(|| (project.template.clone(), BTreeMap::new())),
+            fabric,
         })
     }
 

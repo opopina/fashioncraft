@@ -14,6 +14,7 @@ pub mod export;
 pub mod freehand;
 pub mod grading;
 pub mod graphics;
+pub mod lacing;
 mod legacy_refine;
 pub mod lines2d;
 pub mod markings;

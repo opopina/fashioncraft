@@ -457,7 +457,10 @@ pub fn tools() -> Vec<Tool> {
              boxer_briefs (boxers, trunks) with a gusset, waistband and pouch contoured (a \
              pouch set in, standing out over the groin; default), full or flat (a centre-front \
              seam); briefs (panties, bikini_bottom) with leg_cut and an optional pouch; \
-             bralette (bra, bikini_top); bikini (underwear_set: bralette and briefs). kind polo (a \
+             bralette (bra, bikini_top); bikini (underwear_set: bralette and briefs). kind corset \
+             (stays): a historical corset drafted to its block's waist reduction (waist_reduction_cm, \
+             5 by default; 0 to fit the avatar as it is), laced at the back; the block (corset) is \
+             one of 1860, 1830, riding, wasp, 1890_black, bridal, plunge, skirted, 1820, 1875. kind polo (a \
              ribbed collar and a placket) and shirt (a shirt collar, buttoned to the hem); \
              trench, blazer and peacoat are tailored (collar lapel, single_ or double_breasted; \
              trench and blazer add welt pockets, the trench a belt, the peacoat neither); one \

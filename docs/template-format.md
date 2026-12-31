@@ -56,6 +56,8 @@ E = k/2 integral |g(s)|² dmu
 
 A sample has `g = sum(c_i x_i)`; repeated indices merge and `sum(c_i)=0`. Gradient: `k w c_i g`. Hessian: `k w c_i c_j I`, positive semidefinite. Energy is objective; internal forces and torques balance. This is a connection penalty, not a hard constraint, Lagrange multiplier or explicit yarn stitches.
 
+A sample may carry a rest length `rest_m` (a lace's stretch of cord, [lacing](lacing.md); zero for sewn stitches and tacks): then `E = k w / 2 · max(0, |g| − rest)²`, nothing while slack, with gradient `k w (|g| − rest) c_i u` and Hessian `k w c_i c_j (u uᵀ + (|g| − rest)/|g| (I − u uᵀ))` for `u = g/|g|`, positive semidefinite beyond the rest length. Tacks compile to one-sample `tack:` seams and laces to `lace:` seams with a sample per stretch; the optional `"tacks"` and `"lacings"` template fields are left out when empty.
+
 Maximum gap is evaluated at all partition endpoints, where the norm of a linear gap reaches its maximum. RMS uses the same measure as energy. Relative length-comparison tolerance is 1e-8, not a manufacturing tolerance.
 
 ## Artifacts and initial scope

@@ -390,6 +390,9 @@ pub struct VbdMetrics {
 struct Stitch {
     terms: Vec<(usize, f64)>,
     stiffness: f64,
+    /// Rest length, metres: zero for a sewn stitch or a tack, a lace's stretch of cord
+    /// otherwise (it pulls only beyond that length).
+    rest: f64,
 }
 #[derive(Clone)]
 pub struct VbdSolver {
@@ -540,6 +543,7 @@ impl VbdSolver {
         for seam in sb {
             for sample in &seam.samples {
                 self.stitches[idx].stiffness = seam.stiffness * sample.weight_m;
+                self.stitches[idx].rest = sample.rest_m;
                 idx += 1;
             }
         }
@@ -580,6 +584,7 @@ impl VbdSolver {
                 stitches.push(Stitch {
                     terms: sample.point.terms.clone(),
                     stiffness: seam.stiffness * sample.weight_m,
+                    rest: sample.rest_m,
                 });
             }
         }
@@ -896,7 +901,16 @@ impl VbdSolver {
                     d[k] = d[k] + S::c(*w) * q[k];
                 }
             }
-            value = value + S::c(0.5 * s.stiffness) * crate::math::dot(d, d);
+            if s.rest > 0. {
+                // A lace's stretch of cord: ½·k·max(0, |g| − rest)², as `line_energy`.
+                let length = crate::math::dot(d, d).sqrt();
+                if length.value() > s.rest {
+                    let stretch = length - S::c(s.rest);
+                    value = value + S::c(0.5 * s.stiffness) * stretch * stretch;
+                }
+            } else {
+                value = value + S::c(0.5 * s.stiffness) * crate::math::dot(d, d);
+            }
         }
         for i in &contact.incident[v] {
             let c = &contact.contacts[*i];

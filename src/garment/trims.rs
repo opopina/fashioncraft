@@ -268,7 +268,7 @@ const PIPING_SIDES: usize = 8;
 
 /// A point of the cloth at material coordinates `uv` of `panel`, now: where it is and the
 /// unit normal of the front face there (away from the faces' winding normal).
-fn surface_point(
+pub(crate) fn surface_point(
     garment: &super::CompiledGarment,
     x: &[glam::DVec3],
     panel: &str,

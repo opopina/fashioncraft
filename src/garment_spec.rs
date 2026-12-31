@@ -61,11 +61,17 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod bodysuit;
+mod corset;
+mod corset_gusset;
+pub mod fitting;
+mod lingerie;
 mod lower;
 mod outerwear;
 mod polo;
+mod stays;
 mod style;
 mod underwear;
+mod womenswear;
 
 /// What garment it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +114,15 @@ pub enum Kind {
     /// `single_breasted` (the `shirt` style) a button-up shirt. See `polo`.
     #[serde(alias = "polo_shirt")]
     Polo,
+    /// A corset or stays drafted from historical blocks (see [`CorsetStyle`]): gores sewn
+    /// round the torso, cut smaller than the body, a closed or laced front and a laced back.
+    #[serde(alias = "stays", alias = "pair_of_bodies")]
+    Corset,
+    /// A waistcoat (a vest): sleeveless, a V from the neck to the top button, the fronts
+    /// lapped and buttoned, pointed at the hem, welt pockets; on the jacket engine after the
+    /// menswear tailoring books (see `outerwear::waistcoat_fronts`).
+    #[serde(alias = "vest", alias = "gilet")]
+    Waistcoat,
 }
 
 impl Kind {
@@ -124,6 +139,8 @@ impl Kind {
             Kind::Cape => "cape",
             Kind::Underwear => "underwear",
             Kind::Polo => "polo",
+            Kind::Corset => "corset",
+            Kind::Waistcoat => "waistcoat",
         }
     }
 
@@ -131,7 +148,7 @@ impl Kind {
     fn is_v3(self) -> bool {
         matches!(
             self,
-            Kind::Jacket | Kind::Trousers | Kind::Jumpsuit | Kind::Cape
+            Kind::Jacket | Kind::Trousers | Kind::Jumpsuit | Kind::Cape | Kind::Waistcoat
         )
     }
 }
@@ -183,6 +200,8 @@ pub enum Cuffs {
     /// A ribbed cuff eased onto the sleeve's hem.
     Rib,
     ShirtCuff,
+    /// Trousers' turn-ups (cuffs) at the hems.
+    TurnUp,
 }
 
 /// What finishes the hem of a jacket (or the waist of trousers).
@@ -298,6 +317,87 @@ pub enum UnderwearStyle {
     Bralette,
     /// A bralette and briefs, drafted as one set.
     Bikini,
+    /// An underwired bra: three-piece cups on a band built round the wire (see
+    /// [`BraStyle`]).
+    Bra,
+    /// A girdle: a stretch tube from the waist (or under the bust) to the tops of the thighs
+    /// with a front control panel (see [`GirdleStyle`]).
+    Girdle,
+}
+
+/// Which girdle a [`UnderwearStyle::Girdle`] is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GirdleStyle {
+    /// A roll-on from the waist to the tops of the thighs.
+    #[default]
+    RollOn,
+    /// From under the bust to the tops of the thighs.
+    HighWaisted,
+}
+
+/// Which trouser block `kind: trousers` is cut from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrouserStyle {
+    /// The casual four-panel block (shorts, cargo trousers).
+    #[default]
+    Casual,
+    /// The classic tailored trousers: a waistband a body rise over the crotch, back darts, a
+    /// zipped fly, pressed creases.
+    Classic,
+    /// The classic trousers with two pleats in each front.
+    Pleated,
+    /// The women's tailored trouser block (`womenswear`): the classic draft with a dart in
+    /// each front on the crease, two in each back, a lower seat and a narrower back.
+    Block,
+}
+
+/// Which underwired bra a [`UnderwearStyle::Bra`] is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BraStyle {
+    /// Cups with strap tabs, straps over the shoulders to the back band.
+    #[default]
+    Full,
+    /// The top cups rounded off without tabs, no straps.
+    Strapless,
+    /// The band run down to the waist (a bustier), no straps.
+    LongLine,
+    /// A demi cup on a partial band: the neckline 2.5 cm over the bust point, a shorter wire,
+    /// no band under the cups (a bridge and two wings).
+    Demi,
+    /// A soft cup: no wire, the band extended up the underarm to the strap.
+    Soft,
+    /// Triangle cups on a narrow band, thin straps; no wire.
+    Triangle,
+    /// A sports bra: band and cups in one, pulled on over the head, a racer back.
+    Sports,
+}
+
+/// Which brief a [`UnderwearStyle::Briefs`] is: the brief family of Powell's *Lingerie
+/// Design*, on the briefs block (see `lingerie.rs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BriefStyle {
+    /// The low-rise brief (the waist 45 % of the way from the hip to the waist), the block's
+    /// own and the default; its leg openings as `leg_cut` says.
+    #[default]
+    Hipster,
+    /// The basic brief at the natural waist, its leg openings low.
+    Classic,
+    /// The bikini brief: the waist 10 cm under the natural waist, high-cut legs.
+    Bikini,
+    /// The thong: the waist 4 cm under the natural waist, side seams 2.5 cm long and the back
+    /// a V-shaped strip to the crotch.
+    Thong,
+    /// The tanga (G-string): as the thong, with a T-shaped back, a strip of the crotch's width
+    /// up to the waist.
+    Tanga,
+    /// Boy shorts: legs 3 cm below the crotch, low on the hip, an elastic waist.
+    BoyShorts,
+    /// French knickers (tap pants): boy shorts flared at the hem, at the natural waist.
+    FrenchKnickers,
 }
 
 /// How the front of boxer briefs or briefs takes the groin's shape.
@@ -312,6 +412,141 @@ pub enum Pouch {
     Contoured,
     /// A pouch with more fullness than the contoured one.
     Full,
+}
+
+/// Which historical corset or stays a [`Kind::Corset`] is, by the garment's date. Each is a
+/// block of its own: the number of its gores and their widths at the bust, waist and hip
+/// lines as shares of the body's girth there, taken in (see `corset`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CorsetStyle {
+    /// A ten-panel closed-front corset with a wooden busk, cotton corded, its front longer
+    /// than its back (the default).
+    #[default]
+    #[serde(rename = "corset_1860", alias = "1860", alias = "closed_front")]
+    Corset1860,
+    /// An 1830–45 corded corset: eight panels, long in the body, a high back and straps.
+    #[serde(rename = "corset_1830", alias = "1830", alias = "corded")]
+    Corset1830,
+    /// An 1890 riding corset: fourteen panels cut under the bust and high on the hip.
+    #[serde(rename = "corset_1890_riding", alias = "1890_riding", alias = "riding")]
+    Corset1890Riding,
+    /// An 1890 wasp-waist corset: fourteen panels shaped to an hour-glass, a spoon busk.
+    #[serde(
+        rename = "corset_1890_wasp",
+        alias = "1890_wasp",
+        alias = "wasp",
+        alias = "wasp_waist"
+    )]
+    Corset1890Wasp,
+    /// An 1890 black cotton corset: eight panels only, lightly boned.
+    #[serde(rename = "corset_1890_black", alias = "1890_black", alias = "black")]
+    Corset1890Black,
+    /// The 1890 Celebrated C.B. Bridal Corset: twelve panels, steam moulded, a spoon busk.
+    #[serde(rename = "corset_1890_bridal", alias = "1890_bridal", alias = "bridal")]
+    Corset1890Bridal,
+    /// A 1905 plunge front corset: eight panels, a short busk, the front dipping low.
+    #[serde(
+        rename = "corset_1905_plunge",
+        alias = "1905",
+        alias = "plunge",
+        alias = "plunge_front"
+    )]
+    Corset1905Plunge,
+    /// A 1915 deep skirted corset: fourteen panels reaching almost to the knees.
+    #[serde(
+        rename = "corset_1915_skirted",
+        alias = "1915",
+        alias = "skirted",
+        alias = "deep_skirted"
+    )]
+    Corset1915Skirted,
+    /// An 1820 white cotton corset: a back and a front panel a side with bust and hip gussets
+    /// set into slits, corded, straps, a wide wooden busk.
+    #[serde(rename = "corset_1820", alias = "1820", alias = "gusseted")]
+    Corset1820,
+    /// An 1875 corded and quilted corset: a back and a front panel a side, bust gussets, a
+    /// back hip gusset and a front hip gusset at the side.
+    #[serde(rename = "corset_1875", alias = "1875", alias = "quilted")]
+    Corset1875,
+    /// The 1598 pair of bodies: a wide front and two narrow backs, straps, tabs, laced back.
+    #[serde(rename = "stays_1598", alias = "1598", alias = "pair_of_bodies")]
+    Stays1598,
+    /// The 1680–1700 cream silk corset bodice: three panels a side, long thin tabs, straps.
+    #[serde(rename = "stays_1680", alias = "1680", alias = "cream_silk")]
+    Stays1680,
+    /// The 1735–50 fully-boned corset bodice: four panels a side, laced front and back over a
+    /// stomacher, straps, tabs.
+    #[serde(rename = "stays_1735", alias = "1735", alias = "corset_bodice")]
+    Stays1735,
+    /// The 1760 silk brocade corset bodice: three panels a side without tabs, straps grown on
+    /// the fronts.
+    #[serde(
+        rename = "stays_1760_brocade",
+        alias = "1760_brocade",
+        alias = "brocade"
+    )]
+    Stays1760Brocade,
+    /// The 1760 strapless stays: five panels a side on the slant, tabs, no straps.
+    #[serde(
+        rename = "stays_1760_strapless",
+        alias = "1760_strapless",
+        alias = "strapless"
+    )]
+    Stays1760Strapless,
+    /// The 1776 half-boned stays: two panels a side, straps, tabs.
+    #[serde(rename = "stays_1776", alias = "1776", alias = "half_boned")]
+    Stays1776,
+    /// The 1785–88 half-boned stays: four panels a side, straps tied at the front, tabs.
+    #[serde(rename = "stays_1785", alias = "1785", alias = "chertsey")]
+    Stays1785,
+    /// The 1793 fully-boned short stays: three panels a side, no tabs, laced front and back.
+    #[serde(rename = "stays_1793", alias = "1793", alias = "short_stays")]
+    Stays1793,
+    /// A waspie (a waist cincher): a wide boned belt from under the bust to the high hip, six
+    /// panels a side, laced at the back, after Powell's *Lingerie Design*.
+    #[serde(rename = "waspie", alias = "waist_cincher")]
+    Waspie,
+    /// The S-bend corset of the 1900s after Powell's *Lingerie Design*: seven panels a side
+    /// from a neckline over the bust to the hip, bust panels at the front, laced at the back.
+    #[serde(
+        rename = "corset_1900_sbend",
+        alias = "sbend",
+        alias = "s_bend",
+        alias = "1900"
+    )]
+    Corset1900Sbend,
+    /// The S-bend corset lengthened into a dress: its panels run on a whole drop below the hip.
+    #[serde(
+        rename = "corset_1900_sbend_dress",
+        alias = "sbend_dress",
+        alias = "corset_dress"
+    )]
+    Corset1900SbendDress,
+    /// The S-bend corset with a crotch: briefs hung from its hem at the hip line.
+    #[serde(
+        rename = "corset_1900_sbend_crotch",
+        alias = "sbend_crotch",
+        alias = "corset_with_crotch"
+    )]
+    Corset1900SbendCrotch,
+    /// A corset with shoulders (Powell's New Look hourglass): four panels a side from the
+    /// shoulders to the hip, straps over the shoulders, sewn at the front and laced behind.
+    #[serde(
+        rename = "corset_shoulders",
+        alias = "corset_with_shoulders",
+        alias = "new_look"
+    )]
+    CorsetShoulders,
+}
+
+impl CorsetStyle {
+    /// Every block.
+    pub const ALL: [CorsetStyle; 23] = corset::ALL;
+    /// The block's name, as the answer gives it.
+    pub fn name(self) -> &'static str {
+        corset::name_of(self)
+    }
 }
 
 /// Which pieces a style cut is drawn on.
@@ -382,6 +617,8 @@ pub enum Length {
     Waist,
     /// Tops: at the hip.
     Hip,
+    /// Jackets: over the seat, 5 cm under the crotch (a suit jacket's).
+    Seat,
     Mini,
     Knee,
     Midi,
@@ -438,6 +675,21 @@ pub enum Bodice {
     Crossed,
     /// The front gathered into the waist seam.
     Gathered,
+    /// The close-fitting bodice block drafted from the figure after the women's pattern-cutting
+    /// books (`womenswear.rs`): shoulder and waist darts, a shaped armhole.
+    Block,
+    /// The princess-line dress on the block: seven panels from the shoulders to the hem, no
+    /// waist seam (`womenswear.rs`).
+    Princess,
+    /// The empire-line dress on the block: the bodice cut off under the bust, a skirt hung
+    /// from that seam (`womenswear.rs`).
+    Empire,
+    /// The evening gown on the block: the strapless foundation run on to a lowered, shaped
+    /// waistline, a full skirt in panels gathered onto it (`womenswear.rs`).
+    Gown,
+    /// The bias-cut slip dress on the block: a bra-top with spaghetti straps, a skirt cut on
+    /// the true bias hung from the under-bust seam (`womenswear.rs`).
+    Slip,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -454,6 +706,10 @@ pub enum Skirt {
     Tiers,
     /// A gathered ruffle along the hem.
     RuffleHem,
+    /// The tailored skirt block drafted from the figure after the women's pattern-cutting
+    /// books (`womenswear.rs`): darts into a waistband, the side seam forward; its
+    /// silhouette closes the darts into flare.
+    Block,
 }
 
 /// Where a slit opens.
@@ -589,6 +845,19 @@ pub struct GarmentSpec {
     /// absent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pouch: Option<Pouch>,
+    /// Which underwired bra `underwear: bra` is: full (the default), strapless or long_line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bra: Option<BraStyle>,
+    /// Which brief `underwear: briefs` is: hipster (the default), classic, bikini, thong,
+    /// tanga, boy_shorts or french_knickers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub brief: Option<BriefStyle>,
+    /// Which girdle `underwear: girdle` is: roll_on (the default) or high_waisted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub girdle: Option<GirdleStyle>,
+    /// Which trouser block `kind: trousers` is: casual (the default), classic or pleated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trousers: Option<TrouserStyle>,
     /// A polo's placket (or a shirt's buttoned front): depth, width and buttons.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub placket: Option<PlacketSpec>,
@@ -601,6 +870,17 @@ pub struct GarmentSpec {
     /// A jacket or coat belted at the waist (a trench coat's belt), over its hem as it is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub belt: Option<bool>,
+    /// Which historical block a `kind: corset` is: the 1860 closed-front corset when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corset: Option<CorsetStyle>,
+    /// A corset's waist taken in, cm from the body's waist girth: the block's own reduction
+    /// when absent (5 cm for most, on a 1.75 m body); 0 cuts it to the body's waist.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waist_reduction_cm: Option<f64>,
+    /// Fitting alterations: the fitting books' adjustments for the figure, by amount or
+    /// measured from the avatar (`fitting.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alterations: Option<fitting::AlterationsSpec>,
 }
 
 impl<'de> Deserialize<'de> for GarmentSpec {
@@ -730,9 +1010,138 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
             return;
         }
         "jacket" => ("jacket", jacket.to_vec()),
+        // The women's basic bodice: the close-fitting block drafted from the figure, on a
+        // sleeveless woven top to the waist (`womenswear.rs`).
+        // The women's tailored skirt block, straight, or its A-line and flared adaptations
+        // by the silhouette (`womenswear.rs`).
+        "fitted_skirt" | "pencil_skirt" | "tailored_skirt" => (
+            "skirt",
+            vec![
+                ("skirt", "block"),
+                ("silhouette", "fitted"),
+                ("length", "knee"),
+                ("fabric", "wool"),
+            ],
+        ),
+        "a_line_skirt" => (
+            "skirt",
+            vec![
+                ("skirt", "block"),
+                ("silhouette", "a_line"),
+                ("length", "knee"),
+                ("fabric", "wool"),
+            ],
+        ),
+        // The bias-cut slip dress on the bodice block (`womenswear.rs`).
+        "bias_dress" | "slip_dress" | "bias_cut_dress" | "bias_slip" => (
+            "dress",
+            vec![
+                ("bodice", "slip"),
+                ("straps", "spaghetti"),
+                ("length", "midi"),
+                ("fabric", "silk"),
+            ],
+        ),
+        // The evening gown on the bodice block (`womenswear.rs`).
+        "evening_gown" | "ball_gown" | "gown" => (
+            "dress",
+            vec![
+                ("bodice", "gown"),
+                ("straps", "strapless"),
+                ("length", "floor"),
+                ("fabric", "silk"),
+            ],
+        ),
+        // The empire-line dress on the bodice block (`womenswear.rs`).
+        "empire_dress" | "empire" => (
+            "dress",
+            vec![
+                ("bodice", "empire"),
+                ("straps", "sleeveless"),
+                ("length", "knee"),
+                ("fabric", "cotton"),
+            ],
+        ),
+        // The princess-line dress on the bodice block (`womenswear.rs`).
+        "princess_dress" | "princess" => (
+            "dress",
+            vec![
+                ("bodice", "princess"),
+                ("straps", "sleeveless"),
+                ("length", "knee"),
+                ("fabric", "cotton"),
+            ],
+        ),
+        // The strapless foundation on the bodice block (`womenswear.rs`).
+        "strapless_foundation" | "foundation" => (
+            "top",
+            vec![
+                ("bodice", "block"),
+                ("straps", "strapless"),
+                ("length", "waist"),
+                ("fabric", "cotton"),
+            ],
+        ),
+        "bodice" | "bodice_block" => (
+            "top",
+            vec![
+                ("bodice", "block"),
+                ("straps", "sleeveless"),
+                ("length", "waist"),
+                ("fabric", "cotton"),
+            ],
+        ),
+        // The women's tailored jacket: the suit jacket's machinery on the women's tailored
+        // block (`outerwear::womens_cut`), hip length.
+        "tailored_jacket" | "womens_suit_jacket" | "womens_suit" => (
+            "jacket",
+            vec![
+                ("front_opening", "single_breasted"),
+                ("collar", "lapel"),
+                ("lapel", "notched"),
+                ("sleeve_style", "two_piece"),
+                ("straps", "long_sleeves"),
+                ("pockets", "welt"),
+                ("fabric", "wool"),
+                ("length", "hip"),
+                ("bodice", "block"),
+            ],
+        ),
+        "suit_jacket" | "suit" => (
+            "jacket",
+            vec![
+                ("front_opening", "single_breasted"),
+                ("collar", "lapel"),
+                ("lapel", "notched"),
+                ("sleeve_style", "two_piece"),
+                ("straps", "long_sleeves"),
+                ("pockets", "welt"),
+                ("fabric", "wool"),
+                ("length", "seat"),
+            ],
+        ),
+        // The double-breasted suit jacket and the overcoat on the suit's machinery: peaked
+        // lapels on a double-breasted front, the overcoat to the knee; set-in sleeves (the
+        // two-piece sleeve's start with the arms raised threw a lapped front about).
+        "double_breasted_suit" | "overcoat" => (
+            "jacket",
+            vec![
+                ("front_opening", "double_breasted"),
+                ("collar", "lapel"),
+                ("lapel", "peaked"),
+                ("straps", "long_sleeves"),
+                ("pockets", "welt"),
+                ("fabric", "wool"),
+                ("length", if word == "overcoat" { "knee" } else { "seat" }),
+            ],
+        ),
         "shorts" => ("trousers", vec![("length", "mini")]),
         "cargo" => ("trousers", vec![("pockets", "cargo")]),
         "pants" => ("trousers", vec![]),
+        "suit_trousers" | "slacks" => ("trousers", vec![("trousers", "classic")]),
+        // The women's tailored trouser block (`lower.rs`, the classic draft's women's cut).
+        "fitted_trousers" | "tailored_trousers" => ("trousers", vec![("trousers", "block")]),
+        "pleated_trousers" => ("trousers", vec![("trousers", "pleated")]),
         "overalls" => ("jumpsuit", vec![]),
         "cloak" => ("cape", vec![]),
         "polo" | "polo_shirt" => (
@@ -752,6 +1161,7 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
                 ("front_opening", "single_breasted"),
                 ("fabric", "cotton"),
                 ("straps", "long_sleeves"),
+                ("cuffs", "shirt_cuff"),
             ],
         ),
         "underwear" => {
@@ -791,9 +1201,133 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
                 ("pouch", "flat"),
             ],
         ),
-        "bralette" | "bra" | "bikini_top" => (
+        "bralette" | "bikini_top" => (
             "underwear",
             vec![("underwear", "bralette"), ("fabric", "stretch")],
+        ),
+        "girdle" | "roll_on" => (
+            "underwear",
+            vec![
+                ("underwear", "girdle"),
+                ("fabric", "stretch"),
+                ("girdle", "roll_on"),
+            ],
+        ),
+        "high_waisted_girdle" => (
+            "underwear",
+            vec![
+                ("underwear", "girdle"),
+                ("fabric", "stretch"),
+                ("girdle", "high_waisted"),
+            ],
+        ),
+        "teddy" | "body_shaper" => (
+            "bodysuit",
+            vec![
+                ("brief", "classic"),
+                ("fabric", "stretch"),
+                ("leg_cut", "high"),
+            ],
+        ),
+        "cami_knickers" | "camiknickers" => (
+            "bodysuit",
+            vec![("brief", "french_knickers"), ("fabric", "stretch")],
+        ),
+        "thong" | "brazilian" => (
+            "underwear",
+            vec![
+                ("underwear", "briefs"),
+                ("fabric", "stretch"),
+                ("pouch", "flat"),
+                ("brief", "thong"),
+            ],
+        ),
+        "tanga" | "g_string" => (
+            "underwear",
+            vec![
+                ("underwear", "briefs"),
+                ("fabric", "stretch"),
+                ("pouch", "flat"),
+                ("brief", "tanga"),
+            ],
+        ),
+        "boy_shorts" | "boyshorts" => (
+            "underwear",
+            vec![
+                ("underwear", "briefs"),
+                ("fabric", "stretch"),
+                ("pouch", "flat"),
+                ("brief", "boy_shorts"),
+            ],
+        ),
+        "french_knickers" | "tap_pants" => (
+            "underwear",
+            vec![
+                ("underwear", "briefs"),
+                ("fabric", "stretch"),
+                ("pouch", "flat"),
+                ("brief", "french_knickers"),
+            ],
+        ),
+        "hipster" | "bikini_brief" | "classic_brief" => (
+            "underwear",
+            vec![
+                ("underwear", "briefs"),
+                ("fabric", "stretch"),
+                ("pouch", "flat"),
+                (
+                    "brief",
+                    match word.as_str() {
+                        "hipster" => "hipster",
+                        "bikini_brief" => "bikini",
+                        _ => "classic",
+                    },
+                ),
+            ],
+        ),
+        "bra" | "underwired_bra" => (
+            "underwear",
+            vec![("underwear", "bra"), ("fabric", "stretch"), ("bra", "full")],
+        ),
+        "strapless_bra" => (
+            "underwear",
+            vec![
+                ("underwear", "bra"),
+                ("fabric", "stretch"),
+                ("bra", "strapless"),
+            ],
+        ),
+        "long_line_bra" | "longline_bra" | "bustier" => (
+            "underwear",
+            vec![
+                ("underwear", "bra"),
+                ("fabric", "stretch"),
+                ("bra", "long_line"),
+            ],
+        ),
+        "demi_bra" | "half_cup_bra" | "partial_band_bra" => (
+            "underwear",
+            vec![("underwear", "bra"), ("fabric", "stretch"), ("bra", "demi")],
+        ),
+        "soft_bra" | "soft_cup_bra" => (
+            "underwear",
+            vec![("underwear", "bra"), ("fabric", "stretch"), ("bra", "soft")],
+        ),
+        "triangle_bra" | "triangle_cup_bra" => (
+            "underwear",
+            vec![
+                ("underwear", "bra"),
+                ("fabric", "stretch"),
+                ("bra", "triangle"),
+            ],
+        ),
+        "sports_bra" | "sport_bra" => (
+            "underwear",
+            vec![
+                ("underwear", "bra"),
+                ("fabric", "stretch"),
+                ("bra", "sports"),
+            ],
         ),
         "bikini" | "underwear_set" => (
             "underwear",
@@ -803,6 +1337,42 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
                 ("pouch", "flat"),
             ],
         ),
+        "corset" | "1860" | "closed_front" => ("corset", vec![("corset", "corset_1860")]),
+        "waspie" | "waist_cincher" => ("corset", vec![("corset", "waspie")]),
+        "waistcoat" | "vest" | "gilet" => (
+            "waistcoat",
+            vec![
+                ("straps", "sleeveless"),
+                ("front_opening", "single_breasted"),
+                ("pockets", "welt"),
+                ("fabric", "wool"),
+            ],
+        ),
+        "sbend" | "s_bend" | "1900" => ("corset", vec![("corset", "corset_1900_sbend")]),
+        "sbend_dress" | "corset_dress" => ("corset", vec![("corset", "corset_1900_sbend_dress")]),
+        "sbend_crotch" | "corset_with_crotch" => {
+            ("corset", vec![("corset", "corset_1900_sbend_crotch")])
+        }
+        "corset_with_shoulders" | "new_look" => ("corset", vec![("corset", "corset_shoulders")]),
+        "1830" | "corded" => ("corset", vec![("corset", "corset_1830")]),
+        "riding" | "1890_riding" | "riding_corset" => {
+            ("corset", vec![("corset", "corset_1890_riding")])
+        }
+        "wasp" | "wasp_waist" | "1890_wasp" => ("corset", vec![("corset", "corset_1890_wasp")]),
+        "1890_black" => ("corset", vec![("corset", "corset_1890_black")]),
+        "bridal" | "1890_bridal" => ("corset", vec![("corset", "corset_1890_bridal")]),
+        "plunge" | "plunge_front" | "1905" => ("corset", vec![("corset", "corset_1905_plunge")]),
+        "skirted" | "deep_skirted" | "1915" => ("corset", vec![("corset", "corset_1915_skirted")]),
+        "1820" | "gusseted" => ("corset", vec![("corset", "corset_1820")]),
+        "1875" | "quilted" => ("corset", vec![("corset", "corset_1875")]),
+        "1598" | "pair_of_bodies" => ("corset", vec![("corset", "stays_1598")]),
+        "1680" | "cream_silk" => ("corset", vec![("corset", "stays_1680")]),
+        "1735" | "corset_bodice" => ("corset", vec![("corset", "stays_1735")]),
+        "1760_brocade" | "brocade" => ("corset", vec![("corset", "stays_1760_brocade")]),
+        "1760_strapless" | "strapless" => ("corset", vec![("corset", "stays_1760_strapless")]),
+        "1776" | "half_boned" => ("corset", vec![("corset", "stays_1776")]),
+        "1785" | "chertsey" => ("corset", vec![("corset", "stays_1785")]),
+        "1793" | "short_stays" => ("corset", vec![("corset", "stays_1793")]),
         _ => return,
     };
     map.insert("kind".into(), Value::String(kind.into()));
@@ -816,22 +1386,22 @@ pub fn resolve_style(map: &mut serde_json::Map<String, Value>) {
 /// tool's).
 pub fn schema_properties() -> Value {
     json!({
-        "kind": {"type": "string", "enum": ["dress", "top", "skirt", "bodysuit", "jacket", "bomber", "hoodie", "coat", "blazer", "trousers", "pants", "cargo", "shorts", "jumpsuit", "overalls", "cape", "cloak", "underwear", "boxer_briefs", "boxers", "trunks", "briefs", "panties", "bikini_bottom", "bralette", "bra", "bikini_top", "bikini", "underwear_set", "polo", "polo_shirt", "shirt", "button_up", "trench", "peacoat"], "description": "polo (polo_shirt): a knit polo with set-in sleeves, a ribbed collar folded at its roll line (collar polo_rib) and a buttoned placket (front_opening placket), short sleeves and jersey unless given; shirt (button_up): the same block with a two-piece shirt collar (stand and fall) buttoned all down the front (single_breasted), long sleeves, cotton. underwear (stretch knit): boxer_briefs (boxers, trunks: short legs, gusset, waistband, a contoured pouch unless pouch flat), briefs (panties, bikini_bottom: leg_cut low, classic or high), bralette (bra, bikini_top: cups on an underbust band, straps to the back band), bikini (underwear_set: bralette and briefs). bodysuit: a close one-piece from the shoulders to the crotch, legs bare (bodysuits, gymnastics and dance leotards, one-piece swimsuits); cut from stretch knit unless fabric is given. jacket: split front, set-in or raglan sleeves; bomber (cropped, zip, ribbed neck band, cuffs and hem), hoodie (hood, ribbed cuffs and hem, jersey), coat (knee length, zip), blazer (hip length unless given, single_breasted with notched lapels, welt pockets, wool), trench (knee length, double_breasted with notched lapels, belt, welt pockets, cotton) and peacoat (hip length, double_breasted with notched lapels, wool) fill in their usual fields where the spec says nothing. trousers: four leg panels; shorts (mini length), cargo (cargo pockets). jumpsuit: an upper body sewn to trousers at the waist (with sleeves or wide_straps), bib overalls otherwise. cape: hangs from the shoulders, open at the front"},
+        "kind": {"type": "string", "enum": ["dress", "top", "skirt", "bodysuit", "jacket", "bomber", "hoodie", "coat", "blazer", "trousers", "pants", "cargo", "shorts", "jumpsuit", "overalls", "cape", "cloak", "underwear", "boxer_briefs", "boxers", "trunks", "briefs", "panties", "bikini_bottom", "bralette", "bikini_top", "bikini", "underwear_set", "bra", "polo", "polo_shirt", "shirt", "button_up", "trench", "peacoat", "corset", "stays", "1860", "1830", "riding", "wasp", "bridal", "plunge", "skirted", "1820", "1875", "waspie", "waistcoat", "vest", "suit_trousers", "slacks", "pleated_trousers", "suit_jacket", "suit", "double_breasted_suit", "overcoat", "bodice", "fitted_skirt", "fitted_trousers", "strapless_foundation", "princess_dress", "empire_dress", "evening_gown", "bias_dress", "tailored_jacket"], "description": "tailored_jacket: the women's suit jacket, hip length; suit_jacket (suit): to the seat; overcoat: to the knee. suit_trousers (slacks, pleated_trousers): trousers. corset (stays, waspie). polo (polo_shirt): knit, ribbed collar, placket; shirt (button_up): collared, buttoned, long sleeves. underwear: boxer_briefs (boxers, trunks), briefs (panties, bikini_bottom; field brief), bralette (bikini_top), bikini (underwear_set), bra (field bra), girdle (roll_on, high_waisted_girdle). bodysuit: a close one-piece, shoulders to crotch (leotards, swimsuits; teddy, cami_knickers: field brief), stretch knit by default. jacket: split front; bomber, hoodie, coat, blazer, trench and peacoat fill in their usual fields. trousers; shorts (mini), cargo (cargo pockets). jumpsuit: a top sewn to trousers (sleeves or wide_straps), else bib overalls. cape: open at the front"},
         "silhouette": {"type": "string", "enum": ["fitted", "a_line", "fit_and_flare", "shift"], "description": "fitted: close, straight skirt; a_line (default); fit_and_flare: full skirt; shift: loose"},
-        "length": {"type": "string", "enum": ["crop", "waist", "hip", "mini", "knee", "midi", "ankle", "floor"], "description": "crop/waist/hip for tops and jackets (hip by default); knee by default for dresses and skirts; trousers: mini (shorts), knee, midi or ankle (default)"},
-        "length_cm": {"type": "number", "description": "Instead of length: the skirt or trousers from the waist down, or a top, jacket or cape from the shoulder"},
+        "length": {"type": "string", "enum": ["crop", "waist", "hip", "seat", "mini", "knee", "midi", "ankle", "floor"], "description": "crop, waist, hip (tops and jackets; hip by default), seat (a suit jacket's), knee (dresses, skirts by default), midi, ankle; trousers: mini (shorts) to ankle (default)"},
+        "length_cm": {"type": "number", "description": "Instead of length: a skirt or trousers from the waist, a top, jacket or cape from the shoulder"},
         "neckline": {"type": "string", "enum": ["round", "scoop", "v", "square", "sweetheart", "cowl", "boat", "straight"]},
         "neckline_depth_cm": {"type": "number", "description": "How far it drops below its ends; a cowl: how far its folds fall"},
         "straps": {"type": "string", "enum": ["sleeveless", "wide_straps", "spaghetti", "halter", "strapless", "short_sleeves", "long_sleeves"], "description": "Also a jacket's sleeves (sleeveless: none) and a jumpsuit's upper body (sleeveless: bib overalls)"},
-        "bodice": {"type": "string", "enum": ["plain", "darts", "ruched", "crossed", "gathered"], "description": "darts by default; ruched: gathered into the side seams; crossed: two fronts crossing, gathered"},
+        "bodice": {"type": "string", "enum": ["plain", "darts", "ruched", "crossed", "gathered", "block", "princess", "empire", "gown", "slip"], "description": "darts by default; ruched: gathered"},
         "ruching": {"type": "number", "description": "Front length over back: ruched 1.5 by default; crossed is a plain wrap unless given (1.2-2)"},
-        "skirt": {"type": "string", "enum": ["plain", "gathered", "high_low", "tiers", "ruffle_hem"]},
+        "skirt": {"type": "string", "enum": ["plain", "gathered", "high_low", "tiers", "ruffle_hem", "block"]},
         "tiers": {"type": "integer", "minimum": 2, "maximum": 4},
         "high_low_cm": {"type": "number", "description": "How much shorter the front is at the centre"},
         "slit": {
             "type": "object",
             "properties": {
-                "position": {"type": "string", "enum": ["left", "right", "front", "back", "front_left", "front_right"], "description": "The wearer's side: left is on the right of a photo from the front. left/right: in that side seam; front_left/front_right: over that leg, in front"},
+                "position": {"type": "string", "enum": ["left", "right", "front", "back", "front_left", "front_right"], "description": "The wearer's side (left is on the right of a photo from the front). left/right: in that side seam; front_left/front_right: over that leg"},
                 "height_cm": {"type": "number", "description": "From the hem up"}
             },
             "required": ["position", "height_cm"]
@@ -839,11 +1409,11 @@ pub fn schema_properties() -> Value {
         "closure": {"type": "string", "enum": ["none", "back_zip", "side_zip", "front_buttons"]},
         "fabric": {"type": "string", "description": "cotton, jersey, wool, denim, leather, silk, linen, nylon, stretch; satin, charmeuse, chiffon or crepe are cut from silk"},
         "color_rgb": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}, "minItems": 3, "maxItems": 3},
-        "leg_cut": {"type": "string", "enum": ["low", "classic", "high"], "description": "A bodysuit's leg openings at the side: classic (default) at the hip, high toward the waist, low toward the crotch"},
+        "leg_cut": {"type": "string", "enum": ["low", "classic", "high"], "description": "Leg openings at the side: classic (hip), high (toward the waist), low (toward the crotch)"},
         "style_cuts": {
             "type": "array",
             "maxItems": style::MAX_CUTS,
-            "description": "Style lines and colour blocks: the front or back cut along a line from a point on one edge to a point on another and sewn back together; the smaller part is the cut-off panel, in its own colour or fabric when given. Edges: shoulder, neck, armhole, side, hip, waist, hem, leg, crotch, or an earlier cut's style-N; found on the pattern's right half and mirrored on the left unless symmetric is false. t runs from the edge's upper end (0) to its lower end (1); along shoulder, neck, hem, waist and crotch from the centre (0) outward (1). E.g. white side panels on a navy leotard: {\"from_edge\": \"shoulder\", \"from_t\": 0.5, \"to_edge\": \"side\", \"to_t\": 0.7, \"color_rgb\": [245, 245, 245]}",
+            "description": "Style lines and colour blocks: the front or back cut along a line from a point on one edge to a point on another; the smaller part is the cut-off panel, coloured or in a fabric of its own when given. Edges: shoulder, neck, armhole, side, hip, waist, hem, leg, crotch, or an earlier cut's style-N; found on the pattern's right half and mirrored on the left unless symmetric is false. t runs from the edge's upper end (0) to its lower end (1); along shoulder, neck, hem, waist and crotch from the centre (0) outward (1). E.g. white side panels on a navy leotard: {\"from_edge\": \"shoulder\", \"from_t\": 0.5, \"to_edge\": \"side\", \"to_t\": 0.7, \"color_rgb\": [245, 245, 245]}",
             "items": {
                 "type": "object",
                 "properties": {
@@ -860,18 +1430,25 @@ pub fn schema_properties() -> Value {
                 "required": ["from_edge", "to_edge"]
             }
         },
-        "sleeve_style": {"type": "string", "enum": ["set_in", "raglan"], "description": "A jacket's or jumpsuit's sleeves: set_in (default) or raglan"},
-        "collar": {"type": "string", "enum": ["none", "band_rib", "hood", "stand", "polo_rib", "shirt_collar", "lapel"], "description": "Jackets (coats too), jumpsuits, capes: band_rib (a bomber's ribbed neck band), hood, stand (a stand-up collar). Polos, and jackets, coats and jumpsuits with set_in sleeves (not raglan): polo_rib (a one-piece ribbed collar, stand and fall folded at a roll line) or shirt_collar (a stand and a fall sewn at the roll seam). Jackets and coats with set_in sleeves and a single_breasted or double_breasted front: lapel (lapels cut on the fronts and rolled back from the top button, an upper collar sewn to the back neckline and the gorges)"},
+        "sleeve_style": {"type": "string", "enum": ["set_in", "raglan", "two_piece"], "description": "A jacket's or jumpsuit's sleeves: set_in (default), raglan, two_piece"},
+        "collar": {"type": "string", "enum": ["none", "band_rib", "hood", "stand", "polo_rib", "shirt_collar", "lapel"], "description": "Jackets, coats, jumpsuits, capes: band_rib (a bomber's ribbed neck band), hood, stand. Polos, and jackets, coats and jumpsuits with set_in sleeves: polo_rib (one-piece, ribbed) or shirt_collar (a stand and a fall). Jackets and coats with set_in or two_piece sleeves and a single_ or double_breasted front: lapel (rolled back from the top button under an upper collar)"},
         "lapel": {"type": "string", "enum": ["notched", "peaked"], "description": "collar lapel: notched (default) or peaked lapels"},
         "belt": {"type": "boolean", "description": "Jackets and coats: a belt round the waist over the coat, closed at the front (a trench's)"},
-        "cuffs": {"type": "string", "enum": ["none", "rib"], "description": "Ribbed cuffs on a jacket's, jumpsuit's or polo's sleeves (a short sleeve's arm band)"},
+        "cuffs": {"type": "string", "enum": ["none", "rib", "shirt_cuff", "turn_up"], "description": "rib: ribbed sleeve cuffs; shirt_cuff: a shirt's buttoned cuffs; turn_up: trousers' turn-ups"},
         "hem_band": {"type": "string", "enum": ["none", "rib", "waistband"], "description": "A jacket's hem: rib (eased in) or waistband (straight); trousers: waistband"},
-        "front_opening": {"type": "string", "enum": ["closed", "zip", "open", "placket", "single_breasted", "double_breasted"], "description": "Jackets, jumpsuits, capes: closed (a pullover), zip (sewn shut, the zipper drawn), open. Capes are open by default. Jackets and coats with collar lapel: single_breasted (one column of buttons) or double_breasted (a wide overlap, two columns). Polos: placket (a buttoned slit from the neckline, the polo's default), single_breasted (buttoned to the hem, a shirt) or closed"},
+        "front_opening": {"type": "string", "enum": ["closed", "zip", "open", "placket", "single_breasted", "double_breasted"], "description": "Jackets, jumpsuits, capes: closed (a pullover), zip (sewn shut, the zipper drawn), open (capes' default). Jackets and coats with collar lapel: single_breasted (one column of buttons) or double_breasted (two columns). Polos: placket (default), single_breasted (buttoned to the hem, a shirt) or closed"},
         "placket": {"type": "object", "properties": {"depth_cm": {"type": "number", "description": "A placket's slit from the neckline (13 by default)"}, "width_cm": {"type": "number", "description": "The placket's width (3; a buttoned front 3.5)"}, "buttons": {"type": "integer", "minimum": 1, "maximum": 10, "description": "2 on a placket; a buttoned front one about every 9 cm"}}, "description": "Polos: the placket's or buttoned front's size"},
-        "tipping_stripes": {"type": "array", "maxItems": 3, "items": {"type": "object", "properties": {"color_rgb": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}, "minItems": 3, "maxItems": 3}, "width_mm": {"type": "number", "minimum": 8, "maximum": 15}, "offset_mm": {"type": "number", "minimum": 0, "maximum": 30, "description": "From the outer edge: 0, or 8 or more, and 8 mm or more past the stripe before"}}, "required": ["color_rgb", "width_mm"]}, "description": "Polos: contrast stripes knitted along the ribbed collar's and cuffs' outer edges, e.g. [{\"color_rgb\": [245, 245, 245], \"width_mm\": 8, \"offset_mm\": 8}]"},
-        "pockets": {"type": "string", "enum": ["none", "patch", "cargo", "welt"], "description": "patch: on a jacket's fronts or the trousers' back; cargo: larger, on a jacket's fronts or over the trousers' thighs; welt: a narrow welt on each of a jacket's or coat's lower fronts"},
-        "underwear": {"type": "string", "enum": ["boxer_briefs", "briefs", "bralette", "bikini"], "description": "Which underwear kind underwear is (briefs by default); the kind's own words (boxer_briefs, briefs, bralette, bikini...) set it"},
-        "pouch": {"type": "string", "enum": ["flat", "contoured", "full"], "description": "Boxer briefs and briefs: flat (a plain front; boxer briefs' two fronts meet down a centre seam), contoured (a pouch set in along curved seams, standing out over the groin; boxer briefs' default) or full (more room)"}
+        "tipping_stripes": {"type": "array", "maxItems": 3, "items": {"type": "object", "properties": {"color_rgb": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}, "minItems": 3, "maxItems": 3}, "width_mm": {"type": "number", "minimum": 8, "maximum": 15}, "offset_mm": {"type": "number", "minimum": 0, "maximum": 30, "description": "From the outer edge: 0, or 8 or more, and 8 mm or more past the stripe before"}}, "required": ["color_rgb", "width_mm"]}, "description": "Polos: contrast stripes knitted along the ribbed collar's and cuffs' outer edges"},
+        "pockets": {"type": "string", "enum": ["none", "patch", "cargo", "welt"], "description": "patch: on a jacket's fronts or trousers' back; cargo: larger, on a jacket's fronts or trousers' thighs; welt: on a jacket's or coat's lower fronts"},
+        "underwear": {"type": "string", "enum": ["boxer_briefs", "briefs", "bralette", "bikini", "bra", "girdle"], "description": "Which underwear (briefs by default); the kind's own words set it"},
+        "bra": {"type": "string", "enum": ["full", "strapless", "long_line", "demi", "soft", "triangle", "sports"], "description": "full, strapless, long_line, demi, soft, triangle, sports"},
+        "brief": {"type": "string", "enum": ["hipster", "classic", "bikini", "thong", "tanga", "boy_shorts", "french_knickers"], "description": "The brief's cut"},
+        "girdle": {"type": "string", "enum": ["roll_on", "high_waisted"], "description": "The girdle's top"},
+        "trousers": {"type": "string", "enum": ["casual", "classic", "pleated", "block"], "description": "The trouser block"},
+        "pouch": {"type": "string", "enum": ["flat", "contoured", "full"], "description": "Boxer briefs and briefs: flat (a plain front), contoured (a pouch set in along curved seams; boxer briefs' default) or full (more room)"},
+        "corset": {"type": "string", "enum": ["corset_1860", "corset_1830", "corset_1890_riding", "corset_1890_wasp", "corset_1890_black", "corset_1890_bridal", "corset_1905_plunge", "corset_1915_skirted", "corset_1820", "corset_1875", "stays_1598", "stays_1680", "stays_1735", "stays_1760_brocade", "stays_1760_strapless", "stays_1776", "stays_1785", "stays_1793", "waspie", "corset_1900_sbend", "corset_1900_sbend_dress", "corset_1900_sbend_crotch", "corset_shoulders"], "description": "The block: corset_1860 (the default), corset_1830, corset_1890_riding, corset_1890_wasp, corset_1890_black, corset_1890_bridal, corset_1905_plunge, corset_1915_skirted, corset_1820 and corset_1875 (gusseted); stays with straps and tabs: stays_1598, stays_1680, stays_1735 (a stomacher), stays_1760_brocade, stays_1760_strapless, stays_1776, stays_1785, stays_1793"},
+        "waist_reduction_cm": {"type": "number", "minimum": 0, "maximum": 25, "description": "Corsets: cm taken in at the waist (5 by default; 0 cuts it to the body's own girths)"},
+        "alterations": {"description": "Fitting alterations: \"figure\" (from the avatar) or cm: shoulder_slope_cm (+ square), forward_shoulders_cm, round_back_cm, bust_height_cm, upper_arm_cm, sway_back_cm, abdomen_cm, seat_cm (+ fuller), bust_fullness_cm, thigh_cm", "oneOf": [{"type": "string", "enum": ["figure"]}, {"type": "object", "additionalProperties": {"type": "number"}}]}
     })
 }
 
@@ -898,6 +1475,10 @@ pub struct Body {
     pub crotch_y: f64,
     /// The +x leg's hip, knee and ankle joints, (x, y).
     pub leg: [DVec2; 3],
+    /// The surface the measurements were taken from, as posed: a start that must clear the
+    /// avatar exactly (a corset's rings in the armpit) is tested against it, not against its
+    /// vertices alone.
+    pub surface: std::sync::Arc<SurfaceMesh>,
     /// Shoulder and elbow joints of each arm, the +x arm (the avatar's left) first.
     pub arms: [[DVec3; 2]; 2],
     /// The wrist joint of each arm, the +x arm first. In the straight-arm draping A-pose the
@@ -935,6 +1516,16 @@ pub struct Body {
 }
 
 impl Body {
+    /// This body with its arms where `arms` (each shoulder and elbow) and `wrists` are: the
+    /// measurements of the body at rest, for a garment placed round it in another pose.
+    pub fn with_arms(&self, arms: [[DVec3; 2]; 2], wrists: [DVec3; 2]) -> Self {
+        Self {
+            arms,
+            wrists,
+            ..self.clone()
+        }
+    }
+
     /// Measures `surface` with its joints, as the avatar editor does.
     pub fn measure(
         surface: &SurfaceMesh,
@@ -1187,6 +1778,7 @@ impl Body {
                 xy(joint("joint-l-knee")?),
                 xy(joint("joint-l-ankle")?),
             ],
+            surface: std::sync::Arc::new(surface.clone()),
             arms: [[l, joint("joint-l-elbow")?], [r, joint("joint-r-elbow")?]],
             wrists,
             wrist_girth,
@@ -1215,7 +1807,7 @@ impl Body {
     }
 
     /// How far the body reaches in front and behind between heights `lo` and `hi`.
-    fn z_extent(&self, lo: f64, hi: f64) -> Option<[f64; 2]> {
+    pub(super) fn z_extent(&self, lo: f64, hi: f64) -> Option<[f64; 2]> {
         self.profile
             .iter()
             .filter(|[y, ..]| *y + 0.05 > lo && *y < hi)
@@ -1224,7 +1816,7 @@ impl Body {
     }
 
     /// The torso's girth at height `y`, from the table (the bust where it has none).
-    fn girth_at(&self, y: f64) -> f64 {
+    pub(super) fn girth_at(&self, y: f64) -> f64 {
         let t = &self.torso;
         match t.iter().position(|(h, _)| *h >= y) {
             None => t.last().map_or(self.bust, |p| p.1),
@@ -1236,7 +1828,9 @@ impl Body {
         }
     }
 
-    fn scale(&self) -> f64 {
+    /// The body's height as a share of 1.75 m, kept between 0.5 and 1.5: what the blocks'
+    /// fixed distances are scaled by.
+    pub fn scale(&self) -> f64 {
         (self.height / 1.75).clamp(0.5, 1.5)
     }
 
@@ -1275,6 +1869,9 @@ impl Body {
             Length::Crop => self.waist_y + 0.07 * self.scale(),
             Length::Waist => self.waist_y,
             Length::Hip => self.hip_y - 0.03 * self.scale(),
+            // A suit jacket covers the seat: Aldrich's 76 cm from the nape on a 176 cm
+            // figure, Jungclaus's 79 and Poulin's 81 end 5 to 10 cm under the crotch.
+            Length::Seat => self.crotch_y - 0.05 * self.scale(),
             Length::Mini => knee.y + 0.45 * (self.hip_y - knee.y),
             Length::Knee => knee.y + 0.02,
             Length::Midi => (knee.y + ankle.y) / 2.,
@@ -1309,6 +1906,17 @@ pub struct Compiled {
 
 /// How far above the wrist joint a full-length sleeve (with its cuff) ends, metres.
 pub const WRIST_GAP: f64 = 0.02;
+/// How far out from the sides the avatar holds its upper arms while a garment that needs the
+/// armpit open is placed and sewn (see `crate::dressing`), degrees.
+pub const DRESSING_ARMS_DEGREES: f64 = 60.;
+
+/// How far out the avatar's upper arms are raised while `spec` is put on, when its pieces
+/// need the room: a suit jacket's two-piece sleeves, whose under sleeve starts between the
+/// arm and the torso. `None` for a garment that starts on the body as it stands.
+pub fn dressing_degrees(spec: &GarmentSpec) -> Option<f64> {
+    (spec.kind == Kind::Jacket && spec.sleeve_style == Some(SleeveStyle::TwoPiece))
+        .then_some(DRESSING_ARMS_DEGREES)
+}
 /// Grid step of the shell's points a set-in sleeve is started clear of, metres: finer than
 /// [`presets::SLEEVE_CLOTH_CLEARANCE_M`], so no triangle of the shell passes between them.
 const SLEEVE_CLOTH_STEP: f64 = 0.006;
@@ -1360,6 +1968,15 @@ fn bodice_z(body: &Body, spec: &GarmentSpec) -> (f64, f64) {
         (
             (front + clearance).min(FRONT_Z),
             (back - BODICE_CLEARANCE).max(BACK_Z),
+        )
+    } else if is_shirt(spec) && front.is_finite() && back.is_finite() {
+        // A shirt starts a clearance off the torso's reach, front and back: it reaches the
+        // crotch, so its back must start behind a heavy man's back at the waist, and started on
+        // the plane tops start on, 38 cm out, its buttoned fronts snapped onto the chest and
+        // locked the folds the snap made across it.
+        (
+            (front + clearance).min(FRONT_Z),
+            (back - BODICE_CLEARANCE).min(BACK_Z),
         )
     } else {
         (FRONT_Z, BACK_Z)
@@ -1522,9 +2139,13 @@ const HELD_STIFFER: f64 = 8.;
 
 /// Whether a seam carries the garment's weight (shoulders, straps sewn there, a bodysuit's
 /// crotch, which holds it down against the shoulders, the ends of underwear's elastic waistband,
-/// which close the ring it hangs from) and is sewn the stiffest.
+/// which close the ring it hangs from) or is a rigid closure (a corset's busk, a steel or
+/// wooden bar hooked shut) and is sewn the stiffest.
 fn carries_weight(seam: &str) -> bool {
-    seam.starts_with("shoulder") || seam == "crotch" || seam.starts_with("elastic-end")
+    seam.starts_with("shoulder")
+        || seam == "crotch"
+        || seam.starts_with("elastic-end")
+        || seam == "busk"
 }
 
 type NamedTack = (String, (String, DVec2), (String, DVec2));
@@ -1552,6 +2173,8 @@ struct Draft {
     /// Tacks with names of their own (a placket's box tack, buttons fastened to their holes),
     /// each point in its piece's centred frame.
     named_tacks: Vec<NamedTack>,
+    /// Laces (a corset's back), each eyelet in its piece's centred frame.
+    lacings: Vec<crate::garment::lacing::Lacing>,
     /// Buttons and buttonholes, in their pieces' centred frames.
     trims: Vec<DraftTrim>,
     /// Internal lines, each in its piece's centred frame, and the folds along them.
@@ -1662,16 +2285,50 @@ pub fn compile(
     vertices: Option<&[DVec3]>,
 ) -> Result<Compiled, String> {
     for (given, field) in [
+        (spec.corset.is_some(), "corset"),
+        (spec.waist_reduction_cm.is_some(), "waist_reduction_cm"),
+    ] {
+        if given && spec.kind != Kind::Corset {
+            return Err(format!(
+                "{field} is a corset's (kind corset or stays): leave it out of a {}",
+                spec.kind.word()
+            ));
+        }
+    }
+    if spec.kind == Kind::Corset {
+        if let Some(cm) = spec.waist_reduction_cm
+            && !(0.0..=25.).contains(&cm)
+        {
+            return Err("waist_reduction_cm is 0 to 25 cm".into());
+        }
+        return compile_corset(spec, body, vertices);
+    }
+    for (given, field) in [
         (spec.underwear.is_some(), "underwear"),
         (spec.pouch.is_some(), "pouch"),
+        (spec.bra.is_some(), "bra"),
+        (spec.girdle.is_some(), "girdle"),
     ] {
         if given && spec.kind != Kind::Underwear {
             return Err(format!(
-                "{field} is for underwear (boxer briefs, briefs, bralette, bikini): leave it out \
+                "{field} is for underwear (boxer briefs, briefs, bralette, bikini, bra): leave it out \
                  of a {}",
                 spec.kind.word()
             ));
         }
+    }
+    if spec.trousers.is_some() && spec.kind != Kind::Trousers {
+        return Err(format!(
+            "trousers (the trouser block) is for kind trousers: leave it out of a {}",
+            spec.kind.word()
+        ));
+    }
+    // A brief style also cuts a bodysuit into a teddy (a separate gusset) or cami-knickers.
+    if spec.brief.is_some() && !matches!(spec.kind, Kind::Underwear | Kind::Bodysuit) {
+        return Err(format!(
+            "brief is for briefs and bodysuits (a teddy): leave it out of a {}",
+            spec.kind.word()
+        ));
     }
     for (given, field) in [
         (spec.lapel.is_some(), "lapel"),
@@ -1786,6 +2443,11 @@ pub fn compile(
                 Bodice::Ruched => "ruched",
                 Bodice::Crossed => "crossed",
                 Bodice::Gathered => "gathered",
+                Bodice::Block => "block",
+                Bodice::Princess => "princess",
+                Bodice::Empire => "empire",
+                Bodice::Gown => "gown",
+                Bodice::Slip => "slip",
                 Bodice::Plain => "plain",
             }
         ));
@@ -1889,7 +2551,12 @@ pub fn compile(
         spec.silhouette != Silhouette::Shift
     };
     let strapless = spec.straps == Straps::Strapless;
-    let bust_ease = if !fitted {
+    let shirt = is_shirt(spec);
+    // A classic shirt is cut easy: Aldrich's block carries 24 cm round the chest and
+    // Jungclaus's 8; 16 here.
+    let bust_ease = if shirt && !fitted {
+        0.16
+    } else if !fitted {
         0.10
     } else if strapless {
         0.03
@@ -2021,6 +2688,11 @@ pub fn compile(
             (Kind::Top | Kind::Polo, Some(cm)) => {
                 Some((cm / 100.).clamp(block.underarm + 0.05, 1.0))
             }
+            // A shirt's hem reaches the crotch (Aldrich's 81 cm from the nape on a 176 cm
+            // figure, Jungclaus's 5 cm under the hip depth) unless a length is asked for.
+            (Kind::Polo, None) if shirt && spec.length.is_none() => {
+                Some(body.shoulder_y - body.crotch_y - 0.02 * body.scale())
+            }
             (Kind::Top | Kind::Polo, None) => Some(body.shoulder_y - body.hem_y(length)),
             _ => None,
         };
@@ -2032,13 +2704,42 @@ pub fn compile(
                 &block,
                 preset.id,
                 spec.leg_cut.unwrap_or_default(),
+                vertices,
             )?;
+        } else if matches!(
+            bodice,
+            Bodice::Princess | Bodice::Empire | Bodice::Gown | Bodice::Slip
+        ) {
+            if spec.kind != Kind::Dress {
+                return Err(
+                    "The princess, empire, gown and slip lines are dresses: kind dress".into(),
+                );
+            }
+            let hem = match spec.length_cm {
+                Some(cm) => body.waist_y - cm / 100.,
+                None => body.hem_y(length),
+            };
+            match bodice {
+                Bodice::Princess => {
+                    womenswear::princess(&mut d, spec, body, &block, hem, vertices)?
+                }
+                Bodice::Empire => womenswear::empire(&mut d, spec, body, &block, hem, vertices)?,
+                Bodice::Slip => womenswear::slip(&mut d, spec, body, &block, hem)?,
+                _ => womenswear::gown(&mut d, spec, body, &block, hem)?,
+            }
+        } else if bodice == Bodice::Block {
+            womenswear::bodice(&mut d, spec, body, &block, hem_y, vertices)?;
         } else {
             bodice_pieces(&mut d, spec, body, &block, bodice, ruching, hem_y)?;
         }
         if polo {
             polo::finish_polo(&mut d, spec, body, &block, sleeve_width, vertices, knit)?;
-        } else if sleeves {
+        } else if sleeves
+            && !matches!(
+                bodice,
+                Bodice::Block | Bodice::Princess | Bodice::Empire | Bodice::Gown | Bodice::Slip
+            )
+        {
             add_sleeves(
                 &mut d,
                 spec,
@@ -2052,7 +2753,12 @@ pub fn compile(
             )?;
         }
     }
-    if matches!(spec.kind, Kind::Dress | Kind::Skirt) {
+    if matches!(spec.kind, Kind::Dress | Kind::Skirt)
+        && !matches!(
+            bodice,
+            Bodice::Princess | Bodice::Empire | Bodice::Gown | Bodice::Slip
+        )
+    {
         let skirt_waist = if spec.kind == Kind::Skirt {
             (body.waist + 0.03) / 4.
         } else {
@@ -2062,7 +2768,14 @@ pub fn compile(
             Some(cm) => body.waist_y - cm / 100.,
             None => body.hem_y(length),
         };
-        skirt_pieces(&mut d, spec, body, &block, skirt_waist, hem)?;
+        if spec.skirt == Skirt::Block {
+            if spec.kind != Kind::Skirt {
+                return Err("The skirt block is cut on its own for now: kind skirt".into());
+            }
+            womenswear::skirt(&mut d, spec, body, hem)?;
+        } else {
+            skirt_pieces(&mut d, spec, body, &block, skirt_waist, hem)?;
+        }
         if spec.kind == Kind::Dress {
             let gathered = bodice == Bodice::Gathered || spec.skirt == Skirt::Gathered;
             for side in ["front", "back"] {
@@ -2091,7 +2804,20 @@ pub fn compile(
         )),
     }
 
-    finish(d, spec, body, preset)
+    let mut compiled = finish(d, spec, body, preset)?;
+    // The strapless foundation is interfaced throughout, as the corsets' gores are boned;
+    // so is the gown's bodice, its skirt not.
+    if (bodice == Bodice::Block && spec.straps == Straps::Strapless) || bodice == Bodice::Gown {
+        let ids: Vec<String> = compiled
+            .template
+            .panels
+            .iter()
+            .filter(|p| !p.id.starts_with("skirt-"))
+            .map(|p| p.id.clone())
+            .collect();
+        compiled.template.strengthened_panels.extend(ids);
+    }
+    Ok(compiled)
 }
 
 /// Builds a v3 kind (jacket, trousers, jumpsuit, cape): its own blocks, then the same finish.
@@ -2104,12 +2830,24 @@ fn compile_v3(
     let preset = match spec.fabric.as_deref() {
         Some(name) => preset_named(name)?,
         None => preset_named(match spec.kind {
-            Kind::Cape => "wool",
+            Kind::Cape | Kind::Waistcoat => "wool",
             _ => "cotton",
         })?,
     };
     outerwear::draft(&mut d, spec, body, vertices)?;
-    finish(d, spec, body, preset)
+    let mut compiled = finish(d, spec, body, preset)?;
+    if spec.kind == Kind::Waistcoat {
+        // A waistcoat's fronts are interfaced (Poulin's wigan over the foreparts, the books'
+        // canvas): stiffened as a corset's gores are. Soft, the short fronts swung up at the
+        // shell's violent start, or when buttoned after it, and the buttons tacked them into a
+        // tent over the chest; stiffened they hang, their buttons a centimetre or two short of
+        // closing over the chest.
+        compiled.template.strengthened_panels.extend([
+            "bodice-front-right".to_owned(),
+            "bodice-front-left".to_owned(),
+        ]);
+    }
+    Ok(compiled)
 }
 
 /// Builds underwear (boxer briefs, briefs, a bralette, a bikini): its own blocks, then the
@@ -2164,6 +2902,80 @@ fn compile_underwear(
     finish(d, spec, body, preset)
 }
 
+/// Builds a corset or stays (`kind: corset`) from its historical block: the gores, sewn round
+/// the torso, strengthened like interfaced cloth. A field of the dresses' or the jackets' is
+/// left out with a note, or refused when it would build something else.
+fn compile_corset(
+    spec: &GarmentSpec,
+    body: &Body,
+    vertices: Option<&[DVec3]>,
+) -> Result<Compiled, String> {
+    if !spec.style_cuts.is_empty() {
+        return Err("style_cuts are not drawn on corsets: leave them out".into());
+    }
+    for (given, field) in [
+        (spec.sleeve_style.is_some(), "sleeve_style"),
+        (spec.collar.is_some(), "collar"),
+        (spec.cuffs.is_some(), "cuffs"),
+        (spec.hem_band.is_some(), "hem_band"),
+        (spec.front_opening.is_some(), "front_opening"),
+        (spec.pockets.is_some(), "pockets"),
+        (spec.slit.is_some(), "slit"),
+        (spec.leg_cut.is_some(), "leg_cut"),
+    ] {
+        if given {
+            return Err(format!("{field} is not built on a corset: leave it out"));
+        }
+    }
+    let mut d = Draft::default();
+    let defaults = GarmentSpec::default();
+    let unused: Vec<&str> = [
+        (spec.silhouette != defaults.silhouette, "silhouette"),
+        (spec.length.is_some() || spec.length_cm.is_some(), "length"),
+        (
+            spec.neckline != defaults.neckline || spec.neckline_depth_cm.is_some(),
+            "neckline",
+        ),
+        (spec.straps != defaults.straps, "straps"),
+        (spec.bodice.is_some() || spec.ruching.is_some(), "bodice"),
+        (
+            spec.skirt != defaults.skirt || spec.tiers.is_some() || spec.high_low_cm.is_some(),
+            "skirt",
+        ),
+        (spec.closure != defaults.closure, "closure"),
+    ]
+    .into_iter()
+    .filter_map(|(given, field)| given.then_some(field))
+    .collect();
+    if !unused.is_empty() {
+        d.notes.push(format!(
+            "A corset is drafted from its own block: {} left out",
+            unused.join(", ")
+        ));
+    }
+    let preset = preset_named(spec.fabric.as_deref().unwrap_or("cotton"))?;
+    let style = spec.corset.unwrap_or_default();
+    match style {
+        CorsetStyle::Corset1820 | CorsetStyle::Corset1875 => {
+            corset_gusset::draft(&mut d, spec, body, vertices)?
+        }
+        _ if stays::is_stays(style) => stays::draft(&mut d, spec, body, vertices)?,
+        _ => corset::draft(&mut d, spec, body, vertices, preset.id)?,
+    }
+    let mut compiled = finish(d, spec, body, preset)?;
+    // Every gore is interfaced, as a corset's are (boned or corded): they hold their shape.
+    // A stays' straps are plain strips that bend over the shoulders.
+    let ids: Vec<String> = compiled
+        .template
+        .panels
+        .iter()
+        .filter(|p| !p.id.starts_with("strap"))
+        .map(|p| p.id.clone())
+        .collect();
+    compiled.template.strengthened_panels.extend(ids);
+    Ok(compiled)
+}
+
 /// Style cuts, fabrics and colours, the template, its pockets and zippers, and what to say
 /// about it.
 fn finish(
@@ -2174,6 +2986,21 @@ fn finish(
 ) -> Result<Compiled, String> {
     // Style lines and colour blocks, on the drafted pieces, before anything is checked.
     let contrasts = style::apply(&mut d, spec, preset)?;
+    // Alterations a block has no place for are said so, and still checked.
+    if spec.alterations.is_some()
+        && !d.notes.iter().any(|n| {
+            n.starts_with("Fitted to the figure")
+                || n.starts_with("Altered")
+                || n.starts_with("Alterations")
+        })
+    {
+        fitting::resolve(spec, body)?;
+        d.notes.push(
+            "Alterations: this block takes none (they fit the bodice block and its dresses, the \
+             skirt and trouser blocks, jackets and coats)"
+                .into(),
+        );
+    }
     // The garment's fabric is named by its preset (`piece_detail` and `scene_summary` report
     // it), each contrast panel's by its own.
     let mut fabrics = vec![Fabric {
@@ -2203,7 +3030,7 @@ fn finish(
     }
     let (mut template, shifts) = into_template(&d, fabrics)?;
     details(&mut template, &mut d, &shifts)?;
-    let tailored_coat = spec.kind == Kind::Jacket
+    let tailored_coat = matches!(spec.kind, Kind::Jacket | Kind::Waistcoat)
         && matches!(
             spec.front_opening,
             Some(FrontOpening::SingleBreasted | FrontOpening::DoubleBreasted)
@@ -2232,8 +3059,10 @@ fn finish(
     } else {
         spec.kind.word()
     };
-    let what = if matches!(spec.kind, Kind::Bodysuit | Kind::Underwear | Kind::Polo)
-        || spec.kind.is_v3()
+    let what = if matches!(
+        spec.kind,
+        Kind::Bodysuit | Kind::Underwear | Kind::Polo | Kind::Corset
+    ) || spec.kind.is_v3()
     {
         let mut w = kind.to_owned();
         w[..1].make_ascii_uppercase();
@@ -2557,6 +3386,18 @@ fn top_right(spec: &GarmentSpec, b: &Block, front: bool) -> Result<(Vec<Seg>, DV
 
 /// The front and back of the bodice (two crossing fronts when crossed), sewn at the
 /// shoulders and sides; a top when `hem_y` (below the shoulder line) is given.
+/// Whether a polo is cut as the classic shirt (`kind: shirt`): a shirt collar over a front
+/// buttoned to the hem. It then has a shirt's ease and length, a shirttail hem and a back yoke
+/// (re-expressed from Aldrich's classic shirt block and Jungclaus's shirt, see `polo.rs`).
+fn is_shirt(spec: &GarmentSpec) -> bool {
+    spec.kind == Kind::Polo
+        && spec.collar == Some(Collar::ShirtCollar)
+        && spec.front_opening == Some(FrontOpening::SingleBreasted)
+}
+
+/// How much higher than at the centre a shirttail hem runs at the side seams.
+const SHIRTTAIL: f64 = 0.05;
+
 fn bodice_pieces(
     d: &mut Draft,
     spec: &GarmentSpec,
@@ -2641,7 +3482,21 @@ fn bodice_pieces(
                     bend: side_bend(end),
                 });
                 let hem_half = b.hip.max(b.waist) + 0.01;
-                if hem > b.waist_y + 0.03 {
+                if hem > b.waist_y + 0.03 && is_shirt(spec) {
+                    // A shirttail: the hem rises SHIRTTAIL at the sides and runs straight across
+                    // the last 4 cm to the centre, where the front is cut open.
+                    let s = body.scale();
+                    let x = hem_half.max(b.waist);
+                    let tail = SHIRTTAIL * s;
+                    right.push(seg(b.waist, b.waist_y, "hip-right"));
+                    right.push(curved(
+                        DVec2::new(x, hem - tail),
+                        "hem-right",
+                        DVec2::new(0.55 * x, hem - tail),
+                        DVec2::new(0.3 * x, hem),
+                    ));
+                    right.push(seg(0.04 * s, hem, "hem-centre-right"));
+                } else if hem > b.waist_y + 0.03 {
                     right.push(seg(b.waist, b.waist_y, "hip-right"));
                     right.push(seg(hem_half.max(b.waist), hem, "hem-right"));
                 } else if spec.straps == Straps::Strapless {
@@ -2787,6 +3642,9 @@ fn bodice_pieces(
         Bodice::Crossed => "crossed fronts, the wearer's left over the right".into(),
         Bodice::Gathered if hem_y.is_some() => "shaped at the side seams".into(),
         Bodice::Gathered => "front gathered into the waist seam".into(),
+        Bodice::Block | Bodice::Princess | Bodice::Empire | Bodice::Gown | Bodice::Slip => {
+            unreachable!("the block bodices are built in womenswear.rs")
+        }
     });
     d.built.extend(built);
     Ok(())
@@ -3114,21 +3972,36 @@ fn add_sleeves(
         let reverse = |half: &str| (side == "right") != (half == "cap-right");
         let r = |p: &str, e: &str| vec![(p.to_owned(), e.to_owned())];
         for (part, half) in [("front", front_half), ("back", back_half)] {
-            let pieces: Vec<String> = d
+            // The pieces that hold this armhole (a yoke's top and the back's rest, say), in a
+            // chain along it: down the right armhole, up the left.
+            let mut pieces: Vec<(f64, String)> = d
                 .pieces
                 .iter()
                 .filter(|p| p.id.starts_with(&format!("bodice-{part}")) && p.has(&arm_edge))
-                .map(|p| p.id.clone())
+                .map(|p| {
+                    let y = p
+                        .outline
+                        .iter()
+                        .find(|sg| sg.name == arm_edge)
+                        .map_or(0., |sg| sg.at.y);
+                    (y, p.id.clone())
+                })
                 .collect();
-            for p in pieces {
-                d.sew(
-                    &format!("{id}-{part}"),
-                    r(&p, &arm_edge),
-                    r(&id, half),
-                    reverse(half),
-                    true,
-                );
+            pieces.sort_by(|a, b| a.0.total_cmp(&b.0));
+            if side == "left" {
+                pieces.reverse();
             }
+            let chain: Vec<(String, String)> = pieces
+                .into_iter()
+                .map(|(_, p)| (p, arm_edge.clone()))
+                .collect();
+            d.sew(
+                &format!("{id}-{part}"),
+                chain,
+                r(&id, half),
+                reverse(half),
+                true,
+            );
         }
         d.sew(
             &format!("{id}-underarm"),
@@ -3806,6 +4679,21 @@ fn into_template(
                 uv: *b + shifts[pb],
             },
         }));
+    t.lacings = d
+        .lacings
+        .iter()
+        .map(|l| crate::garment::lacing::Lacing {
+            eyelets: l
+                .eyelets
+                .iter()
+                .map(|e| TackPoint {
+                    panel: e.panel.clone(),
+                    uv: e.uv + shifts[&e.panel],
+                })
+                .collect(),
+            ..l.clone()
+        })
+        .collect();
     for trim in &d.trims {
         use crate::garment::trims::{Trim, TrimKind};
         let shift = shifts[&trim.piece];

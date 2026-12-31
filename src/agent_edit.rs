@@ -27,6 +27,7 @@ const SOURCES: &[&str] = &[
     include_str!("garment/meshing.rs"),
     include_str!("garment/steam.rs"),
     include_str!("garment/trims.rs"),
+    include_str!("garment/lacing.rs"),
     include_str!("garment/graphics.rs"),
     include_str!("garment/appearance.rs"),
     include_str!("garment/polygon.rs"),

@@ -349,10 +349,12 @@ answers have the window's shapes, because the tools reuse `agent_ops`, `agent_ch
 - `simulate`, and `garment_spec`'s drape, run CPU VBD with OGC contact in the calling thread.
   `seconds` are simulated seconds (the window's are wall-clock seconds), capped by
   `--sim-seconds` (10 by default) and a 10-minute wall-clock cap. Seams open wider than 5 cm
-  start with the window's transient seam stiffness ramp (0.25 → 0.60 → 1.00); the rest check
-  waits for 1.00 and the scene's compiled garment always keeps 1.00. Answers carry
-  `simulated_seconds`, `wall_seconds` and `seam_ramp`. `scene_summary` adds the 9-zone comfort
-  once the garment is draped.
+  are sewn quietly first (`docs/sewing.md`: their stiffness rising from a hundred-thousandth
+  over 0.3 s, gravity with it, the cloth keeping no speed meanwhile); the rest check
+  waits for that and the scene's compiled garment always keeps full stiffness. Answers carry
+  `simulated_seconds`, `wall_seconds` and `quiet_sewing` (how many seams, and by when they were
+  sewn; null when none started open). `scene_summary` adds the 9-zone comfort once the garment
+  is draped.
 - `screenshot`, `check_garment` with `view` and `camera` with `screenshot` come from a software
   rasterizer (`agent_headless/raster.rs`): orthographic, flat-shaded, 640 × 960, no textures.
 - `command_list` and `command_run` cover undo, redo, `simulation.reset` and the `view.*` turns.
@@ -493,8 +495,8 @@ elliptical frustum and `patch_pocket` by 2D host-triangle projection with outwar
 (`src/garment/sdf_arrange.rs`). When a 2D edit (`move_points`), `place_piece` or `simulation.reset`
 creates an OGC initial intersection, `separate_for_ogc` separates only the 3D starting positions of
 the edited piece and its directly sewn child bands/cuffs (leaving 2D rest coordinates untouched).
-When `simulate` starts with open seams wider than 5 cm, it gently ramps the existing implicit seam
-stiffness (`0.25 -> 0.60 -> 1.00`) and always restores `1.00` before the rest check. Any change
+When `simulate` starts with open seams wider than 5 cm, it sews them quietly (`src/sewing.rs`,
+`docs/sewing.md`) and always restores full stiffness before the rest check. Any change
 that still leaves cloth starting inside other cloth or the body is undone and refused, with the
 pieces named. If the simulation pauses on such an intersection, `simulate` and `check_garment` say
 so first, name the pieces and where, and tell the agent to undo, move the piece clear or reset the
@@ -524,7 +526,7 @@ the real fabric (`measure_fabric`) before manufacturing.
 | `src/agent_base.rs` | The base tools' descriptions, and the form tools' logic that needs no window |
 | `src/agent_edit.rs` | The generic edit: `authoring::Command` from JSON, schemas derived from its source |
 | `src/agent_build.rs` | Exact engines: details, bends, buttons, lines, moves, and laying new pieces on the drape |
-| `src/garment/sdf_arrange.rs` | Pure-CPU collider-aware collar frustums, host-projected overlays, OGC separation and implicit seam ramp helpers |
+| `src/garment/sdf_arrange.rs` | Pure-CPU collider-aware collar frustums, host-projected overlays, OGC separation and the older staged seam ramp helpers (the quiet sewing of `src/sewing.rs` replaced the ramp in the agent, the window and the dressing) |
 | `src/agent_check.rs` | `check_garment`'s signals, 9-zone `BodyComfort` unification and problems |
 | `src/agent_guide.rs` | `guide`'s topics |
 | `src/agent_eval.rs` | The evaluation's checks and report |

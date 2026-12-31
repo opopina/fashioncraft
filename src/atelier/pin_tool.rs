@@ -15,6 +15,9 @@ pub(super) struct PinTool {
     /// Tack mode (within the pin mode): two clicks hold two points of the cloth together.
     pub tack: bool,
     tack_first: Option<usize>,
+    /// Lace mode (within the pin mode): clicks pick the eyelets a cord runs through.
+    pub lace: bool,
+    pub lacing: super::lacing_ui::LaceTool,
     drag: Option<(egui::Pos2, egui::Pos2)>,
     /// Draw a lasso instead of dragging a box.
     pub lasso: bool,
@@ -66,9 +69,13 @@ impl Atelier {
             {
                 tool.enabled = false;
                 tool.tack = false;
+                tool.lace = false;
             }
             if ui
-                .selectable_label(tool.enabled && !tool.tack, i18n::tr(ui_lang, "Pin"))
+                .selectable_label(
+                    tool.enabled && !tool.tack && !tool.lace,
+                    i18n::tr(ui_lang, "Pin"),
+                )
                 .on_hover_text(i18n::tr(
                     ui_lang,
                     "Click the cloth to pin a point where it is · drag a box to pin an area · \
@@ -79,6 +86,7 @@ impl Atelier {
             {
                 tool.enabled = true;
                 tool.tack = false;
+                tool.lace = false;
             }
             if ui
                 .selectable_label(tool.enabled && tool.tack, i18n::tr(ui_lang, "Tack"))
@@ -90,11 +98,29 @@ impl Atelier {
             {
                 tool.enabled = true;
                 tool.tack = true;
+                tool.lace = false;
                 tool.tack_first = None;
             }
-            let pin_mode = tool.enabled && !tool.tack;
+            if ui
+                .selectable_label(tool.enabled && tool.lace, i18n::tr(ui_lang, "Lace"))
+                .on_hover_text(i18n::tr(
+                    ui_lang,
+                    "Click the eyelets a cord runs through, in order, then tie it where it \
+                     hangs or pull it tight · click an eyelet to pick its lace",
+                ))
+                .clicked()
+            {
+                tool.enabled = true;
+                tool.tack = false;
+                tool.lace = true;
+                tool.tack_first = None;
+            }
+            let pin_mode = tool.enabled && !tool.tack && !tool.lace;
             let tack_mode = tool.enabled && tool.tack;
-            if pin_mode {
+            let lace_mode = tool.enabled && tool.lace;
+            if lace_mode {
+                // Drawn after the mode strip, below.
+            } else if pin_mode {
                 ui.separator();
                 if ui
                     .selectable_label(!tool.lasso, i18n::tr(ui_lang, "Box"))
@@ -167,6 +193,9 @@ impl Atelier {
                 ));
             }
         });
+        if self.authoring.pin_tool.enabled && self.authoring.pin_tool.lace {
+            ui.horizontal_wrapped(|ui| self.lace_tool_bar(ui));
+        }
         if delete_pins {
             self.delete_all_pins();
         }
@@ -275,6 +304,15 @@ impl Atelier {
             {
                 self.tack_click(pos, rect);
             }
+            return;
+        }
+        if self.authoring.pin_tool.lace {
+            if response.clicked_by(egui::PointerButton::Primary)
+                && let Some(pos) = response.interact_pointer_pos()
+            {
+                self.lace_click(pos, rect);
+            }
+            self.lace_keys(&response.ctx);
             return;
         }
         let removing = response.ctx.input(|i| i.modifiers.command);
@@ -720,6 +758,7 @@ impl Atelier {
             painter.circle_filled(at, 3.5, Color32::from_rgb(255, 214, 64));
             painter.circle_stroke(at, 3.5, Stroke::new(1., Color32::from_rgb(90, 60, 0)));
         }
+        self.paint_lacing_3d(ui, rect);
         let path = &self.authoring.pin_tool.path;
         if path.len() >= 2 {
             let stroke = Stroke::new(1.5, Color32::from_rgb(255, 194, 64));

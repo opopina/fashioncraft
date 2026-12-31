@@ -112,13 +112,25 @@ pub(super) fn finish_polo(
     let stripes = &spec.tipping_stripes;
     let tip_drop = stripes.len() as f64 * 2. * TIP_GAP;
     let cuffs = spec.cuffs.unwrap_or_default();
-    if cuffs == Cuffs::ShirtCuff {
-        return Err(
-            "cuffs shirt_cuff is reserved and not built yet: leave it out, or choose rib".into(),
-        );
-    }
     let sleeves = matches!(spec.straps, Straps::ShortSleeves | Straps::LongSleeves);
     let long = spec.straps == Straps::LongSleeves;
+    // The classic shirt (a shirt collar over a front buttoned to the hem): a back yoke.
+    let shirt = super::is_shirt(spec);
+    if shirt {
+        yoke(d, s)?;
+        d.built
+            .push(format!("a back yoke {:.0} cm deep", YOKE_DEPTH * s * 100.));
+    }
+    let shirt_cuff = cuffs == Cuffs::ShirtCuff;
+    if shirt_cuff && !long {
+        d.notes
+            .push("Shirt cuffs end long sleeves: cuffs was left out".into());
+    }
+    let shirt_cuff = shirt_cuff && long;
+    // A shirt cuff goes round the wrist with 6 cm of ease (Aldrich's 24 cm cuff, Jungclaus's
+    // 26), and must pass the forearm the sleeve rides up on; the sleeve's hem is 4 cm wider
+    // and pleated into it.
+    let cuff_round = (body.wrist_girth + 0.06 * s).max(body.forearm_girth + 0.005);
     if sleeves {
         let rib = (cuffs == Cuffs::Rib).then_some(if long { 0.055 * s } else { 0.03 * s });
         // What the cuff must pass round without stretching past CUFF_SNUG: on a long sleeve
@@ -132,6 +144,8 @@ pub(super) fn finish_polo(
         };
         let least = if rib.is_some() && long {
             round / CUFF_SNUG
+        } else if shirt_cuff {
+            cuff_round + 0.04 * s
         } else {
             0.
         };
@@ -142,11 +156,81 @@ pub(super) fn finish_polo(
             b,
             sleeve_width,
             vertices,
-            rib.unwrap_or(0.),
+            if shirt_cuff {
+                SHIRT_CUFF * s
+            } else {
+                rib.unwrap_or(0.)
+            },
             least,
             BAND_GAP + tip_drop,
         )?;
-        if rib.is_some() {
+        if shirt_cuff {
+            let ratio = (cuff_round / hem).min(1.);
+            let x = sleeve_width / 2.;
+            for side in ["right", "left"] {
+                let sleeve = format!("sleeve-{side}");
+                cuff_on(
+                    d,
+                    &sleeve,
+                    (
+                        DVec2::new(x + hem / 2., length),
+                        DVec2::new(x - hem / 2., length),
+                    ),
+                    depth,
+                    ratio,
+                );
+                // The sleeve's vent, 13 cm up from the hem 6 cm from the underarm seam, and two
+                // pleats beside it (drawn, kept 5 mm off the hem's seam so they meet no seam
+                // vertex); a button on the cuff's end.
+                let sign = if side == "right" { 1. } else { -1. };
+                let xv = x + sign * (hem / 2. - 0.06 * s);
+                let length = length - 0.005;
+                let line = |id: String, points: Vec<DVec2>| InternalLine {
+                    id,
+                    tangents: vec![DVec2::ZERO; points.len()],
+                    points,
+                    closed: false,
+                    group: None,
+                };
+                d.lines.push((
+                    sleeve.clone(),
+                    line(
+                        format!("vent-{side}"),
+                        vec![DVec2::new(xv, length), DVec2::new(xv, length - 0.13 * s)],
+                    ),
+                ));
+                for k in 1..=2 {
+                    let xp = xv - sign * (0.02 * s * f64::from(k) + 0.01 * s * f64::from(k - 1));
+                    d.lines.push((
+                        sleeve.clone(),
+                        line(
+                            format!("pleat-{k}-{side}"),
+                            vec![
+                                DVec2::new(xp, length),
+                                DVec2::new(xp - sign * 0.01 * s, length - 0.02 * s),
+                            ],
+                        ),
+                    ));
+                }
+                let len = ratio * hem;
+                d.trims.push(DraftTrim {
+                    id: format!("cuff-button-{side}"),
+                    piece: format!("cuff-{side}"),
+                    kind: TrimKind::Button {
+                        center_m: DVec2::new(
+                            x + len / 2. - 0.015 * s,
+                            length + BAND_GAP + depth / 2.,
+                        ),
+                        diameter_m: 0.011,
+                    },
+                });
+            }
+            d.built.push(format!(
+                "shirt cuffs {:.0} cm round and {:.0} cm deep, the sleeves pleated into them",
+                cuff_round * 100.,
+                depth * 100.
+            ));
+        } else if rib.is_some() {
             // A rib gathers a knit sleeve in by a tenth, but never tighter than `round`
             // allows.
             let ratio: f64 = if knit { 0.90 } else { 1. };
@@ -176,7 +260,7 @@ pub(super) fn finish_polo(
         }
         d.built.push(format!(
             "set-in sleeves {}",
-            match (long, rib.is_some()) {
+            match (long, rib.is_some() || shirt_cuff) {
                 (true, true) => "to the wrist (with their cuffs, the arm's length less 2 cm)",
                 (true, false) => "to the wrist (the arm's length less 2 cm)",
                 (false, _) => "short",
@@ -213,7 +297,10 @@ pub(super) fn finish_polo(
         .iter()
         .map(|w| w.id.clone())
         .filter(|id| {
-            id.starts_with("shoulder") || id.starts_with("collar") || id.starts_with("placket")
+            id.starts_with("shoulder")
+                || id.starts_with("collar")
+                || id.starts_with("placket")
+                || id == "yoke"
         })
         .collect();
     d.held.extend(held);
@@ -277,11 +364,117 @@ pub(super) fn check_stripes(stripes: &[TippingStripe]) -> Result<(), String> {
     Ok(())
 }
 
-type CutPoint = (DVec2, Option<[DVec2; 2]>, Option<[DVec2; 2]>);
+pub(super) type CutPoint = (DVec2, Option<[DVec2; 2]>, Option<[DVec2; 2]>);
+
+/// Where along `[a, b]` its y is `y`, as [`cut_at_x`] for x.
+fn cut_at_y(a: DVec2, bend: Option<[DVec2; 2]>, b: DVec2, y: f64) -> Option<CutPoint> {
+    let flip = |p: DVec2| DVec2::new(p.y, p.x);
+    let (q, head, tail) = cut_at_x(
+        flip(a),
+        bend.map(|[c1, c2]| [flip(c1), flip(c2)]),
+        flip(b),
+        y,
+    )?;
+    Some((
+        flip(q),
+        head.map(|[c1, c2]| [flip(c1), flip(c2)]),
+        tail.map(|[c1, c2]| [flip(c1), flip(c2)]),
+    ))
+}
+
+/// How deep a shirt's back yoke is at the centre back (Aldrich: a fifth of the scye depth and
+/// 2 cm; Jungclaus: 6 cm), and the depth of its cuffs (Jungclaus's 6 cm; Aldrich's 7).
+const YOKE_DEPTH: f64 = 0.07;
+const SHIRT_CUFF: f64 = 0.06;
+
+/// Cuts `bodice-back` across, [`YOKE_DEPTH`] under its neck point, into a yoke
+/// (`bodice-back-yoke`: the neck, the shoulders and the tops of the armholes) and the back,
+/// sewn at `yoke-seam`; the shoulder seams move to the yoke, and the sleeves are sewn to the
+/// two parts of each armhole in a chain. The yoke starts a centimetre over its place so the
+/// pieces do not touch.
+fn yoke(d: &mut Draft, s: f64) -> Result<(), String> {
+    let index = d
+        .pieces
+        .iter()
+        .position(|p| p.id == "bodice-back")
+        .ok_or("A yoke is cut from a whole back")?;
+    let back = d.pieces[index].clone();
+    let o = &back.outline;
+    let n = o.len();
+    let neck_y = o
+        .iter()
+        .find(|sg| sg.name == "shoulder-right")
+        .map(|sg| sg.at.y)
+        .ok_or("The back has no shoulder to cut a yoke under")?;
+    let y = neck_y + YOKE_DEPTH * s;
+    let (mut upper, mut lower): (Vec<Seg>, Vec<Seg>) = (Vec::new(), Vec::new());
+    let mut crossings = 0;
+    for i in 0..n {
+        let sg = &o[i];
+        let next = o[(i + 1) % n].at;
+        let above = sg.at.y < y;
+        if (sg.at.y - y) * (next.y - y) < 0. {
+            let (q, head, tail) =
+                cut_at_y(sg.at, sg.bend, next, y).ok_or("The yoke line misses the armhole")?;
+            crossings += 1;
+            let first = Seg {
+                at: sg.at,
+                name: sg.name.clone(),
+                bend: head,
+            };
+            let second = Seg {
+                at: q,
+                name: sg.name.clone(),
+                bend: tail,
+            };
+            let (stays, goes) = if above {
+                (&mut upper, &mut lower)
+            } else {
+                (&mut lower, &mut upper)
+            };
+            stays.push(first);
+            stays.push(seg(q.x, q.y, "yoke-seam"));
+            goes.push(second);
+        } else if above {
+            upper.push(sg.clone());
+        } else {
+            lower.push(sg.clone());
+        }
+    }
+    if crossings != 2 {
+        return Err("The yoke line must cross the back's armholes once each".into());
+    }
+    let yoke_id = "bodice-back-yoke";
+    let mut yoke = Piece {
+        id: yoke_id.into(),
+        name: "back yoke".into(),
+        outline: upper,
+        ..back.clone()
+    };
+    yoke.origin.y += 0.01;
+    d.pieces[index].outline = lower;
+    let has = |piece: &Piece, edge: &str| piece.outline.iter().any(|sg| sg.name == edge);
+    for sew in &mut d.sews {
+        for (piece, edge) in sew.a.iter_mut().chain(sew.b.iter_mut()) {
+            if *piece == back.id && has(&yoke, edge) && !has(&d.pieces[index], edge) {
+                *piece = yoke_id.into();
+            }
+        }
+    }
+    d.pieces.push(yoke);
+    d.sew(
+        "yoke",
+        vec![(yoke_id.to_owned(), "yoke-seam".into())],
+        vec![(back.id.clone(), "yoke-seam".into())],
+        true,
+        false,
+    );
+    Ok(())
+}
 
 /// Where along `[a, b]` (the segment from `a` with `bend`'s control points to `b`) its x is
 /// `x`: the point, and the control points of the parts before and after it.
-fn cut_at_x(a: DVec2, bend: Option<[DVec2; 2]>, b: DVec2, x: f64) -> Option<CutPoint> {
+pub(super) fn cut_at_x(a: DVec2, bend: Option<[DVec2; 2]>, b: DVec2, x: f64) -> Option<CutPoint> {
     if (a.x - x) * (b.x - x) > 0. {
         return None;
     }
@@ -574,8 +767,16 @@ pub(super) fn neck_chain(d: &mut Draft, plackets: bool) -> Vec<(String, String)>
     for e in reversed {
         d.reversed.insert(e);
     }
-    chain.extend(necks(d, "bodice-back", "-left"));
-    chain.extend(necks(d, "bodice-back", "-right"));
+    let back = d
+        .pieces
+        .iter()
+        .find(|p| {
+            p.id.starts_with("bodice-back") && p.outline.iter().any(|s| s.name == "neck-left")
+        })
+        .map(|p| p.id.clone())
+        .unwrap_or_else(|| "bodice-back".to_owned());
+    chain.extend(necks(d, &back, "-left"));
+    chain.extend(necks(d, &back, "-right"));
     let mut right: Vec<(String, String)> = Vec::new();
     for f in &fronts {
         right.extend(necks(d, f, "-right").into_iter().rev());

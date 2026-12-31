@@ -299,11 +299,70 @@ impl StitchPoint {
     pub fn gap(&self, x: &[DVec3]) -> DVec3 {
         self.terms.iter().map(|(v, w)| x[*v] * (*w)).sum()
     }
-    fn element(&self, x: &[DVec3], coefficient: f64) -> Element {
+    /// Energy of this point at `x` with coefficient `k·w`: ½·c·|g|² when `rest` is zero (a
+    /// sewn stitch or a tack), ½·c·max(0, |g| − rest)² when it is not (a lace's stretch of
+    /// cord: slack under its rest length, a spring beyond it).
+    pub fn energy(&self, x: &[DVec3], coefficient: f64, rest: f64) -> f64 {
+        let gap = self.gap(x);
+        if rest <= 0. {
+            return 0.5 * coefficient * gap.length_squared();
+        }
+        let stretch = gap.length() - rest;
+        if stretch <= 0. {
+            0.
+        } else {
+            0.5 * coefficient * stretch * stretch
+        }
+    }
+    fn element(&self, x: &[DVec3], coefficient: f64, rest: f64) -> Element {
         let gap = self.gap(x);
         let n = 3 * self.terms.len();
         let mut gradient = vec![0.0; n];
         let mut hessian = vec![0.0; n * n];
+        let dofs = self
+            .terms
+            .iter()
+            .flat_map(|(v, _)| (0..3).map(move |k| 3 * v + k))
+            .collect();
+        if rest > 0. {
+            // E = ½·c·(|g| − rest)² beyond the rest length, nothing inside it. With u = g/|g|:
+            // ∇E = c·(|g| − rest)·c_i·u and ∇²E = c·c_i·c_j·(u uᵀ + (|g| − rest)/|g|·(I − u uᵀ)),
+            // the exact Hessian, positive semidefinite while |g| > rest.
+            let length = gap.length();
+            let stretch = length - rest;
+            if stretch <= 0. || length <= 1e-15 {
+                return Element {
+                    dofs,
+                    energy: 0.,
+                    gradient,
+                    hessian,
+                };
+            }
+            let u = gap / length;
+            let across = stretch / length;
+            for (i, (_, a)) in self.terms.iter().enumerate() {
+                for k in 0..3 {
+                    gradient[3 * i + k] = coefficient * stretch * a * u[k];
+                }
+                for (j, (_, b)) in self.terms.iter().enumerate() {
+                    for k in 0..3 {
+                        for l in 0..3 {
+                            let identity = if k == l { 1. } else { 0. };
+                            hessian[(3 * i + k) * n + 3 * j + l] = coefficient
+                                * a
+                                * b
+                                * (u[k] * u[l] + across * (identity - u[k] * u[l]));
+                        }
+                    }
+                }
+            }
+            return Element {
+                dofs,
+                energy: 0.5 * coefficient * stretch * stretch,
+                gradient,
+                hessian,
+            };
+        }
         for (i, (_, a)) in self.terms.iter().enumerate() {
             for k in 0..3 {
                 gradient[3 * i + k] = coefficient * a * gap[k];
@@ -315,11 +374,7 @@ impl StitchPoint {
             }
         }
         Element {
-            dofs: self
-                .terms
-                .iter()
-                .flat_map(|(v, _)| (0..3).map(move |k| 3 * v + k))
-                .collect(),
+            dofs,
             energy: 0.5 * coefficient * gap.length_squared(),
             gradient,
             hessian,
@@ -334,6 +389,10 @@ pub struct StitchSample {
     /// The stretch of the seam this sample sews, as shares of its length: where a tear opens
     /// when the stitch there breaks.
     pub span: [f64; 2],
+    /// Rest length of the stitch, metres: zero for a sewn stitch or a tack (the two points
+    /// are drawn together), the length of cord between two eyelets for a lace's stretch,
+    /// which pulls only once the eyelets are further apart than that.
+    pub rest_m: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -492,6 +551,7 @@ impl CompiledSeam {
                     point: StitchPoint::new(a, b, s, interpolate(&knots, s, 0)),
                     weight_m,
                     span: [lo, hi],
+                    rest_m: 0.,
                 });
             }
         }
@@ -606,13 +666,29 @@ impl CompiledSeam {
     pub fn energy(&self, x: &[DVec3]) -> f64 {
         self.samples
             .iter()
-            .map(|s| 0.5 * self.stiffness * s.weight_m * s.point.gap(x).length_squared())
+            .map(|s| s.point.energy(x, self.stiffness * s.weight_m, s.rest_m))
             .sum()
     }
     pub fn elements(&self, x: &[DVec3]) -> Vec<Element> {
         self.samples
             .iter()
-            .map(|s| s.point.element(x, self.stiffness * s.weight_m))
+            .map(|s| s.point.element(x, self.stiffness * s.weight_m, s.rest_m))
+            .collect()
+    }
+    /// Whether this is a lace (`lace:` id): stretches of cord with rest lengths, not a sewn
+    /// seam or a tack.
+    pub fn is_lace(&self) -> bool {
+        self.id.starts_with(super::lacing::LACE_PREFIX)
+    }
+    /// The pull of each stitch along its gap, newtons: `k·w·|g|` for a sewn stitch or a tack,
+    /// `k·w·max(0, |g| − rest)` for a lace's stretch (nothing while the cord is slack).
+    pub fn tensions(&self, x: &[DVec3]) -> Vec<f64> {
+        self.samples
+            .iter()
+            .map(|s| {
+                let length = s.point.gap(x).length();
+                self.stiffness * s.weight_m * (length - s.rest_m).max(0.)
+            })
             .collect()
     }
     pub fn max_gap(&self, x: &[DVec3]) -> f64 {

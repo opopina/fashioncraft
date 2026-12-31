@@ -6,6 +6,7 @@ use fashioncraft::{
     fitting::FittingScene,
     gpu_vbd::GpuVbd,
     model::State,
+    sewing::Sewing,
     vbd::{FinalDiagnostics, FinalDiagnosticsBackend, Grab, VbdMetrics, VbdSettings, VbdSolver},
 };
 use std::{
@@ -27,9 +28,16 @@ pub(super) struct Work {
     pub playing: bool,
     pub once: bool,
 }
+/// A generation's solver: its key (the generation and the floor), the solver, the avatar it
+/// has (by pointer) and the quiet sewing of its open seams when it started with any.
+type Cached = ((u64, Option<u64>), VbdSolver, usize, Option<Sewing>);
+
 pub(super) struct Done {
     pub generation: u64,
     pub had_grab: bool,
+    /// Whether the garment's open seams are still being sewn quietly (`sewing`): its cloth
+    /// keeps no speed meanwhile, which is not rest.
+    pub sewing: bool,
     pub result: Result<(State, VbdMetrics), String>,
 }
 pub(super) type Latest = Arc<Mutex<Option<Done>>>;
@@ -179,7 +187,9 @@ fn start_inner(
         .spawn(move || {
             let gpu = backend.map(|(device, queue)| GpuVbd::new(device, queue));
             // Solver for (generation, floor), and the avatar surface it was last given.
-            let mut cache: Option<((u64, Option<u64>), VbdSolver, usize)> = None;
+            // The solver of the generation, the avatar it has, and the quiet sewing of the
+            // garment's open seams when it started with any (`sewing`).
+            let mut cache: Option<Cached> = None;
             let mut active: Option<Work> = None;
             let mut deadline = Instant::now();
             loop {
@@ -250,7 +260,7 @@ fn start_inner(
                         }
                         None => std::borrow::Cow::Borrowed(&*w.scene.collider.surface),
                     };
-                    if cache.as_ref().is_none_or(|(k, _, _)| *k != key) {
+                    if cache.as_ref().is_none_or(|(k, ..)| *k != key) {
                         cache = Some((
                             key,
                             VbdSolver::new(
@@ -259,26 +269,40 @@ fn start_inner(
                                 &w.scene.state,
                             )?,
                             avatar,
+                            Sewing::start(
+                                w.scene.garment.clone(),
+                                &w.scene.state.x,
+                                w.scene.state.time,
+                            ),
                         ));
                         // A sample belongs to the solver generation that made it.
                         clear_final_diagnostics();
-                    } else if let Some((_, solver, last)) = cache.as_mut()
+                    } else if let Some((_, solver, last, _)) = cache.as_mut()
                         && *last != avatar
                     {
                         // The same body moved (a pose change in progress): move it in place.
                         solver.set_obstacle(&w.scene.state.x, &surface())?;
                         *last = avatar;
                     }
-                    let solver = &mut cache.as_mut().unwrap().1;
+                    let (_, solver, _, sewing) = cache.as_mut().unwrap();
+                    let mut sewing = sewing
+                        .as_mut()
+                        .filter(|s| !s.done(w.scene.state.time, &w.scene.state.x));
+                    let settings = match sewing.as_deref_mut() {
+                        Some(s) => s.prepare(solver, w.scene.state.time, &w.settings)?,
+                        None => w.settings.clone(),
+                    };
                     let metrics = if w.gpu {
                         gpu.as_ref()
                             .ok_or_else(|| {
                                 "GPU simulation requested without a GPU backend".to_owned()
                             })?
-                            .step(solver, &mut w.scene.state, &w.settings, w.grab.as_ref())
+                            .step(solver, &mut w.scene.state, &settings, w.grab.as_ref())
                     } else {
-                        solver.step(&mut w.scene.state, &w.settings, w.grab.as_ref())
+                        solver.step(&mut w.scene.state, &settings, w.grab.as_ref())
                     }?;
+                    // A diagnostics sample audits the step as it was taken, with its settings
+                    // and before the sewing drops the cloth's speed.
                     if let (Some(request), Some(previous)) = (request, previous) {
                         let backend = if w.gpu {
                             FinalDiagnosticsBackend::CpuAuditOfGpuState
@@ -288,7 +312,7 @@ fn start_inner(
                         match solver.sample_final_diagnostics(
                             &previous,
                             &w.scene.state,
-                            &w.settings,
+                            &settings,
                             w.grab.as_ref(),
                             backend,
                         ) {
@@ -309,6 +333,9 @@ fn start_inner(
                                 }
                             }
                         }
+                    }
+                    if let Some(s) = sewing {
+                        s.finish(&mut w.scene.state);
                     }
                     Ok((w.scene.state.clone(), metrics))
                 })();
@@ -331,9 +358,14 @@ fn start_inner(
                     || slot
                         .as_ref()
                         .is_some_and(|d| d.generation == w.generation && d.had_grab);
+                let sewing = cache
+                    .as_ref()
+                    .and_then(|(.., s)| s.as_ref())
+                    .is_some_and(|s| !s.done(w.scene.state.time, &w.scene.state.x));
                 *slot = Some(Done {
                     generation: w.generation,
                     had_grab,
+                    sewing,
                     result,
                 });
                 drop(slot);
@@ -354,6 +386,51 @@ fn start_inner(
 
 #[cfg(test)]
 mod final_diagnostics_transport_tests {
+    /// A solver stepped as the worker steps its own: sewn quietly while the garment's open
+    /// seams close.
+    struct Reference {
+        solver: VbdSolver,
+        sewing: Option<Sewing>,
+    }
+
+    impl Reference {
+        fn new(
+            garment: &std::sync::Arc<fashioncraft::garment::CompiledGarment>,
+            surface: &fashioncraft::avatar::SurfaceMesh,
+            state: &State,
+        ) -> Self {
+            Self {
+                solver: VbdSolver::new(garment.clone(), Some(surface), state).unwrap(),
+                sewing: Sewing::start(garment.clone(), &state.x, state.time),
+            }
+        }
+
+        fn step(&mut self, state: &mut State, settings: &VbdSettings) {
+            match self
+                .sewing
+                .as_mut()
+                .filter(|s| !s.done(state.time, &state.x))
+            {
+                Some(sewing) => {
+                    sewing.step(&mut self.solver, state, settings).unwrap();
+                }
+                None => {
+                    self.solver.step(state, settings, None).unwrap();
+                }
+            }
+        }
+    }
+
+    /// One step as the worker takes it.
+    fn reference_step(
+        garment: &std::sync::Arc<fashioncraft::garment::CompiledGarment>,
+        surface: &fashioncraft::avatar::SurfaceMesh,
+        state: &mut State,
+        settings: &VbdSettings,
+    ) {
+        Reference::new(garment, surface, state).step(state, settings);
+    }
+
     use super::*;
     use std::sync::Mutex;
 
@@ -451,13 +528,8 @@ mod final_diagnostics_transport_tests {
         let scene = project.compile().unwrap();
         let settings = VbdSettings::default();
         let mut direct = scene.state.clone();
-        let mut solver = VbdSolver::new(
-            scene.garment.clone(),
-            Some(&scene.collider.surface),
-            &direct,
-        )
-        .unwrap();
-        solver.step(&mut direct, &settings, None).unwrap();
+        let mut solver = Reference::new(&scene.garment, &scene.collider.surface, &direct);
+        solver.step(&mut direct, &settings);
         let fresh_first_step = direct.clone();
         let (entered_tx, entered) = mpsc::channel();
         let (release, release_rx) = mpsc::channel();
@@ -585,6 +657,7 @@ mod final_diagnostics_transport_tests {
                 Some(Done {
                     generation: first.generation,
                     had_grab: first.had_grab,
+                    sewing: first.sewing,
                     result: first.result.clone()
                 }),
                 12
@@ -608,7 +681,7 @@ mod final_diagnostics_transport_tests {
         );
         assert_eq!(generation, 11);
         assert!(!pending);
-        solver.step(&mut direct, &settings, None).unwrap();
+        solver.step(&mut direct, &settings);
         worker.release.as_ref().unwrap().send(()).unwrap();
         assert_eq!(published.recv_timeout(timeout).unwrap(), 11);
         let second =
@@ -652,7 +725,7 @@ mod final_diagnostics_transport_tests {
             assert_eq!(resumed.generation, resume_generation);
             let actual = resumed.result.unwrap().0;
             let expected = if resume_generation == 11 {
-                solver.step(&mut direct, &settings, None).unwrap();
+                solver.step(&mut direct, &settings);
                 &direct
             } else {
                 &fresh_first_step
@@ -685,13 +758,12 @@ mod final_diagnostics_transport_tests {
         let mut newest_settings = settings.clone();
         newest_settings.gravity *= 0.25;
         let mut expected = newest_scene.state.clone();
-        let mut solver = VbdSolver::new(
-            new_scene.garment.clone(),
-            Some(&new_scene.collider.surface),
-            &expected,
-        )
-        .unwrap();
-        solver.step(&mut expected, &newest_settings, None).unwrap();
+        reference_step(
+            &new_scene.garment,
+            &new_scene.collider.surface,
+            &mut expected,
+            &newest_settings,
+        );
         let (entered_tx, entered) = mpsc::channel();
         let (release, release_rx) = mpsc::channel();
         let (published_tx, published) = mpsc::channel();

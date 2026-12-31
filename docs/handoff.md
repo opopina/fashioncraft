@@ -1,5 +1,738 @@
 # Repository handoff
 
+## Lingerie: the other cup styles (`feature/made-to-measure`) — 30 December 2026
+
+Four bras from Powell's survey of styles on the underwired bra's sizing, in
+`src/garment_spec/lingerie.rs` (`BraStyle::Demi`, `Soft`, `Triangle`, `Sports`; the kind words
+`demi_bra`, `soft_bra`, `triangle_bra`, `sports_bra`): the demi cup on a partial band (the
+neckline and bridge 2.5 cm over the bust line, the wire's tail cut to 5°, the band's front a
+bridge and two wings joined only through the cups), the soft cup (no wire, the band's wing
+carried up the cup's armhole and tab to the strap), the triangle cup (two halves bowed into a
+dome over the bust point, the sagging bottom on a 2 cm band, gathered where the band lacks
+room, 1 cm straps) and the sports bra (front and racer back in one, straps from the front roots
+to seats at the centre back, no closure, cut 10 % under). The underwired draft's apex, band
+wrap, cup rings and straps are factored out (`apex_along`, `wrap_band`, `ring_cups`, `straps`)
+and shared. Method, pieces and measurements in
+[garment-spec.md](garment-spec.md#the-other-cup-styles-30-december-2026).
+
+- Measured: all seven bras compile on both avatars and the six sweep figures; draped on the mannequin, the demi, soft and triangle bras close every seam to about 2 mm
+  with the cups over the bust (the triangle's 3 cm under the bust line), the sports bra to
+  1.6 mm, none with cloth in the body.
+- Not built: the off-the-shoulder corset (the stays engine has no piece that passes outside the
+  shoulder point; it would be a new piece type, not a table entry), the balconette, cone,
+  moulded, mastectomy and nursing bras, the sports bra's zip. The lingerie test's `sewn_cleanly`
+  now lets the triangle cups' `cup-band-*` seams gather.
+
+## Fitting the figure: the alterations (`feature/made-to-measure`) — 30 December 2026
+
+`alterations` on a spec (`src/garment_spec/fitting.rs`): the fitting books' alterations as
+geometric operations on the drafted outlines before sewing (the shoulder pivot, the opening or
+overlap at the centre tapering to the side, the underarm lowered; darts redrawn on their
+bisector, the back shoulder trued through its dart), by the books' amounts in centimetres
+(`shoulder_slope_cm`, `forward_shoulders_cm`, `round_back_cm`, `bust_height_cm`,
+`upper_arm_cm`, `sway_back_cm`, `abdomen_cm`, `seat_cm`, `bust_fullness_cm` (Vogue's
+large-cup slash on the bodice block's front, 2.5 cm a cup), `thigh_cm` (a quarter at each leg
+or skirt seam edge on the thigh line, the outseam given a point to bend at), each within the
+books' limits) or measured from the avatar with `alterations: "figure"` (`fitting::Figure`:
+shoulder slope, shoulders forward, the back at the blades and the waist, the front and back
+over the abdomen and seat, the upper arm, the bust level, the front's excess over the back
+round the bust level, the thigh for the hip) against the standard figure, the mannequin as it
+stands (`fitting::STANDARD`, pinned by a test). Wired into the bodice block and its dresses,
+the one-piece sleeve, the skirt block, both trouser drafts and the shells of jackets, coats
+and jumpsuits; blocks that take none say so. The notes say what was altered. Built to merge
+with `feature/auto-grading` (PR #105): both move named outline points (its point rules between
+sizes, these alterations for a figure), no code shared yet; the figure analysis is what a
+refit by girths lacks. Provenance, the measurements and the limits in
+[garment-spec.md](garment-spec.md#fitting-the-figure-the-alterations).
+
+- The owner's jacket regression (`the_tailored_jacket_meets_the_mens_cut_on_a_male_figure`):
+  on a MakeHuman body morphed from a typical woman to a man by the gender setting alone, the
+  women's tailored jacket keeps the men's suit jacket's ease (14 cm) and its shoulders differ
+  by exactly the men's block's extension (3 cm over the pair); its own choices (the waist
+  shaped 10 cm, the lapel four fifths, hip length) stay on any body. Held by the test.
+- Measured: every block takes the sample alterations, sewn cleanly and clear of the mannequin,
+  the pieces changed by the books' amounts; the mannequin reads as the standard within
+  0.1 mm; the made woman reads 9° more sloping shoulders than the mannequin; draped with the
+  sample: the skirt and the tailored jacket rest as the unaltered ones do within a centimetre; the
+  sleeved bodice's front waist rests 4.4 cm high (the test's 4 cm allowance, failed by 4 mm: the
+  sample alters the standard figure's own fit).
+- The bust-fullness and thigh alterations were added on 30 December 2026 at the owner's
+  request (the figure reads the made man's rounder chest as 1.3 cm of fullness: the measure is
+  the front's share of the girth, not the breast; the made woman reads 2.2). Draped with the
+  sample now including them: the fitted trousers rest their hems 2.4 cm high with every seam
+  closed to 5.8 mm (a first version listed the left leg's four-edge seam chains as the
+  right's and sewed it twisted: chains go in travel order), the skirt within a centimetre,
+  the sleeved bodice's front waist 4.6 cm high (the 4 cm allowance failed by 6 mm).
+- Not done: hip-shape and neckline alterations, the uneven figure, pads, the fuller bust on
+  the dresses drawn on the frame, the thigh on the skirt adaptations' flare; the older top
+  block, lingerie, corsets, polos and shirts take none; `figure` reads the body in its pose.
+
+## Womenswear: the tailored jacket (`feature/made-to-measure`) — 30 December 2026
+
+`kind: tailored_jacket` (`womens_suit_jacket`, `womens_suit`), or `bodice: block` on a
+jacket: the suit jacket's machinery on the women's tailored block (`outerwear::womens_cut`),
+after Aldrich's tailored jacket blocks, cut to a modern line: the shoulder at the measured
+point and 0.5 cm with no extension or pad (the men's block extends 2 cm a side), the side
+seams shaped in 2.5 cm at each edge at the waist (`shape_waist`, the waistcoat's shaping
+generalised: a waist point on the fronts and the back, the side seams sewn as two lengths),
+a lapel four fifths of the men's (`tailor_fronts` takes a lapel scale), hip length. Every
+tailored jacket's notes now carry its comparison numbers (shoulders, bust ease, waist, hem,
+lapel) for the owner's later regression against the men's cut on a mannequin reshaped toward
+the male proportions. The womenswear test builds every block through `dressing::compile` and
+drapes a dressed one with `dressing::run`, open first and buttoned after 2 s, as the menswear
+test does. On the Home card ("Tailored jacket"; Spanish, Chinese and Portuguese labels).
+Provenance, measurements and limits in
+[garment-spec.md](garment-spec.md#the-tailored-jacket).
+
+- Measured: on the mannequin the jacket is dressed in 1.8 s with every seam within 1.1 mm and rests,
+  buttoned, within 2 cm of its drafted hems with every seam within 1.2 mm; shoulders 36.2
+  cm over the body's 35.2 (the men's block: 39.2), the waist 90 cm over 70, the lapel 6.4
+  cm. The compile test checks a dressed block's start against the body as it is dressed
+  (`dressed.start`), not as it stands.
+- Not done: the bust dart, the back seam and panel line, the front dart, a pad, lining and
+  facings; the reshape regression waits on the alterations work.
+
+## Womenswear: the bias-cut slip dress (`feature/made-to-measure`) — 30 December 2026
+
+`kind: bias_dress` (`slip_dress`, `bias_cut_dress`, `bias_slip`), or `bodice: slip` on a
+dress: Armstrong's slip dress with a slinky skirt (*Patternmaking for Fashion Design*, the
+bias-cut chapter), in `womenswear::slip`: a bra-top with the engine's spaghetti straps (or
+strapless), every dart closed under the bust (the front's side region turned about the bust
+point by the bust dart's angle; `dart_for` solves each under-bust dart for the sewn length,
+the remainder over the 6 cm cap taken in at both side seams equally), over a skirt on the
+fold with its grain at 45°, let out to the hip and flaring by her quarter-and-double rule;
+zipped in the left side seam. On the Home card ("Bias slip dress"; Spanish, Chinese and
+Portuguese labels) and in the test's `BLOCKS`; the sweep tolerates the bra-top's refusal on
+a figure whose waist is within a centimetre or two of its bust point, as the empire's.
+Provenance, measurements and limits in
+[garment-spec.md](garment-spec.md#the-bias-cut-slip-dress).
+
+- Measured: on the mannequin the slip settles in 3 s with every seam within 2.4 mm, its bra-top's
+  edge 2.5 cm under the bust line and its hems 3.4 and 3.1 cm under mid-calf (the bias
+  stretching under its weight; the drape test allows 6 cm). Straps sewn crossed or meeting
+  on the shoulder's slope locked one side 15 cm open; met 3 cm above the line and sewn
+  straight they shut in 0.3 s. The test's trace now prints each strap seam's two ends.
+- Not done: the gathered bra over its lining (one darted layer), the twist bodice, the
+  all-in-one bias dress, the recut after the hang.
+
+## Womenswear: the evening gown (`feature/made-to-measure`) — 29 December 2026
+
+`kind: evening_gown` (`ball_gown`, `gown`), or `bodice: gown` on a dress: Cloake's full skirt
+on a strapless panel-line bodice with a lowered, shaped waistline (*Cutting and Draping
+Party and Eveningwear*, 1998), in `womenswear::gown`. The foundation's cut is factored into
+`strapless_cut`, `place_strapless` and `sew_strapless`, shared by the foundation (its output
+unchanged) and the gown; lowered, every seam carries a second edge below the waist and the
+line's extra girth is shared among the six seam edges of a half. The skirt is seven panels
+gathered at 1.6 onto the bodice's lower edges (`ease: true`, the eight `gown-*` seams),
+flaring 8 cm at each seam edge, to the floor; the back's four skirt panels and the side
+fronts each take a layer of their own since at 1.6 times the body they overlap in one plane.
+On the Home card ("Evening gown"; Spanish, Chinese and Portuguese labels) and in the test's
+`BLOCKS`. Provenance, measurements and limits in
+[garment-spec.md](garment-spec.md#the-evening-gown).
+
+- Measured: on the mannequin the gown settles in 4 s with its hems 3.7 (front) and 1.8 cm (back)
+  under the drafted 1.5 cm over the floor, the point of its waistline 3.4 cm low and its top
+  edge 4 cm over the bust line (drafted at 6), every seam within 11 mm; the skirt's weight
+  drags it down until the hips hold it, and a higher start does not change where it rests.
+  The drape test holds its hems and its waistline's point within 6 cm, its seams within
+  25 mm. Compiles, sews cleanly and starts clear on both avatars and the six figures.
+- Not done: Cloake's fishtail skirt and godets, her draped bodices and the stretch evening
+  dress; a train; a petticoat under the skirt. Cloake's text is read from the owner's copy
+  and re-expressed; nothing of it is in the repository.
+
+## Home card: "From measurements" (`feature/made-to-measure`) — 27 December 2026
+
+The Home card (`src/atelier/home.rs`) now begins with three rows: **New empty project**, **From
+a template** (the four bundled tiles and "More templates…", unfolded under its row; the skirt and
+trousers tiles no longer claim to be drafted from the avatar's measurements, which only the
+blocks below are) and **From measurements**, which unfolds the made-to-measure blocks by group
+(everyday, outerwear, menswear, lingerie, underwear and swimwear, and the corsets and stays from
+`CorsetStyle::ALL`). A block is built through the assistant's own path (`agent_spec`:
+`garment_spec::compile` on the avatar's measurements, placed round it), replacing the document
+after the usual save-or-discard prompt. `MEASURED` is the table, `measured_spec` the spec a
+word names; `every_measured_block_drafts_on_the_mannequin` compiles each; Spanish is in
+`home::spanish`, Chinese and Portuguese in `scripts/*/v029_home_measurements.tsv`.
+
+## A start round a shrunk body (`#109`; `feature/shrunk-start` from `92852a2`) — 29 December 2026
+
+No physics, solver or file-format change; a new start, in `src/shrunk_start.rs`, documented in
+`docs/garment-spec.md` ("A start round a shrunk body"). From the made-to-measure work: a
+sleeved shell's seams start tens of centimetres open on the wraps placed clear of the standing
+body, and the closing from there snaps the shell shut.
+
+- **Shrunk body:** `shrunk_body(surface, joints, shrink_m)` draws every vertex toward the point
+  of its bones it is skinned to by the shrink (`SHRINK_M` = 3 cm), never nearer than 1.2 cm;
+  joints untouched. `shrunk_with_rig` takes a rig and posed bones for a posed surface.
+- **Placement:** `compile(spec, full, joints, shrink_m)` measures the garment on the full body
+  and places it round the shrunk one (`start_body`: the shrunk body's depth extent and profile
+  on the full body's measurements; the shrunk vertices to `garment_spec::compile`).
+- **Growth:** `put_on(garment, start, state, settings, sew_s, grow_s, progress)` sews on the
+  shrunk body until shut or the sewing time, then blends the obstacle to the full body under
+  `BODY_STEP_M` a step, and returns the solver on the full body with the figures (`Growth`).
+- **Measured** (CPU, `tests/shrunk_start.rs`, 3 tests): Measured on the mannequin, the widest seam at the start as it stands against round the body shrunk 3 cm: blazer 47.5 → 42.0 cm, bomber 37.1 → 31.7, jumpsuit with long sleeves 36.9 → 34.0; the polo (53.0) and a dress with long sleeves (53.1) do not move, since a bodice starts on fixed planes (`bodice_z`), not at the body's reach. The gain is about twice the shrink at the most, because the torso wrap's half width is the shoulder joints' (unchanged) plus its clearance and only its depth follows the body. Grown: the bomber on the mannequin, two seconds at 60 Hz: as it stands its seams start 37.1 cm open, the fastest vertex reaches 7.3 m/s and the widest seam ends 3.4 mm; round the body shrunk 3 cm they start 31.7 cm open, shut (under 5 mm) at 0.10 s, reach 9.1 m/s, stand 3.7 mm at the end of a 1 s growth and 3.4 mm at the end; shrunk 6 cm, 30.6 cm open, shut at 0.15 s, 13.3 m/s, 3.9 and 3.5 mm. So a shrunk body alone does not give a gentle start: the shell still snaps shut in a tenth of a second from thirty centimetres, faster the deeper the shrink, and ends where it did; its seams start a few centimetres closer, not a few centimetres open, because the shoulder seams' opening is the two wraps' depths, set by the body's reach plus the arm-root clearance, and a shrink of a few centimetres takes only itself off each. What the growth does give is a body that pushes the cloth out without passing through it, which a start placed at the shrunk body's surface (a conformal start, not written) could use together with the capped stitch energy.
+- **Folded into `feature/made-to-measure`** (29 December, merge `5732487`) and paired with the
+  raised-arm dressing in three ways (`dressing::compile_shrunk` / `run_shrunk` with and
+  without the still sewing, `compile_shrunk_standing` / `run_shrunk_standing`; the menswear
+  test's `MENSWEAR_SHRUNK`, `MENSWEAR_SHRUNK_CAP`, `MENSWEAR_SHRUNK_STAND`), measured on the
+  suit jacket and both double-breasted suits: none beats the branch's own starts. Sewn still
+  with the arms raised every seam shuts, the known-fault sleeve included, and the jacket
+  rests 26 cm up; under the cap with the body growing and the arms moving the suits are
+  thrown about; standing, the two-piece sleeves cannot start clear of a 3 cm shrunk arm. The
+  table and the reading are in garment-spec.md ("Paired with the dressing"). No agent or
+  editor entry point.
+- **Gating (observed, CPU):** full CPU suite 225 binaries, 1,744 passed, 0 failed, 6 ignored; the desktop binary's tests 495 passed, 0 failed, 2 ignored; clippy clean on both feature sets; rustfmt clean.
+
+## Quiet sewing and the dressing start (`feature/made-to-measure`) — 28 December 2026
+
+The made-to-measure menswear found a systemic fault in how every garment started: seams at
+full stiffness across gaps of 40 cm closed in three steps at 8 m/s, and the momentum turned or
+folded the garment (the waistcoat's crossed fronts, the shirt's bundled chest, the suit's
+twist and midriff fold). Survey, measurements and the fix in [sewing.md](sewing.md); the
+research entry in [research.md](research.md).
+
+- **`src/sewing.rs`, `Sewing`:** seams that start more than 5 cm open rise from a
+  hundred-thousandth of their stiffness over 0.3 s on a geometric curve, gravity with them,
+  and the cloth's velocities are dropped after every step meanwhile, on the same implicit
+  objective, nothing projected. Falsified by
+  `sewing::tests` on the two-panel demo (closes either way; sewn as it stands the cloth moves
+  at over 1 m/s, sewn quietly at under a quarter of that). Wired into the editor's worker
+  (`atelier/worker.rs`, a `Sewing` beside each generation's solver; `Done::sewing` keeps the
+  window from sleeping at rest meanwhile and the window agent's old staged ramp
+  (`agent_tools.rs`) is gone), the headless agent's `simulate` (`quiet_sewing` in its answer)
+  and the menswear test's drape. The older `sdf_arrange` ramp helpers stay for their tests.
+- **`src/dressing.rs`, `Dressing`:** a garment put on with the body moving. `arms_raised`
+  turns the upper arms to a bone angle (`garment_spec::dressing_degrees`, 60° for a two-piece
+  sleeve), `compile` measures the body at rest and places the garment round it raised, and
+  `run` brings the arms down with the animation recorder (`Recorder::on_rig`, a rig and a
+  surface without a project) while every seam that starts open pulls with at most 6 N until
+  it shuts; where a moving limb caught a hem the cloth is separated from the body at the end
+  (`separate_for_ogc`). The quiet sewing does not combine with a moving body (cloth held still
+  or slowed cannot slip out of the pinch between an arm and the torso; sewn still with the
+  arms up and let go, the body jumps 15 to 20 cm up the torso), so the dressing uses the cap:
+  its shell still snaps, and the suit's midriff fold is the mark.
+- Only the suit jacket is dressed; everything else starts as before, sewn quietly. The editor
+  and the agent do not dress yet: `dressing::compile` and `run` are library and test only.
+- The test's `arms_down` poses the made men by rotating the rig's upper arms from the A-pose;
+  the rig's bone angle of a "15°" man is 32° (the humerus slants inside the deltoid), which
+  is what `Dressing::arms_raised` measures and raises from.
+- Sleeves last (28 December, late): a seam with one side on a lively piece and the other
+  on the shell (a sleeve's head into its armhole) starts its rise halfway through the
+  sewing (`SLEEVES_FROM`), so the shell is shut before the sleeves pull on it; found on the
+  women's bodice block with sleeves (`docs/garment-spec.md`).
+- Left, as issues: a per-sample force cap (a Huber stitch energy) in the solver and its WGSL
+  kernels (#107), welded seams (#108), a body shrunk and grown back for a start near it
+  (Vellum's "Inflate Collisions", #109); the scye for the side body is #106. The dressing in
+  the editor (the pose transition exists: `begin_pose_transition`) is not tracked yet.
+
+## Womenswear: the basic bodice (`feature/made-to-measure`) — 28 December 2026
+
+`kind: bodice` (`bodice_block`), or `bodice: block` on a top, is the close-fitting bodice
+block of the women's books, in `src/garment_spec/womenswear.rs` (a new module; `compile`
+routes `Bodice::Block` to it), with Aldrich's one-piece sleeve on it (`straps: long_sleeves`
+or `short_sleeves`; `womenswear::sleeves`, drafted over the block's own armholes). Aldrich's frame and armhole, Bray's trued darts, Armstrong's
+dart point short of the bust, every length measured on the avatar, including the nape to the
+waist and the front to the waist along the surface (`surface_length`). On the Home card's
+new Womenswear group with Spanish, Chinese and Portuguese labels. Provenance, measurements
+and limits in
+[garment-spec.md](garment-spec.md#womenswear-the-basic-bodice-28-december-2026); tests in
+`tests/garment_spec_womenswear.rs` (both avatars, the six-figure sweep, the drape on the
+mannequin sewn quietly, the picture writer).
+
+- Measured: on the mannequin the block settles in 2 s with its front waist +1.6 cm and its
+  back waist −0.6 cm from the body's, seams and darts within 1.4 mm; both avatars and the
+  six-figure sweep compile, sew cleanly and start clear. Two findings along the way, both
+  in the note: the block's dart at the neck point crumples the neckline when draped (turned
+  to the underarm, as the toile is), and the nape to the waist must carry the engine's 6 cm
+  hang (the back's measured length alone rode 7 cm up).
+- The sleeve, measured on the mannequin: a 14 cm head on a 42 cm armhole, 34 cm wide; the
+  sleeved block settles in 4 s with its waist within 2.3 cm of the body's and every seam
+  within 3.4 mm. Its first drape left both shoulder seams 4 to 6 cm open at the neck: the
+  sleeves pinned the shoulder tips while the neck ends were still far apart, and those
+  hooked on the neck. The quiet sewing now starts a sleeve's seams into the shell halfway
+  through the sewing (`sewing::SLEEVES_FROM`), the tailor's order; the shirt, the overcoat,
+  the set-in suit and the double-breasted suit drape as before within a few millimetres.
+- The tailored skirt block (same day): `kind: fitted_skirt` (`a_line_skirt`), or `skirt:
+  block` on a skirt (`womenswear::skirt`): Aldrich's tailored skirt from the figure, its
+  waist reduction shared in the book's proportions into the side seams and three darts, on
+  a straight band; the silhouette closes the darts into flare. Measured on the mannequin:
+  the fitted skirt settles with its band's top 0.5 cm under the waist and its hem within
+  0.6 cm of its drafted length, seams within 4.8 mm; the A-line within 0.9 and 1.3 cm, seams
+  within 5.5 mm; both avatars and the sweep compile, sew cleanly and start clear. The band
+  takes the top of the length, and each front/back pair of seams must be congruent for the
+  audit (the note lists what that fixed).
+- The tailored trouser block (29 December): `kind: fitted_trousers`, or `trousers: block`:
+  Aldrich's women's trouser block as a second set of numbers on the classic trousers' draft
+  in `lower.rs` (a front dart on the crease, two back darts, a lower seat, a narrower back,
+  the hems 0.47 of the seat); the draft's darts and waistband chains were generalised for it
+  and the men's trousers drape as before. Measured on the mannequin: the band's top 0.3 cm
+  over its line, the hems 1.9 cm above the ankle, seams within 6.8 mm; both avatars and the
+  sweep compile, sew cleanly and start clear.
+- The strapless foundation (29 December): `kind: strapless_foundation`, or `straps:
+  strapless` on the block (`womenswear::strapless`): the block's frame (`womenswear::frame`,
+  lifted out of the bodice draft) cut in seven interfaced princess panels, contoured closer
+  than the body as Armstrong's strapless princess foundation and Aldrich's strapless lingerie
+  block are, the front seam a dome, zipped at the centre back. Measured on the mannequin:
+  the waist 1.6 cm under the body's, the top edge 5.9 cm over the bust line (drafted at 6),
+  seams within 8.9 mm; both avatars and the sweep compile, sew cleanly and start clear. Found
+  drafting it: the waist is cut to the body's girth with no ease (cut an inch under it, the
+  woven gaped at the seams instead of shrinking), the foundation starts 4 cm high because
+  the panels are dragged down the hips as the seams draw them round (the bra starts 8 cm
+  high), and flat panels must start apart in their plane or the contact model refuses them.
+- The princess-line dress (29 December): `kind: princess_dress`, or `bodice: princess` on a
+  dress (`womenswear::princess`): the block's frame in seven panels from the shoulders to the
+  hem, the bust dart opened into the front seam at the shoulder's middle, the back seam from
+  the shoulder dart, Aldrich's flare, zipped; the one-piece sleeve now takes its armhole
+  hosts as a parameter so the dress's side panels carry it. Measured on the mannequin: both
+  hems within 3 cm of the draft, seams shut but one shoulder's neck corner (2 cm) and the
+  zip's top (1 cm), held at 25 mm with that said; both avatars and the sweep compile, sew
+  cleanly and start clear. Found: side panels whose shoulder straps start over the arm's
+  root let the arm out through the panel seam instead of the armhole (the owner spotted it
+  in the picture); they start 4 cm nearer the centre, a layer deep.
+- The empire-line dress (29 December): `kind: empire_dress`, or `bodice: empire` on a dress
+  (`womenswear::empire`): the block's upper part (`womenswear::tops`, lifted out of the
+  bodice draft) cut off on Armstrong's empire line and fitted to the under-bust with darts,
+  a skirt hung from it with Aldrich's camisole flare, cut on the fold front and back and
+  zipped at the side (a centre-back seam opened 4 cm at the neck under the skirt's pull).
+  Measured on the mannequin: both hems within 0.6 cm, seams within 3.1 mm; the sweep accepts
+  the block's refusal of a figure with no room for the line. Along the way the neck was
+  measured (`womenswear::neck_base`: 37 cm at the base, which the engine's `neck_girth`
+  over-reads as 47 by reaching the jaw) and widening the block's neckline to it was tried
+  and undone: it moved the shoulder seams past the arms' roots and the arms came out through
+  them (the owner saw it in the picture).
+- Next in the womenswear sample: the skirt block's gored and pleated adaptations, the fitted trousers, the tailored jacket, the strapless foundation (Armstrong's
+  contour guidelines and boning), the bias-cut dress, and the princess, empire and evening
+  dresses.
+
+## Menswear: the double-breasted suit and the overcoat (`feature/made-to-measure`) — 28 December 2026
+
+`kind: double_breasted_suit` and `kind: overcoat` are style words on the suit jacket's
+machinery (`resolve_style`): the engine's double-breasted front with peaked lapels and 17 cm
+of ease, set-in sleeves, cut to the seat (`Length::Seat`, new: the crotch less 5 cm) or to
+the knee, put on as they stand and sewn quietly. The three jackets are on the Home card's
+Menswear group with Spanish, Chinese and Portuguese labels. Provenance and limits in
+[garment-spec.md](garment-spec.md#menswear-the-double-breasted-suit-and-the-overcoat-28-december-2026):
+the coat's deeper scye, its fly front, flap pockets and vent are not drawn.
+
+- Why not the suit's two-piece sleeve and dressing: dressed with the arms raised, both
+  double-breasted blocks were thrown about within a third of a second (side seams half a
+  metre open, cloth at 7 to 20 m/s), with every cap on their open seams tried and with set-in
+  sleeves too; the lapped front is left loose by the capped seams while the body moves and
+  tangles.
+- Measured on the slim man (`tests/garment_spec_menswear.rs`, CPU, 4.5 s, the sleeves set
+  in last): the overcoat rests its back hem +7.8 cm and its fronts +9.5 and +8.7 from the
+  draft, seams 5.1 mm, tacks 8.2 mm. The coat rests high because its shell starts clear of the hands beside the
+  thighs (shoulder seams 54 cm open against the suit's 41) and closing them draws the coat up
+  the body; its test limit is 10 cm, with that reason. The double-breasted suit rests +3.1,
+  +4.5 and +4.1 cm with tacks 1.5 mm, but **its right sleeve rests 8 cm from its armhole at
+  the back and open along its own underarm seam**: the sleeve's tube snaps shut round
+  the arm in the first steps (its own seam holds at full stiffness while the sleeve keeps its
+  speed) and twists; the single-breasted
+  suit's sleeve, started a centimetre away, closes. Ten starts were tried
+  (`docs/sewing.md`); the fault is held in the drape test as a known one and tracked with
+  the start issues (#106, #109).
+
+## Menswear: the suit jacket (`feature/made-to-measure`) — 27 to 28 December 2026
+
+`kind: suit_jacket` (`suit`) builds the tailored jacket (single-breasted, notched lapels, welt
+pockets, wool) cut to a suit's length, the hem 5 cm under the crotch, with the two-piece
+sleeve (`two_piece_sleeves`, both pieces on one closed tube round the arm,
+`presets::sleeves_on_arm_closed`), put on with the arms raised (`crate::dressing`, above).
+Findings in [garment-spec.md](garment-spec.md#menswear-the-suit-jacket-27-december-2026):
+
+- **Side body** (`side_bodies`, `side_body_wrap`, unwired): the shell draws its shoulder at its
+  flat width, so its armhole is a 7 cm slant from the shoulder tip to the side; a side body can
+  only be as wide as the armhole it meets, its front seam lands by the shoulder tip, and its
+  wrap, grown to clear the arm root, started through the sleeve. Needs the shell's scye
+  reworked (a front pitch an eighth of the chest forward of the side) on the shared top block;
+  the centre back seam waits on the same pass (the upper collar is cut on a whole back).
+- **Measured** (slim man, 4.5 s, CPU): rests within 2.5 cm (back hem), 3.9 and 6.1 cm
+  (fronts) of the draft, seams within 2.8 mm, tacks within 5.6 mm; a midriff fold remains
+  from the shell's snap (the dressing cannot use the quiet sewing, see above).
+- `MENSWEAR_DEBUG` prints where the two-piece seams start; `MENSWEAR_SECONDS` shorter than the
+  dressing stops in it and pictures the raised body.
+
+## Menswear: the classic shirt (`feature/made-to-measure`) — 27 December 2026
+
+`kind: shirt` (`button_up`) is now the classic shirt: the polo engine's shirt collar and buttoned
+front with a shirt's ease and length, a shirttail hem, a back yoke and shirt cuffs, after
+Aldrich's classic shirt block and Jungclaus's shirt, sleeve and collar; the method and what is
+measured in [garment-spec.md](garment-spec.md#menswear-the-classic-shirt-27-december-2026).
+
+- **What changed:** `is_shirt` (a shirt collar over a single-breasted front) switches the ease,
+  the default hem and the shirttail in `compile`/`bodice_pieces`; `polo::yoke` cuts the back
+  (`cut_at_y`), `add_sleeves` chains the pieces of a split armhole, `neck_chain` finds the back
+  neck on the yoke; `cuffs: shirt_cuff` is built (was reserved) on long sleeves. The menswear
+  tests carry the shirt and allow its eased sleeve and cuff seams.
+- **Known limits:** the shirt is draped buttoned from the start (opened first, the waistcoat's
+  staging, its fronts bundled on the chest) and starts a clearance off the torso rather than on
+  the tops' fixed 38 cm plane, whose snap creased it; the other tops still start on that plane; the
+  yoke's pleats, the shoulder seam moved onto the yoke, the front facing, the sleeve placket's
+  pieces and collar styles are not built.
+
+## Menswear: the classic trousers (`feature/made-to-measure`) — 27 December 2026
+
+`kind: suit_trousers` (`slacks`, `pleated_trousers`; `trousers: classic | pleated` on `kind:
+trousers`) drafts the classic tailored trousers after Aldrich's classic trouser block, Jungclaus's
+pants and Poulin's trouser formula; the method and what is measured in
+[garment-spec.md](garment-spec.md#menswear-the-classic-trousers-27-december-2026).
+
+- **What changed:** `TrouserStyle` and the `trousers` field, `Cuffs::TurnUp` (trousers only),
+  `lower::classic_legs` (the waistband a body rise over the crotch with the trouser waist measured
+  there, seat-proportioned forks, matched seam lengths front and back, back darts, a zipped fly,
+  drawn creases and pocket mouths, pleats eased into the front band, turn-up bands). The menswear
+  tests carry a block table with specs (`blocks()`), measure trousers by their waistband top and
+  hems, and allow only the pleated fronts' easing.
+- **Known limits:** the waistband, cut to the trouser waist measured where it sits, slides 2.4
+  cm (suit) to 4.1 cm (pleated) down the rigid slim man before the body holds it (with 2 cm of
+  ease it slid 5); turn-ups are one layer in the leg's surface, not a fold (a band laid over the
+  leg snapped into a ring at the start and held the hem up); the fly facing, pocket bags, belt
+  loops and the band's closure are not built; pleats are eased fullness rather than folds.
+
+## Menswear: the waistcoat (`feature/made-to-measure`) — 27 December 2026
+
+`kind: waistcoat` (`vest`, `gilet`) drafts a waistcoat on the jacket engine after the three
+tailoring books (Aldrich's menswear volume, Jungclaus, Poulin), the first of the menswear sample
+the owner asked for; the method and what is measured in
+[garment-spec.md](garment-spec.md#menswear-the-waistcoat-27-december-2026).
+
+- **What changed:** `Kind::Waistcoat` (routed to `outerwear::jacket` with a `vest` flag: 8 cm
+  chest ease, the back hem 7.5 cm under the waist, no lapels, the options allowing a buttoned
+  front without a lapel collar), `waistcoat_fronts` (the V to the top button, the lapped front
+  edge, the pointed hem, the waist taken in at the side seams of fronts and back, sewn as chains),
+  the jackets' button loop factored into `fasten`, `welt_pockets` taking a height; the shell's
+  neck point moved to the measured neck base and its shoulder seam to the shoulder tip for the
+  waistcoat (`neck_base` in `outerwear.rs`, 27 December). Tests in
+  `tests/garment_spec_menswear.rs` on men made from MakeHuman's targets (slim, muscular, heavy),
+  posed with their upper arms 30° out (`arms_down`, the rig's pose), and the mannequin; the drape
+  test and the pictures in `docs/images/menswear/` use the slim man.
+- **Known limits:** the drape must put the waistcoat on open and button it after it hangs (the
+  test's `BUTTON_AFTER`, the editor's fasten edit): buttoned from the shell's violent start (its
+  shoulder seams begin 45 cm open on a man) the short fronts are dragged up over the chest and
+  tacked there; on the muscular man the free fronts are flung over his arm roots at every arm
+  angle and the buttons then cross them, so he is a diagnostic (`MENSWEAR_MAN=muscular`), see the
+  day's account in garment-spec.md; the buttons' tacks stay up to 18 mm open (the interfaced
+  fronts short of closing over the chest); chest welts, back darts, facings, the back belt and the
+  collar and lapel options are not built. `front_opening: open` wears it open. A gentler shell
+  start (seams brought together over time, or pieces bent over the shoulders) is the engine work
+  that would free sleeveless open garments from the arms' pose; skin-range friction (0.55
+  instead of the scene's 0.3, `MENSWEAR_FRICTION`) already buttons it on the muscular man.
+- **Next in the sample (the owner's list, 28 December 2026):** menswear's overcoat and a
+  double-breasted suit on the single-breasted suit's machinery, and the suit's side body,
+  centre back seam and front dart once the shared top block's scye is wider; the womenswear
+  sample (Aldrich's women's volume and Armstrong: the basic bodice block, the fitted skirt
+  block and its adaptations, the fitted trouser block, the tailored jacket, the strapless
+  foundation and the bias-cut dress) with three dresses added, a princess line, an empire line
+  and an evening gown, from the seven dress books the owner supplied on 28 December 2026 (in
+  `~/Downloads`: *Fashion Patternmaking Techniques* vol. 2, *Practical Dress Design*, *Cutting
+  and Draping Party and Eveningwear* (epub), *Pattern Drafting for Dressmaking*, *Dress Pattern
+  Designing* and *More Dress Pattern Designing*, and *Metric Pattern Cutting*; re-expressed as
+  the others are, nothing copied); Rustin's figure adjustments, read with the four fitting
+  and alteration books the owner supplied the same day (*Pattern Fitting with Confidence*
+  (epub), *The Perfect Fit: the Classic Guide to Altering Patterns*, *The Vogue Sewing Book
+  of Fitting Adjustments* and *The Tailoring Book* (epub), in `~/Downloads`). Dropped from the lingerie leftovers: the slip, camisole
+  and half-slip (not made to measure) and the petticoats, crinoline, bustle and pannier
+  (specialty garments); the off-the-shoulder corset and the other cup styles stay. Childrenswear
+  stays parked until there is a child avatar. After the soft-body and friction branch lands, a
+  pass over the existing garments' mechanics.
+
+## Lingerie: the bra, the brief family, teddies, the waspie, girdles and the S-bend corsets (`feature/made-to-measure`) — 26 December 2026
+
+`kind: bra` (`strapless_bra`, `long_line_bra`; `kind: underwear` with `underwear: bra` and the
+`bra` field) drafts an underwired bra after the bra chapter of Powell's *Lingerie Design* (2016),
+built in `src/garment_spec/lingerie.rs`; the method, the sizing and what is measured in
+[garment-spec.md](garment-spec.md#lingerie-the-underwired-bra-26-december-2026).
+
+- **What changed:** a bra engine (band and cup sized from the underbust and the bust, the wire from
+  them, three-piece cups drawn from the wire's circle, the band built round it with a bridge, straps
+  over the shoulders as the stays'), `UnderwearStyle::Bra` and `BraStyle` (`full`, `strapless`,
+  `long_line`), the kind word `bra` now the underwired bra (it was an alias of `bralette`; `bralette`
+  and `bikini_top` still build the bralette), the underwear wrap, its `Wrap` and `bowed` shared with
+  the new module, the cups started on concentric rings outside the band's front.
+- **The brief family** (same day): `brief` on `underwear: briefs` (`BriefStyle`: hipster, the
+  old default; classic at the waist; bikini; thong with a hollowed V back; tanga with a T back;
+  boy shorts and French knickers on the boxer-briefs block) and the words that set it; the brief
+  test measures back areas with curved edges flattened, waist heights and hem widths. The
+  crate's `recursion_limit` is 256: the schema's `json!` literal recurses once per field.
+- **Teddies, the waspie and the girdles** (same day, the owner's priority over slips): the
+  teddy and cami-knickers on the bodysuit block (`brief` now allowed on a bodysuit: a separate
+  gusset, or the bodice ended at the hip with French knickers hung from it through
+  `underwear::bottom`'s `Hung`), the waspie as `CorsetStyle::Waspie` on the gored engine (the
+  under-bust and high-mid-hip rows, six panels a side; the corset tests' eyelet count allows it
+  eight), and the girdle engine (`lingerie::girdle`, `UnderwearStyle::Girdle`, `GirdleStyle`
+  roll_on / high_waisted). The owner deferred childrenswear until a child avatar exists.
+- **The S-bend corsets** (same day, at the owner's ask before the other genres):
+  `CorsetStyle::Corset1900Sbend`, `Corset1900SbendDress` and `Corset1900SbendCrotch` on the gored
+  engine (the crotch one hangs briefs from the hem through `corset::hang_briefs`, the hem split
+  between back and front gores, `Hung` widened with a back quarter and the briefs' back side
+  seam kept as long as the front's) and `CorsetShoulders` on the stays engine; the corset tests
+  treat `corset_shoulders` as stays and exempt the crotch block from the seam count. Twenty-three
+  corset blocks now.
+- **Measured:** see the garment-spec section. The full bra holds on the mannequin (seams under
+  1 mm, cups over the bust). The strapless and long-line blocks slide down the mannequin's taper
+  under the bust (22 cm and 8 cm in 2.5 s, seams closed to a millimetre): held by nothing but the band's grip on a rigid body. A diagnostic
+  (`how_the_strapless_bra_slides`, `LINGERIE_FRICTION`) shows the band tight (2–6 % hoop stretch)
+  and still sliding at friction 0.3 to 0.8, holding at 3; the owner's three fabric–skin friction
+  papers (summarised in [fabrics.md](fabrics.md#friction-against-the-skin-26-december-2026)) put a
+  knit on dry skin at 0.3–0.6, so a coefficient alone will not hold it. Open: why the solver's hold
+  falls short of Coulomb's slope-over-μ estimate on this taper (the band sits 8–12 mm off the
+  surface while "in contact"); a stiffer band fabric (elastic, powernet) is the next thing to try.
+- **Tried and not kept:** the bridge added on top of the quarter girths (the book's layout from the
+  wire's circle): it gave the knit its 6 % ease back, and the band sat a centimetre off the body at a
+  percent of stretch; the underbust as the narrowest girth under the bust (it found the waist on
+  these avatars: no ribcage crease), now read 7.5 cm under the bust line; the bust point as the
+  contour's most forward point (the mannequin's chest is flattest at the centre), now the bodice
+  blocks' 9 cm scaled by the bust.
+- **Known limits:** the strapless blocks' slide above; underwires, hooks, elastic edges, padding and
+  stretch direction not modelled. The soft, demi, triangle and sports cups and the partial band
+  were built on 30 December 2026 (the section above); the slips and petticoats were dropped.
+- **Next, from the seven books the owner supplied on 26 December 2026** (a representative sample,
+  not every pattern; texts extracted to the session scratchpad, Poulin OCR'd): the rest of Powell
+  (the brief family on a basic brief grid, the bias slip and camisole, the teddy, the half-slip,
+  the waspie and girdle on the corset engines); menswear from Aldrich's *Metric Pattern Cutting for
+  Menswear* (5th ed.) with Jungclaus's *Modern Men's Tailoring* and Poulin's *Tailoring Suits, the
+  Professional Way* (the classic suit jacket block with its two-piece sleeve, the waistcoat, the
+  classic trouser and shirt blocks, an overcoat); womenswear from Aldrich's *Metric Pattern Cutting
+  for Women's Wear* (6th ed.) and Armstrong's *Patternmaking for Fashion Design* (5th ed.) (the
+  fitted skirt block and its adaptations, the fitted trouser block, the tailored jacket, Armstrong's
+  strapless foundation and bias-cut dress); childrenswear from Aldrich's *Metric Pattern Cutting
+  for Children's Wear and Babywear* (4th ed.) and Armstrong's part II (the 'flat' body, trouser and
+  sleepsuit blocks and the classic bodice, sized by height: deferred by the owner until there is a
+  child avatar, which the mannequin's reshape only approximates); and Rustin's *How to Draft a Pattern* (2014) for its
+  made-to-measure adjustments by measurement (broad shoulders, a larger belly, a swayed back, a curved spine), read with
+  Aldrich's chapters on individual figures.
+- **Tests:** `tests/garment_spec_lingerie.rs` (bras and briefs: compile on both avatars, the
+  six-figure sweep, a drape on the mannequin; `write_every_lingerie_block` regenerates
+  `docs/images/lingerie/`, `how_the_strapless_bra_slides` prints the slide by friction). The assistant's catalogue test now prints its sizes.
+
+## Stays: eight bodice-cut blocks of 1598–1793 (`feature/made-to-measure`) — 26 December 2026
+
+`kind: corset` drafts eighteen blocks: the eight stays and corset bodices of both volumes
+(`stays_1598`, `stays_1680`, `stays_1735`, `stays_1760_brocade`, `stays_1760_strapless`,
+`stays_1776`, `stays_1785`, `stays_1793`, with aliases such as `pair_of_bodies`, `brocade`,
+`strapless`, `half_boned`, `short_stays`) join the ten corsets, built in
+`src/garment_spec/stays.rs`; the method, the table and what is measured in
+[garment-spec.md](garment-spec.md#corsets-25-december-2026) ("Stays", "The stays, measured").
+
+- **What changed:** a bodice-cut engine (`StaysStyle`: shares on the underarm or bust line and
+  the waist, per-panel top and hem heights on the block's lines, tabs, the back's neck and
+  shoulder, the front's strap point and neckline, a sewn or laced front, straps), the block's
+  lines from the avatar (`Lines`), a flat front-and-back start outside the body with side panels
+  on the ring (`flat_start`, with `corset::wrap` skipping placed pieces), straps as separate
+  strips over the shoulders measured on the avatar by rays, the lacing helper generalised to any
+  centre line with a gap profile (`corset::lace_centre`), the ring's side measured by rays at
+  several depths and its clearance sampled on a 1 cm grid, and straps left unstiffened by
+  `compile_corset`. The test file's structural checks know the stays (panel counts, two lacings,
+  a stomacher's waist).
+- **Measured:** see the garment-spec section; the six-figure sweep passes for all eighteen.
+- **Tried and not kept:** every panel on the ring (the shoulders are wider than a ring sized to
+  the armpit, so anything rising above it beside the arm started inside the body); every panel on
+  the flat sheets (a stiffened side panel laid flat hung out beside the body and never drew
+  round); straps stiffened like the panels (they would not bend over the shoulders and their
+  seams stayed 2–3 cm open); the 1760 brocade's straps grown on the fronts (the same); sheets
+  pushed outside the whole ring (a ring deepened to clear a hip pushed the backs 40 cm out).
+- **Known limits:** seams open 15–30 mm at their shoulder and armhole ends on the rigid
+  avatar; the 1735's stomacher lies over the lacing; tabs grown on; stepped backs, shaped bust
+  bones, diagonal boning not built. Next: *Lingerie Design* (bras, slips, foundations), then the
+  two tailoring books.
+- **Tests:** `tests/garment_spec_corset.rs` (6 tests, about 6 minutes; `write_every_block`
+  regenerates `docs/images/corsets/`).
+
+## Corsets: the gusseted 1820 and 1875, and every block across six figures (`feature/made-to-measure`) — 26 December 2026
+
+`kind: corset` drafts ten blocks: `corset_1820` (`1820`, `gusseted`) and `corset_1875` (`1875`,
+`quilted`) join the eight gored ones, built in `src/garment_spec/corset_gusset.rs` (a back and a
+front panel a side with bust and hip gussets set into slits; the 1875 adds a front hip wedge),
+the method and what is measured in
+[garment-spec.md](garment-spec.md#corsets-25-december-2026) (the table, "Gusseted blocks",
+"Start", "Across the body's shapes").
+
+- **The owner's ask:** the blocks had only been looked at on the petite mannequin; check that they
+  generate on other figures, as a proxy for a regression over the space of human shapes.
+  `tests/garment_spec_corset.rs::every_block_drafts_across_the_size_range` now drafts all ten
+  blocks on the mannequin reshaped to six figures (sizes 80/62/84 to 124/104/130, an apple and a
+  pear, 1.55 to 1.90 m) and asserts each compiles, sews cleanly, starts clear of the avatar and
+  meets the reduced waist; `CORSET_ONLY` / `CORSET_FIGURE` narrow it, `CORSET_DEBUG` dumps the
+  ring search and each panel's start depth.
+- **What the sweep found and what changed in the start (`corset.rs::wrap`):** the clearance test
+  is exact against the avatar's surface (`MeshCollider::signed_distance`, 4 mm, arms included),
+  not against its vertices (an arm 5.7 mm from every vertex cut the faces); every piece is tested
+  on the ring it actually starts on, as the template places it (rebased to its own top); the
+  torso's width and the arm-free height come from rays cast through the surface (`side_at`,
+  `arm_free_height(body)`), not from a vertex classification (a wide waist beside the elbow
+  counted as arm); the ring is searched for the cheapest of depth and flare and only then
+  widened, and must be at least as long round as the frame is wide (a pear's fronts ran on past
+  the centre front). `Body` carries `surface: Arc<SurfaceMesh>` (`SurfaceMesh` derives
+  `PartialEq`); `wrap` returns the ring it chose.
+- **Gusseted blocks:** the top is cut to the upper bust (the girth at the side tops) when that
+  is larger than the bust; the block's bust and hip reductions scale with the waist reduction
+  asked for (`waist_reduction_cm: 0` is now a corset cut to all three girths); the gussets start
+  over their slits on outer rings enlarged all round, the wedge in the panels' gap fitted band by
+  band, and no piece crosses a centre line.
+- **Measured (mannequin, cut to its own girths, 2.5 s):** the eight gored blocks as before
+  (seams 5–14 mm, within 3.5 cm of the draft); the 1820's seams 8.7 mm but it slides 5.3 cm (a
+  strapped design without its straps; limit 6 cm); the 1875's side seam opens 15.7 mm at its top
+  corner (3–4 mm along; limit 20 mm for the gusseted blocks). The sweep passes for all sixty
+  drafts in about a minute.
+- **Tried and not kept:** sliding the back or the front round the ring to start the side seam
+  nearly shut (the front's top, cut over the bust, started in the arm; the back's slide opened the
+  lacing 24 cm and the corset fell further before it gripped, and the corner stayed open);
+  lowering the side tops 3 cm (the corner opened more); bust gussets in the panels' gap on the
+  base ring (in the side seam's way as it closed); a 10 cm side margin for over-slit gussets
+  (sent the 1820's hip gusset behind the back, where its seam stayed 8 cm open).
+- **Known limits:** the 1875's side-seam corner; the 1820's slide; the 1820's straps and the
+  1875's cording are not built; the stays are next. Diagnostics in the test file
+  (`picture_the_laced_drape`, `measure_the_top_edge`, `where_the_1820_hip_gusset_starts`,
+  ignored) render the laced drape and measure the top edge.
+- **Tests:** `tests/garment_spec_corset.rs` (6 tests, about 2.5 minutes; `write_every_block`
+  ignored regenerates `docs/images/corsets/corset-<block>*`).
+
+## Corsets: seven more gored blocks from both volumes (`feature/made-to-measure`) — 25 December 2026
+
+`kind: corset` now drafts eight blocks (`corset`: `corset_1860`, `corset_1830`,
+`corset_1890_riding`, `corset_1890_wasp`, `corset_1890_black`, `corset_1890_bridal`,
+`corset_1905_plunge`, `corset_1915_skirted`, with aliases such as `riding`, `wasp`, `bridal`,
+`plunge`, `skirted`), the table and what is measured in
+[garment-spec.md](garment-spec.md#corsets-25-december-2026).
+
+- **What changed:** `corset.rs`'s block table is generalised: a `Style` names the rows it
+  measures on (`Row`: bust, under-bust, lower mid-hip, high mid-hip, hip line), each gore's lean
+  about its guide line per row, and each corner's height (`At`/`Base`: beyond the row, toward the
+  bust or hip line, above the waist, toward the underarm, below the hip). The gore builder drops a
+  row corner the edge does not reach, caps side tops under the arm and 1 cm over the bust, falls
+  straight below the hip, runs each bone channel down the gore's middle as a polyline, and sews
+  every seam over whatever segments both gores have. Start rings: outer rings widen toward the hem
+  by a negative `PanelWrap.taper_per_m` (its range is now −10 to 10; the wrap's doc says what a
+  negative taper is) and the base ring may flare when a plain one cannot clear the legs. The
+  tables were read from Volume 1's text and Volume 2's table images and held as shares (every row
+  sums to one within rounding; `Style::sane`). `Body::girth_at` is `pub(super)`.
+- **Measured:** see the garment-spec section: all eight compile on both avatars, sew cleanly,
+  start clear and drape laced shut (seams 5–13 mm, backs 10.5–11.5 mm, within 4 cm of the draft).
+- **Tried and not kept:** the 1915's front slit sewn to the waist only (the front gaped 3 cm and
+  the skirt slid 8 cm); widening every outer ring at the top too (the 1860's side gores then
+  started in the arm); the skirt falling along the gores' edges (it flared as the hip does).
+- **Known limits:** corner heights are read off the books' instructions as near shares and
+  centimetres (a few are judgement calls: the 1830's high back, the 1905's front); the 1830's
+  straps, the 1915's suspenders and slit are not built; the gusseted 1820 and 1875 followed
+  (above) and the stays are next.
+- **Tests:** `tests/garment_spec_corset.rs` (5 tests, about 90 s; `write_every_block` ignored
+  regenerates `docs/images/corsets/corset-<block>*`).
+
+## Lacing: eyelets, a cord with rest lengths, the Lace mode and the corset laced (`feature/made-to-measure`) — 25 December 2026
+
+A new constraint beside the tacks, no file-format version change (an optional `lacings` field). The
+documentation is [lacing.md](lacing.md); the corset's use of it is in
+[garment-spec.md](garment-spec.md#corsets-25-december-2026).
+
+- **What changed:** `GarmentTemplate.lacings: Vec<Lacing>` (`src/garment/lacing.rs`): the eyelets a
+  cord runs through, in order, as material points of pieces, a cord length per stretch (`rest_m`,
+  empty = pulled tight), the cord's stiffness (N/m), `tied` and the eyelets' drawn size. Compiled, a
+  tied lace is one `lace:<id>` seam with a stitch per stretch carrying `StitchSample.rest_m`; the stitch
+  law is `½·k·max(0, |g| − rest)²` (`StitchPoint::energy` / `element`, exact Hessian, PSD), the sewn
+  law unchanged at `rest = 0`. Carried through CPU VBD (`Stitch.rest`, `local`, `set_garment`), the GPU
+  (kind-2 terms' `b.y`, both the term kernel and the energy probe in `vbd.wgsl`), the Newton reference,
+  `audit_energy`, the contact exclusions and the quiet sewing's mask (laces at full stiffness
+  with the tacks).
+  `CompiledSeam::tensions`, `lacing::tensions` and `current_lengths` give the pull and the stretch
+  lengths. Commands `AddLacing`, `SetLacing`, `RemoveLacings` and `LaceEdges` (rows of eyelets down two
+  edges, criss-cross, spiral or ladder, cord lengths from the edges' geometry held `gap_m` apart);
+  `prepare_lacing_tie_edit` ties a lace where the cloth hangs. Eyelets follow pieces through topology
+  edits (`Carried::Eyelet`), grading, the clipboard and pruning. The editor: a Lace mode beside Pin and
+  Tack in the Grab capsule (click the eyelets in order, Tie here / Pull tight, Enter / Escape; pick a
+  lace by its eyelet; Tighten / Loosen by a step, Tie here, Untie, stiffness, Remove, its pull and
+  widest stretch), a "Lace these edges instead" section on the sewing card, eyelet rings and the cord
+  drawn with the trims in 3D (`lacing_triangles`, darker the harder a stretch pulls) and on the 2D
+  board; laces are not drawn as seam ribbons. `garment_spec` drafts emit `Draft.lacings`; the 1860
+  corset's back is now laced spirally (`back-lacing`, 5000 N/m) instead of tacked. Also fixed on the
+  branch: the desktop binaries did not build (`avatar_shape_ui.rs` lacked the `Kind::Corset` arm).
+- **Measured:** `tests/lacing.rs` (CPU): the stitch law against central finite differences (gradient
+  to 1e-6 relative, Hessian to 1e-5, symmetric, PSD on sampled directions, nothing while slack); two
+  weightless squares laced across a 5 cm gap close to a 3 cm cord and no further, pulled tight they meet,
+  untied they stay apart; tied where the cloth hangs nothing moves (under 0.1 mm) and tightened by 2 cm
+  every stretch shortens by over 1.2 cm; the commands, validation, serialization and the laced-edges
+  helper. `tests/gpu_lacing.rs` (opt-in, `--features desktop -- --ignored`, run once on this Mac's
+  GPU): the GPU's local gradients match the f64 terms to 3e-5 N over 480 steps and the squares close to
+  the cord as on the CPU. The corset (`tests/garment_spec_corset.rs`): on the mannequin reshaped to its
+  girths the back rests 10 mm open on average (the rows 1 cm apart), the cord pulling 7 N at most, every
+  seam closed to 4.6 mm, no strain spot (35 % at the eyelets with tacks before); on the mannequin as it
+  is the cord pulls 17 N, the back 11 mm, the seams 9 mm open. With the editor's own step (dt 1/60, 16
+  iterations) on the unreduced corset the back closes the same (10–12 mm per pair, seams 4.8 mm, the
+  rows' spacing kept but for one pair at the waist); the owner confirmed the drape in the editor on the
+  GPU after the shader fix below.
+- **What was tried and not kept:** the corset laced criss-cross (two strands of diagonals): the lower
+  back, where the edge curls round the hip, opened to 20 mm with every diagonal at its rest length, the
+  cord pulling under 7 N; a diagonal spans the pitch along the edge, and a curled edge shortens the chord
+  it spans. The GPU's energy probe (the line search) at first kept the zero-rest law for lace terms
+  while its term kernel had the rest length: steps were accepted against a wrong energy and the corset's
+  top eyelets knotted together in the editor; the opt-in GPU test caught it as an energy mismatch.
+- **Known limits:** the cord does not slide through the eyelets (one length per stretch, no equalised
+  tension, no single cord-length knob); eyelets are points of the cloth, not holes, and an eyelet inside
+  a triangle is reduced to four vertices on the GPU as a tack is (lossy; specs put eyelets on internal
+  lines); no knot, bow, aglets or cord–cloth contact; no agent cm-tool (the generic `edit` runs the
+  commands). The corset's seams open to 9 mm on the unreduced mannequin with the stiff cord where the
+  soft tacks left the back 23 mm open instead. The lace's stiffness is a document value; tightening is
+  a physical change and resets the simulation.
+- **Tests:** `tests/lacing.rs` (4 tests, CPU, about 14 s), `src/garment/lacing.rs` (2 unit tests),
+  `tests/gpu_lacing.rs` (opt-in GPU), `tests/garment_spec_corset.rs` updated (3 tests, about 30 s;
+  `write_the_1860_project` and `drape_the_project_like_the_editor` ignored diagnostics writing to
+  `CORSET_PROJECT_OUT`), the corset's pictures regenerated with the lacing drawn.
+
+## Corsets: `kind: corset`, the 1860 closed-front block (`feature/made-to-measure`) — 25 December 2026
+
+*The lacing follow-up above supersedes this section's tacks: the back is laced, not tacked, since the
+same day.*
+
+A new GarmentSpec kind, no physics, solver or file-format change. Drafted from the avatar's own
+measurements to a historical block, with its back laced shut by tacks. The documentation is
+[garment-spec.md](garment-spec.md#corsets-25-december-2026).
+
+- **What changed:** `Kind::Corset` (`corset`, `stays`, `pair_of_bodies`; `1860`/`closed_front` name
+  the block) with two spec fields, `corset` (the block: `corset_1860`) and `waist_reduction_cm` (0–25;
+  the block's own 5 cm by default), in `src/garment_spec.rs`; the compiler `src/garment_spec/corset.rs`
+  drafts five gores a side from shares of the body's bust, waist and hip girths taken in (2, 5 and 2 cm
+  on a 1.75 m body), laid out as wedges on a frame as wide as the half hip, their neighbouring edges
+  equalised in length exactly above and below the waist corner, sewn with a busk at the centre front and
+  left open at the centre back, every gore interfaced (`strengthened_panels`), with bone-channel, waist,
+  eyelet and busk internal lines, and a named tack (`lacing-N`) across each pair of eyelets down the
+  centre back. The gores start on one elliptical ring about the centre line (`PanelWrap`, 180°, both
+  halves), sized from the torso's vertices, capped under the upper arms, deepened and if need be widened
+  until 8 mm clear of the torso, neighbouring gores on rings 12 mm apart. The Assistant's `garment_spec`
+  description, the schema, the style aliases, `style.rs` and `photo_bench.rs` list the kind;
+  `Body::scale` is public.
+- **Measured (`tests/garment_spec_corset.rs`, CPU, 24 iterations, 1.75 m mannequin and the 161 cm
+  reshape):** every corset compiles, passes the sewing audit with all nine seams exactly equal and
+  none eased, starts clear of the avatar (`check_vbd_initialization`), and its gores sum to the reduced
+  half-waist and half-bust (±1 mm), mirrored exactly. On the mannequin reshaped to the corset's own
+  girths (65 cm waist, 84 cm bust) the 1860 corset rests after 1.25 simulated seconds within 3 cm of
+  where it was drafted, every sewn seam closed to 4.9 mm, no cloth in the body, and the lacing's tacks
+  at 10 mm; the only strain spots are single triangles at the eyelets (35 % and 32 %, under 0.1 % of
+  the pieces). On the mannequin as it is, the lacing stays 23 mm open against 10 mm: the reduction is
+  not lost. The check still reports "the bust shows" (3 cm over the bust point; it wants 5 for a
+  bodice).
+- **What was tried and not kept:** starting the left half 12 mm forward in z (it then sat on the
+  body's back) and a ring grown in width for the left half (the side gores' top corners reached the
+  upper arm); laying the gores apart sideways so they do not overlap (the start ring then ran past
+  its front and the front gores fell into each other); doubling the lacing tacks (more strain at the
+  eyelets, no better closure); eyelets 1.3 cm in from the centre-back edges (a tack holds its points
+  1 cm apart, so lacing shut pulled the back edges 1.6 cm past each other). The real fault behind most
+  of the stalls was a sewing one: the mirrored gores' outlines run the other way, and their seam chains
+  were listed in the right-hand order, so the left seams were sewn twisted; chains are now ordered by
+  each piece's own outline (`corset::chain_in_order`).
+- **Known limits:** one block (stays with straps and tabs, and the gusseted corsets 1820, 1830–45 and
+  1875 are next, then 1890–1915); bones are the interfacing, drawn as channels; the lacing is tacks,
+  not cords, and the topmost pair rests widest; the start ring is a tenth to a fifth looser than the
+  sewn corset and depends on the lacing to stay a tube; without it the corset flattens and falls. A
+  general lacing helper (lace two edges or a path of eyelets with tacks in one command) is planned
+  as a follow-up on this branch.
+- **Not in the bench:** `evals/garment-specs/bench.json` is unchanged. `tests/crossing_lines.rs` pins its
+  spec count and (on Linux) their meshes on the plain meshing path, and the corset's gores (whose waist
+  line crosses their bone and eyelet channels) take the crossing-lines path; ending the waist line short
+  of each channel puts them on the plain path but moved the mesh along the waist and with it the drape
+  (a seam 11 mm open, the corset 3 cm low). Whether a crossing-lines garment belongs in that set is
+  for the owner.
+- **Tests:** `tests/garment_spec_corset.rs` (3 tests, CPU, about 35 s, mostly the two drapes);
+  `write_the_1860_pattern` and `write_the_1860_on_the_mannequin` (ignored) rewrite
+  `docs/images/corsets/corset-1860-closed-front*`: the gores as cut, four pictures of the laced corset
+  on the mannequin reshaped to its girths, and the draped mesh as an OBJ.
 ## v0.2.9 community fixes (`t3/v029-comunidad` from `89979c7`) — 18 December 2026
 
 No physics, solver or file-format change.
@@ -1201,10 +1934,10 @@ with lapels, overlap and belt) merged.
   `authoring::apply` and the history as the window's editor installs them (drape kept where it
   starts clear, otherwise the flat arrangement); changes that leave cloth inside cloth or the body
   are separated (`sdf_arrange::separate_for_ogc`) or undone, as in the window. `garment_spec` and
-  `simulate` drape on the CPU (VBD + OGC) for simulated seconds, with the window's transient seam
-  stiffness ramp (0.25 → 0.60 → 1.00 when a seam is open wider than 5 cm); the solver gets the
-  scaled garment, the scene's compiled garment keeps 1.00, and the rest check waits for the last
-  stage. Pictures come from a software rasterizer (`agent_headless/raster.rs`). Window-only tools
+  `simulate` drape on the CPU (VBD + OGC) for simulated seconds, the seams open wider than 5 cm
+  sewn quietly first (`docs/sewing.md`; the solver gets the softened garment, the scene's
+  compiled garment keeps full stiffness, and the rest check waits for the seams to shut).
+  Pictures come from a software rasterizer (`agent_headless/raster.rs`). Window-only tools
   (`render`, `render_settings`, `grab`, `style_line`, `trace_on_body`, `place_graphic`,
   `attach_prop_3d`) answer with an explicit error. See [agents](agents.md#mcp-claude-desktop-claude-code-cursor-artcraft).
 - **Photo bench runner** (`src/photo_bench.rs`, `fashioncraft-cli photo-bench`): per-field

@@ -2065,7 +2065,11 @@ impl Viewport {
         }
         let trims_end = emitted.get();
         // The X-ray view's construction lines already show the seams.
-        for seam in seams.iter().filter(|_| construction.is_none()) {
+        // Laces are drawn as cords through their eyelets with the trims, not as seam ribbons.
+        for seam in seams
+            .iter()
+            .filter(|s| construction.is_none() && !s.is_lace())
+        {
             for side in [1.0, -1.0] {
                 let points: Vec<_> = seam
                     .probes

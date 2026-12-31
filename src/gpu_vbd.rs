@@ -1131,6 +1131,8 @@ impl Prepared {
                     t.a[i] = *w as f32;
                 }
                 t.b[0] = (s.weight_m * seam.stiffness) as f32;
+                // A lace's stretch of cord: its rest length, beyond which alone it pulls.
+                t.b[1] = s.rest_m as f32;
                 terms.push(t);
             }
         }

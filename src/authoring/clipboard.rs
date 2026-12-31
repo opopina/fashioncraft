@@ -90,6 +90,9 @@ impl PatternClipboard {
         template
             .tacks
             .retain(|t| ids.contains(&t.a.panel) && ids.contains(&t.b.panel));
+        template
+            .lacings
+            .retain(|l| l.eyelets.iter().all(|e| ids.contains(&e.panel)));
         let kept: BTreeSet<String> = template.seams.iter().map(|s| s.id.clone()).collect();
         template.seam_folds.retain(|id, _| kept.contains(id));
         template.seam_zippers.retain(|id, _| kept.contains(id));
@@ -376,6 +379,24 @@ impl PatternClipboard {
                 copy.a.panel = a;
                 copy.b.panel = b;
                 target.tacks.push(copy);
+            }
+        }
+        for lacing in &source.lacings {
+            let eyelets: Option<Vec<_>> = lacing
+                .eyelets
+                .iter()
+                .map(|e| {
+                    panel(&e.panel).map(|new| crate::garment::template::TackPoint {
+                        panel: new,
+                        uv: e.uv,
+                    })
+                })
+                .collect();
+            if let Some(eyelets) = eyelets {
+                let mut copy = lacing.clone();
+                copy.id = unused_id("lacing", target.lacings.iter().map(|l| l.id.clone()));
+                copy.eyelets = eyelets;
+                target.lacings.push(copy);
             }
         }
         for (id, fold) in &source.seam_folds {

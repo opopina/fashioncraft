@@ -4867,6 +4867,10 @@ mod track_a_fix3 {
             | Command::SetSeamZipper { .. }
             | Command::AddTack { .. }
             | Command::RemoveTacks { .. }
+            | Command::AddLacing { .. }
+            | Command::SetLacing { .. }
+            | Command::RemoveLacings { .. }
+            | Command::LaceEdges { .. }
             | Command::SetLineFold { .. }
             | Command::SetLineSpring { .. }
             | Command::SetPanelGrain { .. }

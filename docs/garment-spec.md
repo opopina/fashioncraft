@@ -16,7 +16,7 @@ Every field is optional; a spec says only what it knows.
 
 | Field | Values | Default |
 |---|---|---|
-| `kind` | `dress`, `top`, `skirt`, `bodysuit` (also read: `leotard`, `swimsuit`, `one_piece`), `jacket` (`bomber`, `hoodie`, `coat`, `blazer`, `trench`, `peacoat`), `trousers` (`pants`, `cargo`, `shorts`), `jumpsuit` (`overalls`), `cape` (`cloak`), `underwear` (`boxer_briefs`, `boxers`, `trunks`, `briefs`, `panties`, `bikini_bottom`, `bralette`, `bra`, `bikini_top`, `bikini`, `underwear_set`), `polo` (`polo_shirt`, `shirt`, `button_up`) | `dress` |
+| `kind` | `dress`, `top`, `skirt`, `bodysuit` (also read: `leotard`, `swimsuit`, `one_piece`), `jacket` (`bomber`, `hoodie`, `coat`, `blazer`, `trench`, `peacoat`), `trousers` (`pants`, `cargo`, `shorts`), `jumpsuit` (`overalls`), `cape` (`cloak`), `underwear` (`boxer_briefs`, `boxers`, `trunks`, `briefs`, `panties`, `bikini_bottom`, `bralette`, `bikini_top`, `bikini`, `underwear_set`, `bra`, `strapless_bra`, `long_line_bra`), `polo` (`polo_shirt`, `shirt`, `button_up`), `waistcoat` (`vest`, `gilet`: see [Menswear](#menswear-the-waistcoat-27-december-2026)), `corset` (`stays`, `pair_of_bodies`, `waspie`; `1860` and `closed_front` name its block: see [Corsets](#corsets-25-december-2026)) | `dress` |
 | `silhouette` | `fitted` (close, straight skirt), `a_line`, `fit_and_flare` (full skirt), `shift` (loose) | `a_line` |
 | `length` | tops: `crop`, `waist`, `hip`; dresses and skirts: `mini`, `knee`, `midi`, `ankle`, `floor` | `hip` for tops, `knee` otherwise |
 | `length_cm` | instead of `length`: the skirt from the waist down, or a top from the shoulder | |
@@ -44,8 +44,13 @@ Every field is optional; a spec says only what it knows.
 | `placket` | polos: `{depth_cm, width_cm, buttons}` | 13 cm (scaled), 3 cm, 2 buttons; buttoned to the hem: 3.5 cm, a button about every 9 cm |
 | `tipping_stripes` | polos: 1 to 3 `{color_rgb, width_mm, offset_mm}`, 8 to 15 mm wide, 0 to 30 mm in from the collar's and cuffs' outer edge; at the edge or 8 mm or more in from it, and 8 mm or more apart | none |
 | `pockets` | `none`, `patch`, `cargo` (see below); jackets: `welt` | `none` |
-| `underwear` | which underwear `kind: underwear` is: `boxer_briefs`, `briefs`, `bralette`, `bikini` (see below) | `briefs` |
+| `underwear` | which underwear `kind: underwear` is: `boxer_briefs`, `briefs`, `bralette`, `bikini`, `bra` (see below and [Lingerie](#lingerie-the-underwired-bra-26-december-2026)) | `briefs` |
+| `bra` | which bra `underwear: bra` is: `full`, `strapless`, `long_line` (underwired), `demi` (on a partial band), `soft` (no wire), `triangle`, `sports` | `full` |
+| `brief` | which brief `underwear: briefs` is: `hipster`, `classic`, `bikini`, `thong`, `tanga`, `boy_shorts`, `french_knickers`; on a `bodysuit`, a teddy (`classic`: a separate gusset) or cami-knickers (`french_knickers`) (see [Lingerie](#lingerie-the-underwired-bra-26-december-2026)) | `hipster` |
+| `girdle` | which girdle `underwear: girdle` is: `roll_on`, `high_waisted` | `roll_on` |
 | `pouch` | boxer briefs and briefs: `flat`, `contoured`, `full` | `contoured` for boxer briefs, `flat` for briefs |
+| `corset` | which historical block a `corset` is: `corset_1860` (an 1860 closed-front corset) | `corset_1860` |
+| `waist_reduction_cm` | a corset's waist taken in below the body's waist girth, 0 to 25 | the block's own reduction, 5 cm on a 1.75 m body |
 
 The tool also takes `mode` (`add` or `replace`), as `draft_garment` does.
 
@@ -71,7 +76,25 @@ canonical kind with those fields:
 | `underwear` | `underwear: briefs` unless given, `fabric: stretch`, `pouch` (`contoured` for boxer briefs, `flat` otherwise) |
 | `boxer_briefs`, `boxers`, `trunks` | `underwear`, `underwear: boxer_briefs`, `fabric: stretch`, `pouch: contoured` |
 | `briefs`, `panties`, `bikini_bottom` | `underwear`, `underwear: briefs`, `fabric: stretch`, `pouch: flat` |
-| `bralette`, `bra`, `bikini_top` | `underwear`, `underwear: bralette`, `fabric: stretch` |
+| `bralette`, `bikini_top` | `underwear`, `underwear: bralette`, `fabric: stretch` |
+| `bra`, `underwired_bra` | `underwear`, `underwear: bra`, `bra: full`, `fabric: stretch` |
+| `strapless_bra` | `underwear`, `underwear: bra`, `bra: strapless`, `fabric: stretch` |
+| `long_line_bra`, `longline_bra`, `bustier` | `underwear`, `underwear: bra`, `bra: long_line`, `fabric: stretch` |
+| `demi_bra`, `half_cup_bra`, `partial_band_bra` | `underwear`, `underwear: bra`, `bra: demi`, `fabric: stretch` |
+| `soft_bra`, `soft_cup_bra` | `underwear`, `underwear: bra`, `bra: soft`, `fabric: stretch` |
+| `triangle_bra`, `triangle_cup_bra` | `underwear`, `underwear: bra`, `bra: triangle`, `fabric: stretch` |
+| `sports_bra`, `sport_bra` | `underwear`, `underwear: bra`, `bra: sports`, `fabric: stretch` |
+| `thong`, `brazilian` | `underwear`, `underwear: briefs`, `brief: thong`, `fabric: stretch`, `pouch: flat` |
+| `tanga`, `g_string` | `underwear`, `underwear: briefs`, `brief: tanga`, `fabric: stretch`, `pouch: flat` |
+| `boy_shorts`, `boyshorts` | `underwear`, `underwear: briefs`, `brief: boy_shorts`, `fabric: stretch`, `pouch: flat` |
+| `french_knickers`, `tap_pants` | `underwear`, `underwear: briefs`, `brief: french_knickers`, `fabric: stretch`, `pouch: flat` |
+| `hipster`, `bikini_brief`, `classic_brief` | `underwear`, `underwear: briefs`, `brief: hipster` / `bikini` / `classic`, `fabric: stretch`, `pouch: flat` |
+| `girdle`, `roll_on` | `underwear`, `underwear: girdle`, `girdle: roll_on`, `fabric: stretch` |
+| `high_waisted_girdle` | `underwear`, `underwear: girdle`, `girdle: high_waisted`, `fabric: stretch` |
+| `teddy`, `body_shaper` | `bodysuit`, `brief: classic`, `leg_cut: high`, `fabric: stretch` |
+| `cami_knickers`, `camiknickers` | `bodysuit`, `brief: french_knickers`, `fabric: stretch` |
+| `waspie`, `waist_cincher` | `corset`, `corset: waspie` |
+| `waistcoat`, `vest`, `gilet` | `waistcoat`, `straps: sleeveless`, `front_opening: single_breasted`, `pockets: welt`, `fabric: wool` |
 | `bikini`, `underwear_set` | `underwear`, `underwear: bikini`, `fabric: stretch`, `pouch: flat` |
 | `polo`, `polo_shirt` | `polo`, `collar: polo_rib`, `front_opening: placket`, `fabric: jersey`, `straps: short_sleeves`, `cuffs: rib` |
 | `shirt`, `button_up` | `polo`, `collar: shirt_collar`, `front_opening: single_breasted`, `fabric: cotton`, `straps: long_sleeves` |
@@ -505,9 +528,9 @@ pieces in a `GarmentTemplate` v2, as the other kinds do; no document format chan
   30 cm over the shoulder line. A `stand` or `band_rib` collar or a `hood` go on as on a
   jacket.
 
-What is not built yet: tailored two-piece sleeves, kimono sleeves and the corset the blueprint
-describes (lapels, single- and double-breasted fronts, welt pockets and a belt are, see Tailored
-coats); cuffed shirt sleeves with plackets; trouser darts, a fly, belt loops
+What is not built yet: tailored two-piece sleeves and kimono sleeves (lapels, single- and
+double-breasted fronts, welt pockets and a belt are, see Tailored coats; the corset has had its own
+block since 25 December 2026, see Corsets); cuffed shirt sleeves with plackets; trouser darts, a fly, belt loops
 and a separate jumpsuit waistband; style cuts on the v3 kinds. Rib bands are the garment's fabric,
 not a calibrated rib knit. The hood's height and the raglan's width are proportions of the
 body's height, not head or arm measurements, which `Body` does not have. The starting wraps
@@ -569,6 +592,275 @@ in its white panels near their point on the side seam: the line met the side sea
 Bowing it 5 cm toward the middle widened that angle; a 1.5 cm deeper armhole and 7.5 cm under the
 crotch (6 cm before) took the remaining armpit strain in the small panels from 40–48 % to 28–32 %
 and the crotch out of the most strained spots (32.6 % before, now under 25 %).
+
+## Corsets (25 December 2026)
+
+`kind: corset` (`src/garment_spec/corset.rs`, the gusseted blocks in `corset_gusset.rs`, the
+stays in `stays.rs`) drafts a historical corset or stays from the avatar's own
+measurements: eighteen blocks from the two volumes and five from Powell's *Lingerie Design* (the table below; the bras from the same book are under Lingerie), the `corset_1860` (also written
+`1860` or `closed_front`) by default, a ten-panel closed-front corset of the 1860s with a wooden busk
+and a laced back, cotton corded. The method is
+Mandy Barrington's (*Stays and Corsets: Historical Patterns Translated for the Modern Body*, Focal Press
+2016, and *Volume 2*, Routledge 2019), re-expressed in original code: the gores' widths are held as
+shares of the body's girth at the bust, waist and hip lines, **taken in** as the blocks take a body in
+(2 cm at the bust and the hip, 5 cm at the waist on a 1.75 m body, scaled with height; `waist_reduction_cm`
+replaces the waist's), and nothing is copied from the books (they give the widths in centimetres for each
+size; the shares hold to a percent or so across every size). The blueprint's earlier sketch of a corset
+(`cathrin`-motivated, six princess panels) is superseded by this block.
+
+![The 1860 closed-front corset's gores as drafted for the 1.75 m mannequin, laid out as cut
+](images/corsets/corset-1860.svg)
+
+Each block's pattern is kept in `docs/images/corsets/` as `corset-<block>.svg` beside the block
+draped on the mannequin (`tests/garment_spec_corset.rs`, `write_every_block`, ignored), to show one
+against another.
+
+| Block (`corset`) | Also read as | Panels | Measured at | Taken in (bust, waist, hip) | Source |
+|---|---|---|---|---|---|
+| `corset_1860` | `1860`, `closed_front` | 10 | bust, waist, lower mid-hip | 2, 5, 2 cm | Vol. 1 |
+| `corset_1830` | `1830`, `corded` | 8 | bust, waist, lower mid-hip | 2, 5, 0 cm | Vol. 2 |
+| `corset_1890_riding` | `riding` | 14 | under-bust, waist, high mid-hip | 2, 5, 0 cm | Vol. 1 |
+| `corset_1890_wasp` | `wasp`, `wasp_waist` | 14 | bust, waist, lower mid-hip | 2, 5, 2 cm | Vol. 1 |
+| `corset_1890_black` | `1890_black` | 8 | bust, waist, hip | 2, 5, 0 cm | Vol. 2 |
+| `corset_1890_bridal` | `bridal` | 12 | bust, waist, lower mid-hip | 2, 5, 2 cm | Vol. 2 |
+| `corset_1905_plunge` | `plunge`, `1905` | 8 | bust, waist, lower mid-hip | 2, 5, 2 cm; the fronts 2 cm apart at the bust | Vol. 2 |
+| `corset_1915_skirted` | `skirted`, `1915` | 14 | bust, waist, hip | 3, 5, 0 cm | Vol. 2 |
+| `corset_1820` | `1820`, `gusseted` | 10 (a back and a front a side, two bust gussets, a hip gusset) | bust, waist, hip | 1, 2, 0 cm, with 3.5 cm of room at the bust and 2.5 at the hip | Vol. 1 |
+| `corset_1875` | `1875`, `quilted` | 12 (as the 1820, and a front hip gusset) | bust, waist, hip | 2, 5, 2 cm, with 2 cm of room at the hip | Vol. 1 |
+| `stays_1598` | `1598`, `pair_of_bodies` | 4 and 2 straps | underarm, waist | 2, 5 cm | Vol. 2 |
+| `stays_1680` | `1680`, `cream_silk` | 6 and 2 straps | underarm, waist | 2, 5 cm | Vol. 2 |
+| `stays_1735` | `1735`, `corset_bodice` | 8, a stomacher and 2 straps | underarm, waist | 2, 5 cm | Vol. 1 |
+| `stays_1760_brocade` | `1760_brocade`, `brocade` | 6 and 2 straps | underarm, waist | 2, 5 cm | Vol. 2 |
+| `stays_1760_strapless` | `1760_strapless`, `strapless` | 10 | underarm, waist | 2, 5 cm | Vol. 2 |
+| `stays_1776` | `1776`, `half_boned` | 4 and 2 straps | underarm, waist | 2, 5 cm | Vol. 1 |
+| `stays_1785` | `1785`, `chertsey` | 8 and 2 straps | underarm, waist | 2, 5 cm | Vol. 1 |
+| `stays_1793` | `1793`, `short_stays` | 6 and 2 straps | bust, waist | 2, 5 cm | Vol. 1 |
+| `waspie` | `waist_cincher` | 12 | under-bust, waist, high mid-hip | 2, 5, 2 cm | Powell, *Lingerie Design* (see [Lingerie](#lingerie-the-underwired-bra-26-december-2026)) |
+| `corset_1900_sbend` | `sbend`, `s_bend`, `1900` | 14 | bust, waist, hip | 2, 5, 2 cm | Powell (see Lingerie) |
+| `corset_1900_sbend_dress` | `sbend_dress`, `corset_dress` | 14 | bust, waist, hip; skirted a drop below the hip | 2, 5, 2 cm | Powell (see Lingerie) |
+| `corset_1900_sbend_crotch` | `sbend_crotch`, `corset_with_crotch` | 14 and briefs | bust, waist, hip | 2, 5, 2 cm | Powell (see Lingerie) |
+| `corset_shoulders` | `corset_with_shoulders`, `new_look` | 8, straps | bust, waist; to the hip | 2, 5 cm | Powell (see Lingerie), on the stays engine |
+
+The first eight are gored corsets built the same way from a block table (`Style` in `corset.rs`): the
+rows they measure on (the under-bust line is halfway from the bust to the waist, the mid-hip
+halfway from the waist to the hip, the lower mid-hip three quarters of the way, the high mid-hip
+2 cm above the mid-hip, as the books set them on the basic block), each gore's share of the half
+girth at each row, how each gore sits about its guide line (the books distribute a width "two
+thirds to the left of line A"; the 1830's third gore lies left of its line at the waist and right
+of it at the hip, a sheared panel), and where each gore's top and bottom corners lie: so many
+centimetres beyond a row, a share of the way to the bust or the hip line, above the waist (the
+1905's plunge, halfway from the waist to the bust less 1 cm), toward the underarm (the 1830's and
+the 1890s' high backs: the books' basic-block bust line lies at the underarm, their point-to-point
+line at the bust), or below the hip as a share of the waist-to-hip drop (the 1915's skirt reaches a
+whole drop below it, the books' "above knee line", and falls straight from the hip rather than
+flaring along the gore's edge). Where a top or bottom corner lies inside the rows (the 1905's
+front, whose top is below the bust; the 1830's and 1860's gores that end at the hip row) the row
+corner is left out of the outline. A top asked for above the underarm is kept only within 6 cm of
+the centre lines; at the sides, where the A-pose arms hang close beside the torso, the tops are
+held under the arm and no more than 1 cm over the bust (equalising may still raise them 2 cm).
+The 1830's straps, the 1915's suspenders and its front slit (sewn to the waist only, the front
+seam gaped 3 cm and the skirt slid 8 cm, so it is sewn whole) are not built, and the answer says so.
+
+![The laced 1860 corset draped on the mannequin reshaped to the corset's own girths (65 cm waist, 84 cm bust), from the avatar's left front
+](images/corsets/corset-1860-on-the-mannequin-three_quarter_left.png)
+
+![The same drape from the back: the eyelets and the cord laced spirally down the centre back
+](images/corsets/corset-1860-on-the-mannequin-back.png)
+
+![The 1890 wasp-waist corset on the reshaped mannequin
+](images/corsets/corset-1890-wasp-on-the-mannequin-three_quarter_left.png)
+
+![The 1915 deep skirted corset on the reshaped mannequin
+](images/corsets/corset-1915-skirted-on-the-mannequin-three_quarter_left.png)
+
+![The 1776 half-boned stays on the reshaped mannequin: straps over the shoulders, tabs spreading over the hips, the back laced
+](images/corsets/stays-1776-on-the-mannequin-three_quarter_left.png)
+
+![The 1680–1700 cream silk corset bodice from the back: the narrow laced back and the side panel's long tabs
+](images/corsets/stays-1680-on-the-mannequin-back.png)
+
+Every block draped is kept beside its pattern (`write_every_block`, ignored): a three-quarter view
+and the back of each, and the 1860's draped mesh as an OBJ. The
+pictures are the headless software rasterizer's, flat-shaded and orthographic; the pale lines down
+the gores are the seams' few millimetres still open, with the avatar showing through.
+
+- **Gores.** Five gores a side (`panel-1-right`… `panel-5-right`, the centre back to the centre front,
+  and their `-left` mirrors), laid out on a frame as wide as the widest half-girth (the hip): the back
+  gore against the centre back, the front gore against the centre front, the others centred on their own
+  vertical lines, the middle one on the frame's centre and the rest evenly between their neighbours'
+  inner waist corners. Each is a wedge, wide at the bust and the hip and narrow at the waist (the 1860
+  block's front gores narrow again below the waist), so neighbouring gores do not touch in the flat and
+  the waist line is spread across the frame: cut apart like this, sewn they bow opposite ways and the
+  seams curve in space, which is the corset's three-dimensional shape (the trick of a cup made from
+  gores, as the underwear's pouch). The gores' top corners start 0.5 cm above the fullest bust and
+  their bottom corners where the block sets them (the front's to the hip line, the back's a little below
+  its own hip line); the edges run straight between the stations, and neighbouring edges are made
+  **exactly** as long above and below the waist corner by lengthening the shorter at its top corner (never
+  more than 2 cm above the bust, as the arm hangs close beside the torso there) and the rest of the way
+  at its bottom corner, as the books "transfer" a measurement from one panel to the next. The top and
+  bottom edges are shallow cubics bowing 4 mm. The centre back is left unsewn; the centre front is sewn
+  shut (`busk`).
+- **Channels and the lacing.** Each gore carries a bone channel down its middle and its waist line as
+  internal lines; the centre-back gores carry a 1 cm eyelet channel at the edge with an `eyelets` line
+  through the eyelet positions, the front gores a `busk` channel line. **The back is laced shut** with a
+  [lacing](lacing.md) (`back-lacing`): one cord through the eyelets (every 2.5 cm down the back from 3 cm
+  under the top edge, 5 mm in from each centre-back edge, so every eyelet is a mesh vertex) laced
+  spirally, a bar straight across at each pair and a diagonal up to the next, tied with just the cord
+  each stretch needs when the two centre-back edges touch (1 cm across the rows, the pitch along), the
+  cord 5000 N/m per stretch. The bars hold the back shut pair by pair; the cord pulls only as the back
+  opens further, so the corset is a closed tube; untie the lace (Lace mode, or `tied: false`) to open it.
+  Without the lacing the start, bent round the body, is a sheet that flattens out and slides off the body
+  (observed: with the back open, the centre-back gore swung round to the side within a second and the
+  corset fell in front of the avatar). Laced criss-cross instead (two strands of diagonals and no bars,
+  the helper's default for a boot or a bodice), the lower back, where the edge curls round the hip, opened
+  to 20 mm with every diagonal at its rest length: a diagonal's cord spans the pitch along the edge as
+  well as the gap across it, and a curled edge shortens the chord it spans. Not kept for the corset.
+- **Gusseted blocks (`corset_gusset.rs`).** The 1820 and the 1875 have a back and a front panel a
+  side, shaped not by seams but by gussets set into slits: a panel is cut with a narrow slit (1 cm
+  wide at its base, a little wider at the measurement row, running on to the edge) and the gusset
+  is a wedge as wide at the row as its table says, its sides exactly as long as the slit's; sewn,
+  the slit opens to take it. Two bust gussets a side rise from the under-bust line to the top edge
+  (the 1875's widths are calculated, as the book does, from the front's waist and what the half
+  bust leaves), a hip gusset drops from the waist to the hem in the back's parallel-sided slit,
+  and the 1875 has a front hip gusset, a wedge between the back and the front from the waist down.
+  The side seam's two edges are made exactly as long on the outlines as built. The top edge runs
+  under the arms above the bust line, and a figure whose chest there is larger than its bust (the
+  mannequin's is 3 cm larger: a small bust on a broad ribcage) would have the top, cut to the bust,
+  tight there: the side tops move apart to cut the top to the girth at their height when that is
+  larger (`Body::girth_at`). The block's bust and hip reductions scale with the waist reduction
+  asked for, so `waist_reduction_cm: 0` cuts the corset to all three of the body's girths. The
+  gussets start over their slits on outer rings (the bust gussets on the base ring enlarged by
+  their gap all round, since an outer ring only deeper would touch the front's at the body's side,
+  where a slit may lie; two over neighbouring slits that overlap in the flat take the next ring;
+  one that would cross a centre line starts a gap short of it), the 1875's front hip gusset in the
+  gap between the panels' side edges on the first outer ring, fitted band by band down its height.
+  Not built: the 1820's straps, the 1875's cording and quilting (the panels are stiffened as
+  interfaced cloth); the answer says so.
+- **Stays (`stays.rs`, 26 December).** The eight stays and corset bodices of 1598 to 1793 are cut on
+  the books' female basic block: a back panel laced at the centre back, a front panel, up to three
+  panels between, straps over the shoulders and tabs below the waist that spread over the hips. The
+  panels' widths are shares of the reduced half girths on the block's bust line and the waist; the
+  block's lines are the avatar's: its "bust line" is the underarm, the across-back line halfway from
+  the nape (the shoulder line beside the neck) to it, the shoulder line halfway again less 2 cm, the
+  across-chest line a tenth of the nape-to-waist above the underarm, and the hip lines divide the
+  waist-to-hip drop. The 1793's widths are laid on the fullest bust (its point-to-point line). A
+  block's top widths are laid on the bust girth, or on the chest at the underarm where that is
+  larger (the mannequin's is), so the top is not cut tight. Each block's table (`StaysStyle`) gives,
+  beyond the shares, its panels' top and hem corner heights on those lines, their bows, how many
+  tabs each hem is cut into, the back's neck edge, shoulder point and strap seat, the front's strap
+  point, landing and neckline, whether the front is sewn or laced (the 1735 over a stomacher held
+  2 × its share apart, the 1793 2 cm apart at the top closing to the waist) and the straps' width.
+  Neighbouring edges are made exactly as long above the waist (the longer side's top corner comes
+  down its edge, through its row corner if it must; the shorter's goes up, never into the arm);
+  below it the seams run on only where neither panel has tabs. Tabs are grown on (the 1598's are
+  sewn on in the book), separated by 6 mm slits from 8 mm under the waist, the hem flaring 15 % of
+  its depth beyond the waist corners. Corners near the body's side are held under the arm, and a
+  panel across the side dips under it. Straps are straight strips as wide as the back's seat, as
+  long as the path over the avatar's shoulder (rays from behind, above and in front at the strap's
+  distance from the neck, plus 2 cm), sewn to the seat and to the front's landing; they are not
+  stiffened. **The start:** a corset's ring cannot hold cloth that rises above the armpit beside
+  the arm, so the backs and fronts start as the bodice does, flat sheets 3 cm behind and in front
+  of the body (pushed out until every point clears the surface, arms included, the halves and
+  neighbours a layer apart; a right front is turned about the vertical so its frame runs from the
+  centre front outward, and a left piece is the same outline placed the other way), the straps
+  flat above the shoulders, and the side panels (within a third of the half girth of the body's
+  side) bent round the side on the ring as the gores are; the sheets start outside the ring where
+  it reaches behind or in front of them. Not built: the 1598's shaped bust bones, the 1680's,
+  1735's, 1760s' and 1793's full boning (the panels are stiffened as interfaced cloth), the
+  1760 brocade's grown-on straps (cut separately here), the 1785's stepped back panel and
+  decorative front lacing, the 1776's and 1785's diagonal bones; the 1735's stomacher is tacked to
+  the fronts' top corners and lies over the lacing rather than behind it.
+- **Reduction and the avatar.** The avatar mesh does not compress: a corset cut 5 cm under the waist
+  closes only on an avatar reshaped to the corseted girths, and the answer says so (a 65 cm waist and an
+  84 cm bust for the 1.75 m mannequin; `waist_reduction_cm: 0` cuts it to the body's own waist instead).
+- **Start.** Every gore is interfaced (`strengthened_panels`, ten times stiffer: the stand-in for bones
+  and cording, so the gores hold their shape) and starts bent round the body on one elliptical ring
+  about the centre line, from the centre back round past the side to the centre front, both halves on it
+  (the left half's mirrored points walk the other way round). The ring is as wide as the torso's side
+  plus 4 mm where the ring must pass between the torso and the arms (from the side tops' height up to
+  the top, the side found by rays cast through the avatar's surface from the centre line; below, a
+  wider body, a wide waist beside the elbow or the hips, is cleared by the ring's flare, not its
+  width), and as deep as half the body's reach plus 8 mm. On that width the clear ring that costs the
+  cloth the least travel is taken, searching depth (the front and back move out: a full bust needs it)
+  against a flare toward the hem of up to 9 cm (the hem widens all round: the hips, and the thighs
+  spread in the A-pose under a skirt, need it; 1 cm of flare counts as 1.5 cm of depth), and only when
+  nothing on that width clears is the ring widened a step; a ring must also be at least as long round
+  as the frame is wide, or a half's pieces would run on flat past the centre front into the other
+  half's. **Clear** means every sample point of every piece, on the ring it actually starts on, lies
+  at least 4 mm off the avatar's surface, measured exactly against the mesh (`MeshCollider`, arms
+  included: the armpit gap is a few millimetres wide, and a test against the vertices alone let a
+  ring pass between them through the faces). The ring starts further behind the back the deeper it
+  is (12 cm per metre of depth), since an ellipse curves forward along a flat back faster than the
+  back does. Neighbouring gores overlap where they lie from the centre back, so they start on rings
+  12 mm apart, alternately, the left half one ring further out; an outer ring is concentric with the
+  base ring, as wide as it at the top and a gap wider at the hem, and a piece whose top lies below
+  the frame's starts where its ring has already grown. The side tops are capped at the arm-free
+  height: 1 cm under the underarm, and lower where the arms still hang within 3.5 cm of the torso's
+  side there (rays again), room for a side seam's two edges and a gusset's outer ring between them.
+  The ring is a tenth to a fifth larger round than the sewn corset (a body is not an ellipse), and
+  the seams close it onto the body. `Body` carries the surface it was measured from (`surface`) for
+  these tests.
+- **Measured (`tests/garment_spec_corset.rs`, CPU, 24 iterations, 1.75 m mannequin):** on the mannequin
+  reshaped to a 65 cm waist and 84 cm bust the 1860 corset rests after 1.25 simulated seconds where it was
+  drafted (mean height within 3 cm), every sewn seam closed to 4.6 mm and no cloth in the body; the
+  laced back rests 10 mm open on average across its pairs of eyelets (the two rows 1 cm apart, the edges
+  meeting), the cord pulling 7 N at most, and no strain spot (with tacks in place of the lace, before 25
+  December, the eyelets' triangles strained 35 %). On the mannequin as it is the cord pulls 17 N and the
+  back stays 11 mm open while the gore seams and the busk open to 9 mm: the body does not give, so the
+  cord carries the 5 cm reduction and the seams take the strain; the reduction is not lost. The check reports "the
+  bust shows" on the reshaped body (the cloth reaches 3 cm over the bust point where the check wants 5 for
+  a bodice): the 1860 top edge rides just over the bust.
+- **Every block, measured (`every_block_compiles_is_sewn_cleanly_and_starts_clear`,
+  `every_block_drapes_laced_shut_on_the_mannequin`):** each block compiles on the mannequin and the
+  161 cm reshape, passes the sewing audit with a seam between neighbouring gores and the busk, all
+  exactly equal and none eased, starts clear of the avatar and sums to the reduced half waist. Cut
+  to the mannequin's own waist and draped with the editor's step (dt 1/60, 16 iterations) for
+  2.5 s, every block rests within 4 cm of where it was drafted (the riding corset 3.9 cm down, the
+  rest under 3 cm), its laced back 10.5–11.5 mm open on average (the rows of eyelets 1 cm apart),
+  the cord pulling 6–22 N at most, no cloth in the body, and its seams close to 5–7 mm but for the
+  1830's sheared third gore (11.9 mm) and the 1905's small back gore beside its wide second
+  (13.8 mm). The gusseted blocks (26 December): the 1820's seams close to 8.7 mm and it slides
+  5.3 cm down (a strapped design built without its straps, its top cut 7 cm over the bust line,
+  above the mannequin's armpit; the limit for it is 6 cm); the 1875's close to 3–4 mm along the
+  side seam but its two corners open, the top one under the arm to 15.7 mm (the limit for the
+  gusseted blocks is 20 mm): the seam joins the back's straight edge to a front edge leaning 4 cm
+  to the waist, and the seam's end carries the top edge's pull (widening the top brought it from
+  18 to 14–16 mm; sliding the pieces round the ring to start the seam nearly shut, or lowering the
+  side tops, did not close it). A plain ring could not start the 1915's skirt
+  clear of the legs, spread in the A-pose, so a ring may flare up to 9 cm toward the hem when it
+  must.
+- **The stays, measured (26 December, cut to the mannequin's own girths, 2.5 s):** all eight
+  compile on both avatars, sew cleanly, start clear and drape; their widest seam gaps are 15–30 mm,
+  at the ends of the seams by the shoulders and armholes (the 1760 strapless's side-back seam, on
+  the shoulder blades, 30 mm; the 1598's and 1776's under 15 mm) and the straps' seams 5–20 mm;
+  they settle 2–6 cm as the straps take up; the backs rest 10–12 mm open and the cords pull 10–42 N
+  (the 1793's front lace the most). The limits for the stays are 30 mm and 7 cm.
+- **Across the body's shapes (`every_block_drafts_across_the_size_range`, 26 December):** all
+  eighteen blocks drafted on the mannequin reshaped to six figures (80/62/84 cm at 1.55 m, 94/76/100 at
+  1.68, 112/94/118 at 1.75, 124/104/130 at 1.90, an apple 102/98/100 at 1.70 and a pear 86/70/112
+  at 1.65) compile, pass the sewing audit with every seam exactly equal, start clear of the avatar
+  (the OGC initial-intersection check) and sum to the reduced half waist at the waist line. What
+  it took: the exact surface test (a 1.55 m figure's arm lay 5.7 mm from the ring's vertices and
+  through its faces), the torso's width by rays (the apple's waist beside its elbow was classed as
+  arm by the vertex test, and no ring fitted), the ring at least as long as the frame (the pear's
+  frame is its half hip, and on a ring sized to its ribs the fronts ran past the centre front into
+  each other), the cheapest of depth and flare (the large figure's riding corset took a 43 cm deep
+  ring where 9 cm of flare served), the hand counted as arm and the piece's own ring tested (a
+  piece whose top lies below the frame's was tested a gap too large).
+- **Limits.** The stays' straps are straight strips sewn at both ends (the books tie them), their
+  tabs grown on, their stiffening the interfacing; the 1735's stomacher lies over the lacing.
+  The corset is not among `evals/garment-specs/bench.json`'s specs: `tests/crossing_lines.rs` pins
+  that set's count and (on Linux) its meshes, and the corset's gores, whose waist line crosses
+  their bone and eyelet channels, mesh on the crossing-lines path rather than the plain one that
+  set guards. Ending the waist line short of each channel puts them on the plain path but moves
+  the mesh vertices along the waist, and with them the drape (a seam then stayed 11 mm open and
+  the corset slid 3 cm): the crossing lines are kept.
+  Bones are stood in for by the interfacing and drawn as channels only; the lacing cord keeps the
+  length it was tied with between each pair of eyelets (it does not slide through them). The ring start is loose and relies on the lacing to hold the tube shut; the side tops start a few
+  millimetres from the upper arms' inner surfaces (the A-pose arms hang close beside the torso just
+  above the bust). The gusseted blocks' side seam opens 14–16 mm at its top corner (above). The corset's lacing is built in its compiler from the eyelet
+  positions; the general helper (`LaceEdges`, and the Lace mode's click-through-the-eyelets) is in
+  [lacing](lacing.md).
 
 ## Polos and shirts (Pattern Compiler P1, 30 November 2026)
 
@@ -854,6 +1146,1408 @@ tests now also drape from seeded starts fixed beforehand (seeds 1–8, uniform n
   the lapels and upper collar with the existing 10x stiffening settled them on all 34 starts but
   held more seams open and broke the blazer's guard, so it was not kept (`docs/handoff.md`).
 
+## Lingerie: the underwired bra (26 December 2026)
+
+`kind: bra` (`src/garment_spec/lingerie.rs`, reached through `kind: underwear` with
+`underwear: bra`) drafts an underwired bra from the avatar's own measurements, after the bra
+chapter of Pamela Powell's *Lingerie Design: A Complete Course* (Laurence King, 2016), re-expressed
+in original code: the book's constructions are followed in their principles and the geometry is
+drafted from the body; no text, table or figure of it is copied. Three blocks: `bra` (also
+`underwired_bra`; `bra: full`), `strapless_bra` (`bra: strapless`) and `long_line_bra`
+(`longline_bra`, `bustier`; `bra: long_line`). Each is cut from `stretch` unless `fabric` says
+otherwise, 6 % under the body's girths as the other underwear is.
+
+![The full bra's pieces as drafted for the 1.75 m mannequin](images/lingerie/bra.svg)
+
+![The full bra draped on the mannequin, from its left front
+](images/lingerie/bra-on-the-mannequin-three_quarter_left.png)
+
+**Sizing.** The book sizes the band from the underbust (the inch measure brought up to an even
+band size) and the cup from the bust less the underbust, an inch a cup from A, and takes the
+underwire those sizes wear: a size for each cup over a B, so a 34B, a 32C and a 36A share a wire.
+The avatars' torsos narrow smoothly from the bust to the waist with no crease to find, so the
+underbust is read 7.5 cm (at 1.75 m, scaled) under the bust line; the mannequin measures 85.9 cm
+over 75.1 cm and is cut a 34D on a 129 mm wire (the wire's inside diameter is the trade's rule of
+thumb, about 97 mm for a 30 wire and 4 mm more a size; the book's wire table is not reproduced).
+The summary says the size. Across the six-figure sweep the blocks run from a 32DD (80/62/84 at
+1.55 m) to a 48DD (124/104/130 at 1.90 m); the apple figure, whose bust stands 3.5 cm over its
+underbust, is a 44A.
+
+**The cup** is three pieces a side, drawn from the wire's circle (radius `r`) about the bust
+point, which lies 9 cm from the centre line at 1.75 m, further on a full bust, measured along the
+body's contour at the bust line by rays from the front:
+
+- `lower-front-cup` and `lower-side-cup`: the two quarters under the bust line, each spread half
+  the breast's width increase `w` along the bust line (`w` is a quarter of the bust less a quarter
+  of the underbust, the book's rule; 2.7 cm on the mannequin), their `centre` seams bowed out by
+  as much: two convex edges sewn together stand out as a dome, as the corsets' gores and the boxer
+  briefs' pouch do. Their `wire` arcs are the circle's own quarters.
+- `top-cup`: the two upper quarters, their centres `w` apart, joined across the apex (a notch
+  there matches the lower cups' centre seam); its `wire-bridge` edge rises 1.3 cm off the bust
+  line at the front and its `wire-side` arc runs up to the wire's tail at the side, 36° above the
+  bust line (the book's limit, beyond which the wire digs in). A strap tab 1.5 cm wide rises 2 cm
+  off the circle 55° above the bust line on the side quarter; the `neckline` slopes from the tab
+  down to the bridge, bowed out a tenth of its length, and the `armhole` scoops from the tab to
+  the tail. The strapless block rounds the top cup off instead: a neckline rising to a point near
+  the side quarter's top and falling to the tail.
+
+**The band** (`band-front`, symmetric about the centre front, and `band-back`, about the centre
+back) is built round the circle as the book builds it from the wire: the cups' circles are cut
+out of the front, the bridge between them (what the contour length to the bust point leaves of
+the wire's radius, kept between 1.2 and 3 cm: 2.2 cm on the mannequin) rising 1.3 cm over the
+bust line, the wings beside them level with the wire's tails, the quarter bust along the top out
+to the side seam and the quarter underbust along the bottom, which dips a centimetre under the
+wire and rises half a centimetre at the side seam and one at the centre front. The quarters are
+measured from the centre front with the bridge inside them (the book lays them out from the
+wire's circle and takes the knit's stretch off; here the knit's 6 % negative ease is the band's
+whole girth, so it grips as the briefs' waist does: a first draft with the bridge added on top
+of the quarters gave the knit its ease back, and the band sat a centimetre off the body with a
+percent of stretch). The back repeats
+the quarter bust and quarter underbust from the side seam to the centre back; its top edge runs
+level from the side seam to the strap seat (1.5 cm, centred where the straps fall) and curves down
+to the hooks, 5 cm up the centre back from the bottom. The hooks are not modelled: the back is one
+piece and closes. The long-line block runs both pieces down to the waist (or at least 4 cm under
+the wire on a figure whose waist lies no lower), the quarter girth there along the bottom, and
+its hooks 8 cm tall.
+
+**Straps** (the full block) are strips 1.5 cm wide laid flat over the avatar's shoulders, as the
+stays' are: as long as the path from the back seat up over the shoulder and down to the tab,
+measured on the avatar by rays, plus 2 cm, their ends sewn to the tab's top and the seat. They
+fall six tenths of the way along the shoulder from the neck, or over the tab when that is nearer.
+
+**Start.** The band starts bent half round the ribcage on the underwear's elliptical cylinder
+(front and back, 2 cm clear of the avatar); the cups start on concentric rings outside its front,
+the top cup and the lower front cup two layers (2.4 cm) out, the lower side cup, which overlaps
+the lower front cup across the apex when flat, a layer further, and the left cups a layer outside
+the right ones (the top cups, opened by `w`, reach past the bridge toward the centre front); the
+lower front cup starts 4 mm under the top cup, which shares its ring; every cup is checked 4 mm
+clear of the avatar's surface and pushed out a layer at a time if not.
+
+**Measured** (`tests/garment_spec_lingerie.rs`): the three blocks compile on the 1.75 m mannequin
+and on the mannequin reshaped to 161 cm with the pieces above (ten with straps, eight without),
+twenty seams (sixteen) each exactly as long on both sides and none eased, and start clear of the
+avatar; and they draft on the six figures of the corsets' sweep. Draped on the mannequin as the
+editor drapes (1/120 s, 24 iterations, friction 0.3, up to 2.5 s), the full bra closes every seam
+to 0.5 mm or less with no cloth in the body; its top cups rest centred 2.2 cm over the bust line
+and reach forward to the body's front, its straps' seams close to 0.6 mm. The strapless bra closes its seams to 0.9 mm but slides 22 cm
+down the torso, the long-line bra (seams 0.5 mm) 8 cm, to where the hips widen: held by nothing but
+the band's grip, on a rigid body whose girth narrows from the bust to the waist. The sliding
+diagnostic (`how_the_strapless_bra_slides`, `LINGERIE_FRICTION`) shows the band tight (2–6 % hoop
+stretch after it lands) and still sliding at friction 0.3, 0.5, 0.6 and 0.8, holding at 3; the
+three fabric–skin measurements the owner supplied (see [fabrics.md](fabrics.md#friction-against-the-skin-26-december-2026))
+put a knit on dry skin at 0.3–0.6, so no coefficient within evidence holds it. Why the solver's hold
+falls short of Coulomb's estimate (the drive down the taper over the friction is the taper's slope
+over μ, about 0.24 over 0.8 at worst) is open; the band rests 8–12 mm off the surface while in
+contact. A stiffer band fabric (an elastic or powernet band, as a real one is) is the next thing to
+try.
+
+### The other cup styles (30 December 2026)
+
+Four more bras from the book's survey of styles and its drafting chapter, on the same sizing
+(`bra: demi`, `soft`, `triangle`, `sports`; the kind words `demi_bra`, `soft_bra`,
+`triangle_bra`, `sports_bra`), re-expressed as the underwired bra is: the book's principles,
+the geometry drafted from the body.
+
+- **The demi bra on a partial band** (`demi_bra`): the book's demi cup is about three-quarter
+  coverage, its neckline an inch over the bust point, its wire about an inch and a half shorter
+  than a regular one; its partial band starts at the side of the cup with no band under it, the
+  support coming from the wires, and the book pairs the two. Here the top cup's neckline and the
+  bridge's top sit 2.5 cm over the bust line in one continuous line (`DEMI_NECK`), the strap tab
+  rising from where that line meets the cup's circle; the wire's tail is cut to 5° over the bust
+  line (`DEMI_TAIL_DEGREES`: the 3.8 cm come off the tail), so the back band's top is lower
+  too; and the band's front is three pieces joined only through the cups: a `bridge` between the
+  cups' inner lower quarters, reaching 8 mm under the circles with its bottom rising 1.5 cm to
+  the centre front, and a `wing` a side from the lower side cup (which the wing holds from 50°
+  below the bust line round to the tail; the rest of that cup's wire edge is free, channelling
+  only) out to the side seam, the side seam and the back's bottom raised a centimetre
+  (`PARTIAL_RAISE`). Twelve pieces, twenty seams.
+- **The soft-cup bra** (`soft_bra`): the book's soft bra has no underwire, all its support from
+  the band, which "can extend up the underarm to the strap" with the back panel running into
+  the cup at the underarm. Here the underwired draft's cups and band are kept (the wire's circle
+  still draws the cups) with no wire, and the band's wing goes on up along the cup's armhole and
+  its tab's outer edge to the strap, its side seam 2 cm higher (`EXT_RISE`), the back band's
+  side with it; the cup's armhole is a seam to the extension instead of a free edge. Ten pieces,
+  twenty-four seams. The book means it for A to C cups; it is drafted for any size.
+- **The triangle-cup bra** (`triangle_bra`): the book's triangle cup is as wide and as tall as
+  twice the bust radius with the bust point midway, its bottom edge an inch and a third under
+  the line of its corners and the underarm corner dropped an inch, shaped by a vertical seam
+  over the bust point or by gathers, its bottom on a narrow band an elastic runs through, thin
+  straps; for A and B cups. Here the wire's radius `r` stands for the bust radius: each cup is
+  two halves (`inner-cup`, `outer-cup`) whose centre seams bow out by half the breast's width
+  increase, so sewn they stand out as a dome, the bottom edge sagging `TRIANGLE_SAG` (3.3 cm)
+  to the bust point's column, the outer corner 2 cm lower; the band is a 2 cm strip
+  (`TRIANGLE_BAND`) just under the cups' bottoms, each cup's seat on it as long as its bottom
+  edge measures (so the sagging bottom lies onto the straight band) or, where the band has not
+  the room between the centre front and the side seam, what fits, the bottom gathered onto it
+  (the 32DD figure gathers 10 mm); 1 cm straps from the cup's tab (5 mm on each half) over the
+  shoulder to the band. Drafted for any size as a design. Eight pieces, ten seams.
+- **The sports bra** (`sports_bra`): the book's sports bra integrates band and cups, has no
+  findings (pulled on over the head), a racer back so the straps cannot fall off the shoulders,
+  and pushes the breast to the chest wall. Here a `front` from a band 4 cm under the underbust
+  line up to a neckline 6 cm over the bust line, scooped from the centre front to the strap
+  roots (3 cm wide, four tenths along the shoulder as the bralette's) with the armhole scooped
+  from the root to the side seam just over the bust line; a `back` whose two strap seats sit
+  side by side at the centre back 8 cm over the bust line, its top edge scooping from the
+  seat's outer corner to the side seam (the racer); the straps over the shoulders at the front
+  roots' line, sewn at the back to the seats at the centre, so they slant inward across the
+  back; no closure; both panels cut 10 % under the body (`SPORTS_EASE`) where the other
+  underwear is cut 6 %. Four pieces, six seams.
+
+**Measured** (`tests/garment_spec_lingerie.rs`, the bra tests now over seven blocks): each
+compiles on the mannequin and the petite reshape with the pieces and seams above, sewn
+cleanly (the triangle cups' bottoms allowed their gathers) and clear of the avatar, and drafts
+on the six sweep figures. Draped on the mannequin as the editor drapes (1/120 s, 24 iterations, friction 0.3, up to
+2.5 s): the demi bra closes every seam to 2.1 mm with its cups centred on the bust line (0.4 cm
+over it) and reaching to the body's front, no cloth in the body; the soft-cup bra to 1.9 mm,
+its cups 1.6 cm over the bust line and 0.2 to 0.4 cm short of the body's front; the triangle
+bra to 2.3 mm, its cups resting 3 cm under the bust line (held by the thin straps and the
+narrow band on the rigid taper, as the strapless blocks slide); the sports bra settles in
+1.2 s with every seam closed to 1.6 mm. None is cup-checked but the demi and soft (the full
+bra's rule: a top cup within 6 cm of the bust line's height and 2 cm of the body's front), which
+both pass it; the triangle and sports bras are checked for closed seams and no cloth in the
+body, their rest reported.
+
+**Not built:** the book's balconette, cone, moulded and mastectomy bras and its nursing bra;
+the sports bra's front zip; the partial band on the full cup (the book allows it: here it is the
+demi's); the off-the-shoulder corset of the foundations chapter (the centre front and centre
+back panels manipulated into a shoulder band round the arms, with a full-headed sleeve): the
+stays engine's straps run over the shoulder and it has no piece that passes outside the
+shoulder point, so the band would be a new piece type with its own start, not a table entry.
+
+### The S-bend corsets
+
+Powell's foundations chapter builds its corsets on a four-panel princess sloper (the
+close-fitting sloper with the darts moved into the seams, the side seams taken in, the centre
+back 1 cm in at the waist). Four of them are re-expressed on the corset engines, so they draft
+from the avatar's girths, lace, sweep the six figures and drape as the historical blocks do
+(`corset.rs`, `stays.rs`; the corset table lists them):
+
+- **S-bend corset** (`kind: corset` with `corset: corset_1900_sbend`; `sbend`, `s_bend`, `1900`):
+  the book's Belle Époque block with bust and hip panels: a heart-shaped neckline over the bust,
+  a centre-front panel 3 cm wide at the waist, two bust panels shaped by darts, a side panel, two
+  back panels and a centre-back panel with 2.5 cm taken in, hip yokes under the side panels, the
+  hem a centimetre lower at the centre front and higher at the side, laced tightly. On the gored
+  engine: seven gores a side from the bust row to the hip line, their shares narrow at the front
+  (9–12 %) and wide at the side and back (15–20 %), the front tops raised over the bust (the
+  centre-front corner 55 % of the way to the underarm, the side 30 %), the hem shaped, the
+  corsets' reductions. Not built: the hip yokes, the bust panels' darts and the tighter lacing.
+- **S-bend corset dress** (`corset_1900_sbend_dress`; `sbend_dress`, `corset_dress`): the book
+  lengthens the corset from the hipline to the hem with equal fullness added to every panel;
+  here the gores run on a whole waist-to-hip drop below the hip along their own lines (as the
+  1915 skirted corset's do), which gives the flare the gores' slopes allow and no more.
+- **S-bend corset with a crotch** (`corset_1900_sbend_crotch`; `sbend_crotch`,
+  `corset_with_crotch`): the book lays the brief sloper's lower hipline on the corset's hipline
+  and reshapes the leg and crotch there. Here briefs are hung from the S-bend's hem
+  (`corset::hang_briefs`): the hem is split between back and front gores where their bottoms,
+  flattened as the template measures them, sum nearest half of it; the briefs' front waist is
+  cut as long as the front gores' hems and the back's as long as the back gores', the back's side
+  seam kept as long as the front's (`underwear::Hung` with a back quarter of its own), and each
+  chain of hems is sewn to its waist edge.
+- **Corset with shoulders** (`corset_shoulders`; `corset_with_shoulders`, `new_look`): the book's
+  hourglass with shoulders (the side seams curved in a centimetre at the waist and out over the
+  hips, Dior's New Look), its darts moved into nine panel seams, with cap sleeves, a collar or a
+  lapel as options. On the stays engine, whose blocks reach the shoulders: four panels a side
+  from the bust row to the hip line (even shares, the waist 24/26/26/24 %), the back panel rising
+  to the shoulder and the front to a strap point, 4 cm straps over the shoulders, sewn at the
+  centre front and laced at the back, no tabs. Not built: the sleeves, collar and lapel, the
+  optional hip panel; the panels are stiffened as interfaced cloth, as the stays are.
+- The off-the-shoulder corset (the centre-front and centre-back panels manipulated into a
+  shoulder band, with a full-headed sleeve) is not built.
+
+![The S-bend corset laced on the mannequin, from the left front
+](images/corsets/corset-1900-sbend-on-the-mannequin-three_quarter_left.png)
+
+All four compile on both avatars and on the six figures of the sweep, sew cleanly, start clear
+and meet the reduced waist. Laced shut on the mannequin as the corsets are (2.5 s): the S-bend
+rests 1.2 cm under its draft with its seams closed to 4.6 mm and the back open 11 mm on average,
+the dress 1.6 cm with seams to 7.4 mm, the S-bend with a crotch 1.2 cm with the briefs' four hem
+seams closed to 4–7 mm and the gusset's to 14 mm, and the corset with shoulders 0.6 cm with its
+back open 13 mm; its straps pull the front panel up and open the top of the side-front seam to
+36 mm (the drape test allows it 40 mm, the stays 30), the rest of that seam closed to a few
+millimetres. A first start of the hung briefs a centimetre under the hem cut the gores' rings on
+the pear figure (they now start 3 cm under it), and their left seams, sewn by the right's rule,
+opened 5 cm with the gaps peaking at every gore's ends: the left gores are the right's outlines
+placed mirrored, so their bottoms run the other way along the chain and are marked reversed.
+
+### The brief family
+
+`underwear: briefs` with `brief` (or the words `thong`, `tanga`, `boy_shorts`, `french_knickers`,
+`hipster`, `bikini_brief`, `classic_brief`) cuts the briefs block (`underwear.rs`, `bottom`) to the
+brief family of the book's second chapter, re-expressed on the block's own grid (the gusset, the
+side seams, the leg curves scooped in front and fuller behind, the elliptical start) rather than
+the book's: the book draws each brief on a box of the crotch depth by half the hip, the waist and
+top-hip quarters marked on it, the crotch split a third to the front and two thirds to the back,
+and derives the family from that sloper by moving its waist, its leg curves and its back.
+
+- **Hipster** (the default, and what `briefs` built before): the waist 45 % of the way from the hip
+  to the natural waist, leg openings as `leg_cut` says (classic at the hip).
+- **Classic**: the basic brief at the natural waist (the body's girth there), low leg openings.
+- **Bikini**: the waist 10 cm (scaled) under the natural waist, high-cut leg openings.
+- **Thong**: the waist 4 cm under the natural waist, side seams 2.5 cm long, the front's leg edges
+  cut high to the gusset, and the back hollowed to a V: from the side seam's end its edge runs in
+  almost along the waist, then turns down to the gusset's width at the crotch.
+- **Tanga** (G-string): the same waist and side seams, the back a T: a band as deep as the side
+  seam and a strip of the gusset's width straight down to the crotch.
+- **Boy shorts**: the boxer-briefs block (side fronts with the fronts of the legs, a back with the
+  backs of the legs, the gusset, an interfaced elastic waistband) with the waist 60 % of the way up
+  from the hip and the legs 3.3 cm below the crotch.
+- **French knickers** (tap pants): boy shorts at the natural waist, the legs 5 cm below the crotch
+  and a third wider, as the book's slash-and-spread flares them.
+
+![The thong draped on the mannequin, from behind](images/lingerie/thong-on-the-mannequin-back.png)
+
+The thong's and tanga's backs hold, respectively, 56 % and 37 % of the hipster's back area on the
+mannequin (the test flattens the curved edges to measure them). All seven compile on both avatars
+and on the six figures of the sweep, sew cleanly and start clear. Draped on the mannequin as the editor drapes (up to 2.5 s), each
+closes its seams to 0.6 mm (the legged blocks' waistband seams to 2.2 mm) with no cloth in the
+body and rests within 2.5 cm of the waist it was drafted for (the gusset and the hips hold it; the
+tanga settles the most, 2.3 cm).
+
+### Teddies, the waspie and the girdles
+
+The book's bodies and foundations, re-expressed on the blocks that already fit the body, as the
+owner asked for them ahead of its slips and camisoles:
+
+- **Teddy** (`kind: teddy`, `body_shaper`: `bodysuit` with `brief: classic`, high-cut legs, stretch):
+  the bodysuit block as the book's body-shaper draft (a knit sloper carried to the crotch): the side
+  seams taken in 1.5 cm at the underarm, 6 mm at the waist and 3 mm at the hip (half on each piece),
+  and a separate crotch gusset, 6.5 by 10 cm, set between the front's and the back's crotch edges
+  (each gives up half the gusset's length), its sides free in the leg openings
+  (`bodysuit.rs`). The book's optional soft bra cup and back yoke are not cut.
+- **Cami-knickers** (`kind: cami_knickers`: `bodysuit` with `brief: french_knickers`): the book's
+  close-fitting sloper joined to the French knickers sloper at the hipline: the bodice ended at the
+  hip line with a hem, and French knickers hung from it (`underwear::bottom` with `Hung`: their
+  waist line is the hip line, a quarter of it as long as the hem's half, no waistband, no lift,
+  the back's waist straight), the side seams taken in as the teddy's.
+- **Waspie** (`kind: waspie`, `waist_cincher`: `corset` with `corset: waspie`): the book's wide belt
+  from under the bust to the high hip, 12.5–15 cm deep, drawn on the four-panel princess sloper
+  with the side panels split in half, boned beside the seams, laced at the back, the powernet's
+  stretch taken out at the waist. On the gored engine: the under-bust and high-mid-hip rows (about
+  16 cm apart on the mannequin), six even panels a side, the corsets' reductions (2, 5 and 2 cm),
+  closed at the front and laced at the back as the 1860 is; five eyelets a side. It appears in the
+  corset table and runs through every corset test (the sweep, the laced drape).
+- **Girdles** (`kind: girdle`, `roll_on`; `high_waisted_girdle`): the book's full girdle, drafted
+  on the body's lines (under the bust, the waist, the top hip halfway to the hip, the low hip and
+  the tops of the thighs) with each girth less the powernet's measured stretch (a fifth in its
+  example), a non-stretch control panel shaped like a diamond over the tummy, side front panels to
+  the side seams and a back panel, the hem shorter in front and curving down behind; the roll-on
+  follows it from the waist down. Here (`lingerie.rs`, `girdle`): the body's girths at those
+  lines (the thigh line's read as 92 % of the hip's, the book's example), cut 12 % under the body
+  (the stretch knit is softer than powernet), a `panel-front` whose sides run as a diamond (3 cm
+  half width at the top, 4.5 at the waist, 7 at the top hip, 6 at the low hip, 3.5 at the thighs,
+  scaled), `side-front-right` and `-left` out to the side seams (started a gap in from both
+  seams, the same polylines moved along x, so the seams are exactly as long), and a `panel-back`;
+  the hem level across the front, 1.5 cm lower at the side seams and 3 cm at the centre back; the
+  thigh line 2.5 cm under the crotch. The control panel is cut from the same knit (the book's is
+  woven); zippers, garters, boning and control bands are not modelled.
+
+![The roll-on girdle and the teddy draped on the mannequin, from the left front
+](images/lingerie/girdle-on-the-mannequin-three_quarter_left.png)
+![](images/lingerie/teddy-on-the-mannequin-three_quarter_left.png)
+
+All five compile on both avatars and on the six figures of the sweep, sew cleanly and start
+clear. Draped on the mannequin (2.5 s): the teddy closes its seams to 1.9 mm and the
+cami-knickers to 2.3 mm, both hanging from the shoulders where they were drafted; the roll-on
+girdle's seams close to 8.2 mm and the high-waisted girdle's to 10.3 mm (the control panel's
+seams, pulled by the 12 % reduction), the roll-on resting within a centimetre of its waist line
+and the high-waisted girdle 4 cm under its under-bust line, held by the hips; no cloth in the
+body. The waspie, laced shut on the mannequin as the corsets are, rests 2.3 cm under its draft
+with its seams closed to 3.8 mm and the back open 10.9 mm on average, and drafts on the six
+figures.
+
+**Limits.** The strapless and long-line blocks slide on the rigid mannequin (above). The briefs'
+elastic edges, the thong's string waist and the French knickers' gathers are not modelled: the
+waist is the knit's own edge, or an interfaced band on the legged blocks. The cup is
+drafted for a body whose breast the wire's circle fits: the avatars are rigid, so the cup lies on
+the chest's shape rather than lifting it, and the dome the lower cups give stands or folds as the
+knit settles. Underwires, hooks, elastic edges, padding, power bars,
+collars, the bridge's stabiliser and the fabric's stretch direction are not modelled; the band's
+girths are the knit's 6 % under the body, not the book's stretch deductions. The soft cup, demi,
+balconette, triangle, bullet and sports blocks, the partial band, the brief with added fullness,
+the retro thong, the body-shaper leggings, the slips and camisoles, petticoats, the
+off-the-shoulder corset and the crinoline, bustle and pannier of the other chapters are not
+built.
+
+## Menswear: the waistcoat (27 December 2026)
+
+The menswear blocks are re-expressed from three tailoring books read together, Aldrich's *Metric
+Pattern Cutting for Menswear* (5th ed., 2011), Jungclaus's *Modern Men's Tailoring* and Poulin's
+*Tailoring Suits, the Professional Way*: the method of each block is followed in its principles,
+the geometry is drafted from the avatar's own measurements, and nothing of the books is copied.
+The owner asked for a representative sample, not every pattern; the waistcoat comes first because
+all three books give it and the jacket engine already had a sleeveless, buttoned shell.
+
+**The waistcoat** (`kind: waistcoat`, `vest`, `gilet`; `outerwear.rs`, `waistcoat_fronts`) is cut
+over the jacket engine's open shell as the tailored jackets' fronts are, with its own fronts in
+place of lapels:
+
+- Aldrich draws the classic waistcoat on the nape-to-waist and scye-depth lines with half the
+  chest plus 5 cm of ease, its front edge running 14 cm below the waist to the point and the back
+  hem 7.5 cm below it, a back dart 2.5 cm wide at the waist, a front dart and a side seam shaped
+  4 cm in at the waist; Jungclaus builds his single-breasted vest on the centre-back and shoulder
+  lines (the depth of scye a sixteenth of the height plus an eighth of the chest), a 2.5 cm side
+  seam take-in and 1.5 cm darts, the opening from a point halfway between the chest and waist
+  lines, a 10 cm drop to the tip; Poulin's formula sets the opening at half the front length
+  from the nape, the fronts lapped an inch, six buttons 2 in apart, four welt pockets.
+- Here the jacket block is cut with 8 cm of ease round the chest (the books' 5 to 9), the back
+  ends 25 cm (scaled) over the crotch, where it covers a trousers' waistband set a body rise of
+  28 cm over it, the fronts run on to points 6.5 cm lower at the front edge, the V runs straight from the neck point to the top button, which lies half the front's
+  length from the neck and no lower than 4 cm over the waist, the fronts lap 1.25 cm past the
+  centre, buttons sit 5 cm apart from the top button down to 5 cm over the points (five on the
+  mannequin and the muscular man), and 1.5 cm is taken in at the waist on each side seam of
+  every piece (the books' darts, taken at the seam: the back's side seams are reshaped to match
+  and the side seams sewn as two-segment chains), two welt pockets 8 cm over the back's hem. The
+  buttons are fastened as the jackets' are (the shared `fasten` helper: a button bar on both
+  fronts, tacked at its ends).
+- The neck point sits at the neck base, where the neck meets the shoulder, measured on the
+  avatar (`neck_base`: the neck column's narrowest slice over the shoulder line, then the first
+  slice under it 2 cm wider, a centimetre out; a fifth of the neck girth without vertices), and
+  the fronts' and the back's neck points are raised to the body's top there; the shoulder seam
+  ends a centimetre past the shoulder tip. The jacket shell's own neck point lands on a
+  muscular man's trapezius 13 cm from the centre, where a jacket's collar hides it and a
+  collarless waistcoat slides.
+- The fronts are interfaced as the books' are (Poulin's wigan over the foreparts): stiffened as
+  a corset's gores are. `front_opening: open` cuts the fronts to meet at the centre, unlapped
+  and unbuttoned, for a waistcoat worn open.
+- Not built: the chest welts, the back darts and the back's centre seam, the facings and lining,
+  the back belt and buckle, the collar and lapel options. The back is cut whole with its side
+  seams shaped; the books' back dart would shape it further over the blades.
+
+![The waistcoat draped on the slim man, from his left front
+](images/menswear/waistcoat-on-the-man-three_quarter_left.png)
+
+**Measured** (`tests/garment_spec_menswear.rs`): the waistcoat compiles on the muscular man
+(180 cm, muscle 0.85, weight 0.7, made from MakeHuman's targets) and on the mannequin into its
+two fronts, back and two welts with five buttons, is sewn cleanly and starts clear, and drafts on a
+slim man (172 cm), the muscular man and the heavy man of the polo tests, whose waist is wider than
+his hip. The men are posed with their upper arms 30° out from their sides (the rig's pose on the
+made bodies' 40° A-pose; `MENSWEAR_ARMS` changes it, `MENSWEAR_APOSE` keeps the A-pose), for the
+reason under *what it took*. Draped on the slim man as the editor drapes, put on open and
+buttoned after two seconds (the editor's fasten edit), it settles by 3 s with its seams closed to
+7 mm, its back hem 2 cm and its front points within half a centimetre of where they were drafted,
+no cloth in the body; the buttons' tacks stay up to 18 mm open, the top one most, the interfaced
+fronts a centimetre or two short of closing over the chest. `MENSWEAR_MAN=muscular` drapes it on
+the muscular man instead, where it does not pass (below).
+
+What it took. A first draft hemmed 7.5 cm under the measured waist, as Aldrich's seat line is:
+the measured waist of a man is the torso's narrowest girth, which on the muscular man lies high
+and on the heavy man up under his chest (his hem came out above his underarm); a second, 10 cm
+over the fullest hip, still ended at the muscular man's navel (his fullest hip is at the iliac
+crest); the hem is set 25 cm over the crotch and the waist shaping kept 10 cm under the underarm.
+Started buttoned, the fronts folded up over the chest and stayed there: the shell's front and back
+start a body's depth apart and close over the shoulders in the first tenth of a second (the
+engine's known violent start, which jackets ride out), the short fronts swing up, and the buttons
+tack the swung-up flaps together (one button, they recover; two, half; five, a tent). Fewer tack
+pairs, a wider lap, softer shoulder and side seams and a longer vest were tried: only length
+helped (a 55 cm vest hangs), which a waistcoat cannot have. Worn open the fronts swing and fall
+back; so the drape puts the waistcoat on open and buttons it after two seconds, as a vest is worn,
+and the fronts are interfaced, without which they fold again when buttoned.
+
+The owner's picture of that first drape, on the muscular man, still showed the fronts crossed
+over each other with a fold at the lap, and a second day went into why (27 December). Traced
+with the fronts' positions every tenth of a second: the shell's start is a body's depth of snap
+(on the muscular man its shoulder seams begin 45 cm open and its side seams 22 cm, and close in
+the first tenth of a second at 3–4 m/s); the free fronts of a waistcoat are flung open by it, the
+over front swinging out over one arm, and when the buttons are fastened from that uneven opening
+the under front is dragged across under the over front, which is the crossed picture. Two
+drafting faults compounded it: the shell's neck point sat on the trapezius edge, 13 cm from the
+centre, so the collarless neck had nothing to hold (fixed: the neck base above), and the shoulder
+seam ran 4 cm past the shoulder tip (fixed: the tip). Neither alone drapes the waistcoat on the
+muscular man, whose chest and arm roots in the A-pose hold the armholes up; the mannequin, with
+its arms nearer its body, draped it cleanly from the first (fronts at the centre while open, the
+buttons closing to 2.5 mm), which pointed at the arms. Tried and failed: starting the shell 6 cm
+over the shoulders (the fronts fly further), tapering the start's wrap to the shoulders' width at
+the top (the torso wrap is already narrower than the pieces on a man, and the taper vanished),
+tilting the pieces (an ellipse-bent sheet cannot be tilted without its side seams parting or
+crossing: the start would need a bend over the shoulder the template's wraps do not have),
+buttoning from the start on every figure (the snap drags the fronts 10–18 cm up over the chest
+and the buttons lock the fold), unbuttoning after the snap and buttoning again, fastening the
+lowest button alone through the start (it locks the ride-up too), and the arms lowered to the
+rig's 12° preset (the hanging upper arm then stands where the side seams start, and they close
+through it). What drapes: the slim man with his upper arms 30° out, open and then buttoned,
+which the drape test and the pictures now use; the muscular man's waistcoat still rides on his
+arm roots at every arm angle (points 6–14 cm high). A sleeveless garment on a rigid avatar
+depends on the arms' pose in a way the sleeved ones do not; a gentler start for the shell (the
+seams brought together over time, or a start bent over the shoulders) is the engine work that
+would free it. Friction is the other lever: with the scene's coefficient raised from 0.3 to
+0.55, the textile-on-dry-skin range of the owner's papers (`MENSWEAR_FRICTION`, a diagnostic),
+the muscular man's waistcoat buttons too (points 1 cm from drafted, seams 7 mm, tacks 13 mm) and
+the slim man's lap loses most of its crumple, though his open fronts still drift before the
+buttons close. The skin-friction half of the owner's soft-mannequin branch (measured
+textile-on-skin coefficients, off by default there) would bring that to the editor; the tissue
+half would not move this garment, which presses the body with nothing but its own weight.
+
+## Menswear: the classic trousers (27 December 2026)
+
+**The classic trousers** (`kind: suit_trousers`, `slacks`; `pleated_trousers`; or `kind:
+trousers` with `trousers: classic` or `pleated`; `lower.rs`, `classic_legs`) are re-expressed from
+Aldrich's classic trouser block, Jungclaus's pants and Poulin's trouser formula read together,
+drafted from the avatar's own measurements with nothing of the books copied:
+
+- Aldrich drafts from the seat, the trouser waist (4 cm under the natural waist), the body rise,
+  the inside leg and a bottom width, on a crease line: the front a quarter of the seat wide with a
+  fork a sixteenth of the seat past its fork line, the back fork half as far again, the back two
+  centimetres wider than the front at knee and hem and 1.5 cm wider still at the knee, the back
+  waist raised and darted, a crutch-ease wedge opened at the back fork, the waistband a separate
+  strip; Jungclaus builds on the break line (the crease) with the crotch line a quarter of the hip
+  plus a pleat's depth from the side, a slanting seat seam, two back darts, and transfers the
+  front's seam lengths to the back so the inseams and outseams match; Poulin's formula sets the
+  forepart a quarter of the waist across the top and a quarter of the seat across the crotch,
+  half the bottom at the hem, a waistband, a small front pleat for normal waists and the trouser
+  cut on the centre line so the legs can be widened or narrowed evenly.
+- Here the waistband tops a body rise of 28 cm (scaled) over the crotch and the trouser waist is
+  measured on the body there (the band cut to it exactly, 4 cm deep); the seat is the fullest hip;
+  the crotch line lies a centimetre under the crotch, the knee line half the inside leg and 5 cm
+  under it, the hem at the ankle (or `length`: knee, midi, mini for shorts). The front fork runs a
+  sixteenth of the seat past its fork line, the back's half as far again; the front is a quarter
+  of the seat wide, the back two centimetres wider; each hem is 0.45 of the seat round (the books'
+  22.6 cm half width on a 102 seat, 20 in on 40, 46 cm on 102), the back's two centimetres wider
+  than the front's each side, the knees 1.5 cm wider still; the crease halves each panel at the
+  crotch line and the hem and is drawn front (from the hip, or the waist when pleated) and back
+  (from the crotch). The front's centre slants a centimetre at the waist; the back's waist is
+  raised 3.5 cm at the seat seam (Aldrich's raise and crutch wedge together) and taken in by a
+  2.5 cm dart 12 cm long; the back's hip, waist and fork heights are set so every outseam and
+  inseam measures the same on both panels (Jungclaus's transfer), so the seams are sewn without
+  ease. The fly is the fronts' centre seam above the fork curve, zipped, its J topstitched on the
+  left front; slanted side pocket mouths run from 5 cm in on the waist to the side seam 18 cm
+  under it; a 14 cm jetted pocket mouth crosses each back dart 7 cm under the waist. `pleated`
+  adds two pleats (3 and 2 cm) to each front, drawn at the waist and eased into the front band,
+  which is cut to the trouser waist; `cuffs: turn_up` cuts the hems' last 4 cm as turn-up bands
+  of their own in the legs' surface, their ends sewn front to back (a band laid over the leg
+  outside it snapped into a ring round the shin at the start and held the hem 8 cm up, the leg
+  ruched above it), left out of shorts.
+- Not built: the fly facing and shield, pocket bags and facings, the waistband's closure and
+  belt loops, the back's second dart, dress provision, the hem's 1 cm back curve; pleats are
+  eased fullness, not folds, and a turn-up is one layer, not a fold.
+
+![The suit trousers draped on the slim man, from his left front
+](images/menswear/suit-trousers-on-the-man-three_quarter_left.png)
+
+**Measured** (`tests/garment_spec_menswear.rs`): both trouser blocks compile on the muscular man
+and the mannequin into four leg panels and a two-piece waistband (the pleated ones with four
+turn-up bands), with back darts and a zipped fly and no buttons, sewn without ease but for the
+pleated fronts' band, starting clear, and draft on the slim, muscular and heavy men (the heavy
+man's 130 cm trouser waist is his seat). Draped on the slim man the suit trousers settle in 2.7 s
+with every seam closed to 6 mm, the waistband 2.4 cm and the hems 2.2 cm under where they were
+drafted (cut to the measured trouser waist, the band slides down the rigid body until it is as
+wide as the band; with 2 cm of ease it slid 5 cm). The pleated trousers with turn-ups settle in 3.2 s with every seam closed to 5 mm, the
+waistband 4.1 cm and the hems 3.5 cm under where they were drafted, the legs hanging straight
+with a soft break over the turn-ups.
+
+What it took. The turn-ups were first bands laid over the legs outside the hems, as a sleeve's
+cuff is: the start snapped each into a ring round the shin and held the hem 8 cm up, the leg
+ruched above it (the owner's picture), while the same pleated trousers without them hung 3 cm
+under drafted; cut in the leg's surface instead they hang. A waistband with 2 cm of ease slid
+5 cm down the slim man before his seat stopped it; cut to the trouser waist exactly it rests
+2.4 cm down, and the pleated one, its fronts gathered onto it, 4.1.
+
+## Menswear: the classic shirt (27 December 2026)
+
+**The classic shirt** (`kind: shirt`, `button_up`; a polo with `collar: shirt_collar`,
+`front_opening: single_breasted` and `cuffs: shirt_cuff`; `polo.rs`, `yoke`, and the shirt
+branches of `compile`, `bodice_pieces` and `finish_polo`) is re-expressed from Aldrich's classic
+shirt block (*Metric Pattern Cutting for Menswear*) and Jungclaus's shirt, shirt sleeve and
+collar (*Modern Men's Tailoring*), drafted from the avatar with nothing of the books copied:
+
+- Aldrich drafts the classic shirt from the neck size, chest, scye depth, back neck to waist,
+  half back, shirt length (81 cm on the 100 cm chest), sleeve length and cuff size (24 cm): the
+  body half the chest and 12 cm wide, a back yoke a fifth of the scye depth and 2 cm deep with
+  optional pleats at its line, a 1.5 cm button stand and a 3.5 cm facing, side seams that end
+  20 cm over the hem and a shaped hem; its own low-capped sleeve, cut less the cuff and the yoke's
+  width. Jungclaus builds the shirt from the seventh cervical vertebra with the depth of scye a
+  sixteenth of the height and an eighth of the chest, a quarter of the chest and 2 cm each side,
+  a 6 cm yoke dropping 1 cm at the armhole (the shoulder seam may move 4 cm forward onto it),
+  a shaped hem; his sleeve half the circumference of scye wide, pleated into a cuff 6 cm deep
+  and 26 cm round with a 13 cm vent, and his shirt collar a stand and a turndown.
+- Here the polo engine's shirt collar (a stand and a fall sewn at the roll seam, the neckline
+  widened to the neck's girth and ease) and front buttoned to the hem (over and under plackets)
+  stand, and the shirt adds: 16 cm of ease round the chest (the books' 24 and 8); the hem 2 cm
+  over the crotch at the centre, rising 5 cm at the sides in a shirttail curve and running
+  straight across the last 4 cm where the front is cut open; a back yoke 7 cm deep at the
+  centre back, cut across the whole back under its neck point so the shoulder seams move to it
+  and each sleeve is sewn to the yoke's and the back's parts of its armhole in one chain; shirt
+  cuffs 6 cm deep and the wrist plus 6 cm round (never under the forearm, which a sleeve hung
+  from a lowered arm rides up), the sleeve's hem cut 4 cm wider and pleated (eased) into them,
+  a 13 cm vent and two pleats drawn, a button on each cuff.
+- Not built: the yoke's pleats and the shoulder seam moved onto it, the front facing, the
+  sleeve placket's pieces, the collar's styles, side slits; the pleats into the cuff are eased
+  fullness.
+
+![The classic shirt draped on the slim man, from his left front
+](images/menswear/shirt-on-the-man-three_quarter_left.png)
+
+**Measured** (`tests/garment_spec_menswear.rs`): the shirt compiles on the muscular man and the
+mannequin into two fronts, a back and its yoke, the plackets, the collar's stand and fall, two
+sleeves and two cuffs, with its buttons down the front, every seam exact but the sleeves eased
+into their armholes, the sleeves pleated into their cuffs and the collar stand eased onto the
+neckline, and drafts on the slim, muscular and heavy men. Draped on the slim man buttoned from
+the start, it settles with every seam closed to 3 mm, its button tacks within 2 mm, the back hem
+where it was drafted and the front hems 3 to 4 cm under, the placket down the centre, no cloth
+in the body. The polo test that builds the same shirt from its fields still passes, with the two
+cuffs the `shirt` style now adds.
+
+What it took. Put on open and buttoned after two seconds, as the waistcoat must be, the shirt's
+fronts drifted apart and the buttons dragged them across the chest in an uneven bundle (the
+owner's first picture): a shirt's long fronts ride out the shell's start as a jacket's do, so
+only the waistcoat is opened first. Buttoned from the start it still carried a fold from the
+collar across the chest, in linen as in cotton: tops start on fixed planes 38 cm in front of the
+chest and 15 behind the back (`bodice_z`), the fronts snap onto the body in the first tenth of a
+second and the buttons lock the folds the snap makes. The shirt now starts a clearance off the
+torso's own reach, front and back (as the narrow-strap tops do; the back also behind a heavy
+man's waist, which the fixed plane cut through), and hangs smooth.
+
+## Menswear: the suit jacket (27 December 2026)
+
+**The suit jacket** (`kind: suit_jacket`, `suit`; a jacket with `sleeve_style: two_piece`,
+`collar: lapel` and a buttoned front; `outerwear.rs`, `side_bodies`, `two_piece_sleeves`) is
+re-expressed from Aldrich's classic suit jacket block and suit two-piece sleeve block (*Metric
+Pattern Cutting for Menswear*), Jungclaus's single-breasted jacket, jacket sleeve and collar
+(*Modern Men's Tailoring*) and Poulin's coat and sleeve formulas (*Tailoring Suits, the
+Professional Way*), on the engine's tailored jacket, with nothing of the books copied:
+
+- Aldrich drafts the classic suit jacket on the scye depth, back neck to waist, half back and
+  chest, half the chest and 10 cm wide, 76 cm long on the 100 cm chest: a centre back seam
+  taking 1.5 cm in at the waist, a side body between a seam 2.5 cm forward of the back width's
+  line and the forepart's seam a sixth of the chest further on (19 of the 60 cm half width),
+  both seams shaped at the waist, a front dart, two buttons, a breast welt and hip pockets, and
+  a two-piece sleeve whose top sleeve is drawn from the armhole's measured curves with 2 to 3 cm
+  of fullness and whose under sleeve is 2 cm narrower each side of the seams, the cuff 29 cm.
+  Jungclaus builds the jacket from the seventh vertebra with a depth of scye a sixteenth of the
+  height and an eighth of the chest, a back seam, a side part between the back width and the
+  width of scye, a 1.5 cm waist take-in on each seam, a 3.5 cm lap, an 8 cm lapel; his sleeve
+  half the circumference of scye and 1 cm wide, the top sleeve's seams 2 cm either side of the
+  fore line and a quarter of the head's depth down the hind one, 3.5 cm of fullness. Poulin's
+  formula scaffolds the coat on a working scale of half the chest and 4 in, the back's seam 1 in
+  in at the waist, the side body's seams from the back pitch and under the arm, a 1.5 in lap and
+  three buttons, and his sleeve on the chest scale with the under sleeve 2.5 in narrower.
+- Here the tailored jacket stands (the shell with 14 cm of ease, lapels rolled from the top
+  button, the upper collar, buttons, welt pockets) and the suit adds its length, the hem 5 cm
+  under the crotch (the books' 76 to 81 cm from the nape), and **the two-piece sleeve**
+  (`two_piece_sleeves`): the engine's long set-in sleeve cut at a fore seam a fifth of the
+  width from the underarm line and a hind seam 15 % short of it, the top sleeve two thirds of
+  the round, the under sleeve's fore side carried across the underarm line by the cone's
+  development so it has no seam there, the left sleeve's pieces the right's mirrored (cut the
+  same way round on both arms, the two sleeves twisted the jacket the same way), each armhole
+  sewn to the top sleeve's half of the head and the under sleeve's part below it in one chain,
+  three buttons at each hind seam's hem. Both pieces start on one closed tube round the arm
+  (`presets::sleeves_on_arm_closed`: the top piece's centre over the arm, the under piece's
+  under it, the tube's radius the two widths over 2π grown until both clear the body and the
+  shell, its head levelled with the bodice's shoulder tip, the slack of a grown tube split
+  between the two seams). A closed tube round the arm root reaches into the armpit, where a
+  hanging arm leaves no room (on the set-in sleeve's lifted, open tube the under sleeve started
+  inside the arm; on its own tube round the arm, in the armpit; started further down the arm
+  until clear, its cap seams dragged the armholes out along the arms): **the suit jacket is
+  put on with the arms raised** (`crate::dressing`, `garment_spec::dressing_degrees`: the
+  upper arms turned to 60° out by the rig's bone angle, the garment measured on the body at
+  rest and placed round it raised, the arms brought down over 1.6 s by the animation recorder
+  with every seam that starts open pulling with at most 6 N until it shuts, `docs/sewing.md`).
+- **The side body is not sewn yet.** The books' side body spans a fifth of the chest at the
+  armhole, between the back width and the forepart's seam. The shell draws its shoulder at its
+  flat width, so its armhole is a 7 cm slant of pattern width from the shoulder tip to the side:
+  a front seam cut there meets the armhole up by the shoulder tip, the side body comes out a tall
+  sliver that must start clear of the arm root, and its wrap, grown to clear it, started through
+  the sleeve (`side_bodies`, `side_body_wrap`: the cut of both strips, their join along the side
+  seam and the wrap search are written and kept, unwired). It needs the shell's scye reworked,
+  a front pitch an eighth of the chest forward of the side, which is engine work on the top block
+  every sleeved garment shares; the centre back seam waits on the same pass.
+- Not built: the side body (above), the centre back seam, the front dart, the breast welt
+  and the hip pockets' flaps, the sleeve's elbow curve and vents, the lining and facings, a
+  shoulder pad.
+
+![The suit jacket draped on the slim man, from his left front
+](images/menswear/suit-jacket-on-the-man-three_quarter_left.png)
+
+- Measured (28 December 2026, `tests/garment_spec_menswear.rs`, the slim man, 4.5 s on the
+  CPU, put on with the arms raised): the jacket rests within 2.5 cm (back hem), 3.9 and 6.1 cm
+  (fronts) of where it was drafted, every seam within 2.8 mm and the buttons' tacks within
+  5.6 mm, the sleeves on the arms and the fronts hanging straight; a horizontal fold at the
+  midriff remains, the mark of the shell's snap in the first tenth of a second (the quiet
+  sewing of `docs/sewing.md` removes it on a garment put on as it stands, but does not
+  combine with the arms coming down). Held up until the seams were shut, the sleeves carried
+  the body 10 to 20 cm up the torso; sewn quietly with the arms up and then let go, it jumped
+  there; the dressing lowers the arms from the first tenth of a second with every open seam's
+  pull capped at 6 N. On the set-in jacket the same man's arms 30° out (47° by bone angle)
+  carried the jacket 10 cm up the body in 4.5 s and 14 in 9; at the test's 15° (32° by bone
+  angle) a set-in jacket rests where drafted.
+
+## Menswear: the double-breasted suit and the overcoat (28 December 2026)
+
+Both on the suit jacket's machinery (`double_breasted_suit`, `overcoat`: style words of
+`resolve_style`; `outerwear.rs`), with nothing of the books copied:
+
+- **The double-breasted suit jacket** (`kind: double_breasted_suit`): the suit jacket with
+  the engine's double-breasted front and peaked lapels (`tailor_fronts`, `lapel_collar_double`),
+  the suit's 14 cm of ease round the chest, the fronts lapped 7 cm past the centre, six
+  buttons in two columns 4.5 cm either side of the centre, no cuff buttons (the two-piece sleeve carries them), welt
+  pockets, wool, the engine's set-in sleeves, put on as it stands and sewn quietly (`docs/sewing.md`).
+  Re-expressed from Jungclaus's
+  double-breasted jacket (the front edge 6 cm past the centre at the waist and 7 at the hem,
+  buttons 4.5 cm either side of the centre in rows 12 cm apart, a 10 cm peak lapel) and Aldrich's
+  double-breasted front (button lines 5 cm either side of the centre, a 2 cm button stand) and
+  reefer collar; Poulin's base collar formula covers "coats having a long revers, such as the
+  two-button style and the double-breasted". The engine's lap and rows are a peacoat's
+  (`DB_EXTENSION` 7 cm, `BUTTON_ROWS`); the lapel's width is the engine's.
+- **The overcoat** (`kind: overcoat`): the double-breasted suit cut to the knee with the
+  engine's coat ease of 17 cm, on Aldrich's basic overgarment block ("a block developed to create classic coats":
+  half the chest and 10 cm wide, the scye 4.5 cm deeper than its depth, the back a half back
+  and 3 cm) and Jungclaus's double-breasted coat (half the height and 30 cm from the nape,
+  the front edge 11 cm past the centre, buttons 9.5 cm either side in rows 18 cm apart, a
+  peak lapel). Here the lap and the button columns stay the jacket's (7 cm, 4.5 cm); an
+  overcoat's hem 2 cm under the knee (`Length::Knee`); set-in sleeves. The overgarment
+  block's deeper scye is not drawn: the shell's armhole is the jacket's.
+- Why set-in sleeves, not the suit's two-piece: a two-piece sleeve needs the dressing start,
+  and dressed with the arms raised both double-breasted blocks were thrown about within a
+  third of a second (side seams half a metre open, cloth at 7 to 20 m/s) with every cap tried
+  on their open seams, all of them, the sleeves' only, or the suit's ease instead of the
+  coat's; the lapped front, four layers deep at the centre, is left loose by the capped seams
+  while the body moves and tangles. Set in and sewn quietly as they stand, they close.
+- Not built: the coat's deeper scye and its fly front, flap pockets, a back vent, a velvet
+  collar; Jungclaus's raglan coat and Aldrich's easy-fitting overgarment block; the two-piece
+  sleeve on either (the dressing start, `docs/sewing.md`, #107).
+
+![The double-breasted suit jacket draped on the slim man, from his left front
+](images/menswear/double-breasted-suit-on-the-man-three_quarter_left.png)
+
+![The overcoat draped on the slim man, from his left front
+](images/menswear/overcoat-on-the-man-three_quarter_left.png)
+
+Measured on the slim man (`tests/garment_spec_menswear.rs`, CPU, 4.5 s, put on as they stand
+and sewn quietly, the sleeves set in last): the overcoat rests its back hem +7.8 cm and its
+fronts +9.5 and +8.7 cm from the draft, widest seam 5.1 mm, the buttons' tacks 8.2 mm; it
+rests high because its
+shell starts clear of the hands beside the thighs (its shoulder seams 54 cm open against the
+suit's 41) and closing them draws the whole coat up the body, so its test allows 10 cm. The
+double-breasted suit rests +3.1, +4.5 and +4.1 cm with its tacks within 1.5 mm and every
+other seam within 3 mm, but its right sleeve rests 8 cm from its armhole at the back and
+open along its own underarm seam: the
+sleeve's tube snaps shut round the arm in the first steps of the sewing and twists, where the
+single-breasted suit's sleeve, started a centimetre away, closes (`docs/sewing.md` lists the
+starts tried). The drape test holds that sleeve's seams as a known fault until the start
+changes (#106, #109).
+
+## Womenswear: the basic bodice (28 December 2026)
+
+`kind: bodice` (`bodice_block`), or `bodice: block` on a top, builds the close-fitting bodice
+block in `src/garment_spec/womenswear.rs`, re-expressed from the women's pattern-cutting
+books the owner supplied, with nothing of them copied:
+
+- **The frame and the armhole** follow Aldrich's close fitting bodice block (*Metric Pattern
+  Cutting for Women's Wear*, 4th ed., "The Close Fitting Bodice Block", pp. 14–15, and
+  "Shaping the Waist", p. 27): a rectangle half the bust and 5 cm wide, the scye depth, the
+  waist and the hip squared across from the centre back; the back neck a fifth of the neck
+  size less 2 mm wide and rising 1.5 cm to the neck point; the back shoulder a centimetre
+  longer than the front with a 1 cm dart 5 cm long at its middle; the back width's vertical
+  half a centimetre out, the chest's vertical half the chest and half the dart in from the
+  centre front, the side seam halfway between them; the back shoulder's level a fifth of the
+  scye depth less 7 mm under the nape and the front's 1.5 cm lower; the bust point halfway
+  along the front's width and 2.5 cm under the scye line; the bust dart from the front neck
+  point to it, the chart's dart wide; the front armhole's pitch a third of the way up the
+  chest's vertical; the armhole clearing the corners of the verticals and the scye line by
+  2.5 cm (back) and 2 cm (front); the waist taken in a sixth of the shaping at each side seam,
+  3.5 twelfths in the back dart and 4.5 in the front's, the darts on the halves of the back
+  width's and the chest's verticals.
+- **The darts' legs are trued equal** as Bray folds and cuts them (*Dress Pattern Designing*,
+  "The Bodice Block", ch. II, and its dart manipulation, ch. VI), **the bust dart and the
+  front waist dart stop 2 cm short of the bust point** as Armstrong's working pattern
+  (*Patternmaking for Fashion Design*, "the basic pattern set", dart point ⅝ in. below the
+  bust point) and Aldrich's refinements do, and **the bust dart is turned to the underarm**
+  about its point, as Aldrich's toile and Bray's underarm dart have it (the shoulder, the
+  armhole and the side seam above the dart turn until the dart's far leg lies on its near one,
+  and the wedge opens at the side seam 6 cm under the scye line): drafted and draped with the
+  block's dart at the neck point, its 24 cm mouth crumpled the neckline into a collar and
+  rested 5 cm open. The back's side seam is bent where the front's dart leaves it, so the two
+  are exactly as long. Bray's proportions agree with Aldrich's within a
+  centimetre at the reference size (half the bust and 5, a 7–7.5 cm shoulder dart, the back
+  width's vertical plus 2 cm for the shoulder point); Armstrong's draft, driven by diagonals
+  from the centre front waist (shoulder slope, bust depth, strap), was consulted and not
+  followed; Erwin's *Practical Dress Design* has no draft and gave only ease tolerances;
+  Stringer's *Pattern Drafting for Dressmaking* body foundation (a quarter of the bust and 3
+  cm of tolerance on the front) was consulted for its underarm dart from the front length
+  less the back length.
+- **Every length is the avatar's own.** The bust, the waist and the hip are the body's girths;
+  the neck width is the engine's neck point on the shoulder line, which on the mannequin
+  draws a neckline 38 cm round against a neck base of 37 (`neck_base`: the horizontal
+  section 2 cm under the shoulder line, where the neck meets the shoulders; the engine's
+  neck girth, taken 3 cm above the line, reads 47 there because the mannequin's sections
+  above the line reach the jaw). Widening the neck to the base and a centimetre was tried
+  and undone: it moved the shoulder seams out past the arms' roots, and the arms came out
+  through the shoulder seams of the sleeveless bodice while the princess dress's back neck
+  splayed at its zip. The shoulder seam is the engine's neck point to its shoulder tip;
+  the back width is the distance between the shoulder joints less 2 cm (the joints sit inside
+  the deltoids, where the sleeve seams run) and the chest 2 cm narrower, as Aldrich's chart
+  has them; the scye depth follows the chart's rule by size (21 cm at a 88 cm bust, half a
+  centimetre a size, scaled by height) and is kept a centimetre under the armpit; the bust
+  dart is 1 cm and 1.2 times the bust's projection over the ribcage (`Body::bust_projection`:
+  7 cm at a 5 cm projection, the chart's dart at size 12), between 2 and 10 cm; the nape to
+  the waist and the front neck point to the waist over the bust are measured along the
+  body's 5 cm profile, as a tape takes them (the avatar's vertices are too sparse down the
+  back for a finer line), and the front's top line sits above the back's by the front's extra
+  length, Aldrich's "front shoulder to waist". A bodice hung from the shoulders sits above
+  the shoulder line and loses length going round the body, so the nape to the waist is at
+  least the vertical drop and the engine's measured 6 cm (`Block::shoulder_length`): drafted
+  to the back's measured length alone (37 cm on the mannequin) the block's waist rested 7 cm
+  above the body's; at 41 cm it rests within 2.
+- **Pieces:** `bodice-front` and `bodice-back`, each cut whole, sewn at the shoulders (the
+  back's in two lengths round its dart), the sides, and in six darts: the bust darts, the back
+  shoulder darts and a waist dart each side of each piece. A round neckline, sleeveless; the
+  block refuses other necklines and straps until its sleeve is drafted (Aldrich's one-piece
+  sleeve, next). To the waist by default (`length: waist`); cut longer, the sides are shaped
+  at the waist and run out to the hip without waist darts.
+
+![The basic bodice draped on the mannequin, from her left front
+](images/womenswear/bodice-on-the-mannequin-three_quarter_left.png)
+
+![The basic bodice with its one-piece sleeves draped on the mannequin, from her left front
+](images/womenswear/bodice-long-sleeves-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly): the block
+is drafted for a 86 cm bust and 10 of ease, a 70 cm waist and 6, back width 33.2, chest 31.2,
+shoulder 12.2, scye depth 22.0, a 3.6 cm bust dart, 41.2 cm from the nape to the waist (the
+hang; the profile measures 37.2) and the same at the front; it settles in 2 s with its front
+waist +1.6 cm and its back waist −0.6 cm from the body's, every seam and dart within 1.4 mm
+and no cloth in the body. The petite avatar's block (84/67, 38.5 cm back and 41.7 front) and
+the six figures of the sweep (busts 80 to 124 cm, an apple and a pear) compile, are sewn
+cleanly and start clear.
+
+With its sleeves (`straps: long_sleeves`) on the mannequin: the head 14 cm high on a 42 cm
+armhole and 34 cm wide (the petite avatar's 13 on 40, 32 wide), the sleeve to 2 cm above
+the wrist; it settles in 4 s with its front waist +2.3 cm and its back waist +0.5 cm from the
+body's, every seam within 3.4 mm, the sleeves hanging from the shoulder tips. Sewn with the
+shell's seams, the sleeves pinned the shoulder tips to the arms within a tenth of a second
+while the neck ends of the shoulder seams were still 15 cm apart, and those hooked on the
+neck and rested 4 to 6 cm open; the quiet sewing now sets the sleeves in after the shell
+(`docs/sewing.md`), as a tailor does.
+
+### The tailored skirt block
+
+`kind: fitted_skirt` (`pencil_skirt`, `tailored_skirt`; `a_line_skirt`), or `skirt: block` on
+a skirt, builds Aldrich's tailored skirt block ("The Tailored Skirt Block", pp. 78–79, and its
+adaptations, pp. 80–86), re-expressed from the figure in `womenswear::skirt`:
+
+- **The block.** The hip and 3 cm of ease round, the side seam 1.5 cm forward of the hip's
+  half (the back a quarter of the hip and 1.5, the front a quarter); the waist to the hip the
+  body's own; the side waist points raised 1.25 cm and the side seams bowing out half a
+  centimetre to the hip bone; the waist a centimetre eased onto a straight band 4 cm deep. The
+  waist's reduction from the hip (the book's 13 cm at size 12) is shared in the book's
+  proportions: the back's side seam a quarter, the front's a little more, the two back darts
+  together four thirteenths and the front dart two, no dart wider than 3.5 cm (the book's
+  2.5 for a small waist, Armstrong's 1⅜ in. at most) and the rest to the side seam; the back
+  darts at the thirds of its waist, 14 and 12.5 cm long, the front's a third of the way in
+  from the side, 10 cm long. Below the hip the block is straight; a hem narrower than the
+  avatar's stance is widened to clear it, as the engine's skirts are.
+- **Its adaptations by the silhouette** (the book's straight skirt, basic A-line and extra
+  flare): `fitted` keeps the block; `a_line` closes half of each dart into flare at the hem
+  (the dart's angle times the length below its point) and adds 2.5 cm at each side seam's
+  hem; `fit_and_flare` closes the darts whole. The book opens the flare at the darts' lines
+  and the panels swing; here the two pieces keep their shape and the flare is taken at the
+  side seam, the same width at the hem.
+- Bray's standard skirt block (strips spread at the knee by a tenth of the hip, the waist
+  reduction into a side dart and two back darts) and Armstrong's basic skirt (the darts from
+  a chart by the hip's excess over the waist) were consulted; Aldrich's is followed for its
+  made-to-measure form.
+- **Pieces:** `skirt-front` and `skirt-back` with their darts, `waistband-front` and
+  `waistband-back`. Knee-length by default (`length: knee`), wool.
+
+![The fitted skirt draped on the mannequin, from her left front
+](images/womenswear/fitted-skirt-on-the-mannequin-three_quarter_left.png)
+
+![The A-line skirt draped on the mannequin, from her left front
+](images/womenswear/a-line-skirt-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly): the block
+is drafted for a 102 cm hip and 3 of ease, a 70 cm waist and 1, a 22.3 cm hip depth, the side
+seams taking in 4.5 cm each and the darts 2.6 cm; the fitted skirt settles in 2.7 s with its
+band's top 0.5 cm under the waist and its hem within 0.6 cm of its drafted length (2 cm under
+the knee), every seam within 4.8 mm; the A-line, its darts 1.3 cm and the rest in the flare,
+within 0.9 and 1.3 cm with its seams within 5.5 mm. The petite avatar and the six figures of
+the sweep compile, are sewn cleanly and start clear. Found drafting it: the band takes the
+top of the skirt's length (drafted to the whole length the hem rested 5 cm low), and every
+seam of a front and back pair, the side seams from the waist to the hip and from the hip to
+the hem, must be congruent for the audit, so the two pieces take in the same at the side,
+flare the same and widen the same for the stance, and a dart's point sits on its mouth's
+perpendicular bisector though the waist slants.
+
+### The tailored trouser block
+
+`kind: fitted_trousers` (`tailored_trousers`), or `trousers: block`, builds Aldrich's classic
+tailored trouser block for women ("The Classic Tailored Trouser Block", pp. 98–99) as a
+second set of numbers on the classic trousers' draft in `lower.rs` (the men's block from the
+same author's menswear volume, re-expressed for the suit trousers): the construction is one,
+the frame a body rise over the crotch, the fork a sixteenth of the hip and half a centimetre
+past the fork line and the back's half as much again, the front a quarter of the hip and
+half a centimetre wide, the centre front slanted a centimetre, the back's seam lengths
+transferred from the front's. The women's numbers: a 2 cm dart on each front's crease, 10 cm
+long; two 2 cm darts on each back at the thirds of its waist, 12 and 10 cm long, where the
+men's has one of 2.5; the back's centre raised 2 cm (the men's 3.5); the back a centimetre
+and a half wider than the front at the hip and a centimetre at the knee and hem (the men's
+two); the knees 1.3 cm wider than the hems; the hems 0.47 of the seat round (the book's 22 cm
+bottom width on a 94 cm hip; the men's 0.45). The crease halves each panel as the men's does:
+the book's crease, a twelfth of the hip and 1.5 cm from the fork line, falls within half a
+centimetre of it. The waistband, the zipped fly, the creases and the back pocket mouths are
+the classic draft's. Bray's and Armstrong's books have no trouser draft; Aldrich's is the
+source.
+
+![The fitted trousers draped on the mannequin, from her left front
+](images/womenswear/fitted-trousers-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly): drafted
+for a 78 cm trouser waist 28 cm over the crotch and a 102 cm seat, the waistband 4 cm deep,
+102 cm from its top to the hem, 46 cm round each hem; the trousers settle in 2.5 s with the
+band's top 0.3 cm over its line and both hems 1.9 cm above the ankle, every seam within
+6.8 mm. The petite avatar and the six figures of the sweep compile, are sewn cleanly and
+start clear, and the men's suit and pleated trousers draft and drape exactly as before the
+draft's darts and waistband chains were generalised.
+
+### The strapless foundation
+
+`kind: strapless_foundation` (`foundation`), or `straps: strapless` on the block, builds a
+strapless foundation on the bodice block's frame (`womenswear::strapless`), re-expressed from
+Armstrong's strapless princess foundation (*Patternmaking for Fashion Design*, "Strapless
+foundation and interconstruction", and her contouring guidelines) and Aldrich's strapless
+lingerie block (p. 108–109), with Bray's rule for low-cut tops (the bust dart deepened, the
+side seams tightened) in agreement:
+
+- **Closer than the block.** The bust's ease is cut from the block's 10 cm to 4 at the side
+  seams (Aldrich's 1.5 cm at each), the top edge a centimetre closer again at each side seam
+  (her 1 cm at the top edge), the waist cut to the body's own girth with no ease (Armstrong's
+  waist stay is cut an inch short of the pattern's waist; the engine has no stay, and a
+  woven waist cut an inch under the body's could not shrink to it and gaped 13 mm at every
+  seam instead); the waist darts close into the panel
+  seams with half a centimetre more on each leg under the bust (Armstrong's semi-fit contour
+  of 3/16 in.); the bust dart is absorbed into the front panel seam, whose two edges are
+  drawn convex by a third of the dart's width and stand out in a dome, as the corsets' gores
+  and the bra's cups do. The top edge runs from 6 cm over the bust point at the centre front
+  (Armstrong's 3 in. bust circle) to 7 over the bust at the panel seam, to the underarm at the
+  side, and slopes down the back to 15 cm over the waist at the centre back, where it is
+  zipped.
+- **Pieces:** a front on the fold, side fronts, side backs and backs, seven panels, all
+  interfaced (the engine's strengthened panels, as the corsets' gores are boned); the seams
+  the panel seams, the side seams and the zipped centre back. Armstrong's boning on every
+  seam, her top-edge stay holding ⅛ in. of ease a section and her waist stay an inch short
+  are not modelled: the engine has no bone channels or stays, and the interfacing stands
+  for the firm foundation.
+- **Held by cut alone** on the rigid mannequin, and started 4 cm high: as the seams draw
+  the panels round the body they are dragged down the belly and hips, and placed where it
+  is drafted the foundation settled 4 cm under the waist, with 4 cm of waist ease or none
+  (the lingerie note's strapless bra starts 8 cm high for the same reason). The drape test
+  holds the waist to the body's and reports where the top edge rests.
+
+![The strapless foundation draped on the mannequin, from her left front
+](images/womenswear/strapless-foundation-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly): the panel
+seams take in 3.9 cm (front) and 3.2 (back) at the waist and the side seams 1.3, the front
+seam's dome 1.2 cm; the foundation settles in 1.5 s with its waist 1.6 cm under the body's
+and its top edge 5.9 cm over the bust line at the centre front (drafted at 6), every seam
+within 8.9 mm. The petite avatar and the six figures of the sweep compile, are sewn cleanly
+and start clear; the panels start a centimetre and a half apart and the dome's bulges
+further, since panels touching edge to edge in one plane are refused by the contact model.
+
+### The princess-line dress
+
+`kind: princess_dress` (`princess`), or `bodice: princess` on a dress, builds the princess line
+on the block's frame (`womenswear::princess`), re-expressed from Aldrich's princess line
+(p. 114: the bust dart to the centre shoulder, the panel lines through the waist darts'
+bases, flare 3.5 cm at the panel seams, 5 at the side seams and 2 at the centre back), Bray's
+princess dress on the panel bodice (*More Dress Pattern Designing*, Plates 1–2: the panel's
+shoulder point half the shoulder from the neck point, the waist point on the dart, the skirt
+seams ruled up into the bodice above the hip) and Armstrong's princess-line dress (the
+styleline from the shoulder dart's leg to the bust point and the waist dart, the panels
+pivoted at the bust point):
+
+- **The seams.** The front seam starts at the shoulder's middle: the front panel's shoulder
+  is the block's with its bust dart closed (turned about the dart point) and the side front's
+  is the block's own, so the dart's angle opens between the two panels' seam edges at the
+  shoulder and closes at the dart point, 2 cm under the bust point, where both edges are as
+  long; above it the edges are drawn convex by a third of the dart's width, as the
+  foundation's are. The seam runs through the waist dart's legs, closes again at the hip, and
+  flares to the hem. The back seam starts at the shoulder dart's legs and runs to a point on
+  the waist dart's line as far from both legs as from both waist points, so its two edges are
+  equal, then through the waist dart and the hip to the hem. The side seams are the block's
+  to the hip and flare below; the centre back is zipped and flares 2 cm.
+- **The panels:** a front on the fold, side fronts, side backs and backs, seven, from the
+  shoulders to the hem with no waist seam; the block's neckline and armholes, its one-piece
+  sleeve when `straps` asks (the sleeve is set into the side panels' armholes). Knee-length
+  by default.
+
+![The princess dress draped on the mannequin, from her left front
+](images/womenswear/princess-dress-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly): the panel
+seams take in 3.6 cm (front) and 2.8 (back) at the waist and the side seams 1.6, the front
+seam's dome 1.2 cm, 107 cm from the shoulder line to the hem; the dress settles in 3 s with
+both hems within 3 cm of their drafted length (2 cm under the knee), every seam shut but the
+neck corner of the right shoulder seam, 2 cm open, and the zip's top, 1 cm, where the back
+neck's two halves meet; the drape test holds the dress to 25 mm with that said. The petite
+avatar and the six figures of the sweep compile, are sewn cleanly and start clear. Found
+drafting it: the side panels start 4 cm nearer the centre than they are drafted, a layer in
+front of and behind their neighbours. Set out beside the front panel at the block's own
+place, their shoulder straps spanned the arm's root, the arm pushed them outside as the
+seams drew the panels round, and each arm came out through the top of the panel seam
+instead of the armhole, the seam's top 9 cm open (the owner saw it in the picture before
+the trace named it); inside the root, the armhole edge wraps round the arm as the
+one-piece block's does.
+
+### The empire-line dress
+
+`kind: empire_dress` (`empire`), or `bodice: empire` on a dress, builds the empire line on the
+block's frame (`womenswear::empire`), re-expressed from Armstrong's Classic Empire bodice and
+empire foundation (*Patternmaking for Fashion Design*, the contouring chapter and the torso
+foundations: the empire line squared from the centre front tangent to the 3 in. bust circle,
+¾ in. lower at the centre front, the midriff's height ¾ in. less at the side and 1¼ in. less
+at the centre back, the dart legs contoured under the bust, the lower section's darts
+widened at the line), Aldrich's high-waisted camisole dress (p. 110: the waist shaped 2 cm
+front and back under the bust, the skirt flared 7 cm at the dart openings, 6 at the side
+seams and 4 at the centre front and back) and Bray's brassiere-top petticoat (*More Dress
+Pattern Designing*, ch. VIII: the join well above the natural waist, the skirt flared by
+slashing to the dart point):
+
+- **The bodice** is the block's upper part (the shared `tops`: the neckline, shoulders, back
+  shoulder darts, armholes and the bust dart turned to the underarm) cut off on the empire
+  line, 7.6 cm under the bust point and dipping 2 cm at the centre front and at the side, 3
+  at the centre back, and fitted there to the body's under-bust girth and 2 cm of ease,
+  shared between front and back as the bust's widths are: the side seams take in a further
+  1.2 cm at the line (Armstrong's side ease), and the block's excess over the target goes
+  into a dart under each bust, pointing to 2 cm under the bust point, and under each shoulder
+  blade, 6 cm long, no dart wider than 5 cm.
+- **The skirt** hangs from the line: its top is the bodice's edge with the darts closed (a
+  length to the dart's line and a length from it, so the seam's two sides are exactly as
+  long), its sides flare 6 cm and the dart's line 7 at the hem, taken together at the side
+  seam, the centre back 4; the hem is widened when the skirt would be narrower than the hip
+  and its ease at the hip line or than the avatar's stance.
+- **Pieces:** an upper front and an upper back, a skirt front and a skirt back, all on the
+  fold (a seam at the centre back opened 4 cm at the neck under the skirt's pull), the centre
+  back's flare taken at the sides, closed by a zip drawn in the left side seam; the block's
+  neckline and armholes, and its one-piece sleeve when `straps` asks. Knee-length by default.
+
+![The empire dress draped on the mannequin, from her left front
+](images/womenswear/empire-dress-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly): the bodice
+is cut off 8 cm under the bust point and fitted there to 73 cm (the under-bust and 2 of ease)
+with darts 37 and 36 mm wide, the skirt flaring 23 cm at each side to the hem; the dress
+settles in 3.5 s with both hems within 0.6 cm of their drafted length and every seam within
+3.1 mm. The petite avatar compiles, is sewn cleanly and starts clear; of the six figures of
+the sweep, the one whose waist sits within a centimetre or two of its bust point is refused
+with that said, and the rest draft. Found drafting it: a seam at the centre back opened 4 cm
+at the neck under the skirt's pull (the backs are cut on the fold and the dress zips at the
+side), and the neck measurement described above.
+
+Not built: the easy fitting block, the two-piece sleeve, the neckline and dart variations
+(Aldrich's dart rotations about the bust point, Armstrong's dart-manipulation principle), the
+front waist lowered 1 cm at the centre (the skirt's waist would have to follow), and the
+lingerie, princess and empire adaptations, which the dress blocks will take up; of the
+skirt, the gored, pleated and panel skirts and the skirt block on a dress (`kind: dress`
+with `skirt: block` is refused for now).
+### The evening gown
+
+`kind: evening_gown` (`ball_gown`, `gown`), or `bodice: gown` on a dress, builds the
+eveningwear classic on the strapless foundation (`womenswear::gown`), re-expressed from Dawn
+Cloake's full skirt on a bodice (*Cutting and Draping Party and Eveningwear*, Batsford 1998,
+"Full skirt on bodice": a strapless dress with a lowered, shaped waistline and a fully
+gathered skirt, cut to any length from a ballerina mini to full length, on the dress block
+with the fully contoured strapless panel-line bodice; the lowered waistline drawn on, the
+princess flare lines drawn on the skirt, the skirt panels traced off separately and slashed
+and spread to double their width from the upper edge to the hem), with her princess-line rule
+for a hem (8 cm each side of the side and panel seams doubles a 96 cm hem) and her strapless
+chart (the no-armhole strapless block, very snug, boned on or near the main seams):
+
+- **The bodice** is the foundation's seven panels (`strapless_cut`, shared with the
+  foundation, whose output is unchanged) run on below the waist to a lowered line: 6 cm
+  under the waist at the centre front, where it comes to a point, 4.5 at the front panel
+  seams, 3.5 at the side seams and 3 at the back panel seams and the centre back, on a
+  1.75 m body. The body is wider there than at the waist: its girth at the line's mean
+  depth with 2 cm of ease, less the foundation's waist, is shared equally among the six
+  seam edges of each half (15 mm each on the mannequin, whose line is 85.3 cm round), the zipped centre back
+  staying straight. Every seam carries a second edge below the waist, congruent with its
+  partner's. The panels are interfaced as the foundation's are.
+- **The skirt** is seven panels matching the bodice's, each top the bodice edge under it
+  stretched across 1.6 times (the engine's fullness for a skirt gathered onto a bodice, in
+  place of Cloake's doubling: hers is cut for the fabric and the gathers, and 1.6 is what the
+  engine's eased seams have carried on the generic gathered dress), gathered onto it in an
+  eased seam; each seam edge flares 8 cm to the hem, Cloake's amount, so the hem is 1.6
+  times the lowered line and fourteen flares round, 2.48 m on the mannequin, the skirt's tops 1.36 m; to the
+  floor, 1.5 cm over it, unless `length` says otherwise. The skirt's seams continue the
+  bodice's: the panel seams, the side seams and the centre back, zipped through both.
+  Every skirt panel takes a layer of its own behind its neighbour, since at 1.6 times the
+  body they would overlap in one plane.
+- **Not modelled:** Cloake's boning and stays (the interfacing stands for them, as in the
+  foundation); her lowered waistline drawn by eye on the stand is five numbers here; the
+  hem is plain, with no facing and no train; the slashed-and-spread panel of the book is a
+  straight-sided panel here, its fullness taken by the seam's gathers; no petticoat.
+
+![The evening gown draped on the mannequin, from her left front
+](images/womenswear/evening-gown-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly):
+the lowered line is 85.3 cm round, 15 mm let out at each of its six seam edges a side; the
+skirt's tops 1.36 m round, gathered 1.6 times onto it, the hem 2.48 m. The gown settles in
+4 s with its front hem 3.7 cm and its back hem 1.8 cm under the drafted 1.5 cm over the
+floor, the point of its waistline 3.4 cm under the drafted 6 cm below the waist and its top
+edge 4.0 cm over the bust line at the centre front (drafted at 6): the skirt's weight drags
+the foundation down the body until the hips hold it, and starting it 2 cm higher again
+leaves it where it was with the top edge a centimetre lower. Every seam is within 11 mm, the
+widest the back panel seams, as the foundation's are. The petite avatar and the six figures
+of the sweep compile, are sewn cleanly and start clear; the two skirt side fronts and the
+two side backs would meet at the centre on the apple figure's waist in one plane, so every
+skirt panel but the front has a layer of its own.
+
+### The bias-cut slip dress
+
+`kind: bias_dress` (`slip_dress`, `bias_cut_dress`, `bias_slip`), or `bodice: slip` on a
+dress, builds Armstrong's slip dress with a slinky skirt on the block's frame
+(`womenswear::slip`), re-expressed from *Patternmaking for Fashion Design*, "Patternmaking
+for bias-cut dresses" (Vionnet's bias: as it stretches in length its width decreases, the
+crossgrain hangs longer, the stretch does not return; the slip dress: a bra gathered under
+the bust over a princess bra lining, the princess bra top ¼ in. above the 3 in. bust arc
+and sloping lines to the centre back, a back strapless band with its darts closed and
+blended; the empire skirt on the true bias, drafted from the torso foundation by closing the
+waist darts, the darts' intake and an inch quartered at the hip and doubled at the hem, the
+side seam from the hip's outermost point through that mark, the hem parallel to the hip
+line; the bias allowed to stretch overnight with weights and the side seams and hem recut by
+the stretch; the bra-tops on the lengthwise grain, both skirts' bias running the same way),
+with Cloake's note that bias clings and falls softly and Erwin's that a narrow slip cut on
+the bias is unsatisfactory while a full evening dress cut so fits the hips snugly and flares
+below:
+
+- **The bra-top** is the block's frame over the bust: its edge 4.5 cm over the bust point at
+  the centre front and at the straps' roots (Armstrong's quarter inch over the bust arc),
+  the straps the engine's spaghetti straps, 2 cm wide, rooted over the bust points and sewn
+  at the shoulder line's middle front to back; the back a band 6 cm deep at the centre back
+  rising to the straps and the underarm. All the block's dart control closes under the bust,
+  as Armstrong's gathered bra has it: the side region of the front is turned about the bust
+  point by the bust dart's angle (8.3° on the mannequin), and the under-bust line is
+  fitted to the body's girth there with 2 cm of ease, as the empire line is, in a dart under
+  each bust and each shoulder blade up to 6 cm wide, the rest taken in at the side seams,
+  the same on both pieces so they stay congruent (on the mannequin darts 52 mm wide in front and 38 behind, the side seams taking in 2.1 cm, nothing left over). The under-bust seam
+  dips 2 cm at the centre front and at the sides and 3 at the centre back, as the empire's.
+- **The skirt**, front and back on the fold with their grain at 45°: its tops the under-bust
+  line with the darts closed, straight down to the hip, let out equally on both pieces to
+  the hip and 2 cm of ease, then straight to the hem by Armstrong's flare (the block's waist
+  darts and an inch, halved at each side seam edge: 7.4 cm on the mannequin, a 1.34 m hem), the hem
+  level, to mid-calf unless `length` says otherwise. The engine's cloth is orthotropic, so a
+  45° grain gives the skirt the bias's give along the body: it stretches under its own
+  weight as the book has it stretch overnight, and nothing is trimmed for it; the drape test
+  reports the drop.
+- **Zipped** in the left side seam through the bra-top and the skirt.
+- **Not modelled:** the gathered outer bra over the princess lining (one layer stands for
+  both, darted where hers gathers), the twist bodice, the all-in-one dress and the method
+  that measures the stretch first; the recut after the hang; a hem facing.
+
+![The bias-cut slip dress draped on the mannequin, from her left front
+](images/womenswear/bias-dress-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, sewn quietly):
+the bra-top's bust dart closes under the bust in a 52 mm dart (38 behind), the side seams
+take in 2.1 cm at the under-bust line, the skirt is let out 8.1 cm a side to the hip and
+flares 7.4 cm at each side seam edge to a 1.34 m hem. The dress settles in 3 s with both
+straps shut (every seam within 2.4 mm), its bra-top's edge 2.5 cm under the bust line at the
+centre front (drafted 4.5 cm over the frame's bust point) and its hems 3.4 (front) and 3.1
+cm (back) under mid-calf: the bias skirt stretching under its own weight, as Armstrong hangs
+it to do, and the dress hanging on its under-bust seam rather than its straps (straps 2 cm
+shorter at each end left it 1.3 cm lower). Found drafting it: a strap's two ends sewn with
+their ends crossed, or meeting on the shoulder's slope, locked 15 cm apart on one side with
+the strap caught under the shoulder; met 3 cm above the shoulder line and sewn straight, both
+shut in 0.3 s. The petite avatar compiles, is sewn cleanly and starts clear; of the six
+figures of the sweep, the one whose waist sits within a centimetre or two of its bust point
+is refused with that said, and the rest draft.
+
+### The tailored jacket
+
+`kind: tailored_jacket` (`womens_suit_jacket`, `womens_suit`), or `bodice: block` on a
+jacket, cuts the suit jacket's machinery (`outerwear.rs`: the tailored shell with 14 cm of
+ease, the fronts cut over with notched lapels rolling from the top button, the upper collar,
+welt pockets and the two-piece sleeve put on with the arms raised, `docs/sewing.md`) to the
+women's tailored block (`outerwear::womens_cut`, `shape_waist`), re-expressed from Aldrich's
+tailored jacket blocks (*Metric Pattern Cutting for Women's Wear*, "The tailored jacket
+blocks": the close-fitting block on the scye depth and 3 cm, half the bust and 8, half the
+back width and 1, the shoulder and 1.5 including 0.5 of ease, the 7 cm dart, no allowance for
+shoulder pads; her standard waist shaping, 1.5 cm at the back seam, 1.5 to 2 at each side
+seam edge and darts; her close-fitting tailored jacket with its back seam, panel line, side
+seam moved 2.5 cm back and reefer collar) and Armstrong's jacket foundation (the torso
+foundation enlarged, room for a quarter-inch pad), with Cloake's dressmaker jacket (the dress
+block widened half a centimetre at the seams and the shoulder lengthened 0.5 cm) read beside
+them. Cut to a modern line rather than the books' defaults where they date it:
+
+- **The shoulder** ends at the measured shoulder point and Aldrich's 0.5 cm of ease
+  (`WOMENS_SHOULDER_EASE`), with no extension and no pad: the men's suit jacket's block
+  carries 2 cm of extension each side. The armhole is deepened from there for the sleeve as
+  the men's is (`armhole_for`).
+- **The waist** is shaped in 2.5 cm at each side seam edge (`WOMENS_WAIST_IN`, Aldrich's
+  side-seam share rounded up for the back seam and darts the engine's shell does not cut): a
+  waist point on each front and on the back, the side seams sewn as two lengths, as the
+  waistcoat's are; 10 cm less round at the waist than at the bust.
+- **The lapel** is four fifths of the men's (6.4 cm, `WOMENS_LAPEL`); the fronts lapped as
+  the suit's, two buttons, welt pockets.
+- **Hip length**, 3 cm under the hip line, against the suit's seat length; the hem let out
+  for a figure whose hip is wider than its bust, as the single-breasted suit's is.
+- **The numbers a tailored jacket is compared by** are in every tailored jacket's notes, the
+  men's cut and the women's alike: the shoulders point to point against the body's, the ease
+  round the bust, the waist round against the body's, the hem round, the lapel's width. The
+  owner's regression for the alterations work, the mannequin reshaped toward the male
+  proportions and the women's jacket compared with the men's, is a comparison of these.
+- **Not modelled:** the bust dart (the shell carries none: the fronts hang from the
+  shoulders with the jacket's ease over the bust, as the men's do), the back seam, the panel
+  line, the front dart, a shoulder pad, the lining and facings, the sleeve's elbow curve and
+  vents, as on the men's suit.
+
+![The tailored jacket draped on the mannequin, from her left front
+](images/womenswear/tailored-jacket-on-the-mannequin-three_quarter_left.png)
+
+Measured on the mannequin (`tests/garment_spec_womenswear.rs`, CPU, put on with the arms
+raised and buttoned after 2 s): the shoulders 36.2 cm point to point against the body's 35.2 (the men's block would cut
+39.2), 14 cm of ease round the bust, the waist 90 cm round over the body's 70, the hem 122
+cm round, the lapel 6.4 cm wide. Put on with the arms raised it is dressed in 1.8 s with
+every seam within 1.1 mm; buttoned at 2 s and settled at 4 s it rests with its back hem 1.9
+cm and its front hems 0.8 and 1.9 cm up from where it was drafted, every seam within 1.2 mm
+(the collar's attachment the widest), the sleeves on the arms and the fronts hanging
+straight, with the midriff fold of the shell's first-tenth snap that the men's suit shows.
+The petite avatar (shoulders 33.9 over 33.0, the waist 89 over 67, the lapel 5.9) and the
+six figures of the sweep compile, are sewn cleanly and start clear; the sleeve caps are
+sewn with ease, as the engine's set-in sleeves are, and listed so in the test.
+
+### Fitting the figure: the alterations
+
+`alterations` on a spec alters a drafted block for the figure as the fitting books alter a
+paper pattern (`src/garment_spec/fitting.rs`): by the books' own amounts in centimetres, or
+with `alterations: "figure"` by amounts measured from the avatar against the standard figure
+the blocks are drafted for. Re-expressed, nothing copied, from Aldrich's chapter 15 (*Metric
+Pattern Cutting for Women's Wear*, "Drafting blocks and fitting for individual figures": the
+numbered fitting problems and their slashes), Rustin's figure types (*How to Draft a Pattern*,
+2014: the rounded back, the swayed back with a full seat, the curved spine, her standard
+shoulder slant), Zieman's pivot-and-slide changes (*Pattern Fitting with Confidence*), the
+*Vogue Sewing Book of Fitting, Adjustments, and Alterations* (1972: the posture test, the
+erect and rounded back fitted at the neck and shoulder seams), *The Perfect Fit* (Singer: the
+minor and major adjustments with their limits) and *The Tailoring Book* (DK): the four
+fitting books the owner supplied on 27 December 2026, read with Rustin and Aldrich.
+
+**The alterations**, each signed as the books give it (positive for the squarer, fuller,
+higher or more forward figure) and kept within what the books allow one alteration, beyond
+which the figure needs another remedy:
+
+- `shoulder_slope_cm` (±2.5): square (positive) or sloping shoulders. The shoulder tip is
+  raised or lowered, the shoulder line tapering to nothing at the neck point, the armhole and
+  the underarm moved the same so the armscye keeps its measure (Aldrich 10 and 11, The Perfect
+  Fit's minor adjustment). On the bodice block and the dresses with its shoulders (the empire
+  line), the shells of jackets, coats and jumpsuits.
+- `forward_shoulders_cm` (±1.5): the shoulder seam brought forward: the front's shoulder line
+  lowered and the back's raised by the amount, the armhole blended (Aldrich 13, The Perfect
+  Fit's forward-thrust shoulders).
+- `round_back_cm` (−2 to 5): the high back line, 11.5 cm under the shoulder line, opened at
+  the centre back tapering to the armhole (Aldrich 17, The Perfect Fit's rounded back). The
+  bodice's shoulder dart takes the extra shoulder length; a shell's back shoulder is eased
+  onto the front's, as Vogue lets it out.
+- `bust_height_cm` (±5): the bust point raised or lowered in the frame, the darts and the
+  panel seams drawn to it (Aldrich 14 and 15); every block on the frame, the strapless ones
+  and the bias slip included.
+- `upper_arm_cm` (−3 to 7.5): the one-piece sleeve opened up its centre line, the head drawn
+  across the gap, and the underarm lowered four tenths of it (Aldrich 2: about a centimetre
+  for the usual 2 to 3 cm); the bodice block's and the empire line's sleeves (the princess
+  dress's sleeve widens, its own armhole is not lowered).
+- `sway_back_cm` (−2 to 3): skirts and trousers: the back waist lowered at the centre back,
+  tapering to nothing at the side (Aldrich 22; The Perfect Fit lowers it up to 2 cm, more
+  meaning a flat-seat alteration); jackets and coats: the back shortened below the waist at
+  the centre back (Aldrich's one-piece dress and jacket folded across the waistline). A
+  jumpsuit's legs leave the sway to their shell.
+- `abdomen_cm` and `seat_cm` (±2.5): length added at the centre front or the centre back waist
+  of skirts and trousers, tapering to the side (Aldrich 20), the waistband lifted over it, the
+  darts redrawn.
+- `bust_fullness_cm` (−2.5 to 5, 2.5 cm a cup size): a bust fuller than the standard figure's
+  for its girth. Vogue's large-cup slash and Aldrich 18 on the bodice block's front: down the
+  front through the bust point, the side moved out by half the amount from the armhole down
+  (the armhole's lower half going with it, so the sleeve is drafted to the armhole as
+  altered); across through the bust dart, the front below it dropped by the same half, the
+  dart deepened by it and the centre front lengthened with it (Zieman's deeper dart, half an
+  inch a cup, "adds the needed length to the centre front"); both darts redrawn to their
+  length on their bisectors. The back is not touched, so the front's hem hangs the half
+  lower at the side, as the books' adjusted front does. The bodice block only: the dresses
+  on its frame draw their own fronts and say the alteration does not apply.
+- `thigh_cm` (−3 to 5): fuller or thinner thighs than the standard figure's for the hip. The
+  Perfect Fit's full thighs and Zieman's quarter at each edge: a quarter of the amount at each
+  outseam and inseam of both trouser drafts on the crotch line, blended from the hip line to
+  the hem and into the crotch seam (the fork moves with it, the crotch curve half way), the
+  outseam given a point on the line to bend at (Aldrich 21: waist through the thigh point to
+  the knee) rather than the whole leg slid; the skirt block's side seams out from the hip
+  point to the full quarter at the thigh line and so to the hem (Aldrich's skirt remedy). On
+  the classic draft the widening is drawn into the draft before the back's hip point and fork
+  are solved, so the bent seams stay exactly as long front and back (a first version moved
+  the drawn outlines and eased the difference), and the left legs' seam chains are listed in
+  their travel order, the right's reversed (listed as the right's, the four-edge chain sewed
+  the left leg twisted in the drape, its outseam 17 to 39 cm open, where the three-edge chain
+  had passed); on the casual draft the back's lines are the front's moved over, so they stay
+  equal of themselves. Shorts leave it out and say so.
+
+**The mechanics.** Five paper operations on the drafted outlines before they are sewn
+(`fitting::shoulder`, `open_centre`, `lower_underarm`, `spread_from` for a slash across the
+outline spread by a vector, `thigh` for the leg and skirt seams, which adds the thigh point):
+a set of outline points moves by an amount that tapers to nothing where the slash ends, a
+cubic's control points by the mean of its ends'; darts are redrawn on their mouth's
+perpendicular bisector at their length (`true_darts`) and the back shoulder trued to the
+front's through its dart (`true_shoulder`).
+Every operation is a set of moves of named outline points, the same data a grading point rule
+is: the grading branch (`feature/auto-grading`, PR #105) refits a drawn template between two
+bodies by girths and lengths through point rules, and this module alters a drafted block for
+a figure's shape through point moves, so the two can later share one mechanism, the figure
+analysis sizing a refit's shape rules. Nothing is shared between the branches now.
+
+**The figure analysis** (`fitting::Figure::of`) reads from the avatar the shape measures the
+blocks do not draft from: the shoulder slope (the top of the surface over each shoulder joint
+within 5 cm of its depth, and the neck point where the shoulder's top turns up into the neck
+steeper than 60°), how far the shoulder joints sit ahead of the hip's middle, the back's
+stand at the blades (14 cm under the shoulder line) from the nape-to-waist chord, the hollow
+of the back at the waist from the blades-to-seat chord, the front's and the back's lengths
+from the waist to the hip less the drop (over the abdomen and the seat), the upper arm's
+girth and the bust level under the shoulder line, how much longer the front of the torso's
+section at the bust level is than the back of it (split at the section's mid-depth, the arms
+left out: the bust carried in front, which the frame's equal split of the bust between back
+and front does not see; half the excess over the standard's is the fullness), and the thigh
+round its fullest part (the longest section of the leg in the 12 cm under the crotch) against
+the standard's for the hip, every cut taken through the triangles so a coarse mesh reads as a
+fine one. Each is compared with the **standard figure**, the
+mannequin as it stands (`fitting::STANDARD`, pinned by the test: shoulders 13.8° over 12.4 cm
+with the arms raised in the A-pose it was made in, every body read in its own pose; the back
+2.9 cm out at the blades and 6.3 cm hollow at the waist; 0.2 cm over the drop in front and
+1.9 behind; an upper arm of 27.1 cm at an 86 cm bust, growing a centimetre a 4 cm size as
+Aldrich's chart does; the bust level 21.4 cm down; the front 1.1 cm *shorter* than the back
+round the bust level, its chest flattest at the centre, in proportion to the bust; a thigh
+of 58.5 cm at a 102 cm hip, in proportion to the hip), and the difference, within the
+limits, is the alteration. `Figure::describe` says them in a fitter's words, the measure beside the
+standard's; the notes say what was altered and by how much. The men's blocks take the amounts
+too (their shells), and `figure` reads a man against the mannequin's standard.
+
+Measured (CPU, `tests/garment_spec_womenswear.rs`):
+
+- `the_mannequin_is_the_standard_figure`: the mannequin's measured alterations are all under
+  0.1 mm. The petite reshape reads 2.7° squarer (5 mm at the tip) and otherwise within 7 mm,
+  its thighs 3.8 cm thinner for its hip (the limit's 3). The made woman's front is 3.4 cm
+  longer than her back round the bust (the standard −1.1: a fullness of 2.2 cm), her thigh the
+  standard's for her hip; the made man's front 1.4 cm longer (a rounder chest than the
+  mannequin's reads 1.3 cm of fullness: the measure is the front's share of the girth, not
+  the breast), his thighs 2.3 cm thinner for his hip.
+  The typical woman made from MakeHuman's targets at 165 cm reads shoulders of 23.0° over
+  15.2 cm (9° more sloping than the mannequin: the limit's 2.5 cm), the joints 1.9 cm further
+  forward, the back 1.7 cm flatter at the waist; the made man at 178 cm 19.4° over 18.0 cm,
+  the blades 0.5 cm fuller, the back 2.9 cm flatter at the waist, the seat 1.1 cm shorter
+  over the drop.
+- `every_block_takes_the_alterations`: every block with the sample (shoulders lowered 1.5 and
+  brought forward 0.8, the back opened 2, the bust point raised 2, the sleeve widened 3, the
+  sway 1.5, the abdomen and seat 1.5 cm, the bust a cup fuller at 2.5, the thighs 3) compiles,
+  is sewn cleanly and starts clear of the mannequin, and says so; the sleeve comes out 33.9 mm
+  wider (the 30 and the head's growth with the lowered armhole), the skirt front's centre
+  15 mm longer and the skirt back's unchanged (seat and sway cancel), its half hem 7.5 mm
+  wider, the trouser front's centre 15 mm longer and its width on the crotch line 15 mm more
+  with a thigh point on the outseam, the bodice back's centre 20 mm longer, the bodice front's
+  12.5 and its half waist 12.5 mm wider, the jacket back's 5 (the 20 less the sway's 15).
+- `the_tailored_jacket_meets_the_mens_cut_on_a_male_figure`, the owner's regression: a body
+  made from MakeHuman's targets at 172 cm as a typical woman of 30, then the same settings
+  with the gender alone moved to the midpoint and to a man. On the man (bust 99, waist 89,
+  hip 105 cm, shoulders 37.7, a bust projection of 1.0 cm) the women's tailored jacket reads
+  shoulders 38.7 cm, 14 cm of ease round the bust, the waist 103 cm over the body's 89, the
+  hem 125, the lapel 6.3; the men's suit jacket on the same body 41.7, 14, 113, 132, 7.9. On
+  the woman (92/74/104, shoulders 33.1, projection 3.3) the women's cut reads 34.1, 14, 96,
+  125, 6.3 and the men's 37.1, 14, 106, 132, 7.9. The body-driven numbers agree: the same
+  ease, the shoulders apart by exactly the men's block's 2 cm extension a side less the
+  women's 0.5 of ease; the cut's own choices stay what they are on any body: the waist shaped
+  10 cm, the lapel four fifths, the hem 7 cm less round at hip length than the men's at seat
+  length. The test holds the agreement and the differences. The women's cut does not read
+  the bust projection or the hip into its ease or its shaping; that is a finding, not a
+  fault: a jacket cut to the men's block's numbers on a woman's body is what the modern
+  women's suit is, and a woman's shape enters through the alterations (`figure` on the made
+  woman: the shoulder tips lowered 2.5 cm, the shoulder seams brought forward 1.5 cm, the back shortened over the blades 0.4 cm, the centre back lengthened below the waist 1.8 cm, the centre back waist lowered for the seat 0.7 cm; on the made man: the shoulder tips lowered 1.6 cm, the back lengthened over the blades 0.7 cm, the centre back lengthened below the waist 2.0 cm, the centre back waist lowered for the seat 1.2 cm).
+- Draped with the sample alterations (`WOMENSWEAR_ALTERED=1` on the drape test; the sample
+  alters the mannequin's own fit, so the blocks fit it a little worse than unaltered; the
+  numbers are with the bust a cup fuller and the thighs 3 cm in the sample): the fitted skirt
+  rests its waistband 0.3 cm under where it was drafted and its hems 0.9 cm, the widest seam
+  4.7 mm open (the waistband's side); the tailored jacket (before the two were added), dressed
+  with the arms raised and buttoned, rests its hems 2.3 to 2.6 cm above where they were
+  drafted with the widest seam 2.0 mm open (the left lapel's roll), as the unaltered jacket
+  does within a centimetre; the sleeved bodice rests its front waist 4.6 cm above where it was
+  drafted and its back waist 2.1, the widest seam 3.7 mm, so the drape test's 4 cm waist
+  allowance fails it by 6 mm: the bust point raised and the shoulders lowered on a figure
+  whose bust and shoulders are the standard's shorten the front as the books say they will
+  on the wrong figure, and the fuller bust's extra front length (1.25 cm) lowers the hem at
+  the side but not where the front waist is measured at the centre (the unaltered bodice's
+  result is above); the fitted trousers, widened 3 cm at the thigh with the thigh points on
+  their outseams, rest their waistband 0.6 cm and their hems 2.4 cm above where they were
+  drafted (the waist raised 1.5 cm for the abdomen and the seat lifts them), every seam
+  closed to 5.8 mm (the waistband's end). The switch is a diagnostic, not part of the suite.
+
+**Not modelled, and limits:** the blocks named take the alterations; the engine's older top
+block (`bodice_pieces`), the lingerie, corsets, polos and shirts take none and say so in a
+note. Hip-shape and neckline alterations, the uneven figure (one shoulder lower than the
+other), shoulder pads; the fuller bust on the dresses drawn on the bodice frame (Vogue divides
+it between a princess line's front and side front), the thigh on the A-line and other skirt
+adaptations' flare (the block's side seam only), The Perfect Fit's separate inner- and
+outer-thigh slides. `figure` reads the body in its pose, so a body
+whose arms are raised reads squarer shoulders than it stands with: the alterations are
+resolved on the body at rest before a dressing. The standard figure is the mannequin, with
+its own posture, hollow back and all; a body is fitted toward it, not toward an ideal.
+
+## A start round a shrunk body (29 December 2026, `#109`)
+
+Every garment starts on wraps placed clear of the body as it stands: a sleeved shell's is a
+half-ellipse deep enough to clear the arm roots, so its shoulder seams start tens of centimetres
+open and the closing from that far is what snaps the shell shut (`docs/stitch-energy.md`).
+Houdini Vellum's drape moves the body instead of the cloth: "Inflate Collisions" deflates the
+collision object and inflates it over time when the material has a hard time wrapping round it.
+`src/shrunk_start.rs` does the same, on the engine the animation recorder already has for a
+moving body:
+
+- **The shrunk body** (`shrunk_body`, `SHRINK_M` = 3 cm): every vertex of the avatar's surface
+  is drawn toward the point of its bones it is skinned to (`Rig::new`, the avatar's own weights:
+  an arm toward its own axis, the torso toward the spine) by the shrink, never nearer than
+  `LEAST_RADIUS_M` = 1.2 cm (fingers and wrists are thinner than the shrink). The joints are not
+  surface vertices and stay where they are, so the measured shoulders, arms and wrists are the
+  full body's. Measured, the shrunk mannequin's bust is about 2π × 3 cm = 19 cm smaller.
+- **Placement** (`compile`): the garment is measured on the full body (`Body::measure`: the
+  girths, heights and joints the rest geometry comes from) and placed round the shrunk one:
+  the start body (`start_body`) takes only the shrunk body's depth extent and profile, which
+  set where the wraps start, and `garment_spec::compile` sees the shrunk vertices, so the
+  torso wraps and the sleeves start at the shrunk body's reach plus the usual clearance.
+  Measured on the mannequin, the widest seam at the start as it stands against round the body shrunk 3 cm: blazer 47.5 → 42.0 cm, bomber 37.1 → 31.7, jumpsuit with long sleeves 36.9 → 34.0; the polo (53.0) and a dress with long sleeves (53.1) do not move, since a bodice starts on fixed planes (`bodice_z`), not at the body's reach. The gain is about twice the shrink at the most, because the torso wrap's half width is the shoulder joints' (unchanged) plus its clearance and only its depth follows the body.
+- **Growth** (`put_on`): the seams close on the shrunk body for at most the sewing time (less
+  once every seam is under `SHUT_M` = 5 mm), then the body is blended from shrunk to full on a
+  smooth curve over the growth time, in steps no vertex of it moves more than
+  `avatar_animation::BODY_STEP_M` = 1.5 mm in (the step shortened as the recorder shortens its
+  own, its iterations scaled down to `MIN_ITERATIONS`), the solver's obstacle refreshed before
+  each (`VbdSolver::set_obstacle`), so the body pushes the cloth out and never passes through
+  it; it ends on the full body exactly, and the solver goes on from there.
+- **Measured** (CPU, `tests/shrunk_start.rs`): the bomber on the mannequin, two seconds at 60 Hz: as it stands its seams start 37.1 cm open, the fastest vertex reaches 7.3 m/s and the widest seam ends 3.4 mm; round the body shrunk 3 cm they start 31.7 cm open, shut (under 5 mm) at 0.10 s, reach 9.1 m/s, stand 3.7 mm at the end of a 1 s growth and 3.4 mm at the end; shrunk 6 cm, 30.6 cm open, shut at 0.15 s, 13.3 m/s, 3.9 and 3.5 mm. So a shrunk body alone does not give a gentle start: the shell still snaps shut in a tenth of a second from thirty centimetres, faster the deeper the shrink, and ends where it did; its seams start a few centimetres closer, not a few centimetres open, because the shoulder seams' opening is the two wraps' depths, set by the body's reach plus the arm-root clearance, and a shrink of a few centimetres takes only itself off each. What the growth does give is a body that pushes the cloth out without passing through it, which a start placed at the shrunk body's surface (a conformal start, not written) could use together with the capped stitch energy.
+- **Not done:** the headless agent and the editor do not offer the shrunk start yet (the engine
+  function and its tests are the deliverable here); the made-to-measure blocks and the
+  raised-arm dressing live on `feature/made-to-measure`, where a shrunk arm may make the
+  raised-arm start of a two-piece sleeve unnecessary; that comparison waits there.
+
+### Paired with the dressing (29 December 2026)
+
+The shrunk start was folded into the made-to-measure branch to be tried with the raised-arm
+dressing (`docs/sewing.md`, `src/dressing.rs`), on the suit jacket (a two-piece sleeve, put
+on with the arms raised) and the double-breasted suit with set-in sleeves (whose right sleeve
+twists at the standing start and is held as a known fault) and with two-piece sleeves (which
+the plain dressing throws about). Three pairings, measured on the slim man
+(`tests/garment_spec_menswear.rs`, `MENSWEAR_SHRUNK=3`, `MENSWEAR_SHRUNK_CAP=1`,
+`MENSWEAR_SHRUNK_STAND=3`; `dressing::compile_shrunk`, `run_shrunk`,
+`compile_shrunk_standing`, `run_shrunk_standing`):
+
+| pairing | suit jacket, two-piece | double-breasted, set-in | double-breasted, two-piece |
+|---|---|---|---|
+| arms raised, shrunk 3 cm, sewn quietly on the still body, then grown back while the arms come down | every seam within 2.2 mm, but the jacket rests 26 cm up the body | every seam within 3.8 mm, the twisted sleeve shut, the jacket 27 cm up | a face degenerated during the growth; stopped |
+| arms raised, shrunk 3 cm, the seams under the dressing's 6 N cap while the body grows and the arms come down | rests 11 to 18 cm up, the welt 26 mm open, the cloth at 9.5 m/s | thrown about: 32 cm open, the solver's separation lost | the same, the cloth at 45 m/s |
+| standing, shrunk 3 cm, sewn quietly on the still body, then grown back | the two-piece sleeves cannot start clear of the arms | the sleeve 80 mm open after the growth, the front caught in the body | the sleeves cannot start clear |
+
+Against the branch's own starts: the suit jacket dressed plainly rests within 6 cm with its
+seams at 2.8 mm; the double-breasted suit sewn quietly as it stands rests within 5 cm with
+every seam shut but the twisted sleeve. What the pairing shows: the shell's start opens only
+a centimetre less round the shrunk body (418 mm against 430), since the torso wrap's half
+width is the shoulder joints' and only its depth follows the body; a sleeve's tube starts as
+open as ever, since its wrap radius has a floor of 7.5 cm; sewing with the arms raised and
+still closes everything, the twisted sleeve included, and hoists the jacket to where it sits
+with the arms up, which the growth and the lowering do not bring down; and a body growing
+under capped seams while the arms move is worse than either alone. The shrunk start stays
+as the engine function it is, with its tests; the known fault stays held; the start that
+would close the double-breasted suit's sleeve without the hoist is the capped stitch energy
+of #107 on a sleeve started round a shrunk arm with a smaller wrap floor, not tried here.
+
 ## Underwear and swimwear
 
 `kind: underwear` (or one of its words, see the style table above) builds boxer briefs, briefs,
@@ -1029,6 +2723,11 @@ below were read for ideas; no code or data was copied from any of them.
 | [GarmentCode](https://github.com/maria-korosteleva/GarmentCode) (ETH Zürich) | MIT | Ideas only: describing a garment as a few design parameters over parametric components (neckline types, skirt types, slits by height, tiers). Its own parameter names and values were not copied. Its dataset (GarmentCodeData) states no licence: not used. |
 | [ChatGarment](https://github.com/biansy000/ChatGarment) | Apache-2.0 (code); weights and data state none | Ideas only: a vision-language model fills a structured garment description that a program then builds and simulates. |
 | [FreeSewing](https://github.com/freesewing/freesewing) | MIT | For the dresses: nothing; its blocks (Bella for darts, Diana for a draped neck) were read about but their drafting code was not read. For underwear (`underwear.rs`): the part structure and proportions of `bruce` (boxer briefs: pouch, insets, gusset), `uma` and `umbra` (briefs with a gusset; umbra's bulge) and `bee` (a bikini top's cups), read in their MIT source and re-expressed; no code, SVG or pattern file copied. |
+| Mandy Barrington, *Stays and Corsets: Historical Patterns Translated for the Modern Body* (Focal Press, 2016) and *Stays and Corsets Volume 2* (Routledge, 2019) | All rights reserved (books, not code) | For the corset: the drafting *method* (gores measured against girths taken in, laid out as wedges from the centre back to the centre front, edges equalised by transferred measurements, the back laced and the front closed by a busk) and the 1860 block's proportions, read as shares of the girth; re-expressed in original code. No text, table, figure or photograph reproduced. |
+| Pamela Powell, *Lingerie Design: A Complete Course* (Laurence King, 2016) | All rights reserved (a book, not code) | For the bra (`lingerie.rs`): the drafting *method* (the band and cup sized from the underbust and the bust, the wire chosen by them, the lower cup drawn from the wire's circle and spread by the breast's width increase, the band built round the circle with a bridge, the quarter bust and quarter underbust to the side seam and the centre back, the back's top curving down to the hooks), re-expressed in original code from the avatar's measurements; its size and wire tables are not reproduced, the wire's diameter is the trade's rule of thumb. No text, table, figure or photograph reproduced. |
+| Winifred Aldrich, *Metric Pattern Cutting for Women's Wear* (6th ed.), ch. 15; Rustin, *How to Draft a Pattern* (2014); Nancy Zieman, *Pattern Fitting with Confidence*; *The Vogue Sewing Book of Fitting, Adjustments, and Alterations* (Butterick, 1972); *The Perfect Fit: the Classic Guide to Altering Patterns* (Singer Sewing Reference Library); *The Tailoring Book* (DK) | All rights reserved (books, not code) | For the fitting alterations (`garment_spec::fitting`): the *operations* each book describes for a figure's departure from the standard (where to slash, what moves, what is kept) and the limits they give, re-expressed as geometric operations on the drafted outlines sized from the avatar. Their figures, worksheets and tables are not reproduced. |
+| Winifred Aldrich, *Metric Pattern Cutting for Menswear* (5th ed., Wiley, 2011); Sven Jungclaus, *Modern Men's Tailoring* (2019); Clarence Poulin, *Tailoring Suits, the Professional Way* (1953) | All rights reserved (books, not code) | For the menswear blocks (`outerwear::waistcoat_fronts`, more to come): the drafting *method* of each block read together across the three (the waistcoat: a sleeveless, collarless body shaped at the waist, the opening half the front length from the nape, the fronts lapped an inch and buttoned 2 in apart, pointed at the hem, welt pockets at the chest and waist), re-expressed in original code from the avatar's measurements. Their size charts, formulas by chest scale and figures are not reproduced. |
+| Dawn Cloake, *Cutting and Draping Party and Eveningwear* (Batsford, 1998; Pavilion, 2016) | All rights reserved (a book, not code) | For the evening gown (`womenswear::gown`): the construction *principle* of her full skirt on a bodice (a strapless panel-line bodice run on to a lowered, shaped waistline, the skirt panels traced off and spread) and her flare rule for a princess hem; the geometry is drafted here from the avatar's measurements, and none of her text, tables or diagrams is copied. |
 
 The drafting itself (blocks with ease, darts from the bust–waist difference, slash and spread for
 a cowl, ease-gathered seams for ruching) is textbook pattern making.
@@ -1048,12 +2747,14 @@ followed by unified 9-zone contact-pressure checks in `check_garment` (`src/agen
 - **3D-only OGC separation (`separate_for_ogc`):** when a 2D edit or placement creates an initial
   collision, separates only the 3D starting positions of the edited piece and its directly sewn
   child bands/cuffs, never altering 2D material rest geometry.
-- **Implicit seam stiffness ramp:** `open_seam_mask` skips pre-layered tailored lapel coats
-  (`lapel-*-roll`, which settle at `1.00×` from `t = 0`), excludes vertex tacks (`tack:*`) and rolled
-  fold seams (`*-roll`), and ramps only non-excluded open seams wider than 5 cm across three stages
-  (`0.25 -> 0.60 -> 1.00`, restored to `1.00` before rest evaluation) without post-Newton position
-  projections. `VbdSolver::set_garment` synchronizes internal stitch stiffnesses alongside
-  `self.garment.seams` across ramp transitions.
+- **Implicit seam stiffness ramp (superseded):** `open_seam_mask` skipped pre-layered tailored
+  lapel coats (`lapel-*-roll`), excluded vertex tacks (`tack:*`) and rolled fold seams (`*-roll`),
+  and ramped only non-excluded open seams wider than 5 cm across three stages
+  (`0.25 -> 0.60 -> 1.00`). Measured on the suit jacket (28 December 2026, `docs/sewing.md`) the
+  stages left the start's snap untouched, and the quiet sewing of `src/sewing.rs` replaced the
+  ramp wherever a garment is put on: the same exclusions, the open seams rising from a
+  hundred-thousandth of their stiffness over 0.3 s with gravity, and no speed kept meanwhile. `VbdSolver::set_garment` synchronizes the stitch stiffnesses as before, without
+  post-Newton position projections.
 - **9-zone `BodyComfort` in `check_garment`:** `evaluate_static` runs inside `check_garment` when
   an avatar and simulated state are present, returning per-zone metrics in `report["comfort"]` and
   flagging hotspots over `1.05×` their zone threshold (`SHOW_RATIO`) in `problems`.

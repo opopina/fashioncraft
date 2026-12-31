@@ -119,6 +119,7 @@ pub fn open_seam_mask(garment: &CompiledGarment, x: &[DVec3]) -> Vec<bool> {
         .iter()
         .map(|s| {
             !s.id.starts_with("tack:")
+                && !s.is_lace()
                 && !s.id.ends_with("-roll")
                 && s.max_gap(x) > SEAM_RAMP_GAP_THRESHOLD_M
         })

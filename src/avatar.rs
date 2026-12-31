@@ -6,7 +6,7 @@ use crate::{contact::Collider, energy::Element};
 use glam::{DMat3, DVec3};
 use std::{fs, path::Path, sync::Arc};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SurfaceMesh {
     pub vertices: Vec<DVec3>,
     pub triangles: Vec<[usize; 3]>,

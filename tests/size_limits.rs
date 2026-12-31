@@ -54,6 +54,7 @@ fn empty_template(name: &str) -> GarmentTemplate {
         line_folds: vec![],
         line_springs: vec![],
         tacks: vec![],
+        lacings: vec![],
         seam_zippers: BTreeMap::new(),
         seam_folds: BTreeMap::new(),
         inactive_seams: BTreeSet::new(),

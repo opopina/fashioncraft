@@ -203,7 +203,7 @@ pub fn default_value(map: &Map<String, Value>, field: &str) -> Value {
                 Kind::Dress | Kind::Skirt => json!("knee"),
                 Kind::Top | Kind::Polo | Kind::Jacket | Kind::Cape => json!("hip"),
                 Kind::Trousers | Kind::Jumpsuit => json!("ankle"),
-                Kind::Bodysuit | Kind::Underwear => Value::Null,
+                Kind::Bodysuit | Kind::Underwear | Kind::Corset | Kind::Waistcoat => Value::Null,
             }
         }
         "neckline" => json!("round"),

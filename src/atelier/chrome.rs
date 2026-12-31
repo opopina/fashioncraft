@@ -993,6 +993,20 @@ impl Atelier {
                     color,
                 ));
             }
+            // Laces: eyelet rings and the cord through them, on the pieces on show.
+            let laces: Vec<_> = self
+                .project
+                .template
+                .lacings
+                .iter()
+                .filter(|l| l.eyelets.iter().all(|e| self.panel_shown(&e.panel)))
+                .cloned()
+                .collect();
+            triangles.extend(fashioncraft::garment::lacing::lacing_triangles(
+                &laces,
+                &self.scene.garment,
+                x,
+            ));
             triangles
         } else {
             vec![]

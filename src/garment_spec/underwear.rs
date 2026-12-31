@@ -31,8 +31,8 @@
 //! everywhere in garment_spec: `front-right` covers the wearer's left.
 use super::outerwear::{band, chain_length, sew_flat, sew_pair};
 use super::{
-    Body, Draft, GarmentSpec, LegCut, Piece, Pouch, Seg, UnderwearStyle, curved, mirror_path, seg,
-    style, symmetric,
+    Body, BriefStyle, Draft, GarmentSpec, LegCut, Piece, Pouch, Seg, UnderwearStyle, curved,
+    mirror_path, seg, style, symmetric,
 };
 use crate::garment::template::PanelWrap;
 use glam::{DVec2, DVec3};
@@ -93,17 +93,35 @@ pub(super) fn draft(
                     "leg_cut is for briefs and bodysuits: boxer briefs have legs, left out".into(),
                 );
             }
-            bottom(d, body, vertices, e, true, pouch, LegCut::Classic)?;
-        }
-        UnderwearStyle::Briefs => {
             bottom(
                 d,
                 body,
                 vertices,
                 e,
-                false,
+                true,
                 pouch,
-                spec.leg_cut.unwrap_or_default(),
+                LegCut::Classic,
+                BriefStyle::Hipster,
+                None,
+            )?;
+        }
+        UnderwearStyle::Briefs => {
+            let brief = spec.brief.unwrap_or_default();
+            let legs = matches!(brief, BriefStyle::BoyShorts | BriefStyle::FrenchKnickers);
+            bottom(
+                d,
+                body,
+                vertices,
+                e,
+                legs,
+                pouch,
+                spec.leg_cut.unwrap_or(match brief {
+                    BriefStyle::Classic => LegCut::Low,
+                    BriefStyle::Bikini => LegCut::High,
+                    _ => LegCut::Classic,
+                }),
+                brief,
+                None,
             )?;
         }
         UnderwearStyle::Bralette => {
@@ -113,6 +131,21 @@ pub(super) fn draft(
                 );
             }
             bralette(d, body, vertices, e)?;
+        }
+        UnderwearStyle::Girdle => {
+            if spec.pouch.is_some() || spec.leg_cut.is_some() {
+                d.notes.push(
+                    "A girdle has no pouch or leg openings: pouch and leg_cut left out".into(),
+                );
+            }
+            super::lingerie::girdle(d, spec, body, vertices)?;
+        }
+        UnderwearStyle::Bra => {
+            if spec.pouch.is_some() || spec.leg_cut.is_some() {
+                d.notes
+                    .push("A bra has no pouch or leg openings: pouch and leg_cut left out".into());
+            }
+            super::lingerie::bra(d, spec, body, vertices, e)?;
         }
         UnderwearStyle::Bikini => {
             bralette(d, body, vertices, e)?;
@@ -124,6 +157,8 @@ pub(super) fn draft(
                 false,
                 pouch,
                 spec.leg_cut.unwrap_or_default(),
+                spec.brief.unwrap_or_default(),
+                None,
             )?;
         }
     }
@@ -163,14 +198,18 @@ fn inside(ring: &[DVec2], p: DVec2) -> bool {
         == 1
 }
 
-/// The outline of a piece and a grid over its inside, in its frame.
-fn samples(outline: &[Seg]) -> Vec<DVec2> {
+/// The outline of a piece and a 2 cm grid over its inside, in its frame.
+pub(super) fn samples(outline: &[Seg]) -> Vec<DVec2> {
+    samples_at(outline, 0.02)
+}
+
+/// The outline of a piece and a grid of `step` over its inside, in its frame.
+pub(super) fn samples_at(outline: &[Seg], step: f64) -> Vec<DVec2> {
     let ring = style::ring(outline);
     let (lo, hi) = ring.iter().fold(
         (DVec2::splat(f64::INFINITY), DVec2::splat(f64::NEG_INFINITY)),
         |(l, h), p| (l.min(*p), h.max(*p)),
     );
-    let step = 0.02;
     let (nx, ny) = (
         ((hi.x - lo.x) / step).ceil() as usize,
         ((hi.y - lo.y) / step).ceil() as usize,
@@ -190,25 +229,30 @@ fn samples(outline: &[Seg]) -> Vec<DVec2> {
 /// Pieces that start wrapped together half round the body, front and back, between heights
 /// `lo` and `hi` (world). `side` is how far the body reaches to either side there (arms left
 /// out) when the avatar's vertices are unknown or as the limit of what counts as its trunk.
-struct Wrap<'a> {
-    front: &'a [&'a str],
-    back: &'a [&'a str],
-    lo: f64,
-    hi: f64,
+pub(super) struct Wrap<'a> {
+    pub(super) front: &'a [&'a str],
+    pub(super) back: &'a [&'a str],
+    pub(super) lo: f64,
+    pub(super) hi: f64,
     /// Only vertices within this distance of the centre line count as the body's trunk (the
     /// hands and arms beyond it are left out of the wrap's width).
-    trunk: f64,
+    pub(super) trunk: f64,
     /// The trunk's half width without vertices.
-    side: f64,
+    pub(super) side: f64,
     /// Heights (world) between which the front starts clear of a groin bulge too.
-    bulge: Option<[f64; 2]>,
+    pub(super) bulge: Option<[f64; 2]>,
 }
 
 /// Bends each piece of `w` round the body: front and back on half an elliptical cylinder each
 /// about the centre line, meeting at the sides; each half deepened until a quarter of it is
 /// longer than its pieces' half widths and every point of them starts [`CLEARANCE`] clear of
 /// the avatar's vertices (and of a groin bulge in front).
-fn wrap(d: &mut Draft, body: &Body, vertices: Option<&[DVec3]>, w: &Wrap) -> Result<(), String> {
+pub(super) fn wrap(
+    d: &mut Draft,
+    body: &Body,
+    vertices: Option<&[DVec3]>,
+    w: &Wrap,
+) -> Result<(), String> {
     let v = vertices.unwrap_or_default();
     let trunk: Vec<DVec3> = v
         .iter()
@@ -307,7 +351,7 @@ fn wrap(d: &mut Draft, body: &Body, vertices: Option<&[DVec3]>, w: &Wrap) -> Res
 
 /// The control points of a cubic from `a` to `b` bowed sideways by `bow` at its widest, toward
 /// +x when `toward` is positive, its widest point about `at` of the way along.
-fn bowed(a: DVec2, b: DVec2, toward: f64, bow: f64, at: f64) -> [DVec2; 2] {
+pub(super) fn bowed(a: DVec2, b: DVec2, toward: f64, bow: f64, at: f64) -> [DVec2; 2] {
     let ch = b - a;
     let mut n = DVec2::new(-ch.y, ch.x).normalize_or_zero();
     if n.x * toward < 0. {
@@ -342,6 +386,8 @@ struct Lower {
     /// A quarter of the girth at the waist line, and at the hip, with ease.
     wq: f64,
     hq: f64,
+    /// The back's waist quarter, the same unless the bottom is hung from a hem split unevenly.
+    wqb: f64,
     /// The hip, the front's crotch edge and the back's (pattern y, down from the waist line).
     y_hip: f64,
     y_c: f64,
@@ -378,6 +424,7 @@ impl Lower {
             y_w,
             wq: girth * (1. + e) / 4.,
             hq: body.hip * (1. + e) / 4.,
+            wqb: girth * (1. + e) / 4.,
             y_hip: y_w - body.hip_y,
             y_c: y_w - body.crotch_y + 0.025 * s,
             y_cb: y_w - body.crotch_y + 0.05 * s,
@@ -400,8 +447,22 @@ fn pouch_shape(pouch: Pouch, s: f64) -> Option<(f64, f64)> {
     }
 }
 
-/// Briefs (`boxer` false) or boxer briefs: the pieces, their seams and their wrap.
-fn bottom(
+/// A bottom hung from a bodice at the hip line (a teddy's cami-knickers): its waist line is
+/// the body's hip line, a quarter of it as long as the bodice's hem there, with no waistband
+/// and no lift.
+pub(super) struct Hung {
+    pub(super) waist_quarter: f64,
+    /// The back's quarter when it differs from the front's (a corset's hem split between its
+    /// front and back gores); the back's side seam is then kept as long as the front's.
+    pub(super) back_quarter: Option<f64>,
+}
+
+/// Briefs (`boxer` false) or boxer briefs (and, with `boxer`, a woman's boy shorts or French
+/// knickers): the pieces, their seams and their wrap. `brief` picks the brief family's rise,
+/// legs and back (see [`BriefStyle`]); boxer briefs pass its default. `hung` hangs the bottom
+/// from a bodice instead (see [`Hung`]).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn bottom(
     d: &mut Draft,
     body: &Body,
     vertices: Option<&[DVec3]>,
@@ -409,12 +470,47 @@ fn bottom(
     boxer: bool,
     pouch: Pouch,
     leg_cut: LegCut,
+    brief: BriefStyle,
+    hung: Option<Hung>,
 ) -> Result<(), String> {
     let s = body.scale();
-    // Low rise, as bruce's (its waist a little over the hip line) and uma's.
-    let l = Lower::of(body, if boxer { 0.35 } else { 0.45 }, e)?;
-    // Every piece starts START_LIFT higher than it is drafted to be worn.
-    let top = l.y_w + START_LIFT * s;
+    // The waist line: low rise, as bruce's (its waist a little over the hip line) and uma's,
+    // or where the brief family puts it (the natural waist, 10 cm under it for the bikini
+    // brief, 4 cm under it for the thong and tanga, low on the hip for boy shorts).
+    let span = body.waist_y - body.hip_y;
+    let rise = match brief {
+        BriefStyle::Hipster => {
+            if boxer {
+                0.35
+            } else {
+                0.45
+            }
+        }
+        BriefStyle::Classic | BriefStyle::FrenchKnickers => 1.,
+        BriefStyle::Bikini => (1. - 0.10 * s / span).max(0.3),
+        BriefStyle::Thong | BriefStyle::Tanga => (1. - 0.04 * s / span).max(0.4),
+        BriefStyle::BoyShorts => 0.6,
+    };
+    let mut l = Lower::of(body, if hung.is_some() { 0. } else { rise }, e)?;
+    if let Some(h) = &hung {
+        // The join at the hip line: the waist as long as the bodice's hem, straight across
+        // the back, the hip line 2 cm under it so the side seam has a length.
+        l.wq = h.waist_quarter;
+        l.wqb = h.back_quarter.unwrap_or(h.waist_quarter);
+        l.raise = 0.;
+        l.y_hip = 0.02 * s;
+    }
+    // The thong's and tanga's side seams are 2.5 cm long; their backs narrow to a strip.
+    let strip = matches!(brief, BriefStyle::Thong | BriefStyle::Tanga);
+    // Every piece starts START_LIFT higher than it is drafted to be worn (a hung bottom starts
+    // 3 cm under its hem: its ring crosses the bodice's plane toward the
+    // sides, and edges that meet there are not a start).
+    let top = l.y_w
+        + if hung.is_some() {
+            -0.03
+        } else {
+            START_LIFT * s
+        };
     let origin = |x: f64| DVec3::new(x, top, 0.);
     let t = DVec2::new(l.wg / 2., l.y_c);
     let shape = pouch_shape(pouch, s);
@@ -436,9 +532,20 @@ fn bottom(
     if boxer {
         // Legs 9 cm below the crotch, their hems as wide as the thigh there with ease (the
         // mannequin's thigh is 52 cm round 6 cm under the crotch, 0.55 of the hip).
-        let y_hem_world = body.crotch_y - 0.09 * s;
+        let y_hem_world = body.crotch_y
+            - match brief {
+                BriefStyle::BoyShorts => 0.033,
+                BriefStyle::FrenchKnickers => 0.05,
+                _ => 0.09,
+            } * s;
         y_hem = l.y_w - y_hem_world;
-        let leg = 0.56 * body.hip * (1. + e) / 2.;
+        // French knickers are slashed and spread from the leg openings: a third wider.
+        let leg = 0.56 * body.hip * (1. + e) / 2.
+            * if brief == BriefStyle::FrenchKnickers {
+                1.35
+            } else {
+                1.
+            };
         // The front's inner edge runs down the gusset's side and on down the inner thigh as far
         // as the back's does from its crotch.
         let tp = DVec2::new(l.wgb / 2., l.y_c + l.lg);
@@ -506,7 +613,11 @@ fn bottom(
             LegCut::High => body.hip_y + 0.5 * (l.y_w - body.hip_y),
             LegCut::Low => body.hip_y - 0.35 * (body.hip_y - body.crotch_y),
         };
-        let y_lt = (l.y_w - leg_top).max(0.035 * s);
+        let y_lt = if strip {
+            0.025 * s
+        } else {
+            (l.y_w - leg_top).max(0.035 * s)
+        };
         y_hem = l.y_c;
         let side_x = if y_lt >= l.y_hip {
             l.hq
@@ -514,9 +625,18 @@ fn bottom(
             l.wq + (l.hq - l.wq) * y_lt / l.y_hip
         };
         let outer = DVec2::new(side_x, y_lt);
+        // The back's side point: the same, or, with a back quarter of its own, as far along
+        // its side seam as the front's is along the front's.
+        let outer_b = if l.wqb == l.wq {
+            outer
+        } else {
+            let len = DVec2::new(outer.x - l.wq, y_lt).length();
+            DVec2::new(l.wqb + (len * len - y_lt * y_lt).max(0.).sqrt(), y_lt)
+        };
         // The leg openings, as a bodysuit's: scooped in on the front along the crease of the
         // leg, fuller on the back over the seat, both arriving steeply at the gusset.
         let leg_curve = |end: DVec2, front: bool| {
+            let outer = if front { outer } else { outer_b };
             let (dx, h) = (outer.x - end.x, end.y - outer.y);
             if front {
                 [
@@ -571,11 +691,31 @@ fn bottom(
         }
         let b = DVec2::new(l.wgb / 2., l.y_cb);
         let [c1, c2] = leg_curve(b, false);
-        let back = vec![
+        let mut back = vec![
             seg(0., -l.raise, "waist-right"),
-            seg(l.wq, 0., "side-right"),
-            curved(outer, "leg-right", c1, c2),
+            seg(l.wqb, 0., "side-right"),
         ];
+        let outer = outer_b;
+        match brief {
+            // A V-shaped strip: from the side seam's end the edge runs in almost along the
+            // waist, then turns down to the crotch, hollowing the back to a narrowing V.
+            BriefStyle::Thong => {
+                let (dx, dy) = (outer.x - b.x, b.y - outer.y);
+                back.push(curved(
+                    outer,
+                    "leg-right",
+                    DVec2::new(outer.x - 0.75 * dx, outer.y + 0.03 * dy),
+                    DVec2::new(b.x + 0.05 * dx, b.y - 0.45 * dy),
+                ));
+            }
+            // A T: the waist's band as deep as the side seam, and a strip of the crotch's
+            // width down from it.
+            BriefStyle::Tanga => {
+                back.push(seg(outer.x, outer.y, "leg-right"));
+                back.push(seg(b.x, outer.y, "strip-right"));
+            }
+            _ => back.push(curved(outer, "leg-right", c1, c2)),
+        }
         let mut outline = back.clone();
         outline.push(seg(b.x, b.y, "crotch"));
         outline.extend(mirror_path(&back, b));
@@ -694,7 +834,8 @@ fn bottom(
             "centre",
         );
     }
-    if boxer {
+    let waistband = boxer && hung.is_none();
+    if waistband {
         // A waistband front and back, as long as the waist it is sewn to, interfaced as a
         // trousers' is: waistband elastic is much stiffer than the knit. Cut from the knit
         // alone, the closed waist slid steadily down (17 cm/s) over the hip to the crotch, its
@@ -776,6 +917,10 @@ fn bottom(
         },
     )?;
     let what = match (boxer, shape) {
+        (true, None) if brief == BriefStyle::BoyShorts => "boy shorts: a flat centre-front seam",
+        (true, None) if brief == BriefStyle::FrenchKnickers => {
+            "French knickers: a flat centre-front seam, the legs flared"
+        }
         (true, None) => "boxer briefs: a flat centre-front seam",
         (true, Some(_)) if pouch == Pouch::Full => "boxer briefs: a full pouch set in",
         (true, Some(_)) => "boxer briefs: a contoured pouch set in",
@@ -786,15 +931,28 @@ fn bottom(
     d.built.push(format!(
         "{what}, a {:.1} cm crotch gusset, {}",
         l.wg * 100.,
-        if boxer {
+        if waistband {
             format!(
                 "legs {:.0} cm below the crotch and an elastic waistband {:.0} cm round",
                 (y_hem - (l.y_w - body.crotch_y)) * 100.,
                 l.wq * 400.
             )
+        } else if boxer {
+            format!(
+                "legs {:.0} cm below the crotch, hung from the hip line",
+                (y_hem - (l.y_w - body.crotch_y)) * 100.
+            )
         } else {
             format!(
-                "{} leg openings",
+                "{}{} leg openings",
+                match brief {
+                    BriefStyle::Hipster => "low-rise, ",
+                    BriefStyle::Classic => "at the waist, ",
+                    BriefStyle::Bikini => "bikini, ",
+                    BriefStyle::Thong => "a thong: a V strip behind, ",
+                    BriefStyle::Tanga => "a tanga: a T strip behind, ",
+                    _ => "",
+                },
                 match leg_cut {
                     LegCut::Low => "low",
                     LegCut::Classic => "classic",

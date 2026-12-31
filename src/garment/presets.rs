@@ -185,6 +185,7 @@ pub fn basic(kind: GarmentKind, subdivisions: u32) -> GarmentTemplate {
         uv_layout: Default::default(),
         steam: vec![],
         tacks: vec![],
+        lacings: vec![],
         line_folds: vec![],
         line_springs: vec![],
         panel_shrink: Default::default(),
@@ -1301,6 +1302,189 @@ pub fn sleeve_on_arm_fitted_clear(
         }
     }
     Err("The sleeves cannot start clear of this avatar's arms".into())
+}
+
+/// How much a two-piece sleeve's closed tube may grow round the arm, and how far down it may
+/// start, for both pieces to clear the body and the shell.
+const CLOSED_SLEEVE_GROWTH: [f64; 7] = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6];
+const CLOSED_SLEEVE_STARTS_M: [f64; 9] = [0., 0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16];
+
+/// Two pieces of one sleeve, a top and an under sleeve, placed on one closed tube round the
+/// arm's axis: the top piece's own centre over the arm, the under piece's under it, each
+/// bent round the tube about its centre (`outlines`, in each piece's frame, x across and y
+/// down from its top). The tube's radius is the two widths over 2π, grown and started further
+/// down the arm by [`CLOSED_SLEEVE_GROWTH`] and [`CLOSED_SLEEVE_STARTS_M`] until every point of
+/// both pieces keeps [`SLEEVE_CLEARANCE_M`] from `body` and [`SLEEVE_CLOTH_CLEARANCE_M`] from
+/// `cloth`; `gaps` moves every start that much up the arm. The slack of a grown tube is split
+/// between the two seams. Meant for an arm held out from the body (see `crate::dressing`),
+/// since a closed tube round the arm root reaches into the armpit.
+///
+/// With `head_top` (a point of the top piece, in its frame, and a world height) the tube is
+/// moved along the arm until that point is at the height: the sleeve head's top level with
+/// the bodice's shoulder tip, so the armhole seams neither drag the bodice down the arm nor
+/// hoist it.
+pub fn sleeves_on_arm_closed(
+    arm: [DVec3; 2],
+    plus_x: bool,
+    outlines: [&[DVec2]; 2],
+    gaps: f64,
+    body: Option<&[DVec3]>,
+    cloth: &[DVec3],
+    head_top: Option<(DVec2, f64)>,
+) -> Result<[(Placement, super::template::PanelWrap); 2], String> {
+    use super::template::PanelWrap;
+    if outlines.iter().any(|o| o.len() < 3) {
+        return Err("A sleeve piece needs an outline".into());
+    }
+    let widths = outlines.map(|o| o.iter().map(|p| p.x).fold(0., f64::max));
+    let length = outlines
+        .iter()
+        .flat_map(|o| o.iter().map(|p| p.y))
+        .fold(0., f64::max);
+    let [joint, toward] = arm;
+    let down = (toward - joint).normalize();
+    if !down.is_finite() {
+        return Err("The arm joints are missing or too close together".into());
+    }
+    let outward = DVec3::new(if plus_x { 1. } else { -1. }, 0., 0.);
+    let up = (outward - down * outward.dot(down)).normalize_or(DVec3::Y);
+    let up = if up.y < 0. { -up } else { up };
+    let x_axis = (-down).cross(up);
+    let rotation = glam::DQuat::from_mat3(&glam::DMat3::from_cols(x_axis, -down, up));
+    let euler = |q: glam::DQuat| {
+        let (rx, ry, rz) = q.to_euler(glam::EulerRot::XYZ);
+        DVec3::new(rx, ry, rz) * (180. / std::f64::consts::PI)
+    };
+    let radius = (widths[0] + widths[1]) / std::f64::consts::TAU;
+    let samples: [Vec<DVec2>; 2] = outlines.map(|outline| {
+        let mut samples: Vec<DVec2> = Vec::new();
+        for i in 0..outline.len() {
+            let (a, b) = (outline[i], outline[(i + 1) % outline.len()]);
+            let n = (a.distance(b) / SLEEVE_SAMPLE_M).ceil().max(1.) as usize;
+            samples.extend((0..n).map(|k| a.lerp(b, k as f64 / n as f64)));
+        }
+        let width = outline.iter().map(|p| p.x).fold(0., f64::max);
+        let depth = outline.iter().map(|p| p.y).fold(0., f64::max);
+        let (nx, ny) = (
+            (width / SLEEVE_SAMPLE_M).ceil() as usize,
+            (depth / SLEEVE_SAMPLE_M).ceil() as usize,
+        );
+        for i in 0..=nx {
+            for j in 0..=ny {
+                let p = DVec2::new(i as f64, j as f64) * SLEEVE_SAMPLE_M;
+                if super::domain::inside(p, outline) {
+                    samples.push(p);
+                }
+            }
+        }
+        samples
+    });
+    let near: Vec<DVec3> = body
+        .unwrap_or_default()
+        .iter()
+        .filter(|p| {
+            let along = (**p - joint).dot(down);
+            along > -0.12 - gaps
+                && along < length + 0.12
+                && (**p - joint - down * along).length() < 0.35
+        })
+        .copied()
+        .collect();
+    let cloth_near: Vec<DVec3> = cloth
+        .iter()
+        .filter(|p| {
+            let along = (**p - joint).dot(down);
+            along > -0.12 - gaps
+                && along < length + 0.12
+                && (**p - joint - down * along).length() < SLEEVE_CLOTH_REACH_M
+        })
+        .copied()
+        .collect();
+    let place = |start: f64, growth: f64| -> [(Placement, PanelWrap); 2] {
+        let r = radius * growth;
+        let on_axis = joint + down * start;
+        [0usize, 1].map(|i| {
+            let q = if i == 0 {
+                rotation
+            } else {
+                // Half round the tube, so the under piece's centre is under the arm; the turn
+                // keeps the sense its x runs round the tube in.
+                rotation * glam::DQuat::from_rotation_y(std::f64::consts::PI)
+            };
+            let wrap = PanelWrap {
+                axis_x_m: widths[i] / 2.,
+                radius_m: r,
+                max_angle_degrees: (widths[i] / 2. / r).to_degrees().min(180.),
+                half_width_m: None,
+                taper_per_m: None,
+            };
+            let placement = Placement {
+                translation: on_axis - q * DVec3::new(widths[i] / 2., 0., -r),
+                rotation_degrees: euler(q),
+            };
+            (placement, wrap)
+        })
+    };
+    let clear = |pieces: &[(Placement, PanelWrap); 2]| {
+        let least = SLEEVE_CLEARANCE_M * SLEEVE_CLEARANCE_M;
+        let least_cloth = SLEEVE_CLOTH_CLEARANCE_M * SLEEVE_CLOTH_CLEARANCE_M;
+        pieces
+            .iter()
+            .zip(&samples)
+            .all(|((placement, wrap), samples)| {
+                samples.iter().all(|s| {
+                    let p = placement.transform(wrap.bend(DVec3::new(s.x, -s.y, 0.)));
+                    near.iter().all(|b| b.distance_squared(p) >= least)
+                        && cloth_near
+                            .iter()
+                            .all(|c| c.distance_squared(p) >= least_cloth)
+                })
+            })
+    };
+    // Where along the arm a candidate's head top is `below` the height asked.
+    let levelled = |candidate: &[(Placement, PanelWrap); 2], start: f64, below: f64| -> f64 {
+        let Some((p, height)) = head_top else {
+            return start;
+        };
+        let (placement, wrap) = &candidate[0];
+        let at = placement.transform(wrap.bend(DVec3::new(p.x, -p.y, 0.)));
+        if down.y >= -0.05 {
+            return start;
+        }
+        start + (at.y - (height - below)) / -down.y
+    };
+    if body.is_none() {
+        let start = CLOSED_SLEEVE_STARTS_M[1] - gaps;
+        let candidate = place(start, CLOSED_SLEEVE_GROWTH[2]);
+        return Ok(place(
+            levelled(&candidate, start, 0.),
+            CLOSED_SLEEVE_GROWTH[2],
+        ));
+    }
+    if head_top.is_some() {
+        // Level with the height, or as little under it as clears, the least growth first.
+        for below in [0., 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10] {
+            for growth in CLOSED_SLEEVE_GROWTH {
+                let start = levelled(&place(-gaps, growth), -gaps, below);
+                let candidate = place(start, growth);
+                if clear(&candidate) {
+                    return Ok(candidate);
+                }
+            }
+        }
+        return Err("The two-piece sleeves cannot start clear of this avatar's arms".into());
+    }
+    // The start nearest the shoulder first, however much the tube must grow for it: a sleeve
+    // head far down the arm drags the bodice after it when its armhole seams close.
+    for start in CLOSED_SLEEVE_STARTS_M {
+        for growth in CLOSED_SLEEVE_GROWTH {
+            let candidate = place(start - gaps, growth);
+            if clear(&candidate) {
+                return Ok(candidate);
+            }
+        }
+    }
+    Err("The two-piece sleeves cannot start clear of this avatar's arms".into())
 }
 
 pub fn shirt_around(

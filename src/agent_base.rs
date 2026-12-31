@@ -1113,7 +1113,9 @@ mod tests {
         };
         assert!(
             size(&declared) * 2 < size(&crate::agent::tools()),
-            "the short list is less than half"
+            "the short list is less than half: {} of {} bytes",
+            size(&declared),
+            size(&crate::agent::tools())
         );
         let more = more_tools(&[]);
         assert!(

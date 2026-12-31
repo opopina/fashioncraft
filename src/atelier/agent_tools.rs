@@ -14,22 +14,6 @@ use std::time::{Duration, Instant};
 /// Marks the agent's screenshot among the window's screenshots.
 struct AgentShot;
 
-/// Transient implicit seam stiffness ramp (`0.25 -> 0.60 -> 1.00`) used when a simulation starts
-/// with large open seam gaps (> 5 cm). Scales `CompiledSeam.stiffness` inside the existing
-/// implicit sewing objective and always restores `1.0` before the rest check.
-#[derive(Clone)]
-struct SeamRamp {
-    base_stiffnesses: Vec<f64>,
-    ramped_mask: Vec<bool>,
-    start_time: f64,
-    stage: usize,
-    budget_s: f64,
-}
-
-fn seam_ramp_id() -> egui::Id {
-    egui::Id::new("agent.seam_ramp")
-}
-
 fn centimetres(v: f64) -> f64 {
     (v * 1000.).round() / 10.
 }
@@ -146,7 +130,6 @@ impl Atelier {
                             Ok(text) => {
                                 // Simulated until it settles, the check with it.
                                 if !self.playing {
-                                    self.begin_seam_ramp(ctx, SETTLE_CAP_SECONDS);
                                     self.invoke_command(commands::CommandId::ToggleSimulation, ctx);
                                 }
                                 if self.playing {
@@ -159,7 +142,6 @@ impl Atelier {
                                         built: Some(text),
                                     });
                                 }
-                                self.restore_seam_ramp(ctx);
                                 Ok(ToolResult::text(format!(
                                     "{text}. The simulation did not start: {}",
                                     self.status
@@ -179,11 +161,9 @@ impl Atelier {
                     .unwrap_or(if settle { SETTLE_CAP_SECONDS } else { 5. })
                     .clamp(0.5, 60.);
                 if !self.playing {
-                    self.begin_seam_ramp(ctx, seconds);
                     self.invoke_command(commands::CommandId::ToggleSimulation, ctx);
                 }
                 if !self.playing {
-                    self.restore_seam_ramp(ctx);
                     Err(match self.simulation_problem() {
                         Some(problem) => format!(
                             "The simulation did not start: {}. {}",
@@ -247,11 +227,10 @@ impl Atelier {
                 started,
                 built,
             } => {
-                let ramp_done = self.step_seam_ramp(ctx, *started);
                 // With settle, it stops once the cloth has come to rest, after a first few
-                // seconds (a drape starts still before it falls) and only once any seam stiffness
-                // ramp has returned to 1.0.
-                let rested = ramp_done
+                // seconds (a drape starts still before it falls) and only once the quiet
+                // sewing of its open seams is over (the cloth keeps no speed meanwhile).
+                let rested = !self.sewing
                     && *settle
                     && started.elapsed() >= Duration::from_secs_f64(SETTLE_MIN_SECONDS)
                     && self.cloth_at_rest();
@@ -261,7 +240,6 @@ impl Atelier {
                 if self.playing {
                     self.invoke_command(commands::CommandId::ToggleSimulation, ctx);
                 }
-                self.restore_seam_ramp(ctx);
                 let ran = started.elapsed().as_secs_f64();
                 let summary = self.scene_summary();
                 let problem = self.simulation_problem();
@@ -461,105 +439,6 @@ impl Atelier {
             "points": a.board.point_selections(),
             "seam": a.selection.seam,
         })
-    }
-
-    fn apply_seam_ramp_scale(
-        &mut self,
-        ctx: &egui::Context,
-        base: &[f64],
-        mask: &[bool],
-        scale: f64,
-    ) {
-        if self.scene.garment.seams.len() != base.len() {
-            return;
-        }
-        self.scene.garment = std::sync::Arc::new(
-            fashioncraft::garment::sdf_arrange::scale_masked_garment_seams(
-                &self.scene.garment,
-                base,
-                mask,
-                scale,
-            ),
-        );
-        self.generation += 1;
-        if self.playing {
-            let _ = self.submit(ctx, false);
-        }
-    }
-
-    fn begin_seam_ramp(&mut self, ctx: &egui::Context, budget_s: f64) {
-        ctx.data_mut(|d| d.remove::<SeamRamp>(seam_ramp_id()));
-        let ramped_mask = fashioncraft::garment::sdf_arrange::open_seam_mask(
-            &self.scene.garment,
-            &self.scene.state.x,
-        );
-        if !ramped_mask.iter().any(|&b| b) {
-            return;
-        }
-        let base_stiffnesses: Vec<f64> = self
-            .scene
-            .garment
-            .seams
-            .iter()
-            .map(|s| s.stiffness)
-            .collect();
-        let (stage, scale) = fashioncraft::garment::sdf_arrange::seam_ramp_stage(0.0, budget_s);
-        ctx.data_mut(|d| {
-            d.insert_temp(
-                seam_ramp_id(),
-                SeamRamp {
-                    base_stiffnesses: base_stiffnesses.clone(),
-                    ramped_mask: ramped_mask.clone(),
-                    start_time: self.scene.state.time,
-                    stage,
-                    budget_s,
-                },
-            );
-        });
-        self.apply_seam_ramp_scale(ctx, &base_stiffnesses, &ramped_mask, scale);
-    }
-
-    fn step_seam_ramp(&mut self, ctx: &egui::Context, started: Instant) -> bool {
-        let Some(mut ramp) = ctx.data(|d| d.get_temp::<SeamRamp>(seam_ramp_id())) else {
-            return true;
-        };
-        if self.scene.garment.seams.len() != ramp.base_stiffnesses.len() {
-            ctx.data_mut(|d| d.remove::<SeamRamp>(seam_ramp_id()));
-            return true;
-        }
-        let sim_elapsed = (self.scene.state.time - ramp.start_time).max(0.0);
-        let effective_elapsed = if sim_elapsed > 0.0 {
-            sim_elapsed
-        } else if started.elapsed().as_secs_f64() > 2.0 {
-            started.elapsed().as_secs_f64()
-        } else {
-            0.0
-        };
-        let (next_stage, scale) =
-            fashioncraft::garment::sdf_arrange::seam_ramp_stage(effective_elapsed, ramp.budget_s);
-        let final_stage = fashioncraft::garment::sdf_arrange::SEAM_RAMP_STAGES.len() - 1;
-        if next_stage > ramp.stage {
-            ramp.stage = next_stage;
-            self.apply_seam_ramp_scale(ctx, &ramp.base_stiffnesses, &ramp.ramped_mask, scale);
-            if next_stage >= final_stage {
-                ctx.data_mut(|d| d.remove::<SeamRamp>(seam_ramp_id()));
-                return true;
-            }
-            ctx.data_mut(|d| d.insert_temp(seam_ramp_id(), ramp));
-            return false;
-        }
-        ramp.stage >= final_stage
-    }
-
-    fn restore_seam_ramp(&mut self, ctx: &egui::Context) {
-        let ramp = ctx.data_mut(|d| {
-            let saved = d.get_temp::<SeamRamp>(seam_ramp_id());
-            d.remove::<SeamRamp>(seam_ramp_id());
-            saved
-        });
-        if let Some(ramp) = ramp {
-            self.apply_seam_ramp_scale(ctx, &ramp.base_stiffnesses, &ramp.ramped_mask, 1.0);
-        }
     }
 
     /// Whether the cloth has come to rest, as check_garment judges it: its points slower than

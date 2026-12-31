@@ -3694,6 +3694,7 @@ mod transition_tests {
                 Some(super::super::worker::Done {
                     generation: 12,
                     had_grab: false,
+                    sewing: false,
                     result: Err("in-flight response".into()),
                 }),
                 *state.generation
@@ -3755,6 +3756,7 @@ mod transition_tests {
             Some(super::super::worker::Done {
                 generation,
                 had_grab: false,
+                sewing: false,
                 result: Err("test response".into()),
             })
         };

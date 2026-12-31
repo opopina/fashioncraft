@@ -1259,6 +1259,9 @@ impl Atelier {
                 self.authoring.sewing = Default::default();
             }
         });
+        if ready {
+            self.lace_edges_card(ui);
+        }
         ui.separator();
     }
     pub(super) fn commit_seam(&mut self) -> bool {

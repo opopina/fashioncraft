@@ -251,6 +251,7 @@ pub fn from_slice_with_options(
         seam_strengths: BTreeMap::new(),
         inactive_seams: BTreeSet::new(),
         tacks: vec![],
+        lacings: vec![],
         line_folds: vec![],
         line_springs: vec![],
         panel_shrink: BTreeMap::new(),

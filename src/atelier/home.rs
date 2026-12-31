@@ -1,8 +1,10 @@
 //! The Home screen: a card over the empty workspace when FashionCraft starts without a project,
-//! and again from Window › Home. It starts an empty project or one from a template, opens a
+//! and again from Window › Home. It starts an empty project, one from a template or one drafted
+//! from the avatar's measurements (the made-to-measure blocks, grouped by type), opens a
 //! project, or reopens a recent one. Choosing anything closes it.
 use super::*;
 use fashioncraft::garment::presets;
+use fashioncraft::garment_spec::{CorsetStyle, GarmentSpec};
 use std::path::{Path, PathBuf};
 
 /// Most recent projects the preferences keep.
@@ -17,6 +19,119 @@ const NEW_EMPTY: &str = "New project · draw a piece or pick a template";
 
 /// The card's size, points.
 const CARD: egui::Vec2 = egui::vec2(760., 470.);
+/// Status after a garment drafted from the avatar's measurements.
+const MEASURED_STATUS: &str = "Drafted from the avatar's measurements · run to drape";
+/// The hint on every made-to-measure block.
+const MEASURED_HINT: &str = "Drafted from the avatar's measurements";
+
+/// The made-to-measure blocks the card offers, by group: each a label and the `garment_spec`
+/// style word that names it (the corsets and stays come from [`CorsetStyle::ALL`]).
+pub(super) const MEASURED: &[(&str, &[(&str, &str)])] = &[
+    (
+        "Everyday",
+        &[
+            ("Dress", "dress"),
+            ("Top", "top"),
+            ("Skirt", "skirt"),
+            ("Trousers", "trousers"),
+            ("Shorts", "shorts"),
+            ("Jumpsuit", "jumpsuit"),
+            ("Polo", "polo"),
+            ("Shirt", "shirt"),
+            ("Leotard", "leotard"),
+            ("Swimsuit", "swimsuit"),
+        ],
+    ),
+    (
+        "Outerwear",
+        &[
+            ("Jacket", "jacket"),
+            ("Blazer", "blazer"),
+            ("Bomber", "bomber"),
+            ("Hoodie", "hoodie"),
+            ("Coat", "coat"),
+            ("Trench coat", "trench"),
+            ("Peacoat", "peacoat"),
+            ("Cape", "cape"),
+        ],
+    ),
+    (
+        "Womenswear",
+        &[
+            ("Basic bodice", "bodice"),
+            ("Fitted skirt", "fitted_skirt"),
+            ("A-line skirt", "a_line_skirt"),
+            ("Fitted trousers", "fitted_trousers"),
+            ("Strapless foundation", "strapless_foundation"),
+            ("Princess dress", "princess_dress"),
+            ("Empire dress", "empire_dress"),
+            ("Evening gown", "evening_gown"),
+            ("Bias slip dress", "bias_dress"),
+            ("Tailored jacket", "tailored_jacket"),
+        ],
+    ),
+    (
+        "Menswear",
+        &[
+            ("Waistcoat", "waistcoat"),
+            ("Suit trousers", "suit_trousers"),
+            ("Pleated trousers", "pleated_trousers"),
+            ("Suit jacket", "suit_jacket"),
+            ("Double-breasted suit", "double_breasted_suit"),
+            ("Overcoat", "overcoat"),
+        ],
+    ),
+    (
+        "Lingerie",
+        &[
+            ("Bra", "bra"),
+            ("Strapless bra", "strapless_bra"),
+            ("Long-line bra", "long_line_bra"),
+            ("Bralette", "bralette"),
+            ("Briefs", "briefs"),
+            ("Thong", "thong"),
+            ("Tanga", "tanga"),
+            ("Boy shorts", "boy_shorts"),
+            ("French knickers", "french_knickers"),
+            ("Teddy", "teddy"),
+            ("Cami-knickers", "cami_knickers"),
+            ("Girdle", "girdle"),
+            ("High-waisted girdle", "high_waisted_girdle"),
+            ("Waspie", "waspie"),
+        ],
+    ),
+    (
+        "Underwear and swimwear",
+        &[
+            ("Boxer briefs", "boxer_briefs"),
+            ("Bikini", "bikini"),
+            ("Underwear set", "underwear_set"),
+        ],
+    ),
+];
+/// The corsets' and stays' group.
+const CORSETS_GROUP: &str = "Corsets and stays";
+
+/// The spec of a made-to-measure block: a style word, or a corset block.
+pub(super) fn measured_spec(
+    word: &str,
+    corset: Option<CorsetStyle>,
+) -> Result<GarmentSpec, String> {
+    let v = match corset {
+        Some(style) => serde_json::json!({"kind": "corset", "corset": style}),
+        None => serde_json::json!({"kind": word}),
+    };
+    serde_json::from_value(v).map_err(|e| e.to_string())
+}
+
+/// Which of the card's sections is unfolded.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Section {
+    #[default]
+    None,
+    Templates,
+    Measurements,
+}
 
 /// What a new project starts from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,7 +161,7 @@ impl Start {
         match self {
             Self::Empty => "The avatar alone · draw or import your first piece",
             Self::Tshirt | Self::Dress => "The two-piece example, placed on the avatar",
-            Self::Skirt | Self::Trousers => "Drafted from the avatar's measurements",
+            Self::Skirt | Self::Trousers => "The bundled block, placed on the avatar",
         }
     }
 
@@ -156,6 +271,8 @@ fn short_folder(folder: &Path) -> String {
 enum Choice {
     Start(Start),
     Templates,
+    /// A made-to-measure block's spec.
+    Measured(Box<GarmentSpec>),
     Open,
     Recent(PathBuf),
 }
@@ -167,6 +284,8 @@ pub(super) struct HomeUi {
     /// The document generation the card opened on: a document loaded some other way (a menu
     /// of the macOS menu bar, an agent) closes it.
     generation: Option<u64>,
+    /// The section unfolded under its row.
+    section: Section,
 }
 
 impl HomeUi {
@@ -198,6 +317,19 @@ fn tile_link(ui: &mut egui::Ui, label: &str, hint: &str) -> bool {
         .frame(false),
     );
     response.on_hover_text(hint).clicked()
+}
+
+/// A full-width row that unfolds a section: its label and a chevron.
+fn row(ui: &mut egui::Ui, label: &str, open: bool) -> bool {
+    let text = egui::RichText::new(format!("{}  {}", if open { "⌄" } else { "›" }, label))
+        .size(15.)
+        .strong();
+    ui.add(
+        egui::Button::new(text)
+            .corner_radius(6.)
+            .min_size(egui::vec2(ui.available_width(), 36.)),
+    )
+    .clicked()
 }
 
 /// A tile: an outline drawing over its name.
@@ -277,7 +409,9 @@ impl Atelier {
             .cloned()
             .collect();
         let mut skip = !self.prefs.home_at_startup;
+        let mut section = self.home.section;
         let mut choice = None;
+        let mut error: Option<String> = None;
         let frame = egui::Frame::window(&ctx.global_style())
             .corner_radius(10.)
             .inner_margin(egui::Margin::same(24));
@@ -338,25 +472,100 @@ impl Atelier {
                         choice = Some(Choice::Start(Start::Empty));
                     }
                     ui.label(egui::RichText::new(tr(Start::Empty.hint())).small().weak());
-                    ui.add_space(14.);
-                    ui.label(workspace::section(tr("From a template")));
-                    ui.add_space(6.);
-                    egui::Grid::new("home.templates")
-                        .spacing(egui::vec2(10., 10.))
-                        .show(ui, |ui| {
-                            for start in Start::TEMPLATES {
-                                if tile(ui, start, tr(start.label()), tr(start.hint())) {
-                                    choice = Some(Choice::Start(start));
+                    ui.add_space(10.);
+                    // Two rows that unfold: the bundled templates, and the blocks drafted from
+                    // the avatar's measurements, by group.
+                    if row(ui, tr("From a template"), section == Section::Templates) {
+                        section = if section == Section::Templates {
+                            Section::None
+                        } else {
+                            Section::Templates
+                        };
+                    }
+                    if section == Section::Templates {
+                        ui.add_space(6.);
+                        egui::Grid::new("home.templates")
+                            .spacing(egui::vec2(10., 10.))
+                            .show(ui, |ui| {
+                                for start in Start::TEMPLATES {
+                                    if tile(ui, start, tr(start.label()), tr(start.hint())) {
+                                        choice = Some(Choice::Start(start));
+                                    }
                                 }
-                            }
-                        });
-                    ui.add_space(8.);
-                    if tile_link(
+                            });
+                        ui.add_space(6.);
+                        if tile_link(
+                            ui,
+                            tr("More templates…"),
+                            tr("Browse every bundled template"),
+                        ) {
+                            choice = Some(Choice::Templates);
+                        }
+                        ui.add_space(6.);
+                    }
+                    ui.add_space(6.);
+                    if row(
                         ui,
-                        tr("More templates…"),
-                        tr("Browse every bundled template"),
+                        tr("From measurements"),
+                        section == Section::Measurements,
                     ) {
-                        choice = Some(Choice::Templates);
+                        section = if section == Section::Measurements {
+                            Section::None
+                        } else {
+                            Section::Measurements
+                        };
+                    }
+                    if section == Section::Measurements {
+                        ui.add_space(6.);
+                        ui.label(egui::RichText::new(tr(MEASURED_HINT)).small().weak());
+                        ui.add_space(4.);
+                        egui::ScrollArea::vertical()
+                            .id_salt("home.measured")
+                            .max_height(236.)
+                            .show(ui, |ui| {
+                                let group = |ui: &mut egui::Ui, name: &str| {
+                                    ui.add_space(4.);
+                                    ui.label(workspace::section(name));
+                                    ui.add_space(2.);
+                                };
+                                for (name, blocks) in MEASURED {
+                                    group(ui, tr(name));
+                                    ui.horizontal_wrapped(|ui| {
+                                        for (label, word) in *blocks {
+                                            if ui
+                                                .small_button(tr(label))
+                                                .on_hover_text(tr(MEASURED_HINT))
+                                                .clicked()
+                                            {
+                                                match measured_spec(word, None) {
+                                                    Ok(spec) => {
+                                                        choice =
+                                                            Some(Choice::Measured(Box::new(spec)));
+                                                    }
+                                                    Err(e) => error = Some(e),
+                                                }
+                                            }
+                                        }
+                                    });
+                                }
+                                group(ui, tr(CORSETS_GROUP));
+                                ui.horizontal_wrapped(|ui| {
+                                    for style in CorsetStyle::ALL {
+                                        if ui
+                                            .small_button(style.name())
+                                            .on_hover_text(tr(MEASURED_HINT))
+                                            .clicked()
+                                        {
+                                            match measured_spec("corset", Some(style)) {
+                                                Ok(spec) => {
+                                                    choice = Some(Choice::Measured(Box::new(spec)));
+                                                }
+                                                Err(e) => error = Some(e),
+                                            }
+                                        }
+                                    }
+                                });
+                            });
                     }
                     let ui = &mut columns[1];
                     ui.label(workspace::section(tr("Recent projects")));
@@ -440,6 +649,10 @@ impl Atelier {
                 });
             });
         self.prefs.home_at_startup = !skip;
+        self.home.section = section;
+        if let Some(error) = error {
+            self.status = error;
+        }
         if modal.should_close() {
             self.home.open = false;
         }
@@ -448,6 +661,7 @@ impl Atelier {
             match choice {
                 Choice::Start(start) => self.start_from_home(ctx, start),
                 Choice::Templates => self.open_template_browser(ctx),
+                Choice::Measured(spec) => self.start_measured(ctx, *spec),
                 Choice::Open => self.open_document(ctx, false),
                 Choice::Recent(path) => {
                     self.confirm_replace_document(ctx, move |atelier, _ctx| {
@@ -464,6 +678,22 @@ impl Atelier {
         self.confirm_replace_document(ctx, move |atelier, _ctx| {
             atelier.clear_unsaved_for_replace();
             atelier.apply_start_from_home(start);
+        });
+    }
+
+    /// Replaces the document with `spec` drafted from the avatar's measurements, sewn and
+    /// placed round it (the assistant's `garment_spec` path), asking to save or discard unsaved
+    /// work first.
+    pub(super) fn start_measured(&mut self, ctx: &egui::Context, spec: GarmentSpec) {
+        self.confirm_replace_document(ctx, move |atelier, _ctx| {
+            atelier.clear_unsaved_for_replace();
+            match atelier.agent_spec(&spec, false) {
+                Ok(_) => {
+                    atelier.begin_new_document();
+                    atelier.status = i18n::tr(atelier.prefs.language, MEASURED_STATUS).into();
+                }
+                Err(error) => atelier.status = error,
+            }
         });
     }
 
@@ -528,7 +758,66 @@ pub(super) fn spanish(text: &str) -> Option<&'static str> {
         "The two-piece example, placed on the avatar" => {
             "El ejemplo de dos piezas, colocado sobre el avatar"
         }
-        "Drafted from the avatar's measurements" => "Trazada con las medidas del avatar",
+        "The bundled block, placed on the avatar" => "El bloque incluido, colocado sobre el avatar",
+        "From measurements" => "Desde las medidas",
+        MEASURED_HINT => "Trazado con las medidas del avatar",
+        MEASURED_STATUS => "Trazado con las medidas del avatar · ejecuta para probarlo",
+        "Everyday" => "Diario",
+        "Outerwear" => "Prendas de abrigo",
+        "Womenswear" => "Mujer",
+        "Basic bodice" => "Corpiño base",
+        "Fitted skirt" => "Falda recta",
+        "A-line skirt" => "Falda evasé",
+        "Fitted trousers" => "Pantalón entallado",
+        "Strapless foundation" => "Corpiño sin tirantes",
+        "Princess dress" => "Vestido de corte princesa",
+        "Empire dress" => "Vestido de corte imperio",
+        "Evening gown" => "Vestido de noche",
+        "Bias slip dress" => "Vestido lencero al bies",
+        "Tailored jacket" => "Chaqueta sastre",
+        "Menswear" => "Hombre",
+        "Lingerie" => "Lencería",
+        "Underwear and swimwear" => "Ropa interior y baño",
+        CORSETS_GROUP => "Corsés y stays",
+        "Dress" => "Vestido",
+        "Top" => "Top",
+        "Shorts" => "Pantalón corto",
+        "Jumpsuit" => "Mono",
+        "Polo" => "Polo",
+        "Shirt" => "Camisa",
+        "Leotard" => "Maillot",
+        "Swimsuit" => "Bañador",
+        "Jacket" => "Chaqueta",
+        "Blazer" => "Blazer",
+        "Bomber" => "Bomber",
+        "Hoodie" => "Sudadera con capucha",
+        "Coat" => "Abrigo",
+        "Trench coat" => "Gabardina",
+        "Peacoat" => "Chaquetón",
+        "Cape" => "Capa",
+        "Waistcoat" => "Chaleco",
+        "Suit trousers" => "Pantalón de traje",
+        "Pleated trousers" => "Pantalón con pinzas",
+        "Suit jacket" => "Chaqueta de traje",
+        "Double-breasted suit" => "Traje cruzado",
+        "Overcoat" => "Sobretodo",
+        "Bra" => "Sujetador",
+        "Strapless bra" => "Sujetador sin tirantes",
+        "Long-line bra" => "Sujetador largo",
+        "Bralette" => "Bralette",
+        "Briefs" => "Braguitas",
+        "Thong" => "Tanga",
+        "Tanga" => "Tanga brasileña",
+        "Boy shorts" => "Culotte",
+        "French knickers" => "Culotte francés",
+        "Teddy" => "Body",
+        "Cami-knickers" => "Camisola con culotte",
+        "Girdle" => "Faja",
+        "High-waisted girdle" => "Faja de talle alto",
+        "Waspie" => "Cinturilla",
+        "Boxer briefs" => "Bóxer",
+        "Bikini" => "Bikini",
+        "Underwear set" => "Conjunto de ropa interior",
         "More templates…" => "Más plantillas…",
         "Browse every bundled template" => "Ver todas las plantillas incluidas",
         "Recent projects" => "Proyectos recientes",
@@ -659,12 +948,49 @@ mod tests {
             NOTHING_TO_SIMULATE,
             NOTHING_TO_EXPORT,
             NEW_EMPTY,
+            MEASURED_STATUS,
+            MEASURED_HINT,
+            CORSETS_GROUP,
             "Home",
             "Don't show at startup",
             "Recent projects",
             "Open…",
+            "From measurements",
         ] {
             assert!(spanish(text).is_some(), "{text}");
+        }
+        // The groups and the blocks' names (some are the same word in Spanish).
+        for (group, blocks) in MEASURED {
+            assert!(spanish(group).is_some(), "{group}");
+            for (label, _) in *blocks {
+                assert!(
+                    i18n::tr(i18n::Language::Spanish, label) != *label || spanish(label).is_some(),
+                    "{label}"
+                );
+            }
+        }
+    }
+
+    /// Every made-to-measure block on the card names a spec that drafts on the mannequin.
+    #[test]
+    fn every_measured_block_drafts_on_the_mannequin() {
+        use fashioncraft::garment_spec;
+        let measured = super::super::avatar_shape_ui::measure(&mannequin()).unwrap();
+        let body = garment_spec::Body::measure(&measured.body, &measured.joints).unwrap();
+        let mut specs: Vec<(String, GarmentSpec)> = MEASURED
+            .iter()
+            .flat_map(|(_, blocks)| blocks.iter())
+            .map(|(label, word)| ((*label).to_owned(), measured_spec(word, None).unwrap()))
+            .collect();
+        for style in CorsetStyle::ALL {
+            specs.push((
+                style.name().to_owned(),
+                measured_spec("corset", Some(style)).unwrap(),
+            ));
+        }
+        for (label, spec) in specs {
+            garment_spec::compile(&spec, &body, Some(&measured.body.vertices))
+                .unwrap_or_else(|e| panic!("{label}: {e}"));
         }
     }
 }

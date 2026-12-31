@@ -486,9 +486,9 @@ fn a_shirt_collar_and_buttoned_front_compile_and_start_clear() {
             buttons
         );
         starts_clear(t, &avatar.0, &format!("the shirt on the {name} body"));
-        // The `shirt` style is the same.
+        // The `shirt` style is the same, with shirt cuffs (two more pieces).
         let styled = build(&json!({"kind": "shirt"}), &avatar);
-        assert_eq!(styled.template.panels.len(), t.panels.len());
+        assert_eq!(styled.template.panels.len(), t.panels.len() + 2);
     }
 }
 

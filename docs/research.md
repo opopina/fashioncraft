@@ -159,3 +159,15 @@ It is not a complete MLS contact backend: mixed sheets create a false surface,
 and a read-only dress neighborhood audit measures up to 1.665 mm gap error.
 Original geometric guards and production forces remain unchanged. The next
 gate is surface ownership and geometric conservatism, not a lower damping value.
+
+# 28 December 2026 — the start of a sewn garment
+
+The made-to-measure menswear (`docs/garment-spec.md`) found a systemic fault in how a
+garment starts: seams at full stiffness across gaps of 40 cm close in three steps at 8 m/s,
+and the momentum turns or folds the garment. Blender caps its sewing springs' force, Houdini
+Vellum starts its stitches soft and welds them, and the sibling engine rustle3d measured the
+same whip and cured it with a quasi-static sewing. FashionCraft now sews quietly: the open
+seams rise from a hundred-thousandth of their stiffness over 0.6 s with gravity, and the
+cloth keeps no speed meanwhile. Survey, measurements and limits in `docs/sewing.md`; the
+implementation in `src/sewing.rs`. Consulted, not implemented: a Huber stitch energy, welded
+seams, a body shrunk and grown back.

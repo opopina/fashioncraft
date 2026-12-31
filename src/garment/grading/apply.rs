@@ -1303,6 +1303,13 @@ pub fn template_in_sizes(
             }
         }
     }
+    for lacing in &mut out.lacings {
+        for eyelet in &mut lacing.eyelets {
+            if let Some(f) = field(&eyelet.panel) {
+                eyelet.uv = f.map(eyelet.uv);
+            }
+        }
+    }
     for stamp in &mut out.steam {
         if let Some(f) = field(&stamp.panel) {
             stamp.center = f.map(stamp.center);

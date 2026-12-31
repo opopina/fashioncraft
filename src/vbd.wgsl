@@ -87,7 +87,18 @@ fn evaluate(t:Term,v:u32,p:vec3f)->Result {
         var d=t.c.w*x[0]-t.c.xyz;var first_weight=t.c.w;
         for(var j=1u;j<t.info.y;j++){d+=t.a[j]*(x[j]-x[0]);first_weight-=t.a[j];}
         let weight=select(t.a[local],first_weight,local==0u);
-        r.e=0.5*t.b.x*dot(d,d);r.g=t.b.x*weight*d;r.h=I*(t.b.x*weight*weight);
+        if t.b.y>0.0 {
+            // A lace's stretch of cord, b = (stiffness, rest length): tension only beyond
+            // the rest length, as the elastic (kind 4) is, over the stitch's weighted gap.
+            let l=length(d);let rest=t.b.y;let k=t.b.x;
+            if l>rest && l>1e-12 {
+                let u=d/l;let stretch=l-rest;
+                r.e=0.5*k*stretch*stretch;r.g=k*stretch*weight*u;
+                r.h=k*weight*weight*(outer(u,u)+(stretch/l)*(I-outer(u,u)));
+            }
+        } else {
+            r.e=0.5*t.b.x*dot(d,d);r.g=t.b.x*weight*d;r.h=I*(t.b.x*weight*weight);
+        }
     } else if t.info.x==4u {
         // Elastic or tape: tension-only spring, a = (rest length, stiffness).
         let d=x[0]-x[1];let l=length(d);let rest=t.a.x;let k=t.a.y;
@@ -167,6 +178,11 @@ fn energy_value(t:Term,v:u32,p:vec3f)->f32 {
     if t.info.x==2u {
         var d=t.c.w*x[0]-t.c.xyz;
         for(var j=1u;j<t.info.y;j++){d+=t.a[j]*(x[j]-x[0]);}
+        if t.b.y>0.0 {
+            // A lace's stretch of cord: tension only beyond its rest length b.y.
+            let stretch=max(length(d)-t.b.y,0.0);
+            return 0.5*t.b.x*stretch*stretch;
+        }
         return 0.5*t.b.x*dot(d,d);
     }
     if t.info.x==4u {
